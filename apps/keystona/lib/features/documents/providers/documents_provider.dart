@@ -159,7 +159,7 @@ class DocumentsNotifier extends _$DocumentsNotifier {
           'category:document_categories('
           '  id, name, icon, color, is_system, sort_order, created_at, user_id'
           '), '
-          'type:document_types(id, name)',
+          'type:document_types(id, category_id, name, description, sort_order)',
         )
         .eq('id', id)
         .isFilter('deleted_at', null)
