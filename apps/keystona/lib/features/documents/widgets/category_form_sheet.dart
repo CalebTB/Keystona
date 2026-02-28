@@ -242,72 +242,84 @@ class _IOSSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: const BoxDecoration(
-        color: CupertinoColors.systemGroupedBackground,
-        borderRadius: BorderRadius.vertical(
-          top: Radius.circular(AppSizes.radiusLg),
+    // Material wrapper is required: TextField (in _FormBody) needs a Material
+    // ancestor — showCupertinoModalPopup provides only a Cupertino context.
+    return Material(
+      type: MaterialType.transparency,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxHeight: MediaQuery.of(context).size.height * 0.85,
         ),
-      ),
-      padding: EdgeInsets.only(
-        bottom: MediaQuery.viewInsetsOf(context).bottom,
-      ),
-      child: SafeArea(
-        top: false,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            // Drag handle
-            const SizedBox(height: AppSizes.sm),
-            Container(
-              width: 36,
-              height: 4,
-              decoration: BoxDecoration(
-                color: CupertinoColors.systemGrey3,
-                borderRadius: BorderRadius.circular(2),
-              ),
+        child: Container(
+          decoration: const BoxDecoration(
+            color: CupertinoColors.systemGroupedBackground,
+            borderRadius: BorderRadius.vertical(
+              top: Radius.circular(AppSizes.radiusLg),
             ),
-            const SizedBox(height: AppSizes.sm),
-
-            // Header row
-            Padding(
-              padding: AppPadding.screenHorizontal,
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          ),
+          padding: EdgeInsets.only(
+            bottom: MediaQuery.viewInsetsOf(context).bottom,
+          ),
+          child: SingleChildScrollView(
+            child: SafeArea(
+              top: false,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  CupertinoButton(
-                    padding: EdgeInsets.zero,
-                    onPressed: loading ? null : onCancel,
-                    child: const Text('Cancel'),
+                  // Drag handle
+                  const SizedBox(height: AppSizes.sm),
+                  Container(
+                    width: 36,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: CupertinoColors.systemGrey3,
+                      borderRadius: BorderRadius.circular(2),
+                    ),
                   ),
-                  Text(title, style: AppTextStyles.h4),
-                  CupertinoButton(
-                    padding: EdgeInsets.zero,
-                    onPressed: loading ? null : onSubmit,
-                    child: loading
-                        ? const CupertinoActivityIndicator()
-                        : const Text('Save'),
+                  const SizedBox(height: AppSizes.sm),
+
+                  // Header row
+                  Padding(
+                    padding: AppPadding.screenHorizontal,
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        CupertinoButton(
+                          padding: EdgeInsets.zero,
+                          onPressed: loading ? null : onCancel,
+                          child: const Text('Cancel'),
+                        ),
+                        Text(title, style: AppTextStyles.h4),
+                        CupertinoButton(
+                          padding: EdgeInsets.zero,
+                          onPressed: loading ? null : onSubmit,
+                          child: loading
+                              ? const CupertinoActivityIndicator()
+                              : const Text('Save'),
+                        ),
+                      ],
+                    ),
                   ),
+
+                  const Divider(height: 1),
+                  const SizedBox(height: AppSizes.md),
+
+                  Padding(
+                    padding: AppPadding.screenHorizontal,
+                    child: _FormBody(
+                      nameController: nameController,
+                      nameError: nameError,
+                      selectedIcon: selectedIcon,
+                      selectedColor: selectedColor,
+                      onIconSelected: onIconSelected,
+                      onColorSelected: onColorSelected,
+                    ),
+                  ),
+                  const SizedBox(height: AppSizes.lg),
                 ],
               ),
             ),
-
-            const Divider(height: 1),
-            const SizedBox(height: AppSizes.md),
-
-            Padding(
-              padding: AppPadding.screenHorizontal,
-              child: _FormBody(
-                nameController: nameController,
-                nameError: nameError,
-                selectedIcon: selectedIcon,
-                selectedColor: selectedColor,
-                onIconSelected: onIconSelected,
-                onColorSelected: onColorSelected,
-              ),
-            ),
-            const SizedBox(height: AppSizes.lg),
-          ],
+          ),
         ),
       ),
     );
