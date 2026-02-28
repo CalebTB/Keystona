@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
@@ -34,6 +35,12 @@ abstract final class UploadSourceSheet {
     WidgetRef ref, {
     required VoidCallback onFilePicked,
   }) async {
+    // showCupertinoModalPopup resolves as soon as the sheet is dismissed —
+    // before the picker completes. Use a Completer to hold show() open until
+    // the file is actually picked (or the user cancels), so _showSourcePicker
+    // doesn't see filePicked==false and pop the upload screen prematurely.
+    final completer = Completer<void>();
+
     await showCupertinoModalPopup<void>(
       context: context,
       builder: (_) => CupertinoActionSheet(
@@ -43,16 +50,18 @@ abstract final class UploadSourceSheet {
           CupertinoActionSheetAction(
             onPressed: () async {
               Navigator.of(context, rootNavigator: true).pop();
-              await _pickImage(context, ref, ImageSource.camera,
+              await _pickImage(ref, ImageSource.camera,
                   onFilePicked: onFilePicked);
+              completer.complete();
             },
             child: const Text('Camera'),
           ),
           CupertinoActionSheetAction(
             onPressed: () async {
               Navigator.of(context, rootNavigator: true).pop();
-              await _pickImage(context, ref, ImageSource.gallery,
+              await _pickImage(ref, ImageSource.gallery,
                   onFilePicked: onFilePicked);
+              completer.complete();
             },
             child: const Text('Photo Library'),
           ),
@@ -60,18 +69,24 @@ abstract final class UploadSourceSheet {
             onPressed: () async {
               Navigator.of(context, rootNavigator: true).pop();
               await _pickFile(ref, onFilePicked: onFilePicked);
+              completer.complete();
             },
             child: const Text('Files (PDF)'),
           ),
         ],
         cancelButton: CupertinoActionSheetAction(
           isDestructiveAction: true,
-          onPressed: () =>
-              Navigator.of(context, rootNavigator: true).pop(),
+          onPressed: () {
+            Navigator.of(context, rootNavigator: true).pop();
+            completer.complete();
+          },
           child: const Text('Cancel'),
         ),
       ),
     );
+
+    // Wait for picker to finish or user to cancel before returning.
+    await completer.future;
   }
 
   static Future<void> _showMaterialSheet(
@@ -79,6 +94,8 @@ abstract final class UploadSourceSheet {
     WidgetRef ref, {
     required VoidCallback onFilePicked,
   }) async {
+    final completer = Completer<void>();
+
     await showModalBottomSheet<void>(
       context: context,
       shape: const RoundedRectangleBorder(
@@ -89,30 +106,41 @@ abstract final class UploadSourceSheet {
       builder: (sheetContext) => _MaterialSourceSheet(
         onCamera: () async {
           Navigator.of(sheetContext).pop();
-          await _pickImage(context, ref, ImageSource.camera,
+          await _pickImage(ref, ImageSource.camera,
               onFilePicked: onFilePicked);
+          completer.complete();
         },
         onGallery: () async {
           Navigator.of(sheetContext).pop();
-          await _pickImage(context, ref, ImageSource.gallery,
+          await _pickImage(ref, ImageSource.gallery,
               onFilePicked: onFilePicked);
+          completer.complete();
         },
         onFiles: () async {
           Navigator.of(sheetContext).pop();
           await _pickFile(ref, onFilePicked: onFilePicked);
+          completer.complete();
         },
       ),
-    );
+    ).then((_) {
+      // Sheet dismissed via swipe/barrier tap (no action tapped).
+      if (!completer.isCompleted) completer.complete();
+    });
+
+    await completer.future;
   }
 
   // ── Pickers ──────────────────────────────────────────────────────────────
 
   static Future<void> _pickImage(
-    BuildContext context,
     WidgetRef ref,
     ImageSource source, {
     required VoidCallback onFilePicked,
   }) async {
+    // Capture notifier before any async gap — ref becomes invalid once the
+    // action sheet widget unmounts (which happens before the picker returns).
+    final notifier = ref.read(documentUploadProvider.notifier);
+
     final file = source == ImageSource.camera
         ? await PhotoPicker.pickFromCamera()
         : await PhotoPicker.pickFromGallery();
@@ -121,9 +149,7 @@ abstract final class UploadSourceSheet {
 
     final mime = _mimeFromPath(file.path);
     final name = _nameFromPath(file.path);
-    ref
-        .read(documentUploadProvider.notifier)
-        .setFile(file, mime, name);
+    notifier.setFile(file, mime, name);
     onFilePicked();
   }
 
@@ -131,6 +157,9 @@ abstract final class UploadSourceSheet {
     WidgetRef ref, {
     required VoidCallback onFilePicked,
   }) async {
+    // Capture notifier before any async gap for the same reason.
+    final notifier = ref.read(documentUploadProvider.notifier);
+
     final result = await FilePicker.platform.pickFiles(
       type: FileType.custom,
       allowedExtensions: ['pdf'],
@@ -141,9 +170,7 @@ abstract final class UploadSourceSheet {
     if (path == null) return;
 
     final file = File(path);
-    ref
-        .read(documentUploadProvider.notifier)
-        .setFile(file, 'application/pdf', _nameFromPath(path));
+    notifier.setFile(file, 'application/pdf', _nameFromPath(path));
     onFilePicked();
   }
 
