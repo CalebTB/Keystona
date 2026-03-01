@@ -15,8 +15,6 @@ part 'maintenance_tasks_provider.g.dart';
 /// [filteredTasksProvider].
 ///
 /// Extension points for downstream issues:
-/// - [addTask]      — stub, implemented by issue #33 (Add Task)
-/// - [updateTask]   — stub, implemented by issue #33 (Edit Task)
 /// - [completeTask] — stub, implemented by issue #32 (Complete Task)
 /// - [skipTask]     — stub, implemented by issue #32 (Skip Task)
 /// - [softDelete]   — stub, implemented by issue #33 (Delete Task)
@@ -33,27 +31,93 @@ class MaintenanceTasksNotifier extends _$MaintenanceTasksNotifier {
     state = await AsyncValue.guard(_fetchTasks);
   }
 
-  /// [#32] Marks a task as completed and records a [TaskCompletion] row.
+  /// [#32] Marks a task as completed and inserts a quick [TaskCompletion] row.
   ///
-  /// The completion modal flow (photos, notes, cost) is handled by the
-  /// complete-task screen. This method only updates the task status.
+  /// Used by the Task Detail screen for one-tap quick complete. The detailed
+  /// completion flow (photos, notes, cost) is handled by issue #33.
   Future<void> completeTask(String taskId) async {
-    throw UnimplementedError('completeTask() implemented by issue #32');
+    final user = SupabaseService.client.auth.currentUser;
+    if (user == null) return;
+
+    final tasks = state.value ?? [];
+    final matching = tasks.where((t) => t.id == taskId);
+    if (matching.isEmpty) return;
+    final task = matching.first;
+
+    final today = DateTime.now().toIso8601String().split('T')[0];
+
+    await SupabaseService.client.from('task_completions').insert({
+      'task_id': taskId,
+      'user_id': user.id,
+      'property_id': task.propertyId,
+      'completed_date': today,
+      'completed_by': 'diy',
+    });
+
+    await SupabaseService.client
+        .from('maintenance_tasks')
+        .update({'status': 'completed'})
+        .eq('id', taskId);
+
+    if (task.recurrence != RecurrenceType.none) {
+      await SupabaseService.client.functions.invoke(
+        'schedule-next-task',
+        body: {'task_id': taskId},
+      );
+    }
+
+    state = const AsyncLoading();
+    state = await AsyncValue.guard(_fetchTasks);
   }
 
-  /// [#32] Skips a task with an optional reason.
+  /// [#32] Skips a task with an optional [reason].
   Future<void> skipTask(String taskId, {String? reason}) async {
-    throw UnimplementedError('skipTask() implemented by issue #32');
+    final tasks = state.value ?? [];
+    final matching = tasks.where((t) => t.id == taskId);
+    if (matching.isEmpty) return;
+    final task = matching.first;
+
+    await SupabaseService.client
+        .from('maintenance_tasks')
+        .update({
+          'status': 'skipped',
+          if (reason != null && reason.isNotEmpty) 'skip_reason': reason,
+        })
+        .eq('id', taskId);
+
+    if (task.recurrence != RecurrenceType.none) {
+      await SupabaseService.client.functions.invoke(
+        'schedule-next-task',
+        body: {'task_id': taskId},
+      );
+    }
+
+    state = const AsyncLoading();
+    state = await AsyncValue.guard(_fetchTasks);
   }
 
-  /// [#33] Creates a new task for the user's property.
+  /// Creates a new custom task for the user's property.
+  ///
+  /// [fields] must include all required columns: `name`, `category`,
+  /// `due_date`, `task_origin`, `property_id`, `user_id`.
+  /// Optional columns: `description`, `recurrence`, `priority`,
+  /// `difficulty`, `diy_or_pro`, `estimated_minutes`, `tools_needed`,
+  /// `supplies_needed`, `linked_system_id`, `linked_appliance_id`.
   Future<void> addTask(Map<String, dynamic> fields) async {
-    throw UnimplementedError('addTask() implemented by issue #33');
+    await SupabaseService.client.from('maintenance_tasks').insert(fields);
+    await refresh();
   }
 
-  /// [#33] Updates mutable fields on an existing task.
+  /// Updates mutable fields on an existing task.
+  ///
+  /// Only pass the fields that have changed. The `updated_at` trigger
+  /// on the DB handles the timestamp automatically.
   Future<void> updateTask(String taskId, Map<String, dynamic> fields) async {
-    throw UnimplementedError('updateTask() implemented by issue #33');
+    await SupabaseService.client
+        .from('maintenance_tasks')
+        .update(fields)
+        .eq('id', taskId);
+    await refresh();
   }
 
   /// [#33] Soft-deletes a task (sets deleted_at).
@@ -81,14 +145,16 @@ class MaintenanceTasksNotifier extends _$MaintenanceTasksNotifier {
     final propertyId = propertyRow['id'] as String;
 
     // Fetch tasks with nested system name to avoid N+1.
-    // Only select columns needed by the list screen + downstream issues.
+    // Includes tools_needed and supplies_needed for edit pre-population (#34)
+    // and detail display (#32).
     final rows = await SupabaseService.client
         .from('maintenance_tasks')
         .select(
           'id, property_id, user_id, template_id, task_origin, name, '
           'description, instructions, category, due_date, recurrence, season, '
           'climate_adjusted, status, difficulty, diy_or_pro, priority, '
-          'estimated_minutes, linked_system_id, linked_appliance_id, '
+          'estimated_minutes, tools_needed, supplies_needed, '
+          'linked_system_id, linked_appliance_id, '
           'created_at, updated_at, '
           'systems(id, name)',
         )
