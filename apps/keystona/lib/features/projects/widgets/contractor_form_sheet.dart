@@ -6,12 +6,12 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_sizes.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../core/widgets/snackbar_service.dart';
+import '../../emergency/models/emergency_contact.dart';
+import '../../emergency/providers/emergency_hub_provider.dart';
 import '../models/project_contractor.dart';
 import '../providers/project_contractors_provider.dart';
 
 /// Shows a form sheet to link an existing contact or create a new contractor.
-///
-/// Presenting function to allow platform-branched modal vs bottom sheet.
 Future<void> showContractorFormSheet({
   required BuildContext context,
   required String projectId,
@@ -73,6 +73,11 @@ class _ContractorFormSheetState extends State<_ContractorFormSheet> {
   bool _saving = false;
   bool _isCreatingNew = false;
 
+  // Link existing state.
+  List<EmergencyContact> _availableContacts = [];
+  bool _loadingContacts = false;
+  EmergencyContact? _selectedContact;
+
   bool get _isEditing => widget.existingContractor != null;
 
   @override
@@ -88,6 +93,25 @@ class _ContractorFormSheetState extends State<_ContractorFormSheet> {
           c.amountPaid != null ? c.amountPaid!.toStringAsFixed(2) : '';
       _rating = c.rating;
       _reviewCtrl.text = c.reviewNotes ?? '';
+    } else {
+      _loadContacts();
+    }
+  }
+
+  Future<void> _loadContacts() async {
+    setState(() => _loadingContacts = true);
+    try {
+      final contacts = await widget.ref
+          .read(emergencyHubProvider.notifier)
+          .getContactsForPicker();
+      if (mounted) {
+        setState(() {
+          _availableContacts = contacts;
+          _loadingContacts = false;
+        });
+      }
+    } catch (_) {
+      if (mounted) setState(() => _loadingContacts = false);
     }
   }
 
@@ -138,8 +162,8 @@ class _ContractorFormSheetState extends State<_ContractorFormSheet> {
     if (!_formKey.currentState!.validate()) return;
     setState(() => _saving = true);
 
-    final notifier = widget.ref.read(
-        projectContractorsProvider(widget.projectId).notifier);
+    final notifier = widget.ref
+        .read(projectContractorsProvider(widget.projectId).notifier);
 
     try {
       final linkData = <String, dynamic>{
@@ -148,8 +172,7 @@ class _ContractorFormSheetState extends State<_ContractorFormSheet> {
           'contract_amount':
               double.tryParse(_contractAmountCtrl.text.trim()) ?? 0,
         if (_amountPaidCtrl.text.trim().isNotEmpty)
-          'amount_paid':
-              double.tryParse(_amountPaidCtrl.text.trim()) ?? 0,
+          'amount_paid': double.tryParse(_amountPaidCtrl.text.trim()) ?? 0,
         if (_rating != null) 'rating': _rating,
         if (_reviewCtrl.text.trim().isNotEmpty)
           'review_notes': _reviewCtrl.text.trim(),
@@ -161,9 +184,16 @@ class _ContractorFormSheetState extends State<_ContractorFormSheet> {
       } else if (_isCreatingNew) {
         final contactData = <String, dynamic>{
           'name': _nameCtrl.text.trim(),
-          if (_phoneCtrl.text.trim().isNotEmpty) 'phone': _phoneCtrl.text.trim(),
+          'category': 'other',
+          if (_phoneCtrl.text.trim().isNotEmpty)
+            'phone_primary': _phoneCtrl.text.trim(),
         };
         await notifier.createAndLink(contactData, linkData);
+      } else if (_selectedContact != null) {
+        await notifier.linkContact(_selectedContact!.id, linkData);
+      } else {
+        setState(() => _saving = false);
+        return;
       }
 
       if (!mounted) return;
@@ -175,8 +205,7 @@ class _ContractorFormSheetState extends State<_ContractorFormSheet> {
     } catch (_) {
       if (!mounted) return;
       setState(() => _saving = false);
-      SnackbarService.showError(
-          context, 'Could not save. Please try again.');
+      SnackbarService.showError(context, 'Could not save. Please try again.');
     }
   }
 
@@ -231,9 +260,7 @@ class _ContractorFormSheetState extends State<_ContractorFormSheet> {
                 ),
 
                 Text(
-                  _isEditing
-                      ? 'Edit Contractor'
-                      : 'Add Contractor',
+                  _isEditing ? 'Edit Contractor' : 'Add Contractor',
                   style: AppTextStyles.h3,
                 ),
                 const SizedBox(height: AppSizes.md),
@@ -245,8 +272,10 @@ class _ContractorFormSheetState extends State<_ContractorFormSheet> {
                       _ModeChip(
                         label: 'Link existing',
                         selected: !_isCreatingNew,
-                        onTap: () =>
-                            setState(() => _isCreatingNew = false),
+                        onTap: () => setState(() {
+                          _isCreatingNew = false;
+                          _selectedContact = null;
+                        }),
                       ),
                       const SizedBox(width: AppSizes.sm),
                       _ModeChip(
@@ -260,24 +289,156 @@ class _ContractorFormSheetState extends State<_ContractorFormSheet> {
                   const SizedBox(height: AppSizes.md),
                 ],
 
-                // Name (editable only when creating new or editing).
-                if (_isCreatingNew || _isEditing) ...[
+                // ── Link existing flow ──────────────────────────────────────
+                if (!_isCreatingNew && !_isEditing) ...[
+                  if (_selectedContact == null) ...[
+                    // Contact picker list.
+                    if (_loadingContacts)
+                      const Center(
+                        child: Padding(
+                          padding: EdgeInsets.symmetric(vertical: AppSizes.lg),
+                          child: CircularProgressIndicator(),
+                        ),
+                      )
+                    else if (_availableContacts.isEmpty)
+                      Container(
+                        padding: const EdgeInsets.all(AppSizes.md),
+                        decoration: BoxDecoration(
+                          color: AppColors.deepNavy.withValues(alpha: 0.05),
+                          borderRadius:
+                              BorderRadius.circular(AppSizes.radiusSm),
+                        ),
+                        child: Text(
+                          'No contacts yet. Go to Emergency Hub → Contacts to add some, or switch to "Create new".',
+                          style: AppTextStyles.bodySmall
+                              .copyWith(color: AppColors.textSecondary),
+                        ),
+                      )
+                    else ...[
+                      Text(
+                        'Select a contact',
+                        style: AppTextStyles.bodySmall
+                            .copyWith(color: AppColors.textSecondary),
+                      ),
+                      const SizedBox(height: AppSizes.sm),
+                      ListView.separated(
+                        shrinkWrap: true,
+                        physics: const NeverScrollableScrollPhysics(),
+                        itemCount: _availableContacts.length,
+                        separatorBuilder: (_, _) =>
+                            const Divider(height: 1),
+                        itemBuilder: (_, i) {
+                          final contact = _availableContacts[i];
+                          return ListTile(
+                            dense: true,
+                            contentPadding: const EdgeInsets.symmetric(
+                                horizontal: AppSizes.xs),
+                            leading: CircleAvatar(
+                              radius: 18,
+                              backgroundColor:
+                                  AppColors.deepNavy.withValues(alpha: 0.1),
+                              child: Text(
+                                contact.name.isNotEmpty
+                                    ? contact.name[0].toUpperCase()
+                                    : '?',
+                                style: AppTextStyles.labelSmall.copyWith(
+                                    color: AppColors.deepNavy),
+                              ),
+                            ),
+                            title: Text(contact.name,
+                                style: AppTextStyles.bodyMedium),
+                            subtitle: Text(
+                              [
+                                contact.category.categoryLabel,
+                                if (contact.phonePrimary.isNotEmpty)
+                                  contact.phonePrimary,
+                              ].join(' · '),
+                              style: AppTextStyles.bodySmall
+                                  .copyWith(color: AppColors.textSecondary),
+                            ),
+                            trailing: const Icon(Icons.chevron_right,
+                                size: 18, color: AppColors.gray400),
+                            onTap: () =>
+                                setState(() => _selectedContact = contact),
+                          );
+                        },
+                      ),
+                    ],
+                  ] else ...[
+                    // Selected contact header + optional join-table fields.
+                    GestureDetector(
+                      onTap: () =>
+                          setState(() => _selectedContact = null),
+                      child: Container(
+                        padding: const EdgeInsets.all(AppSizes.sm),
+                        decoration: BoxDecoration(
+                          color: AppColors.deepNavy.withValues(alpha: 0.06),
+                          borderRadius:
+                              BorderRadius.circular(AppSizes.radiusSm),
+                          border: Border.all(
+                              color:
+                                  AppColors.deepNavy.withValues(alpha: 0.2)),
+                        ),
+                        child: Row(
+                          children: [
+                            CircleAvatar(
+                              radius: 18,
+                              backgroundColor:
+                                  AppColors.deepNavy.withValues(alpha: 0.15),
+                              child: Text(
+                                _selectedContact!.name.isNotEmpty
+                                    ? _selectedContact!.name[0]
+                                        .toUpperCase()
+                                    : '?',
+                                style: AppTextStyles.labelSmall.copyWith(
+                                    color: AppColors.deepNavy),
+                              ),
+                            ),
+                            const SizedBox(width: AppSizes.sm),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(_selectedContact!.name,
+                                      style: AppTextStyles.bodyMedium.copyWith(
+                                          fontWeight: FontWeight.w600)),
+                                  Text(
+                                    _selectedContact!.category.categoryLabel,
+                                    style: AppTextStyles.bodySmall.copyWith(
+                                        color: AppColors.textSecondary),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            Text(
+                              'Change',
+                              style: AppTextStyles.bodySmall.copyWith(
+                                  color: AppColors.deepNavy),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: AppSizes.md),
+                    _buildJoinFields(),
+                    const SizedBox(height: AppSizes.md),
+                    _buildSaveButton(),
+                    const SizedBox(height: AppSizes.lg),
+                  ],
+                ],
+
+                // ── Create new flow ─────────────────────────────────────────
+                if (_isCreatingNew) ...[
                   _Label('Name'),
                   TextFormField(
                     controller: _nameCtrl,
-                    readOnly: _isEditing,
                     textCapitalization: TextCapitalization.words,
                     decoration: _dec('Full name'),
-                    validator: (v) => (_isCreatingNew &&
-                            (v == null || v.trim().isEmpty))
+                    validator: (v) => (v == null || v.trim().isEmpty)
                         ? 'Name is required'
                         : null,
                   ),
                   const SizedBox(height: AppSizes.sm),
-                ],
-
-                // Phone (only for new contacts).
-                if (_isCreatingNew) ...[
                   _Label('Phone (optional)'),
                   TextFormField(
                     controller: _phoneCtrl,
@@ -285,135 +446,24 @@ class _ContractorFormSheetState extends State<_ContractorFormSheet> {
                     decoration: _dec('Phone number'),
                   ),
                   const SizedBox(height: AppSizes.sm),
+                  _buildJoinFields(),
+                  const SizedBox(height: AppSizes.md),
+                  _buildSaveButton(),
+                  const SizedBox(height: AppSizes.lg),
                 ],
 
-                // Link from existing contacts hint.
-                if (!_isCreatingNew && !_isEditing)
-                  Container(
-                    padding: const EdgeInsets.all(AppSizes.sm),
-                    decoration: BoxDecoration(
-                      color: AppColors.deepNavy.withValues(alpha: 0.05),
-                      borderRadius:
-                          BorderRadius.circular(AppSizes.radiusSm),
-                    ),
-                    child: Text(
-                      'Go to Emergency Hub → Contacts to find and link an existing contact. '
-                      'Or switch to "Create new" to add a new contractor.',
-                      style: AppTextStyles.bodySmall
-                          .copyWith(color: AppColors.textSecondary),
-                    ),
-                  ),
-
-                if (_isCreatingNew || _isEditing) ...[
-                  _Label('Role (optional)'),
-                  // Platform-aware role picker.
-                  Builder(builder: (ctx) {
-                    final isIOS =
-                        Theme.of(ctx).platform == TargetPlatform.iOS;
-                    if (isIOS) {
-                      return GestureDetector(
-                        onTap: _pickRoleIOS,
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: AppSizes.md,
-                            vertical: AppSizes.sm,
-                          ),
-                          decoration: BoxDecoration(
-                            border: Border.all(color: AppColors.border),
-                            borderRadius:
-                                BorderRadius.circular(AppSizes.radiusSm),
-                          ),
-                          child: Row(
-                            children: [
-                              Expanded(
-                                child: Text(
-                                  _role != null
-                                      ? ContractorRoles.labelFor(_role!)
-                                      : 'Select role',
-                                  style: _role != null
-                                      ? AppTextStyles.bodyMedium
-                                      : AppTextStyles.bodyMedium.copyWith(
-                                          color: AppColors.gray400),
-                                ),
-                              ),
-                              const Icon(Icons.chevron_right,
-                                  size: 20,
-                                  color: AppColors.gray400),
-                            ],
-                          ),
-                        ),
-                      );
-                    }
-                    return DropdownButtonFormField<String>(
-                      initialValue: _role,
-                      decoration: _dec('Select role'),
-                      onChanged: (v) => setState(() => _role = v),
-                      items: [
-                        const DropdownMenuItem(
-                            value: null, child: Text('None')),
-                        ...ContractorRoles.all.map((r) => DropdownMenuItem(
-                            value: r,
-                            child:
-                                Text(ContractorRoles.labelFor(r)))),
-                      ],
-                    );
-                  }),
-                  const SizedBox(height: AppSizes.sm),
-
-                  _Label('Contract amount (optional)'),
+                // ── Edit flow ───────────────────────────────────────────────
+                if (_isEditing) ...[
+                  _Label('Name'),
                   TextFormField(
-                    controller: _contractAmountCtrl,
-                    keyboardType: const TextInputType.numberWithOptions(
-                        decimal: true),
-                    decoration: _dec('0.00'),
+                    controller: _nameCtrl,
+                    readOnly: true,
+                    decoration: _dec('Full name'),
                   ),
                   const SizedBox(height: AppSizes.sm),
-
-                  _Label('Amount paid (optional)'),
-                  TextFormField(
-                    controller: _amountPaidCtrl,
-                    keyboardType: const TextInputType.numberWithOptions(
-                        decimal: true),
-                    decoration: _dec('0.00'),
-                  ),
-                  const SizedBox(height: AppSizes.sm),
-
-                  _Label('Rating (optional)'),
-                  _StarRatingRow(
-                    rating: _rating,
-                    onChanged: (r) => setState(() => _rating = r),
-                  ),
-                  const SizedBox(height: AppSizes.sm),
-
-                  _Label('Review notes (optional)'),
-                  TextFormField(
-                    controller: _reviewCtrl,
-                    maxLines: 3,
-                    textCapitalization: TextCapitalization.sentences,
-                    decoration: _dec('Quality of work, communication…'),
-                  ),
+                  _buildJoinFields(),
                   const SizedBox(height: AppSizes.md),
-
-                  SizedBox(
-                    width: double.infinity,
-                    child: FilledButton(
-                      onPressed: _saving ? null : _save,
-                      style: FilledButton.styleFrom(
-                        backgroundColor: AppColors.deepNavy,
-                        padding: AppPadding.button,
-                      ),
-                      child: _saving
-                          ? const SizedBox(
-                              width: 20,
-                              height: 20,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                                color: Colors.white,
-                              ),
-                            )
-                          : Text(_isEditing ? 'Save Changes' : 'Add'),
-                    ),
-                  ),
+                  _buildSaveButton(),
                   const SizedBox(height: AppSizes.lg),
                 ],
               ],
@@ -423,6 +473,109 @@ class _ContractorFormSheetState extends State<_ContractorFormSheet> {
       ),
     );
   }
+
+  /// Role, amounts, rating, notes — shared across create/edit/link flows.
+  Widget _buildJoinFields() {
+    final isIOS = Theme.of(context).platform == TargetPlatform.iOS;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        _Label('Role (optional)'),
+        if (isIOS)
+          GestureDetector(
+            onTap: _pickRoleIOS,
+            child: Container(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSizes.md,
+                vertical: AppSizes.sm,
+              ),
+              decoration: BoxDecoration(
+                border: Border.all(color: AppColors.border),
+                borderRadius: BorderRadius.circular(AppSizes.radiusSm),
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      _role != null
+                          ? ContractorRoles.labelFor(_role!)
+                          : 'Select role',
+                      style: _role != null
+                          ? AppTextStyles.bodyMedium
+                          : AppTextStyles.bodyMedium
+                              .copyWith(color: AppColors.gray400),
+                    ),
+                  ),
+                  const Icon(Icons.chevron_right,
+                      size: 20, color: AppColors.gray400),
+                ],
+              ),
+            ),
+          )
+        else
+          DropdownButtonFormField<String>(
+            initialValue: _role,
+            decoration: _dec('Select role'),
+            onChanged: (v) => setState(() => _role = v),
+            items: [
+              const DropdownMenuItem(value: null, child: Text('None')),
+              ...ContractorRoles.all.map((r) =>
+                  DropdownMenuItem(value: r, child: Text(ContractorRoles.labelFor(r)))),
+            ],
+          ),
+        const SizedBox(height: AppSizes.sm),
+        _Label('Contract amount (optional)'),
+        TextFormField(
+          controller: _contractAmountCtrl,
+          keyboardType:
+              const TextInputType.numberWithOptions(decimal: true),
+          decoration: _dec('0.00'),
+        ),
+        const SizedBox(height: AppSizes.sm),
+        _Label('Amount paid (optional)'),
+        TextFormField(
+          controller: _amountPaidCtrl,
+          keyboardType:
+              const TextInputType.numberWithOptions(decimal: true),
+          decoration: _dec('0.00'),
+        ),
+        const SizedBox(height: AppSizes.sm),
+        _Label('Rating (optional)'),
+        _StarRatingRow(
+          rating: _rating,
+          onChanged: (r) => setState(() => _rating = r),
+        ),
+        const SizedBox(height: AppSizes.sm),
+        _Label('Review notes (optional)'),
+        TextFormField(
+          controller: _reviewCtrl,
+          maxLines: 3,
+          textCapitalization: TextCapitalization.sentences,
+          decoration: _dec('Quality of work, communication…'),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildSaveButton() => SizedBox(
+        width: double.infinity,
+        child: FilledButton(
+          onPressed: _saving ? null : _save,
+          style: FilledButton.styleFrom(
+            backgroundColor: AppColors.deepNavy,
+            padding: AppPadding.button,
+          ),
+          child: _saving
+              ? const SizedBox(
+                  width: 20,
+                  height: 20,
+                  child: CircularProgressIndicator(
+                      strokeWidth: 2, color: Colors.white),
+                )
+              : Text(_isEditing ? 'Save Changes' : 'Add'),
+        ),
+      );
 }
 
 // ── Supporting widgets ────────────────────────────────────────────────────────
@@ -434,11 +587,9 @@ class _Label extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.only(bottom: AppSizes.xs),
-        child: Text(
-          text,
-          style: AppTextStyles.bodySmall
-              .copyWith(color: AppColors.textSecondary),
-        ),
+        child: Text(text,
+            style: AppTextStyles.bodySmall
+                .copyWith(color: AppColors.textSecondary)),
       );
 }
 
@@ -470,7 +621,8 @@ class _ModeChip extends StatelessWidget {
         child: Text(
           label,
           style: AppTextStyles.labelSmall.copyWith(
-            color: selected ? AppColors.textInverse : AppColors.textPrimary,
+            color:
+                selected ? AppColors.textInverse : AppColors.textPrimary,
             fontWeight: selected ? FontWeight.w600 : FontWeight.normal,
           ),
         ),
