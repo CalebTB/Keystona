@@ -31,7 +31,10 @@ import '../../features/home_profile/screens/home_profile_screen.dart';
 import '../../features/home_profile/screens/lifespan_screen.dart';
 import '../../features/home_profile/screens/system_detail_screen.dart';
 import '../../features/projects/models/project.dart';
+import '../../features/projects/models/project_journal_note.dart';
+import '../../features/projects/screens/note_form_screen.dart';
 import '../../features/projects/screens/project_form_screen.dart';
+import '../../features/projects/screens/project_journal_screen.dart';
 import '../../features/projects/screens/projects_screen.dart';
 import '../../features/home_profile/screens/system_form_screen.dart';
 import '../../features/home_profile/screens/systems_screen.dart';
@@ -99,6 +102,8 @@ abstract final class AppRoutes {
   static const projectBudget = '/projects/:projectId/budget';
   static const projectPhotos = '/projects/:projectId/photos';
   static const projectNotes = '/projects/:projectId/notes';
+  static const projectNotesCreate = '/projects/:projectId/notes/create';
+  static const projectNotesEdit = '/projects/:projectId/notes/:noteId/edit';
 
   // Tab 4 — Settings
   static const settings = '/settings';
@@ -411,8 +416,25 @@ final routerProvider = Provider<GoRouter>((ref) {
                       ),
                       GoRoute(
                         path: 'notes',
-                        builder: (_, _) =>
-                            const PlaceholderScreen(name: 'Project Notes'),
+                        builder: (_, state) => ProjectJournalScreen(
+                          projectId: state.pathParameters['projectId']!,
+                        ),
+                        routes: [
+                          GoRoute(
+                            path: 'create',
+                            builder: (_, state) => NoteFormScreen(
+                              projectId: state.pathParameters['projectId']!,
+                            ),
+                          ),
+                          GoRoute(
+                            path: ':noteId/edit',
+                            builder: (_, state) => NoteFormScreen(
+                              projectId: state.pathParameters['projectId']!,
+                              existingNote:
+                                  state.extra as ProjectJournalNote?,
+                            ),
+                          ),
+                        ],
                       ),
                     ],
                   ),
