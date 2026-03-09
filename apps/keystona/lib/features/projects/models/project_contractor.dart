@@ -26,7 +26,6 @@ abstract class ProjectContractor with _$ProjectContractor {
     int? rating,
     String? reviewNotes,
     required DateTime createdAt,
-    DateTime? deletedAt,
   }) = _ProjectContractor;
 
   factory ProjectContractor.fromJson(Map<String, dynamic> json) =>

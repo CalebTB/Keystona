@@ -113,11 +113,10 @@ class ProjectContractorsNotifier extends _$ProjectContractorsNotifier {
         .from('project_contractors')
         .select(
           'id, project_id, contact_id, user_id, role, contract_amount, '
-          'amount_paid, rating, review_notes, created_at, deleted_at, '
+          'amount_paid, rating, review_notes, created_at, '
           'emergency_contacts(name, phone, email)',
         )
         .eq('project_id', projectId)
-        .isFilter('deleted_at', null)
         .order('created_at', ascending: true);
 
     return (rows as List<dynamic>)
@@ -143,9 +142,6 @@ class ProjectContractorsNotifier extends _$ProjectContractorsNotifier {
       rating: row['rating'] as int?,
       reviewNotes: row['review_notes'] as String?,
       createdAt: DateTime.parse(row['created_at'] as String),
-      deletedAt: row['deleted_at'] != null
-          ? DateTime.parse(row['deleted_at'] as String)
-          : null,
     );
   }
 }
