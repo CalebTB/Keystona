@@ -2,6 +2,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../../../services/supabase_service.dart';
 import '../models/project_budget_item.dart';
+import 'project_detail_provider.dart';
 
 part 'project_budget_provider.g.dart';
 
@@ -40,8 +41,7 @@ class ProjectBudgetNotifier extends _$ProjectBudgetNotifier {
 
     state = const AsyncLoading();
     state = await AsyncValue.guard(_fetch);
-
-    // Note: projectDetailProvider is in #52 — invalidation happens post-merge.
+    await _syncActualSpent();
 
     return inserted['id'] as String;
   }
@@ -55,8 +55,7 @@ class ProjectBudgetNotifier extends _$ProjectBudgetNotifier {
 
     state = const AsyncLoading();
     state = await AsyncValue.guard(_fetch);
-
-    // projectDetailProvider invalidated post-merge with #52.
+    await _syncActualSpent();
   }
 
   /// Soft-deletes a budget line item by [id].
@@ -68,23 +67,21 @@ class ProjectBudgetNotifier extends _$ProjectBudgetNotifier {
 
     state = const AsyncLoading();
     state = await AsyncValue.guard(_fetch);
-
-    // projectDetailProvider invalidated post-merge with #52.
+    await _syncActualSpent();
   }
 
-  // ── Summary RPC ───────────────────────────────────────────────────────────
-
-  /// Fetches the budget summary from the `get_project_budget_summary` RPC.
-  Future<BudgetSummary> fetchSummary() async {
+  /// Writes the sum of [actualCost] across all items to [projects.actual_spent]
+  /// and refreshes the project detail provider so the hub tile stays current.
+  Future<void> _syncActualSpent() async {
+    final items = state.value ?? [];
+    final total = items.fold<double>(0, (s, i) => s + i.actualCost);
     try {
-      final result = await SupabaseService.client.rpc(
-        'get_project_budget_summary',
-        params: {'p_project_id': projectId},
-      );
-      if (result == null) return BudgetSummary.empty();
-      return BudgetSummary.fromRpc(result as Map<String, dynamic>);
+      await SupabaseService.client
+          .from('projects')
+          .update({'actual_spent': total}).eq('id', projectId);
+      ref.invalidate(projectDetailProvider(projectId));
     } catch (_) {
-      return BudgetSummary.empty();
+      // Non-fatal — the budget list is already correct.
     }
   }
 
@@ -105,14 +102,19 @@ class ProjectBudgetNotifier extends _$ProjectBudgetNotifier {
   }
 }
 
-/// Provider for the budget summary of a project.
-/// Uses [FutureProvider] so it can be watched directly in the summary header.
+/// Computes the budget summary directly from the loaded items list.
+/// Re-evaluates automatically whenever [projectBudgetProvider] changes.
 @riverpod
 Future<BudgetSummary> projectBudgetSummary(
     Ref ref, String projectId) async {
-  // Watch the items list so summary re-fetches when items change.
-  ref.watch(projectBudgetProvider(projectId));
-  return ref
-      .read(projectBudgetProvider(projectId).notifier)
-      .fetchSummary();
+  final items = await ref.watch(projectBudgetProvider(projectId).future);
+  final estimated =
+      items.fold<double>(0, (s, i) => s + i.estimatedCost);
+  final actual = items.fold<double>(0, (s, i) => s + i.actualCost);
+  return BudgetSummary(
+    estimatedTotal: estimated,
+    actualTotal: actual,
+    remaining: estimated - actual,
+    categoryBreakdown: [],
+  );
 }
