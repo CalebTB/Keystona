@@ -114,7 +114,7 @@ class ProjectContractorsNotifier extends _$ProjectContractorsNotifier {
         .select(
           'id, project_id, contact_id, user_id, role, contract_amount, '
           'amount_paid, rating, review_notes, created_at, '
-          'emergency_contacts(name, phone, email)',
+          'emergency_contacts(name, phone_primary, phone_secondary, email)',
         )
         .eq('project_id', projectId)
         .order('created_at', ascending: true);
@@ -134,7 +134,7 @@ class ProjectContractorsNotifier extends _$ProjectContractorsNotifier {
       contactId: row['contact_id'] as String,
       userId: row['user_id'] as String,
       contactName: contact['name'] as String? ?? 'Unknown',
-      contactPhone: contact['phone'] as String?,
+      contactPhone: contact['phone_primary'] as String?,
       contactEmail: contact['email'] as String?,
       role: row['role'] as String?,
       contractAmount: (row['contract_amount'] as num?)?.toDouble(),
