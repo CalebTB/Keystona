@@ -41,7 +41,7 @@ class ProjectBudgetNotifier extends _$ProjectBudgetNotifier {
 
     state = const AsyncLoading();
     state = await AsyncValue.guard(_fetch);
-    await _syncActualSpent();
+    ref.invalidate(projectDetailProvider(projectId));
 
     return inserted['id'] as String;
   }
@@ -55,7 +55,7 @@ class ProjectBudgetNotifier extends _$ProjectBudgetNotifier {
 
     state = const AsyncLoading();
     state = await AsyncValue.guard(_fetch);
-    await _syncActualSpent();
+    ref.invalidate(projectDetailProvider(projectId));
   }
 
   /// Soft-deletes a budget line item by [id].
@@ -67,22 +67,7 @@ class ProjectBudgetNotifier extends _$ProjectBudgetNotifier {
 
     state = const AsyncLoading();
     state = await AsyncValue.guard(_fetch);
-    await _syncActualSpent();
-  }
-
-  /// Writes the sum of [actualCost] across all items to [projects.actual_spent]
-  /// and refreshes the project detail provider so the hub tile stays current.
-  Future<void> _syncActualSpent() async {
-    final items = state.value ?? [];
-    final total = items.fold<double>(0, (s, i) => s + i.actualCost);
-    try {
-      await SupabaseService.client
-          .from('projects')
-          .update({'actual_spent': total}).eq('id', projectId);
-      ref.invalidate(projectDetailProvider(projectId));
-    } catch (_) {
-      // Non-fatal — the budget list is already correct.
-    }
+    ref.invalidate(projectDetailProvider(projectId));
   }
 
   // ── Private fetch ─────────────────────────────────────────────────────────
@@ -95,22 +80,37 @@ class ProjectBudgetNotifier extends _$ProjectBudgetNotifier {
         .isFilter('deleted_at', null)
         .order('created_at', ascending: true);
 
-    return (rows as List<dynamic>)
+    final items = (rows as List<dynamic>)
         .cast<Map<String, dynamic>>()
         .map(ProjectBudgetItem.fromJson)
         .toList();
+
+    // Sync actual_spent to the projects table so the list card stays current.
+    final total = items.fold<double>(0, (s, i) => s + i.actualCost);
+    try {
+      await SupabaseService.client
+          .from('projects')
+          .update({'actual_spent': total}).eq('id', projectId);
+    } catch (_) {
+      // Non-fatal.
+    }
+
+    return items;
   }
 }
 
-/// Computes the budget summary directly from the loaded items list.
-/// Re-evaluates automatically whenever [projectBudgetProvider] changes.
+/// Computes the budget summary from the loaded items list.
+/// Uses the project's [estimatedBudget] (set at creation) as the budget cap,
+/// and sums [actualCost] across items for the spent figure.
 @riverpod
 Future<BudgetSummary> projectBudgetSummary(
     Ref ref, String projectId) async {
   final items = await ref.watch(projectBudgetProvider(projectId).future);
-  final estimated =
-      items.fold<double>(0, (s, i) => s + i.estimatedCost);
+  final project =
+      await ref.watch(projectDetailProvider(projectId).future);
+
   final actual = items.fold<double>(0, (s, i) => s + i.actualCost);
+  final estimated = project.estimatedBudget ?? 0;
   return BudgetSummary(
     estimatedTotal: estimated,
     actualTotal: actual,
