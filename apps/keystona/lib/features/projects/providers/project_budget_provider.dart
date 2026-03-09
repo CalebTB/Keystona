@@ -3,6 +3,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import '../../../services/supabase_service.dart';
 import '../models/project_budget_item.dart';
 import 'project_detail_provider.dart';
+import 'projects_provider.dart';
 
 part 'project_budget_provider.g.dart';
 
@@ -42,6 +43,7 @@ class ProjectBudgetNotifier extends _$ProjectBudgetNotifier {
     state = const AsyncLoading();
     state = await AsyncValue.guard(_fetch);
     ref.invalidate(projectDetailProvider(projectId));
+    ref.invalidate(projectsProvider);
 
     return inserted['id'] as String;
   }
@@ -56,6 +58,7 @@ class ProjectBudgetNotifier extends _$ProjectBudgetNotifier {
     state = const AsyncLoading();
     state = await AsyncValue.guard(_fetch);
     ref.invalidate(projectDetailProvider(projectId));
+    ref.invalidate(projectsProvider);
   }
 
   /// Soft-deletes a budget line item by [id].
@@ -68,6 +71,7 @@ class ProjectBudgetNotifier extends _$ProjectBudgetNotifier {
     state = const AsyncLoading();
     state = await AsyncValue.guard(_fetch);
     ref.invalidate(projectDetailProvider(projectId));
+    ref.invalidate(projectsProvider);
   }
 
   // ── Private fetch ─────────────────────────────────────────────────────────
@@ -91,6 +95,7 @@ class ProjectBudgetNotifier extends _$ProjectBudgetNotifier {
       await SupabaseService.client
           .from('projects')
           .update({'actual_spent': total}).eq('id', projectId);
+      ref.invalidate(projectsProvider);
     } catch (_) {
       // Non-fatal.
     }
