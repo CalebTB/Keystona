@@ -490,15 +490,17 @@ class _TemplatePromptState extends ConsumerState<_TemplatePrompt> {
           const SizedBox(height: AppSizes.sm),
           Row(
             children: [
-              OutlinedButton(
-                onPressed: _loading ? null : _loadTemplates,
-                child: _loading
-                    ? const SizedBox(
-                        width: 16,
-                        height: 16,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : const Text('Load Template'),
+              Expanded(
+                child: OutlinedButton(
+                  onPressed: _loading ? null : _loadTemplates,
+                  child: _loading
+                      ? const SizedBox(
+                          width: 16,
+                          height: 16,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Text('Load Template'),
+                ),
               ),
               const SizedBox(width: AppSizes.sm),
               TextButton(
