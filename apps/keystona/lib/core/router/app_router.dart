@@ -31,6 +31,7 @@ import '../../features/home_profile/screens/home_profile_screen.dart';
 import '../../features/home_profile/screens/lifespan_screen.dart';
 import '../../features/home_profile/screens/system_detail_screen.dart';
 import '../../features/projects/models/project.dart';
+import '../../features/projects/screens/project_documents_screen.dart';
 import '../../features/projects/screens/project_form_screen.dart';
 import '../../features/projects/screens/projects_screen.dart';
 import '../../features/home_profile/screens/system_form_screen.dart';
@@ -99,6 +100,7 @@ abstract final class AppRoutes {
   static const projectBudget = '/projects/:projectId/budget';
   static const projectPhotos = '/projects/:projectId/photos';
   static const projectNotes = '/projects/:projectId/notes';
+  static const projectDocuments = '/projects/:projectId/documents';
 
   // Tab 4 — Settings
   static const settings = '/settings';
@@ -413,6 +415,12 @@ final routerProvider = Provider<GoRouter>((ref) {
                         path: 'notes',
                         builder: (_, _) =>
                             const PlaceholderScreen(name: 'Project Notes'),
+                      ),
+                      GoRoute(
+                        path: 'documents',
+                        builder: (_, state) => ProjectDocumentsScreen(
+                          projectId: state.pathParameters['projectId']!,
+                        ),
                       ),
                     ],
                   ),
