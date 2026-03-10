@@ -507,11 +507,6 @@ final routerProvider = Provider<GoRouter>((ref) {
                       ),
                       GoRoute(
                         path: 'documents',
-                        builder: (_, _) =>
-                            const PlaceholderScreen(name: 'Project Documents'),
-                      ),
-                      GoRoute(
-                        path: 'documents',
                         builder: (_, state) => ProjectDocumentsScreen(
                           projectId: state.pathParameters['projectId']!,
                         ),
