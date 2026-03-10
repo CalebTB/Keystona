@@ -13,7 +13,7 @@ part 'project_photos_provider.g.dart';
 const _kBucket = 'project-photos';
 
 const _kColumns =
-    'id, project_id, property_id, storage_path, photo_type, room_tag, phase_id, pair_id, caption, created_at';
+    'id, project_id, storage_path, photo_type, room_tag, phase_id, pair_id, caption, created_at';
 
 @riverpod
 class ProjectPhotosNotifier extends _$ProjectPhotosNotifier {
@@ -77,7 +77,6 @@ class ProjectPhotosNotifier extends _$ProjectPhotosNotifier {
 
     await client.from('project_photos').insert({
       'project_id': projectId,
-      'property_id': propertyId,
       'storage_path': storagePath,
       'photo_type': photoType,
       // ignore: use_null_aware_elements

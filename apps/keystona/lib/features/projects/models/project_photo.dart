@@ -11,7 +11,6 @@ abstract class ProjectPhoto with _$ProjectPhoto {
   const factory ProjectPhoto({
     required String id,
     required String projectId,
-    required String propertyId,
     required String storagePath,
     /// Signed URL — computed at load time, not persisted.
     String? signedUrl,
