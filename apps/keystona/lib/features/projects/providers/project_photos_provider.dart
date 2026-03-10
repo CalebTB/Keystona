@@ -47,7 +47,8 @@ class ProjectPhotosNotifier extends _$ProjectPhotosNotifier {
   }
 
   /// Picks an image (already selected via [ImagePicker]) and uploads it.
-  Future<void> uploadPhoto({
+  /// Returns the new photo's ID.
+  Future<String> uploadPhoto({
     required XFile file,
     required String photoType,
     String? roomTag,
@@ -75,7 +76,7 @@ class ProjectPhotosNotifier extends _$ProjectPhotosNotifier {
       contentType: 'image/jpeg',
     );
 
-    await client.from('project_photos').insert({
+    final row = await client.from('project_photos').insert({
       'project_id': projectId,
       'user_id': userId,
       'storage_path': storagePath,
@@ -86,11 +87,13 @@ class ProjectPhotosNotifier extends _$ProjectPhotosNotifier {
       if (phaseId != null) 'phase_id': phaseId,
       // ignore: use_null_aware_elements
       if (caption != null && caption.isNotEmpty) 'caption': caption,
-    });
+    }).select('id').single();
 
     // NOTE: After merge-train lands #52, also invalidate projectDetailProvider(projectId) here.
     ref.invalidateSelf();
     await future;
+
+    return row['id'] as String;
   }
 
   /// Links a before and after photo with a shared [pairId].

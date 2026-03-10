@@ -66,36 +66,35 @@ class _ProjectPhotosScreenState
   }
 
   Future<void> _addAfter(
-      BuildContext ctx, String beforeId, List<ProjectPhoto> all) async {
-    final afterPhotos = all
-        .where((p) => p.photoType == 'after' && p.pairId == null)
-        .toList();
-
-    if (afterPhotos.isEmpty) {
-      SnackbarService.showError(
-          ctx, 'No unpaired "after" photos. Add one first.');
-      return;
-    }
-
-    final selected = await showCupertinoModalPopup<ProjectPhoto?>(
-      context: ctx,
-      builder: (_) => Material(
-        type: MaterialType.transparency,
-        child: _AfterPhotoPicker(photos: afterPhotos),
-      ),
+      BuildContext ctx, String beforeId) async {
+    // Pick photo from library first.
+    final picked = await ImagePicker().pickImage(
+      source: ImageSource.gallery,
+      imageQuality: 70,
+      maxWidth: 1920,
+      maxHeight: 1920,
     );
-    if (selected == null) return;
+    if (picked == null) return;
     if (!ctx.mounted) return;
 
+    setState(() => _uploading = true);
+    final notifier =
+        ref.read(projectPhotosProvider(widget.projectId).notifier);
     try {
-      final notifier =
-          ref.read(projectPhotosProvider(widget.projectId).notifier);
-      await notifier.pairPhotos(beforeId, selected.id);
+      // Upload as "after" type and capture the new photo's ID.
+      final newId = await notifier.uploadPhoto(
+        file: picked,
+        photoType: 'after',
+      );
+      // Auto-pair with the before photo.
+      await notifier.pairPhotos(beforeId, newId);
       if (!ctx.mounted) return;
-      SnackbarService.showSuccess(ctx, 'Photos paired!');
+      SnackbarService.showSuccess(ctx, 'After photo added and paired!');
     } catch (_) {
       if (!ctx.mounted) return;
-      SnackbarService.showError(ctx, 'Could not pair photos.');
+      SnackbarService.showError(ctx, 'Upload failed. Please try again.');
+    } finally {
+      if (mounted) setState(() => _uploading = false);
     }
   }
 
@@ -255,7 +254,7 @@ class _ProjectPhotosScreenState
                           return PhotoGridItem(
                             photo: p,
                             onTap: () => _onTapPhoto(ctx, p, photos),
-                            onAddAfter: () => _addAfter(ctx, p.id, photos),
+                            onAddAfter: () => _addAfter(ctx, p.id),
                             onDelete: () => _confirmDelete(ctx, p),
                           );
                         },
@@ -441,64 +440,3 @@ class _PhotoViewer extends StatelessWidget {
   }
 }
 
-/// Sheet to pick an "after" photo to pair with a "before".
-class _AfterPhotoPicker extends StatelessWidget {
-  const _AfterPhotoPicker({required this.photos});
-  final List<ProjectPhoto> photos;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      padding: AppPadding.screen,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Center(
-            child: Container(
-              width: 36,
-              height: 4,
-              margin: const EdgeInsets.only(bottom: AppSizes.md),
-              decoration: BoxDecoration(
-                color: AppColors.gray300,
-                borderRadius: BorderRadius.circular(AppSizes.radiusFull),
-              ),
-            ),
-          ),
-          Text('Select After Photo', style: AppTextStyles.h3),
-          const SizedBox(height: AppSizes.md),
-          Flexible(
-            child: GridView.builder(
-              shrinkWrap: true,
-              gridDelegate:
-                  const SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: 3,
-                mainAxisSpacing: AppSizes.xs,
-                crossAxisSpacing: AppSizes.xs,
-              ),
-              itemCount: photos.length,
-              itemBuilder: (ctx, i) {
-                final p = photos[i];
-                return GestureDetector(
-                  onTap: () =>
-                      Navigator.of(ctx, rootNavigator: true).pop(p),
-                  child: ClipRRect(
-                    borderRadius:
-                        BorderRadius.circular(AppSizes.radiusSm),
-                    child: p.signedUrl != null
-                        ? Image.network(p.signedUrl!, fit: BoxFit.cover)
-                        : Container(color: AppColors.gray200),
-                  ),
-                );
-              },
-            ),
-          ),
-          const SizedBox(height: AppSizes.md),
-        ],
-      ),
-    );
-  }
-}
