@@ -12,42 +12,40 @@ import '../providers/project_documents_provider.dart';
 ///
 /// Returns `({String documentId, String linkType})` or `null` if cancelled.
 Future<({String documentId, String linkType})?> showDocumentLinkPickerSheet(
-    BuildContext context, WidgetRef ref) async {
+    BuildContext context) async {
   final isIOS = Theme.of(context).platform == TargetPlatform.iOS;
   if (isIOS) {
     return showCupertinoModalPopup<({String documentId, String linkType})?>(
       context: context,
-      builder: (_) => Material(
+      builder: (_) => const Material(
         type: MaterialType.transparency,
-        child: _DocumentLinkPickerSheet(ref: ref),
+        child: _DocumentLinkPickerSheet(),
       ),
     );
   }
   return showModalBottomSheet<({String documentId, String linkType})?>(
     context: context,
     isScrollControlled: true,
-    builder: (_) => _DocumentLinkPickerSheet(ref: ref),
+    builder: (_) => const _DocumentLinkPickerSheet(),
   );
 }
 
-class _DocumentLinkPickerSheet extends StatefulWidget {
-  const _DocumentLinkPickerSheet({required this.ref});
-  final WidgetRef ref;
+class _DocumentLinkPickerSheet extends ConsumerStatefulWidget {
+  const _DocumentLinkPickerSheet();
 
   @override
-  State<_DocumentLinkPickerSheet> createState() =>
+  ConsumerState<_DocumentLinkPickerSheet> createState() =>
       _DocumentLinkPickerSheetState();
 }
 
 class _DocumentLinkPickerSheetState
-    extends State<_DocumentLinkPickerSheet> {
+    extends ConsumerState<_DocumentLinkPickerSheet> {
   String? _selectedDocId;
   String _linkType = 'general';
 
   @override
   Widget build(BuildContext context) {
-    final asyncDocs =
-        widget.ref.watch(propertyDocumentPickerListProvider);
+    final asyncDocs = ref.watch(propertyDocumentPickerListProvider);
 
     return ConstrainedBox(
       constraints: BoxConstraints(

@@ -24,7 +24,7 @@ class ProjectDocumentsScreen extends ConsumerWidget {
     final isIOS = Theme.of(context).platform == TargetPlatform.iOS;
 
     Future<void> onLink() async {
-      final result = await showDocumentLinkPickerSheet(context, ref);
+      final result = await showDocumentLinkPickerSheet(context);
       if (result == null) return;
       if (!context.mounted) return;
       try {
