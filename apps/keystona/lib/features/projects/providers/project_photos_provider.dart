@@ -77,6 +77,7 @@ class ProjectPhotosNotifier extends _$ProjectPhotosNotifier {
 
     await client.from('project_photos').insert({
       'project_id': projectId,
+      'user_id': userId,
       'storage_path': storagePath,
       'photo_type': photoType,
       // ignore: use_null_aware_elements
