@@ -281,16 +281,12 @@ void main() {
       expect(c.dateLabel, 'OCT 28');
     });
 
-    test('the Done summary totals cost and times since the first year', () {
+    test('the Done meta names the date and who did it', () {
       final done = [
         ItemCompletion(id: '1', taskName: 'A', completedOn: DateTime(2026, 7, 6), doneBy: 'You', cost: 22),
         ItemCompletion(id: '2', taskName: 'B', completedOn: DateTime(2025, 10, 1), doneBy: 'Summit Heating & Air', cost: 129),
         ItemCompletion(id: '3', taskName: 'C', completedOn: DateTime(2026, 3, 30), doneBy: 'You'),
       ];
-      final s = ItemTasks.summary(done)!;
-      expect(s.spentLabel, '\$151');
-      expect(s.caption, 'SPENT ON UPKEEP SINCE 2025 · 3 TIMES');
-      expect(ItemTasks.summary(const []), isNull);
       expect(ItemTasks.doneMeta(done[0], today), 'JUL 6 · YOU');
       expect(ItemTasks.doneMeta(done[1], today), 'OCT 2025 · SUMMIT HEATING & AIR');
     });

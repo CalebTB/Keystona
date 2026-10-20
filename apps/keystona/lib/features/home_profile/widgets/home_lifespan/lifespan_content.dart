@@ -21,12 +21,18 @@ class LifespanContent extends StatelessWidget {
     required this.tab,
     required this.onTab,
     required this.onOpen,
+    required this.premium,
+    required this.onUnlock,
   });
 
   final HomeLifespanData data;
   final int tab;
   final ValueChanged<int> onTab;
   final ValueChanged<ItemRef> onOpen;
+
+  /// Premium shows the set-aside table; free accounts get a locked card.
+  final bool premium;
+  final VoidCallback onUnlock;
 
   /// Tab index to item kind: 0 all, 1 systems, 2 appliances.
   static ItemKind? kindFor(int tab) => switch (tab) {
@@ -65,7 +71,11 @@ class LifespanContent extends StatelessWidget {
           firstYear: data.forecast.firstYear,
           onOpen: onOpen,
         ),
-        LifespanSetAside(forecast: data.forecast),
+        LifespanSetAside(
+          forecast: data.forecast,
+          premium: premium,
+          onUnlock: onUnlock,
+        ),
       ],
     );
   }

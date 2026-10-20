@@ -16,6 +16,7 @@ import '../../maintenance/widgets/actions/task_quick_done.dart';
 import '../../maintenance/widgets/reminders/reminders_centered_page.dart';
 import '../../maintenance/widgets/reminders/reminders_page.dart';
 import '../models/item_ref.dart';
+import '../models/item_service_entry.dart';
 import '../models/scan_prefill.dart';
 import '../models/system.dart';
 import '../models/system_detail.dart';
@@ -31,12 +32,12 @@ import '../widgets/service/log_service_sheet.dart';
 import '../widgets/shared/item_documents_card.dart';
 import '../widgets/shared/item_hero.dart';
 import '../widgets/shared/item_key_value_card.dart';
+import '../widgets/shared/item_next_up_list.dart';
 import '../widgets/system_detail/detail_section.dart';
 import '../widgets/system_detail/detail_top_bar.dart';
 import '../widgets/system_detail/system_detail_skeleton.dart';
 import '../widgets/system_detail/system_history_section.dart';
 import '../widgets/system_detail/system_lifespan_card.dart';
-import '../widgets/system_detail/system_next_up.dart';
 import '../widgets/system_detail/system_status_chip.dart';
 import '../widgets/system_detail/system_warranty_card.dart';
 import '../widgets/system_detail/warranty_check_card.dart';
@@ -102,6 +103,12 @@ class _SystemDetailScreenState extends ConsumerState<SystemDetailScreen> {
       }
     }
     if (mounted) setState(() => _warrantyBusy = false);
+  }
+
+  void _editEntry(List<ItemServiceEntry> log, String id) {
+    final entry = log.where((e) => e.id == id).firstOrNull;
+    if (entry == null) return;
+    LogServiceSheet.show(context, ref, _item, editing: entry);
   }
 
   void _openTask(String id) =>
@@ -190,17 +197,21 @@ class _SystemDetailScreenState extends ConsumerState<SystemDetailScreen> {
           if (nextUp.isNotEmpty)
             DetailSection(
               label: '${SystemsCopy.nextUpSection} · ${nextUp.length}',
-              child: SystemNextUp(
-                entries: nextUp,
-                allLabel: SystemsCopy.allTasks(taskTotal, system.category),
+              child: ItemNextUpList(
+                tasks: nextUp,
+                allLabel:
+                    '${SystemsCopy.allTasks(taskTotal, system.category)} ›',
                 onTap: _openTask,
                 onToggle: (id) => TaskQuickDone.run(
                   context,
                   ref,
                   tasks.firstWhere((t) => t.id == id),
                 ),
-                onLongPress: (id) =>
-                    TaskMenu.show(context, ref, tasks.firstWhere((t) => t.id == id)),
+                onLongPress: (id) => TaskMenu.show(
+                  context,
+                  ref,
+                  tasks.firstWhere((t) => t.id == id),
+                ),
                 onAll: () => context.push(_route(AppRoutes.homeSystemTasks)),
               ),
             ),
@@ -218,6 +229,7 @@ class _SystemDetailScreenState extends ConsumerState<SystemDetailScreen> {
             child: SystemHistoryBody(
               rows: history,
               onLog: () => LogServiceSheet.show(context, ref, _item),
+              onEntryTap: (id) => _editEntry(log, id),
             ),
           ),
           if (docs.isNotEmpty)

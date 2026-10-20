@@ -15,10 +15,15 @@ class NextFiveYearsCard extends StatelessWidget {
     super.key,
     required this.forecast,
     required this.onTap,
+    required this.showMonthly,
   });
 
   final LifespanForecast forecast;
   final VoidCallback onTap;
+
+  /// The monthly set-aside amount is Premium: free accounts see the sentence
+  /// without it.
+  final bool showMonthly;
 
   @override
   Widget build(BuildContext context) {
@@ -52,7 +57,7 @@ class NextFiveYearsCard extends StatelessWidget {
           Text(
             nothing
                 ? HomeProfileCopy.nothingDueBody
-                : HomeProfileCopy.nextFiveBody(forecast),
+                : HomeProfileCopy.nextFiveBody(forecast, showMonthly: showMonthly),
             style: AuroraHomeAType.summaryBody,
           ),
           if (!nothing) ...[

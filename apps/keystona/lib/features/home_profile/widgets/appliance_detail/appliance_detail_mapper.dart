@@ -1,7 +1,10 @@
 import 'package:intl/intl.dart';
 
 import '../../../documents/models/document_format.dart';
+import '../../../maintenance/models/maintenance_task.dart';
+import '../../../maintenance/models/task_schedule.dart';
 import '../../../maintenance/services/task_format.dart';
+import '../../../maintenance/tasks_copy.dart';
 import '../../appliance_copy.dart';
 import '../../models/appliance.dart';
 import '../../models/appliance_dates.dart';
@@ -9,12 +12,25 @@ import '../../models/appliance_specs.dart';
 import '../../models/item_document.dart';
 import '../../models/item_service_entry.dart';
 import '../shared/item_document_row.dart';
+import '../shared/item_next_up_entry.dart';
 import '../shared/item_key_value.dart';
 import '../shared/item_timeline_row.dart';
 
 /// Turns an appliance and its related records into the rows the detail cards
 /// show. Pure Dart, so the wording and the sums are tested directly.
 abstract final class ApplianceDetailMapper {
+  /// A task as a "Next up" row: the same dates and meta line (with who does
+  /// it) the task lists use.
+  static ItemNextUpEntry nextUp(MaintenanceTask task, DateTime today) =>
+      ItemNextUpEntry(
+        id: task.id,
+        name: task.name,
+        metaLine: TasksCopy.meta(task, withWho: true),
+        dateLabel: TasksCopy.dateLabel(task.dueDate),
+        soon: TaskSchedule.isSoon(task, today),
+        overdue: TaskSchedule.isOverdue(task, today),
+      );
+
   /// The PURCHASE card: price, retailer, purchase date and warranty. Only
   /// what is known.
   static List<ItemKeyValue> purchase(Appliance a) {
@@ -85,6 +101,7 @@ abstract final class ApplianceDetailMapper {
             hollow:
                 e.kind == ServiceKind.installed ||
                 e.kind == ServiceKind.purchased,
+            entryId: e.id,
           ),
         ),
     ];

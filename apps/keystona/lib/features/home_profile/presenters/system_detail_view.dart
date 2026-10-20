@@ -126,6 +126,7 @@ abstract final class SystemDetailView {
           hollow:
               e.kind == ServiceKind.installed ||
               e.kind == ServiceKind.purchased,
+          entryId: e.id,
         ),
       ));
     }

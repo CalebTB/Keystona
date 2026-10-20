@@ -89,6 +89,16 @@ void main() {
     expect(find.text('MANUAL · PDF · 64 PAGES'), findsOneWidget);
   });
 
+  testWidgets('a long press on a next-up row opens the task menu', (
+    tester,
+  ) async {
+    await openScreen(tester, screen, size: tall, overrides: kitOverrides().cast());
+    await tester.longPress(find.text('Wipe the door gasket'));
+    await settle(tester);
+    expect(find.text('Skip this time'), findsOneWidget);
+    expect(find.text('Open the task'), findsOneWidget);
+  });
+
   testWidgets('Edit sits at the right edge and opens the form with the appliance', (
     tester,
   ) async {

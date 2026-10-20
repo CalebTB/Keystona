@@ -111,10 +111,13 @@ Decided 2026-10-21 (user answers):
 
 Still open:
 
-- [ ] **Done tab:** merge `item_service_log` entries with finished task completions, as the kit's Done tab does (recommended; waiting on the user's go).
-- [ ] **Year built:** use it as the fallback start date for systems with no install date, labelled as an estimate (recommended; waiting on the user's go). Today the "year built changed" note is shown but nothing uses year built.
-- [ ] `ItemNextUpList` (shared) has no `onLongPress`, so SystemDetail and ApplianceDetail compose `AuroraTaskRow` directly (`SystemNextUp`, `ApplianceNextUp`): move the long-press into the shared list and delete both (internal refactor, no visible change; in progress).
-- [ ] Verify the Anthropic model id in `scan-label` (`claude-opus-4-8`) is current before relying on it.
+- [x] Done tab now merges `item_service_log` entries with finished task completions (done 2026-10-21). Log rows are tappable (edit/remove with Undo).
+- [x] Long-press lives in the shared `ItemNextUpList`; `SystemNextUp`/`ApplianceNextUp` deleted.
+- [x] "What to set aside" table and the monthly amount are Premium. Free users lose the monthly sentence on the profile card; five-year totals stay free. Open: lock those too?
+- [x] `scan-label` deployed (v8) with structured specs, label-found flag and per-field confidence. Model id `claude-opus-4-8` still to be confirmed current; the deployed `_shared/sentry.ts` is a trimmed copy (no `captureInvocation`).
+- [ ] **Year built fallback** (systems only, labelled estimate, never saved as install date): install date, then scan manufacture date, then year built, then unknown.
+- [ ] Invented copy to review: `home_followup_copy.dart` (remove entry, locked set-aside card, upgrade sheet), `item_done_copy.dart` (kind labels, partial-failure notices), scan "Specifications" section on the create form. The locked card, remove button and "UNDER WARRANTY" line have no kit design.
+- [ ] Weak test: "Undo after the screen closed" passes with or without the container-based restore.
 
 Decisions still open (Sprint 3): should the callout on the profile also show at "aging" (75-90%) or only 90%+? Where should "no home yet" send people (today onboarding's property step)? Several photos on Edit Home (today one)? "Add by hand" from the scan chooser: which kind? Should HomeSystems "+ Add" show the chooser first (today it opens the system camera)? Photo limit during the trial? Should an item screen allow deleting a task (kit has no delete UI)? "HEALTHY" = status + lifespan band (as built).
 

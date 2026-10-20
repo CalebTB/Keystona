@@ -42,9 +42,13 @@ class SystemFormController extends ChangeNotifier {
     warrantyProvider = TextEditingController(text: s?.warrantyProvider ?? '');
     notes = TextEditingController(text: s?.notes ?? '');
     final specs = s?.specifications ?? const <String, dynamic>{};
-    fuel = TextEditingController(text: '${specs[specFuel] ?? ''}');
-    output = TextEditingController(text: '${specs[specOutput] ?? ''}');
-    filter = TextEditingController(text: '${specs[specFilter] ?? ''}');
+    fuel = TextEditingController(text: '${specs[specFuel] ?? scan.fuel ?? ''}');
+    output = TextEditingController(
+      text: '${specs[specOutput] ?? scan.output ?? ''}',
+    );
+    filter = TextEditingController(
+      text: '${specs[specFilter] ?? scan.filter ?? ''}',
+    );
     _specs = {...specs};
 
     final installed = s?.installedOn;
@@ -154,12 +158,40 @@ class SystemFormController extends ChangeNotifier {
   /// The year the system should be replaced, null without an install year.
   int? get replaceYear => year == null ? null : year! + life;
 
-  /// A scanned field stays "from scan" until its value differs.
-  bool brandFromScan() => _same(brand.text, scan.brand);
-  bool modelFromScan() => _same(model.text, scan.model);
-  bool serialFromScan() => _same(serial.text, scan.serial);
-  bool monthFromScan() => scan.month != null && month == scan.month;
-  bool yearFromScan() => scan.year != null && year == scan.year;
+  /// A scanned field stays "from scan" until its value differs. A field the
+  /// scan was unsure of never wears the edge: it asks to be checked instead.
+  bool brandFromScan() =>
+      !scan.check.contains(ScanCheck.brand) && _same(brand.text, scan.brand);
+  bool modelFromScan() =>
+      !scan.check.contains(ScanCheck.model) && _same(model.text, scan.model);
+  bool serialFromScan() =>
+      !scan.check.contains(ScanCheck.serial) && _same(serial.text, scan.serial);
+  bool monthFromScan() =>
+      !scan.check.contains(ScanCheck.date) &&
+      scan.month != null &&
+      month == scan.month;
+  bool yearFromScan() =>
+      !scan.check.contains(ScanCheck.date) &&
+      scan.year != null &&
+      year == scan.year;
+  bool fuelFromScan() => _same(fuel.text, scan.fuel);
+  bool outputFromScan() => _same(output.text, scan.output);
+  bool filterFromScan() => _same(filter.text, scan.filter);
+
+  /// A low-confidence scanned value still unchanged: the form says to check it.
+  bool brandNeedsCheck() =>
+      scan.check.contains(ScanCheck.brand) && _same(brand.text, scan.brand);
+  bool modelNeedsCheck() =>
+      scan.check.contains(ScanCheck.model) && _same(model.text, scan.model);
+  bool serialNeedsCheck() =>
+      scan.check.contains(ScanCheck.serial) && _same(serial.text, scan.serial);
+  bool dateNeedsCheck() =>
+      scan.check.contains(ScanCheck.date) &&
+      ((scan.year != null && year == scan.year) ||
+          (scan.month != null && month == scan.month));
+
+  /// The scan read fuel, output or filter size, so the create form shows them.
+  bool get showScanSpecs => !isEditing && scan.hasSpecs;
 
   static bool _same(String text, String? scanned) =>
       scanned != null && text.trim() == scanned;
@@ -287,6 +319,7 @@ class SystemFormController extends ChangeNotifier {
         if (_orNull(model) != null) 'model': _text(model),
         if (_orNull(serial) != null) 'serial_number': _text(serial),
         'installation_date': ?date,
+        if (_specifications().isNotEmpty) 'specifications': _specifications(),
         'expected_lifespan_min': life,
         'expected_lifespan_max': life,
         if (lifeTouched) 'lifespan_override': life,

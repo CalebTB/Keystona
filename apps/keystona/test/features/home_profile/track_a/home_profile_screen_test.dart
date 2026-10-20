@@ -195,4 +195,24 @@ void main() {
     await t.pumpAndSettle();
     expect(find.text('1428 Elm Hollow Ln'), findsOneWidget);
   });
+
+  group('the monthly set-aside amount is Premium', () {
+    List<Override> use({required bool premium}) => homeOverrides(
+      FakePropertyRepository(sampleProperty()),
+      FakeHomeItemsRepository(sampleItems()),
+      premium: premium,
+    );
+
+    testWidgets('premium sees what to set aside each month', (t) async {
+      await pump(t, use: () => use(premium: true));
+      expect(find.textContaining('a month covers it.'), findsOneWidget);
+    });
+
+    testWidgets('free sees what comes first, without the amount', (t) async {
+      await pump(t, use: () => use(premium: false));
+      expect(find.textContaining('come first.'), findsOneWidget);
+      expect(find.textContaining('Setting aside'), findsNothing);
+      expect(find.textContaining('a month'), findsNothing);
+    });
+  });
 }

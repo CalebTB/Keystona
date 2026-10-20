@@ -113,6 +113,16 @@ void main() {
     expect(find.textContaining('WARRANTY ENDS IN'), findsNothing);
   });
 
+  testWidgets('a long press on a next-up row opens the task menu', (
+    tester,
+  ) async {
+    await open(tester);
+    await tester.longPress(find.text('Replace HVAC air filter'));
+    await settle(tester);
+    expect(find.text('Skip this time'), findsOneWidget);
+    expect(find.text('Open the task'), findsOneWidget);
+  });
+
   testWidgets('Edit sits at the right edge and opens edit mode with the system', (
     tester,
   ) async {

@@ -12,6 +12,8 @@ import '../../../core/widgets/snackbar_service.dart';
 import '../../maintenance/models/maintenance_task.dart';
 import '../../maintenance/providers/maintenance_tasks_provider.dart';
 import '../../maintenance/providers/tasks_today_provider.dart';
+import '../../maintenance/widgets/actions/task_menu.dart';
+import '../../maintenance/widgets/actions/task_quick_done.dart';
 import '../appliance_copy.dart';
 import '../lifespan/appliance_lifespan.dart';
 import '../models/appliance.dart';
@@ -29,7 +31,6 @@ import '../providers/item_service_log_provider.dart';
 import '../providers/appliance_warranty_check_actions.dart';
 import '../widgets/appliance_detail/appliance_detail_mapper.dart';
 import '../widgets/appliance_detail/appliance_health_chip.dart';
-import '../widgets/appliance_detail/appliance_next_up.dart';
 import '../widgets/appliance_detail/appliance_specs_card.dart';
 import '../widgets/appliance_detail/appliance_warranty_callout.dart';
 import '../widgets/item/item_page.dart';
@@ -44,6 +45,7 @@ import '../widgets/shared/item_hero.dart';
 import '../widgets/shared/item_history_timeline.dart';
 import '../widgets/shared/item_key_value_card.dart';
 import '../widgets/shared/item_lifespan_card.dart';
+import '../widgets/shared/item_next_up_list.dart';
 import '../widgets/shared/mono_section_label.dart';
 
 /// One appliance: hero, lifespan, next tasks, warranty, purchase,
@@ -89,7 +91,10 @@ class _ApplianceDetailScreenState extends ConsumerState<ApplianceDetailScreen> {
   );
 
   void _allTasks() => context.push(
-    AppRoutes.homeApplianceTasks.replaceFirst(':applianceId', widget.applianceId),
+    AppRoutes.homeApplianceTasks.replaceFirst(
+      ':applianceId',
+      widget.applianceId,
+    ),
   );
 
   Future<void> _refresh() async {
@@ -111,7 +116,11 @@ class _ApplianceDetailScreenState extends ConsumerState<ApplianceDetailScreen> {
       if (existing != null) {
         await ApplianceWarrantyCheckActions.remove(ref, existing);
       } else {
-        await ApplianceWarrantyCheckActions.add(ref, a, ApplianceWarrantyCheck.dueDate(ends, today));
+        await ApplianceWarrantyCheckActions.add(
+          ref,
+          a,
+          ApplianceWarrantyCheck.dueDate(ends, today),
+        );
       }
     } catch (_) {
       if (mounted) SnackbarService.showError(context, ApplianceCopy.checkError);
@@ -238,6 +247,7 @@ class _Body extends ConsumerWidget {
 
     final reading = appliance.lifespanReading(now: today);
     final open = ItemTasks.open(tasks, item);
+    final shownTasks = open.take(nextUpShown).toList();
     final ends = appliance.warrantyEndsOn;
     final check = ApplianceWarrantyCheck.existing(tasks, appliance.id);
     final bought = appliance.purchasedOn;
@@ -246,17 +256,20 @@ class _Body extends ConsumerWidget {
     final specs = ApplianceDetailMapper.specifications(appliance);
     final history = ApplianceDetailMapper.history(appliance, log);
     final docRows = ApplianceDetailMapper.documents(docs);
-    final heroPhoto = photos?.photos
-        .where((p) => ItemPhotoType.fromValue(p.photoType) == ItemPhotoType.unit)
-        .firstOrNull ??
+    final heroPhoto =
+        photos?.photos
+            .where(
+              (p) => ItemPhotoType.fromValue(p.photoType) == ItemPhotoType.unit,
+            )
+            .firstOrNull ??
         photos?.photos.firstOrNull;
     final heroUrl = heroPhoto == null ? null : photos?.urlOf(heroPhoto);
     final location = appliance.location?.trim();
     final model = [
-      [appliance.brand, appliance.modelNumber]
-          .whereType<String>()
-          .where((s) => s.trim().isNotEmpty)
-          .join(' '),
+      [
+        appliance.brand,
+        appliance.modelNumber,
+      ].whereType<String>().where((s) => s.trim().isNotEmpty).join(' '),
       if (location != null && location.isNotEmpty) location,
     ].where((s) => s.isNotEmpty).join(' · ');
     final yearsLeft = reading.yearsLeft;
@@ -267,10 +280,7 @@ class _Body extends ConsumerWidget {
         ItemTopBar(
           backLabel: ApplianceCopy.detailBack,
           onBack: onBack,
-          trailing: ItemTopBarAction(
-            label: ApplianceCopy.edit,
-            onTap: onEdit,
-          ),
+          trailing: ItemTopBarAction(label: ApplianceCopy.edit, onTap: onEdit),
         ),
         SizedBox(height: a.of(AuroraSpacing.space3)),
         ItemHero(
@@ -326,12 +336,30 @@ class _Body extends ConsumerWidget {
           ),
         ),
         SizedBox(height: a.of(AuroraSpacing.space3)),
-        ApplianceNextUp(
-          shown: open.take(nextUpShown).toList(),
-          total: open.length,
-          today: today,
-          onAll: onAllTasks,
-          onAdd: () => context.push(AppRoutes.maintenanceCreateFor(appliance.id)),
+        ItemNextUpList(
+          tasks: [
+            for (final t in shownTasks) ApplianceDetailMapper.nextUp(t, today),
+          ],
+          onTap: (id) => context.push(
+            AppRoutes.maintenanceTaskDetail.replaceFirst(':taskId', id),
+          ),
+          onToggle: (id) => TaskQuickDone.run(
+            context,
+            ref,
+            shownTasks.firstWhere((t) => t.id == id),
+          ),
+          onLongPress: (id) => TaskMenu.show(
+            context,
+            ref,
+            shownTasks.firstWhere((t) => t.id == id),
+          ),
+          allLabel: open.isNotEmpty
+              ? ApplianceCopy.allTasks(open.length)
+              : ApplianceCopy.addTask,
+          onAll: open.isNotEmpty
+              ? onAllTasks
+              : () =>
+                    context.push(AppRoutes.maintenanceCreateFor(appliance.id)),
         ),
         if (purchase.isNotEmpty) ...[
           gap,
@@ -360,7 +388,14 @@ class _Body extends ConsumerWidget {
         ),
         SizedBox(height: a.of(AuroraSpacing.space3)),
         if (history.isNotEmpty) ...[
-          ItemHistoryTimeline(rows: history),
+          ItemHistoryTimeline(
+            rows: history,
+            onEntryTap: (id) {
+              final entry = log.where((e) => e.id == id).firstOrNull;
+              if (entry == null) return;
+              LogServiceSheet.show(context, ref, item, editing: entry);
+            },
+          ),
           SizedBox(height: a.of(AuroraSpacing.space4)),
         ],
         DashedActionButton(

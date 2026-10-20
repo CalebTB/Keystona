@@ -16,6 +16,7 @@ import '../widgets/home_profile/profile_actions.dart';
 import '../widgets/home_profile/profile_content.dart';
 import '../widgets/home_profile/profile_skeleton.dart';
 import '../widgets/home_profile/profile_top_bar.dart';
+import '../../../services/providers/service_providers.dart';
 import '../../../core/theme/aurora_scale.dart';
 import '../../../core/theme/aurora_spacing.dart';
 
@@ -145,6 +146,7 @@ class _Loaded extends ConsumerWidget {
             actions: actions,
             health: health,
             aroundMeta: aroundMeta,
+            premium: ref.watch(isPremiumProvider),
           ),
         ],
       ),

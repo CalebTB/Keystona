@@ -82,6 +82,14 @@ class _ApplianceFormScreenState extends ConsumerState<ApplianceFormScreen> {
   /// What the scan read, by field; a field wears the "from scan" edge while
   /// it still holds this.
   final Map<String, String> _scanned = {};
+
+  /// Low-confidence scanned values: filled in, no edge, asked to be checked.
+  final Map<String, String> _check = {};
+
+  /// Spin speed and hookup read from the label: the form has no fields for
+  /// them, so they are saved with the other specifications.
+  String? _scanSpinSpeed;
+  String? _scanHookup;
   int _scanFieldCount = 0;
 
   Appliance? get _existing => widget.existing;
@@ -116,17 +124,35 @@ class _ApplianceFormScreenState extends ConsumerState<ApplianceFormScreen> {
   void _applyScan(ScanPrefill scan) {
     final r = scan.result;
     var count = 0;
-    void read(String key, TextEditingController c, String? value) {
+    // A low-confidence value is filled in but kept out of `_scanned`, so it
+    // has no "from scan" edge; it asks to be checked instead.
+    void read(String key, TextEditingController c, String? value, bool low) {
       final v = value?.trim();
       if (v == null || v.isEmpty) return;
       c.text = v;
-      _scanned[key] = v;
+      (low ? _check : _scanned)[key] = v;
       count++;
     }
 
-    read(ApplianceIdentificationSection.brandKey, _c.brand, r.brand);
-    read(ApplianceIdentificationSection.modelKey, _c.model, r.modelNumber);
-    read(ApplianceIdentificationSection.serialKey, _c.serial, r.serialNumber);
+    final conf = r.confidence;
+    read(
+      ApplianceIdentificationSection.brandKey,
+      _c.brand,
+      r.brand,
+      conf.brandLow,
+    );
+    read(
+      ApplianceIdentificationSection.modelKey,
+      _c.model,
+      r.modelNumber,
+      conf.modelLow,
+    );
+    read(
+      ApplianceIdentificationSection.serialKey,
+      _c.serial,
+      r.serialNumber,
+      conf.serialLow,
+    );
     final name = r.name?.trim();
     if (name != null && name.isNotEmpty) {
       _c.name.text = name;
@@ -139,7 +165,13 @@ class _ApplianceFormScreenState extends ConsumerState<ApplianceFormScreen> {
       _category = cat;
       count++;
     }
-    final specs = ApplianceSpecs.fromScanNotes(r.notes);
+    final specs = ApplianceSpecs.fromScan(
+      type: r.applianceType,
+      capacity: r.capacity,
+      energyStar: r.energyStar,
+      specifications: r.specifications,
+      notes: r.notes,
+    );
     if (specs.capacity != null) {
       _c.capacity.text = specs.capacityNumber;
       _scanned[_capacityKey] = specs.capacityNumber;
@@ -155,6 +187,8 @@ class _ApplianceFormScreenState extends ConsumerState<ApplianceFormScreen> {
       _scanned[_energyKey] = _energyKey;
       count++;
     }
+    _scanSpinSpeed = specs.spinSpeed;
+    _scanHookup = specs.hookup;
     _photos.add(FormPhoto(scan.photo, ItemPhotoType.label));
     _scanFieldCount = count;
   }
@@ -171,6 +205,11 @@ class _ApplianceFormScreenState extends ConsumerState<ApplianceFormScreen> {
 
   Set<String> get _fromScan => {
     for (final e in _scanned.entries)
+      if (_current(e.key) == e.value) e.key,
+  };
+
+  Set<String> get _needsCheck => {
+    for (final e in _check.entries)
       if (_current(e.key) == e.value) e.key,
   };
 
@@ -201,6 +240,8 @@ class _ApplianceFormScreenState extends ConsumerState<ApplianceFormScreen> {
     specs: ApplianceSpecs(
       capacity: ApplianceSpecs.capacityFromInput(_c.capacity.text),
       type: _type,
+      spinSpeed: _scanSpinSpeed,
+      hookup: _scanHookup,
       energyStar: _energyStar,
     ),
     location: _c.location.text,
@@ -474,6 +515,7 @@ class _ApplianceFormScreenState extends ConsumerState<ApplianceFormScreen> {
               serial: _c.serial,
               color: _c.color,
               fromScan: scanned,
+              needsCheck: _needsCheck,
             ),
             AppliancePurchaseSection(
               price: _c.price,
@@ -491,9 +533,11 @@ class _ApplianceFormScreenState extends ConsumerState<ApplianceFormScreen> {
             ApplianceSpecsSection(
               expanded: _specsOpen,
               onToggle: () => setState(() => _specsOpen = !_specsOpen),
-              scannedCount: const [_capacityKey, _typeKey, _energyKey]
-                  .where(_scanned.containsKey)
-                  .length,
+              scannedCount: const [
+                _capacityKey,
+                _typeKey,
+                _energyKey,
+              ].where(_scanned.containsKey).length,
               capacity: _c.capacity,
               capacityFromScan: scanned.contains(_capacityKey),
               type: _type,
@@ -522,7 +566,9 @@ class _ApplianceFormScreenState extends ConsumerState<ApplianceFormScreen> {
               ),
             gap,
             ApplianceFormFooter(
-              saveLabel: _isEditing ? ApplianceCopy.saveEdit : ApplianceCopy.save,
+              saveLabel: _isEditing
+                  ? ApplianceCopy.saveEdit
+                  : ApplianceCopy.save,
               onCancel: _back,
               onSave: _data().canSave ? _save : null,
               saving: _saving,

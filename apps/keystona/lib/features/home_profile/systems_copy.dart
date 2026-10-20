@@ -119,6 +119,12 @@ abstract final class SystemsCopy {
   static const String model = 'Model';
   static const String serial = 'Serial number';
   static const String serialHelper = 'FIND ON UNIT LABEL';
+
+  /// Invented: under a scanned value the scan was unsure of.
+  static const String scanCheck = 'HARD TO READ · PLEASE CHECK';
+
+  /// Invented: heading of the create form's label specifications.
+  static const String sectionSpecs = 'Specifications';
   static const String serialScan = 'Scan again';
   static const String sectionInstall = 'Install & lifespan';
   static const String installed = 'Installed';

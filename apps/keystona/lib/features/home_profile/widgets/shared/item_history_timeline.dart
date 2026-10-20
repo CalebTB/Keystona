@@ -7,15 +7,27 @@ import '../../../../core/theme/aurora_scale.dart';
 import '../../../../core/theme/aurora_sizes.dart';
 import '../../../../core/theme/aurora_spacing.dart';
 import '../../../../core/theme/aurora_typography.dart';
+import '../../../../core/widgets/aurora/aurora_pressable.dart';
 import 'item_timeline_row.dart';
 
 /// The HISTORY card: a vertical rail of dated entries, newest first, with the
 /// title, who did it and what it cost. Put the dashed "Log a repair or
 /// service" button (`DashedActionButton`) under it.
+///
+/// With [onEntryTap], rows that carry an `entryId` (real service-log entries)
+/// are tappable and call it with that id; derived rows never are.
 class ItemHistoryTimeline extends StatelessWidget {
-  const ItemHistoryTimeline({super.key, required this.rows});
+  const ItemHistoryTimeline({super.key, required this.rows, this.onEntryTap});
 
   final List<ItemTimelineRow> rows;
+  final ValueChanged<String>? onEntryTap;
+
+  VoidCallback? _tapFor(ItemTimelineRow row) {
+    final id = row.entryId;
+    final handler = onEntryTap;
+    if (id == null || handler == null) return null;
+    return () => handler(id);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -37,7 +49,11 @@ class ItemHistoryTimeline extends StatelessWidget {
         child: Column(
           children: [
             for (var i = 0; i < rows.length; i++)
-              _Entry(row: rows[i], last: i == rows.length - 1),
+              _Entry(
+                row: rows[i],
+                last: i == rows.length - 1,
+                onTap: _tapFor(rows[i]),
+              ),
           ],
         ),
       ),
@@ -46,16 +62,17 @@ class ItemHistoryTimeline extends StatelessWidget {
 }
 
 class _Entry extends StatelessWidget {
-  const _Entry({required this.row, required this.last});
+  const _Entry({required this.row, required this.last, this.onTap});
 
   final ItemTimelineRow row;
   final bool last;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     final a = context.aurora;
     final dot = a.of(AuroraHomeSizes.timelineDot);
-    return IntrinsicHeight(
+    final entry = IntrinsicHeight(
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -128,6 +145,12 @@ class _Entry extends StatelessWidget {
           ),
         ],
       ),
+    );
+    if (onTap == null) return entry;
+    return AuroraPressable(
+      onTap: onTap,
+      semanticLabel: row.title,
+      child: entry,
     );
   }
 }

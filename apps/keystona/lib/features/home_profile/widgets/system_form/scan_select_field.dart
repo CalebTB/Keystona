@@ -19,6 +19,7 @@ class ScanSelectField extends StatelessWidget {
     required this.onTap,
     required this.fromScan,
     this.value,
+    this.helperText,
   });
 
   /// Empty text keeps the row height without a visible label.
@@ -28,6 +29,9 @@ class ScanSelectField extends StatelessWidget {
   final bool fromScan;
   final VoidCallback onTap;
 
+  /// A line under the box (the scan asks to check this value).
+  final String? helperText;
+
   @override
   Widget build(BuildContext context) {
     final a = context.aurora;
@@ -36,10 +40,7 @@ class ScanSelectField extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
-        AuroraFieldLabel(
-          label: label.isEmpty ? ' ' : label,
-          isRequired: false,
-        ),
+        AuroraFieldLabel(label: label.isEmpty ? ' ' : label, isRequired: false),
         SizedBox(height: a.of(AuroraSpacing.space2)),
         ScanFieldBox(
           fromScan: fromScan,
@@ -71,6 +72,10 @@ class ScanSelectField extends StatelessWidget {
             ),
           ),
         ),
+        if (helperText != null) ...[
+          SizedBox(height: a.of(AuroraSpacing.space2)),
+          AuroraFieldHelper(text: helperText!),
+        ],
       ],
     );
   }

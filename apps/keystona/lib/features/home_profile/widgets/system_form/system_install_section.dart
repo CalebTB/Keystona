@@ -56,6 +56,9 @@ class SystemInstallSection extends StatelessWidget {
                 placeholder: SystemsCopy.month,
                 value: form.month == null ? null : _monthName(form.month!),
                 fromScan: form.monthFromScan(),
+                helperText: form.dateNeedsCheck()
+                    ? SystemsCopy.scanCheck
+                    : null,
                 onTap: () async {
                   final picked = await pickOption<int>(
                     context,

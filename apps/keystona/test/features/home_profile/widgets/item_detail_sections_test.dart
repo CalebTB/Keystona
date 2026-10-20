@@ -325,6 +325,22 @@ void main() {
       expect(all, 1);
     });
 
+    testWidgets('a long press on a row calls onLongPress with its id', (
+      t,
+    ) async {
+      final pressed = <String>[];
+      await pumpPhone(
+        t,
+        ItemNextUpList(
+          tasks: tasks,
+          onTap: (_) {},
+          onLongPress: pressed.add,
+        ),
+      );
+      await t.longPress(find.text('Replace HVAC air filter'));
+      expect(pressed, ['filter']);
+    });
+
     testWidgets('a done task reads DONE and the All pill is full width', (
       t,
     ) async {

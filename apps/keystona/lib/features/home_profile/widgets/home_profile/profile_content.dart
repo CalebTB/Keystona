@@ -29,6 +29,7 @@ class ProfileContent extends StatelessWidget {
     required this.actions,
     this.health,
     this.aroundMeta,
+    required this.premium,
   });
 
   final HomeProfileOverview overview;
@@ -37,6 +38,9 @@ class ProfileContent extends StatelessWidget {
   /// The maintenance score; null hides the section.
   final HomeHealthScore? health;
   final String? aroundMeta;
+
+  /// Premium shows the monthly set-aside amount on the forecast card.
+  final bool premium;
 
   @override
   Widget build(BuildContext context) {
@@ -97,6 +101,7 @@ class ProfileContent extends StatelessWidget {
             NextFiveYearsCard(
               forecast: data.forecast,
               onTap: actions.onLifespan,
+              showMonthly: premium,
             ),
           ],
         ),

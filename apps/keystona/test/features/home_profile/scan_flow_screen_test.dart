@@ -62,8 +62,10 @@ void main() {
     expect(find.text('5 IN YOUR HOME'), findsWidgets);
     expect(find.text('No label? Add it by hand'), findsOneWidget);
     // The panel sits at the bottom, like the kit's sheet.
-    expect(tester.getBottomLeft(find.text('No label? Add it by hand')).dy,
-        greaterThan(700));
+    expect(
+      tester.getBottomLeft(find.text('No label? Add it by hand')).dy,
+      greaterThan(700),
+    );
   });
 
   testWidgets('choosing a system shows its label view', (tester) async {
@@ -81,22 +83,23 @@ void main() {
     );
   });
 
-  testWidgets('a read label shows what was found and Review details opens the form filled', (
-    tester,
-  ) async {
-    final visits = await open(tester, kind: ScanKind.system);
-    await tester.tap(find.bySemanticsLabel('Take a photo of the label'));
-    await settle(tester);
-    expect(find.text('Label read · 6 details found'), findsOneWidget);
-    expect(find.text('Review details →'), findsOneWidget);
-    await tester.tap(find.text('Review details →'));
-    await settle(tester);
-    expect(visits.single.path, '/home/systems/add');
-    final args = visits.single.extra as ItemFormArgs;
-    expect(args.prefill?.kind, ScanKind.system);
-    expect(args.prefill?.result.brand, 'Northline');
-    expect(args.prefill?.photo.path, 'label.jpg');
-  });
+  testWidgets(
+    'a read label shows what was found and Review details opens the form filled',
+    (tester) async {
+      final visits = await open(tester, kind: ScanKind.system);
+      await tester.tap(find.bySemanticsLabel('Take a photo of the label'));
+      await settle(tester);
+      expect(find.text('Label read · 6 details found'), findsOneWidget);
+      expect(find.text('Review details →'), findsOneWidget);
+      await tester.tap(find.text('Review details →'));
+      await settle(tester);
+      expect(visits.single.path, '/home/systems/add');
+      final args = visits.single.extra as ItemFormArgs;
+      expect(args.prefill?.kind, ScanKind.system);
+      expect(args.prefill?.result.brand, 'Northline');
+      expect(args.prefill?.photo.path, 'label.jpg');
+    },
+  );
 
   testWidgets('an appliance scan opens the appliance form', (tester) async {
     final visits = await open(tester, kind: ScanKind.appliance);
@@ -119,6 +122,42 @@ void main() {
     await settle(tester);
     expect(find.textContaining("Couldn't read any info"), findsWidgets);
     expect(find.text('Review details →'), findsNothing);
+  });
+
+  testWidgets('labelFound false takes the could-not-read path', (tester) async {
+    await open(
+      tester,
+      kind: ScanKind.system,
+      reader: (photo, {required isAppliance}) async =>
+          LabelScanResult.fromJson(const {
+            'labelFound': false,
+            'brand': null,
+            'confidence': null,
+            'specifications': null,
+          }),
+    );
+    await tester.tap(find.bySemanticsLabel('Take a photo of the label'));
+    await settle(tester);
+    expect(find.textContaining("Couldn't read any info"), findsWidgets);
+    expect(find.text('Review details →'), findsNothing);
+  });
+
+  testWidgets('the details-found count includes the structured fields', (
+    tester,
+  ) async {
+    await open(
+      tester,
+      kind: ScanKind.system,
+      reader: (photo, {required isAppliance}) async => const LabelScanResult(
+        brand: 'Northline',
+        fuelType: 'Natural gas',
+        outputLabel: '80,000 BTU',
+        filterSize: '16x25x1',
+      ),
+    );
+    await tester.tap(find.bySemanticsLabel('Take a photo of the label'));
+    await settle(tester);
+    expect(find.textContaining('4 details found'), findsWidgets);
   });
 
   testWidgets('a failed read says so', (tester) async {

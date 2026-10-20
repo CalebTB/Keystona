@@ -98,15 +98,17 @@ abstract final class HomeProfileCopy {
   }
 
   /// "The water heater and dishwasher come first. Setting aside about $75 a
-  /// month covers it." Invented wording around the kit's example.
-  static String nextFiveBody(LifespanForecast f) {
+  /// month covers it." Invented wording around the kit's example. The
+  /// monthly sentence is Premium: without [showMonthly] only the first
+  /// sentence is returned.
+  static String nextFiveBody(LifespanForecast f, {required bool showMonthly}) {
     final first = f.years.firstWhere((y) => y.names.isNotEmpty).names;
     final names = first.length <= 2
         ? first.join(' and ')
         : '${first.take(2).join(', ')} and ${first.length - 2} more';
     final verb = first.length == 1 ? 'comes' : 'come';
     final lead = '$names $verb first.';
-    return f.total > 0
+    return f.total > 0 && showMonthly
         ? '$lead Setting aside about ${HomeFormat.money(f.perMonth)} a '
               'month covers it.'
         : lead;

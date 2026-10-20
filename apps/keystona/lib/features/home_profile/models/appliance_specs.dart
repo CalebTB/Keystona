@@ -36,15 +36,59 @@ class ApplianceSpecs {
   /// and Energy Star. Other lines are ignored.
   factory ApplianceSpecs.fromScanNotes(String? notes) {
     if (notes == null || notes.trim().isEmpty) return const ApplianceSpecs();
+    return ApplianceSpecs._fromPairs([
+      for (final line in notes.split('\n'))
+        (
+          key: (line.contains(':')
+              ? line.substring(0, line.indexOf(':'))
+              : line),
+          value: line.contains(':')
+              ? line.substring(line.indexOf(':') + 1)
+              : '',
+        ),
+    ]);
+  }
+
+  /// Reads everything a scan gives for an appliance: the structured fields
+  /// first (type, capacity, Energy Star, other facts), then the notes lines
+  /// for whatever they left out. A structured value wins over the notes; an
+  /// older function response has only the notes.
+  factory ApplianceSpecs.fromScan({
+    String? type,
+    String? capacity,
+    bool? energyStar,
+    Map<String, String> specifications = const <String, String>{},
+    String? notes,
+  }) {
+    final fromNotes = ApplianceSpecs.fromScanNotes(notes);
+    final fromFacts = ApplianceSpecs._fromPairs([
+      for (final e in specifications.entries) (key: e.key, value: e.value),
+    ]);
+    String? clean(String? v) {
+      final t = v?.trim();
+      return t == null || t.isEmpty ? null : t;
+    }
+
+    return ApplianceSpecs(
+      capacity: clean(capacity) ?? fromFacts.capacity ?? fromNotes.capacity,
+      type: _canonicalType(clean(type) ?? fromFacts.type ?? fromNotes.type),
+      spinSpeed: fromFacts.spinSpeed ?? fromNotes.spinSpeed,
+      hookup: fromFacts.hookup ?? fromNotes.hookup,
+      energyStar: energyStar ?? (fromFacts.energyStar || fromNotes.energyStar),
+    );
+  }
+
+  factory ApplianceSpecs._fromPairs(
+    Iterable<({String key, String value})> pairs,
+  ) {
     String? capacity;
     String? type;
     String? spin;
     String? hookup;
     var energy = false;
-    for (final line in notes.split('\n')) {
-      final at = line.indexOf(':');
-      final key = (at < 0 ? line : line.substring(0, at)).trim().toLowerCase();
-      final value = at < 0 ? '' : line.substring(at + 1).trim();
+    for (final pair in pairs) {
+      final key = pair.key.trim().toLowerCase();
+      final value = pair.value.trim();
       if (key.contains('energy star')) {
         energy = value.isEmpty || !_negative.hasMatch(value);
       } else if (value.isEmpty) {
@@ -66,6 +110,15 @@ class ApplianceSpecs {
       hookup: hookup,
       energyStar: energy,
     );
+  }
+
+  /// "front-load" -> "Front-load" so the washer type chips match.
+  static String? _canonicalType(String? value) {
+    if (value == null) return null;
+    for (final t in washerTypes) {
+      if (t.toLowerCase() == value.toLowerCase()) return t;
+    }
+    return value;
   }
 
   static final RegExp _negative = RegExp(

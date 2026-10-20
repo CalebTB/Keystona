@@ -1,9 +1,14 @@
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:keystona/core/router/app_router.dart';
 import 'package:keystona/features/home_profile/screens/home_lifespan_screen.dart';
+import 'package:keystona/core/widgets/aurora/aurora_button.dart';
+import 'package:keystona/features/home_profile/widgets/home_lifespan/lifespan_set_aside.dart';
 import 'package:keystona/features/home_profile/widgets/home_lifespan/lifespan_tabs.dart';
+import 'package:keystona/features/home_profile/widgets/home_lifespan/set_aside_locked_card.dart';
+import 'package:keystona/features/home_profile/widgets/home_lifespan/set_aside_table.dart';
 
 import '../../../support/responsive_harness.dart';
 import 'router_support.dart';
@@ -12,15 +17,25 @@ import 'track_a_support.dart';
 void main() {
   final width = kViewports[1].size.width;
 
-  List<Override> overrides({FakeHomeItemsRepository? items}) => homeOverrides(
+  List<Override> overrides({
+    FakeHomeItemsRepository? items,
+    bool premium = true,
+  }) => homeOverrides(
     FakePropertyRepository(sampleProperty()),
     items ?? FakeHomeItemsRepository(sampleItems()),
+    premium: premium,
   );
 
   testScreenResponsive(
     'HomeLifespanScreen',
     () => const HomeLifespanScreen(),
     overrides,
+  );
+
+  testScreenResponsive(
+    'HomeLifespanScreen (free, locked set-aside)',
+    () => const HomeLifespanScreen(),
+    () => overrides(premium: false),
   );
 
   Future<List<String>> pump(WidgetTester t, {List<Override>? use}) async {
@@ -133,5 +148,84 @@ void main() {
     await t.tap(find.text('Try again'));
     await t.pumpAndSettle();
     expect(find.text('Dishwasher'), findsOneWidget);
+  });
+
+  group('What to set aside is Premium', () {
+    testWidgets('premium sees the table and the monthly line', (t) async {
+      await pump(t);
+      await t.ensureVisible(find.text('WHAT TO SET ASIDE'));
+      expect(find.byType(SetAsideTable), findsOneWidget);
+      expect(find.byType(SetAsideLockedCard), findsNothing);
+      expect(find.textContaining('A MONTH COVERS ALL OF IT'), findsOneWidget);
+    });
+
+    testWidgets('free sees the header, the tag and a locked card, no amounts', (
+      t,
+    ) async {
+      await pump(t, use: overrides(premium: false));
+      await t.ensureVisible(find.text('WHAT TO SET ASIDE'));
+      expect(find.text('PREMIUM'), findsOneWidget);
+      expect(find.byType(SetAsideTable), findsNothing);
+      expect(find.byType(SetAsideLockedCard), findsOneWidget);
+      expect(find.text('Unlock with Premium'), findsOneWidget);
+      expect(find.textContaining('A MONTH COVERS'), findsNothing);
+      // Nothing inside the section carries a dollar amount or a year row.
+      final texts = t
+          .widgetList<Text>(
+            find.descendant(
+              of: find.byType(LifespanSetAside),
+              matching: find.byType(Text),
+            ),
+          )
+          .map((w) => w.data ?? '')
+          .toList();
+      expect(texts.where((s) => s.contains(r'$')), isEmpty);
+      expect(texts.where((s) => s.contains('NOTHING EXPECTED')), isEmpty);
+    });
+
+    testWidgets('Unlock opens the upgrade sheet', (t) async {
+      SharedPreferences.setMockInitialValues({});
+      await pump(t, use: overrides(premium: false));
+      await tapText(t, find.text('Unlock with Premium'));
+      expect(find.text('Plan what to set aside'), findsOneWidget);
+      expect(find.text('See Premium Plans'), findsOneWidget);
+    });
+
+    testWidgets('locked card holds its place at 320 wide and text x2', (
+      t,
+    ) async {
+      await pumpRouter(
+        t,
+        stubRouter(const HomeLifespanScreen(), []),
+        overrides(premium: false),
+        viewport: kViewports[0],
+        textScale: 2,
+      );
+      await t.ensureVisible(find.byType(SetAsideLockedCard));
+      await t.pumpAndSettle();
+      expect(t.takeException(), isNull);
+      final card = t.getRect(find.byType(SetAsideLockedCard));
+      final button = t.getRect(find.byType(PrimaryButton));
+      final line = t.getRect(
+        find.text(
+          'See what to set aside each year, and a monthly amount that covers '
+          'it, with Premium.',
+        ),
+      );
+      final header = t.getTopLeft(find.text('WHAT TO SET ASIDE'));
+      // The card fills the content width, the header sits above its left edge.
+      expect(card.left, closeTo(header.dx, 1));
+      expect(card.width, closeTo(320 - 2 * header.dx, 1));
+      // The button is inside the card, full width, under the line.
+      expect(button.left, greaterThan(card.left));
+      expect(button.right, lessThan(card.right));
+      expect(button.top, greaterThan(line.bottom));
+      expect(button.bottom, lessThan(card.bottom));
+      // The tag stays at the right edge of the header row.
+      expect(
+        t.getTopRight(find.text('PREMIUM')).dx,
+        greaterThan(card.right - 40),
+      );
+    });
   });
 }

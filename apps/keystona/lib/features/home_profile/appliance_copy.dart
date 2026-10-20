@@ -49,6 +49,9 @@ abstract final class ApplianceCopy {
   static const String scanBodyAfter = ' came from it — check them, then save.';
   static const String rescan = 'Rescan';
 
+  /// Invented: under a scanned value the scan was unsure of.
+  static const String scanCheck = 'HARD TO READ · PLEASE CHECK';
+
   static const String category = 'Category';
   static const String name = 'Name';
   static const String nameHint = 'Your name for it — e.g. "Main fridge"';

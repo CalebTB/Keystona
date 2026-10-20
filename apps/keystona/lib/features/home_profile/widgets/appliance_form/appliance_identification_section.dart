@@ -19,6 +19,7 @@ class ApplianceIdentificationSection extends StatelessWidget {
     required this.serial,
     required this.color,
     required this.fromScan,
+    this.needsCheck = const <String>{},
   });
 
   final TextEditingController brand;
@@ -28,6 +29,10 @@ class ApplianceIdentificationSection extends StatelessWidget {
 
   /// Keys among `brand`, `model`, `serial` still holding the scanned value.
   final Set<String> fromScan;
+
+  /// Keys among `brand`, `model`, `serial` the scan was unsure of and that
+  /// still hold its value: they get a "please check" line.
+  final Set<String> needsCheck;
 
   static const String brandKey = 'brand';
   static const String modelKey = 'model';
@@ -46,6 +51,9 @@ class ApplianceIdentificationSection extends StatelessWidget {
             child: AuroraTextField(
               label: ApplianceCopy.brand,
               controller: brand,
+              helperText: needsCheck.contains(brandKey)
+                  ? ApplianceCopy.scanCheck
+                  : null,
             ),
           ),
           right: ScanFieldBox(
@@ -53,6 +61,9 @@ class ApplianceIdentificationSection extends StatelessWidget {
             child: AuroraTextField(
               label: ApplianceCopy.model,
               controller: model,
+              helperText: needsCheck.contains(modelKey)
+                  ? ApplianceCopy.scanCheck
+                  : null,
             ),
           ),
         ),
@@ -61,6 +72,9 @@ class ApplianceIdentificationSection extends StatelessWidget {
           child: AuroraTextField(
             label: ApplianceCopy.serial,
             controller: serial,
+            helperText: needsCheck.contains(serialKey)
+                ? ApplianceCopy.scanCheck
+                : null,
             suffix: Icon(
               Icons.qr_code_scanner,
               size: a.of(AuroraIconSizes.sm),

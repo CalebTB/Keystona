@@ -11,17 +11,29 @@ import '../../../../core/widgets/aurora/aurora_text_field.dart';
 import '../../../../core/widgets/aurora/aurora_toggle_row.dart';
 import '../../../../core/widgets/snackbar_service.dart';
 import '../../forms/log_service_form.dart';
+import '../../home_followup_copy.dart';
 import '../../models/item_service_entry.dart';
 import '../../systems_copy.dart';
 import 'document_picker.dart';
+import 'log_service_outcome.dart';
 
 /// The form inside the "Log a repair or service" sheet. [onSave] writes the
 /// draft; the body closes the sheet with its own context once it succeeds.
+///
+/// When [editing] and [onRemove] are both given, a "Remove this entry" button
+/// sits under Save; [onRemove] deletes the entry and the sheet closes with
+/// [LogServiceOutcome.removed].
 class LogServiceBody extends StatefulWidget {
-  const LogServiceBody({super.key, required this.onSave, this.editing});
+  const LogServiceBody({
+    super.key,
+    required this.onSave,
+    this.editing,
+    this.onRemove,
+  });
 
   final Future<void> Function(ItemServiceDraft draft) onSave;
   final ItemServiceEntry? editing;
+  final Future<void> Function()? onRemove;
 
   @override
   State<LogServiceBody> createState() => _LogServiceBodyState();
@@ -30,6 +42,9 @@ class LogServiceBody extends StatefulWidget {
 class _LogServiceBodyState extends State<LogServiceBody> {
   late final LogServiceForm _form;
   bool _saving = false;
+  bool _removing = false;
+
+  bool get _busy => _saving || _removing;
 
   @override
   void initState() {
@@ -67,17 +82,32 @@ class _LogServiceBodyState extends State<LogServiceBody> {
   }
 
   Future<void> _save() async {
-    if (_saving || !_form.canSave) return;
+    if (_busy || !_form.canSave) return;
     setState(() => _saving = true);
     try {
       await widget.onSave(_form.toDraft());
       if (!mounted) return;
       // The sheet's own context: a root pop would close the page beneath it.
-      Navigator.of(context).pop(true);
+      Navigator.of(context).pop(LogServiceOutcome.saved);
     } catch (_) {
       if (!mounted) return;
       SnackbarService.showError(context, SystemsCopy.logFailed);
       setState(() => _saving = false);
+    }
+  }
+
+  Future<void> _remove() async {
+    final remove = widget.onRemove;
+    if (_busy || remove == null) return;
+    setState(() => _removing = true);
+    try {
+      await remove();
+      if (!mounted) return;
+      Navigator.of(context).pop(LogServiceOutcome.removed);
+    } catch (_) {
+      if (!mounted) return;
+      SnackbarService.showError(context, HomeFollowupCopy.logRemoveFailed);
+      setState(() => _removing = false);
     }
   }
 
@@ -166,6 +196,14 @@ class _LogServiceBodyState extends State<LogServiceBody> {
               onPressed: _form.canSave ? _save : null,
               expand: true,
             ),
+            if (widget.editing != null && widget.onRemove != null) ...[
+              gap,
+              SecondaryButton(
+                label: HomeFollowupCopy.logRemove,
+                onPressed: _busy ? null : _remove,
+                expand: true,
+              ),
+            ],
           ],
         ),
       ),

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:keystona/core/router/app_router.dart';
+import 'package:keystona/core/widgets/aurora/aurora_chip.dart';
 import 'package:keystona/core/widgets/aurora/aurora_text_field.dart';
 import 'package:keystona/core/widgets/aurora/aurora_toggle_row.dart';
 import 'package:keystona/features/home_profile/models/appliance.dart';
@@ -28,6 +29,30 @@ ScanPrefill scan() => ScanPrefill(
     category: 'laundry',
     estimatedLifespanYears: 11,
     notes: 'Capacity: 4.5 cu ft\nType: Front-load\nEnergy Star: Yes',
+  ),
+);
+
+/// A structured scan: type, capacity and Energy Star as their own fields, the
+/// serial read with low confidence.
+ScanPrefill structuredScan() => ScanPrefill(
+  kind: ItemKind.appliance,
+  photo: XFile('label.jpg'),
+  result: const LabelScanResult(
+    brand: 'Halden',
+    modelNumber: 'HW45-FL2',
+    serialNumber: 'HL3390218K',
+    name: 'Washer',
+    category: 'laundry',
+    estimatedLifespanYears: 11,
+    manufactureDate: '2019-04',
+    confidence: ScanConfidence(
+      serialNumber: ScanConfidenceLevel.low,
+      manufactureDate: ScanConfidenceLevel.low,
+    ),
+    applianceType: 'Front-load',
+    capacity: '4.5 cu ft',
+    energyStar: true,
+    specifications: {'Spin speed': '1300 RPM', 'Hookup': 'Electric'},
   ),
 );
 
@@ -65,7 +90,10 @@ void main() {
       expect(find.text('HOME PROFILE · NEW'), findsOneWidget);
       expect(find.text('Add an appliance.'), findsOneWidget);
       expect(find.textContaining('We read'), findsNothing);
-      expect(find.text('REQUIRED * · EVERYTHING ELSE CAN WAIT'), findsOneWidget);
+      expect(
+        find.text('REQUIRED * · EVERYTHING ELSE CAN WAIT'),
+        findsOneWidget,
+      );
 
       await tester.tap(save('Save appliance'));
       await settle(tester);
@@ -103,45 +131,50 @@ void main() {
       expect(repo.added, isEmpty);
     });
 
-    testWidgets('the warranty switch reveals provider, expiry and the Docs link', (
-      tester,
-    ) async {
-      await openScreen(
-        tester,
-        const ApplianceFormScreen(),
-        size: const Size(390, 3000),
-        overrides: cOverrides(),
-      );
-      expect(find.text('PROVIDER'), findsNothing);
-      await tester.tap(find.byType(AuroraSwitch));
-      await settle(tester);
-      expect(find.text('PROVIDER'), findsOneWidget);
-      expect(find.text('EXPIRES'), findsOneWidget);
-      expect(find.text('Link the warranty from Docs'), findsOneWidget);
-    });
+    testWidgets(
+      'the warranty switch reveals provider, expiry and the Docs link',
+      (tester) async {
+        await openScreen(
+          tester,
+          const ApplianceFormScreen(),
+          size: const Size(390, 3000),
+          overrides: cOverrides(),
+        );
+        expect(find.text('PROVIDER'), findsNothing);
+        await tester.tap(find.byType(AuroraSwitch));
+        await settle(tester);
+        expect(find.text('PROVIDER'), findsOneWidget);
+        expect(find.text('EXPIRES'), findsOneWidget);
+        expect(find.text('Link the warranty from Docs'), findsOneWidget);
+      },
+    );
 
-    testWidgets('specifications start closed; a laundry appliance offers the type', (
-      tester,
-    ) async {
-      await openScreen(
-        tester,
-        const ApplianceFormScreen(),
-        size: const Size(390, 3000),
-        overrides: cOverrides(),
-      );
-      expect(find.text('CAPACITY'), findsNothing);
-      await tester.tap(find.text('SPECIFICATIONS'));
-      await settle(tester);
-      expect(find.text('CAPACITY'), findsOneWidget);
-      expect(find.text('Front-load'), findsNothing); // category is not laundry
-      await tester.tap(find.text('Other').first);
-      await settle(tester);
-      await tester.tap(find.text('Laundry').last);
-      await settle(tester);
-      expect(find.text('Front-load'), findsOneWidget);
-      expect(find.text('Top-load'), findsOneWidget);
-      expect(find.text('Stackable'), findsOneWidget);
-    });
+    testWidgets(
+      'specifications start closed; a laundry appliance offers the type',
+      (tester) async {
+        await openScreen(
+          tester,
+          const ApplianceFormScreen(),
+          size: const Size(390, 3000),
+          overrides: cOverrides(),
+        );
+        expect(find.text('CAPACITY'), findsNothing);
+        await tester.tap(find.text('SPECIFICATIONS'));
+        await settle(tester);
+        expect(find.text('CAPACITY'), findsOneWidget);
+        expect(
+          find.text('Front-load'),
+          findsNothing,
+        ); // category is not laundry
+        await tester.tap(find.text('Other').first);
+        await settle(tester);
+        await tester.tap(find.text('Laundry').last);
+        await settle(tester);
+        expect(find.text('Front-load'), findsOneWidget);
+        expect(find.text('Top-load'), findsOneWidget);
+        expect(find.text('Stackable'), findsOneWidget);
+      },
+    );
 
     testWidgets('photos: four slots on the free plan, with the plan note', (
       tester,
@@ -160,7 +193,10 @@ void main() {
       await openScreen(
         tester,
         const ApplianceFormScreen(
-          suggestion: ApplianceSuggestion('Microwave', ApplianceCategory.kitchen),
+          suggestion: ApplianceSuggestion(
+            'Microwave',
+            ApplianceCategory.kitchen,
+          ),
         ),
         size: const Size(390, 3000),
         overrides: cOverrides(),
@@ -171,7 +207,9 @@ void main() {
   });
 
   group('after a label scan', () {
-    testWidgets('the banner, the blue edges and the label photo', (tester) async {
+    testWidgets('the banner, the blue edges and the label photo', (
+      tester,
+    ) async {
       await openScreen(
         tester,
         ApplianceFormScreen(prefill: scan()),
@@ -188,10 +226,15 @@ void main() {
       expect(find.text('3 SCANNED'), findsOneWidget);
       expect(edges(tester), 3);
       expect(find.text('LABEL'), findsOneWidget);
-      expect(find.textContaining('THE LABEL PHOTO IS SAVED FOR YOU'), findsOneWidget);
+      expect(
+        find.textContaining('THE LABEL PHOTO IS SAVED FOR YOU'),
+        findsOneWidget,
+      );
     });
 
-    testWidgets('the edge disappears once a scanned value is edited', (tester) async {
+    testWidgets('the edge disappears once a scanned value is edited', (
+      tester,
+    ) async {
       await openScreen(
         tester,
         ApplianceFormScreen(prefill: scan()),
@@ -204,33 +247,105 @@ void main() {
       expect(edges(tester), 3);
     });
 
-    testWidgets('saving stores the label photo as the LABEL, specs from the notes, the scan\'s life', (
-      tester,
-    ) async {
-      final repo = FakeAppliancesRepository(const []);
-      final photos = FakeItemPhotosRepository();
-      await openScreen(
-        tester,
-        ApplianceFormScreen(prefill: scan()),
-        size: const Size(390, 3000),
-        overrides: cOverrides(appliances: repo, photos: photos),
-      );
-      await tester.tap(save('Save appliance'));
-      await tester.pump();
-      await tester.pump(const Duration(seconds: 2));
-      final f = repo.added.single;
-      expect(f['brand'], 'Halden');
-      expect(f['model'], 'HW45-FL2');
-      expect(f['serial_number'], 'HL3390218K');
-      expect(f['specifications'], {
-        'capacity': '4.5 cu ft',
-        'type': 'Front-load',
-        'energy_star': true,
-      });
-      expect(f['expected_lifespan_min'], 11);
-      expect(photos.addedTypes, [ItemPhotoType.label]);
-      expect(photos.addedFor.single, const ItemRef.appliance('new1'));
-    });
+    testWidgets(
+      'saving stores the label photo as the LABEL, specs from the notes, the scan\'s life',
+      (tester) async {
+        final repo = FakeAppliancesRepository(const []);
+        final photos = FakeItemPhotosRepository();
+        await openScreen(
+          tester,
+          ApplianceFormScreen(prefill: scan()),
+          size: const Size(390, 3000),
+          overrides: cOverrides(appliances: repo, photos: photos),
+        );
+        await tester.tap(save('Save appliance'));
+        await tester.pump();
+        await tester.pump(const Duration(seconds: 2));
+        final f = repo.added.single;
+        expect(f['brand'], 'Halden');
+        expect(f['model'], 'HW45-FL2');
+        expect(f['serial_number'], 'HL3390218K');
+        expect(f['specifications'], {
+          'capacity': '4.5 cu ft',
+          'type': 'Front-load',
+          'energy_star': true,
+        });
+        expect(f['expected_lifespan_min'], 11);
+        expect(photos.addedTypes, [ItemPhotoType.label]);
+        expect(photos.addedFor.single, const ItemRef.appliance('new1'));
+      },
+    );
+
+    testWidgets(
+      'a structured scan fills type, capacity and Energy Star with edges',
+      (tester) async {
+        await openScreen(
+          tester,
+          ApplianceFormScreen(prefill: structuredScan()),
+          size: const Size(390, 3000),
+          overrides: cOverrides(),
+        );
+        await tester.tap(find.text('3 SCANNED'));
+        await tester.pump();
+        expect(find.text('We read 8 fields from the label'), findsOneWidget);
+        // brand, model + capacity, type, Energy Star; the serial is low.
+        expect(edges(tester), 5);
+        final front = find.text('Front-load');
+        expect(front, findsOneWidget);
+        expect(
+          tester
+              .widget<FilterPill>(find.widgetWithText(FilterPill, 'Front-load'))
+              .selected,
+          isTrue,
+        );
+      },
+    );
+
+    testWidgets(
+      'a low-confidence serial is filled, asks to be checked and has no edge',
+      (tester) async {
+        await openScreen(
+          tester,
+          ApplianceFormScreen(prefill: structuredScan()),
+          size: const Size(390, 3000),
+          overrides: cOverrides(),
+        );
+        expect(find.text('HL3390218K'), findsOneWidget);
+        final help = find.text('HARD TO READ · PLEASE CHECK');
+        expect(help, findsOneWidget);
+        expect(
+          tester.getTopLeft(help).dy,
+          greaterThan(tester.getBottomLeft(find.text('HL3390218K')).dy),
+        );
+        await type(tester, 'Serial number', 'FIXED');
+        expect(help, findsNothing);
+      },
+    );
+
+    testWidgets(
+      'saving a structured scan stores the specs and not the manufacture date',
+      (tester) async {
+        final repo = FakeAppliancesRepository(const []);
+        await openScreen(
+          tester,
+          ApplianceFormScreen(prefill: structuredScan()),
+          size: const Size(390, 3000),
+          overrides: cOverrides(appliances: repo),
+        );
+        await tester.tap(save('Save appliance'));
+        await tester.pump();
+        await tester.pump(const Duration(seconds: 2));
+        final f = repo.added.single;
+        expect(f['specifications'], {
+          'capacity': '4.5 cu ft',
+          'type': 'Front-load',
+          'spin_speed': '1300 RPM',
+          'hookup': 'Electric',
+          'energy_star': true,
+        });
+        expect(f['purchase_date'], isNull);
+      },
+    );
 
     testWidgets('Rescan goes back to the scan for appliances', (tester) async {
       final visits = await openScreen(
@@ -249,72 +364,75 @@ void main() {
   group('edit', () {
     Appliance washer() => kitAppliances().firstWhere((a) => a.id == 'wa');
 
-    testWidgets('no banner, "Edit Washer.", more details, and the values filled in', (
-      tester,
-    ) async {
-      await openScreen(
-        tester,
-        ApplianceFormScreen(existing: washer()),
-        size: const Size(390, 3400),
-        overrides: cOverrides(),
-      );
-      expect(find.text('HOME PROFILE · EDIT'), findsOneWidget);
-      expect(find.text('Edit Washer.'), findsOneWidget);
-      expect(find.textContaining('We read'), findsNothing);
-      expect(find.text('MORE DETAILS'), findsOneWidget);
-      expect(find.text('Laundry room'), findsWidgets);
-      expect(find.text('849'), findsOneWidget);
-      expect(find.text('12/09/2023'), findsOneWidget);
-      expect(find.text('Halden + Brightway Care'), findsOneWidget);
-      expect(find.text('Save changes'), findsOneWidget);
-      expect(find.text('Delete this appliance'), findsOneWidget);
-      expect(find.text('PHOTOS'), findsNothing);
-    });
+    testWidgets(
+      'no banner, "Edit Washer.", more details, and the values filled in',
+      (tester) async {
+        await openScreen(
+          tester,
+          ApplianceFormScreen(existing: washer()),
+          size: const Size(390, 3400),
+          overrides: cOverrides(),
+        );
+        expect(find.text('HOME PROFILE · EDIT'), findsOneWidget);
+        expect(find.text('Edit Washer.'), findsOneWidget);
+        expect(find.textContaining('We read'), findsNothing);
+        expect(find.text('MORE DETAILS'), findsOneWidget);
+        expect(find.text('Laundry room'), findsWidgets);
+        expect(find.text('849'), findsOneWidget);
+        expect(find.text('12/09/2023'), findsOneWidget);
+        expect(find.text('Halden + Brightway Care'), findsOneWidget);
+        expect(find.text('Save changes'), findsOneWidget);
+        expect(find.text('Delete this appliance'), findsOneWidget);
+        expect(find.text('PHOTOS'), findsNothing);
+      },
+    );
 
-    testWidgets('saving writes the changes and keeps the other specifications', (
-      tester,
-    ) async {
-      final repo = FakeAppliancesRepository(kitAppliances());
-      await openScreen(
-        tester,
-        ApplianceFormScreen(existing: washer()),
-        size: const Size(390, 3400),
-        overrides: cOverrides(appliances: repo),
-      );
-      await type(tester, 'Name', 'Main washer');
-      await tester.tap(save('Save changes'));
-      await settle(tester);
-      final u = repo.updated.single;
-      expect(u.id, 'wa');
-      expect(u.fields['name'], 'Main washer');
-      expect(u.fields['purchase_date'], '2023-12-09');
-      expect(u.fields['purchase_price'], 849);
-      expect((u.fields['specifications'] as Map)['spin_speed'], '1,300 RPM');
-      expect(u.fields.containsKey('expected_lifespan_min'), isFalse);
-    });
+    testWidgets(
+      'saving writes the changes and keeps the other specifications',
+      (tester) async {
+        final repo = FakeAppliancesRepository(kitAppliances());
+        await openScreen(
+          tester,
+          ApplianceFormScreen(existing: washer()),
+          size: const Size(390, 3400),
+          overrides: cOverrides(appliances: repo),
+        );
+        await type(tester, 'Name', 'Main washer');
+        await tester.tap(save('Save changes'));
+        await settle(tester);
+        final u = repo.updated.single;
+        expect(u.id, 'wa');
+        expect(u.fields['name'], 'Main washer');
+        expect(u.fields['purchase_date'], '2023-12-09');
+        expect(u.fields['purchase_price'], 849);
+        expect((u.fields['specifications'] as Map)['spin_speed'], '1,300 RPM');
+        expect(u.fields.containsKey('expected_lifespan_min'), isFalse);
+      },
+    );
 
-    testWidgets('delete asks first, uses the delete function, and offers Undo that restores', (
-      tester,
-    ) async {
-      final repo = FakeAppliancesRepository(kitAppliances());
-      await openScreen(
-        tester,
-        ApplianceFormScreen(existing: washer()),
-        size: const Size(390, 3400),
-        overrides: cOverrides(appliances: repo),
-      );
-      await tester.tap(find.text('Delete this appliance'));
-      await settle(tester);
-      expect(find.text('Delete this appliance?'), findsOneWidget);
-      expect(repo.deleted, isEmpty);
-      await tester.tap(find.text('Delete'));
-      await settle(tester);
-      expect(repo.deleted, ['wa']);
-      expect(find.text('Deleted Washer'), findsOneWidget);
-      await tester.tap(find.text('Undo'));
-      await settle(tester);
-      expect(repo.restored, ['wa']);
-    });
+    testWidgets(
+      'delete asks first, uses the delete function, and offers Undo that restores',
+      (tester) async {
+        final repo = FakeAppliancesRepository(kitAppliances());
+        await openScreen(
+          tester,
+          ApplianceFormScreen(existing: washer()),
+          size: const Size(390, 3400),
+          overrides: cOverrides(appliances: repo),
+        );
+        await tester.tap(find.text('Delete this appliance'));
+        await settle(tester);
+        expect(find.text('Delete this appliance?'), findsOneWidget);
+        expect(repo.deleted, isEmpty);
+        await tester.tap(find.text('Delete'));
+        await settle(tester);
+        expect(repo.deleted, ['wa']);
+        expect(find.text('Deleted Washer'), findsOneWidget);
+        await tester.tap(find.text('Undo'));
+        await settle(tester);
+        expect(repo.restored, ['wa']);
+      },
+    );
 
     testWidgets('cancelling the delete changes nothing', (tester) async {
       final repo = FakeAppliancesRepository(kitAppliances());
@@ -332,7 +450,8 @@ void main() {
     });
 
     testWidgets('a failed save says so and stays on the form', (tester) async {
-      final repo = FakeAppliancesRepository(kitAppliances())..writeError = StateError('x');
+      final repo = FakeAppliancesRepository(kitAppliances())
+        ..writeError = StateError('x');
       await openScreen(
         tester,
         ApplianceFormScreen(existing: washer()),
@@ -358,7 +477,9 @@ void main() {
   );
   testResponsiveLoaded(
     'the edit form holds up',
-    () => ApplianceFormScreen(existing: kitAppliances().firstWhere((a) => a.id == 'wa')),
+    () => ApplianceFormScreen(
+      existing: kitAppliances().firstWhere((a) => a.id == 'wa'),
+    ),
     overrides: () => cOverrides(),
   );
 }

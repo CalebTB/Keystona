@@ -48,11 +48,11 @@ class ItemDoneSummary {
     this.sinceYear,
   });
 
-  /// Dollars spent across the completions.
+  /// Dollars spent across finished tasks and service-log entries.
   final double spent;
   final int times;
 
-  /// Year of the oldest completion.
+  /// Year of the oldest row.
   final int? sinceYear;
 
   /// "$408".
@@ -105,18 +105,6 @@ abstract final class ItemTasks {
       soon: TaskSchedule.isSoon(task, today),
       overdue: TaskSchedule.isOverdue(task, today),
     );
-  }
-
-  /// Totals for the Done tab. Null when nothing has been done.
-  static ItemDoneSummary? summary(List<ItemCompletion> done) {
-    if (done.isEmpty) return null;
-    var spent = 0.0;
-    var oldest = done.first.completedOn;
-    for (final c in done) {
-      spent += c.cost ?? 0;
-      if (c.completedOn.isBefore(oldest)) oldest = c.completedOn;
-    }
-    return ItemDoneSummary(spent: spent, times: done.length, sinceYear: oldest.year);
   }
 
   /// "JUL 6 · YOU" for a completion in the current year, "OCT 2025 · SUMMIT

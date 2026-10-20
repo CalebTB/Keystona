@@ -7,6 +7,9 @@ import '../../../core/theme/aurora_scale.dart';
 import '../../../core/theme/aurora_spacing.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../../core/widgets/error_view.dart';
+import '../../../core/widgets/upgrade_sheet.dart';
+import '../../../services/providers/service_providers.dart';
+import '../home_followup_copy.dart';
 import '../home_lifespan_copy.dart';
 import '../models/item_ref.dart';
 import '../providers/home_profile_provider.dart';
@@ -43,6 +46,16 @@ class _HomeLifespanScreenState extends ConsumerState<HomeLifespanScreen> {
         : AppRoutes.homeApplianceDetail.replaceFirst(':applianceId', item.id);
     context.push(route);
   }
+
+  Future<void> _unlock() => UpgradeSheet.show(
+    context,
+    config: const UpgradeSheetConfig(
+      headline: HomeFollowupCopy.upgradeHeadline,
+      reason: HomeFollowupCopy.upgradeReason,
+      features: HomeFollowupCopy.upgradeFeatures,
+      triggerKey: HomeFollowupCopy.upgradeKey,
+    ),
+  );
 
   Future<void> _refresh() async {
     ref.invalidate(homeProfileProvider);
@@ -93,6 +106,8 @@ class _HomeLifespanScreenState extends ConsumerState<HomeLifespanScreen> {
             tab: _tab,
             onTab: (tab) => setState(() => _tab = tab),
             onOpen: _open,
+            premium: ref.watch(isPremiumProvider),
+            onUnlock: _unlock,
           ),
           refreshable: true,
         );

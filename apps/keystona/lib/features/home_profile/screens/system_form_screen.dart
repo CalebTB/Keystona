@@ -34,6 +34,7 @@ import '../widgets/system_form/system_identification_section.dart';
 import '../widgets/system_form/system_install_section.dart';
 import '../widgets/system_form/system_more_details_section.dart';
 import '../widgets/system_form/system_photos_section.dart';
+import '../widgets/system_form/system_scan_specs_section.dart';
 
 /// Add a system (kit: AddSystem) and its edit mode. Route:
 /// `/home/systems/add`, with [existingSystem] for edit, [prefill] from a scan
@@ -319,6 +320,7 @@ class _SystemFormScreenState extends ConsumerState<SystemFormScreen> {
               onOfflineTasks: () =>
                   SnackbarService.showInfo(context, SystemsCopy.addTasksOffline),
             ),
+            if (_form.showScanSpecs) SystemScanSpecsSection(form: _form),
             if (_editing)
               SystemMoreDetailsSection(form: _form)
             else

@@ -12,6 +12,7 @@ import 'package:keystona/features/maintenance/models/home_health_score.dart';
 import 'package:keystona/features/maintenance/models/reminder_item.dart';
 import 'package:keystona/features/maintenance/providers/home_health_score_provider.dart';
 import 'package:keystona/features/maintenance/providers/reminders_providers.dart';
+import 'package:keystona/services/providers/service_providers.dart';
 
 Property sampleProperty({
   String zip = '35758',
@@ -147,8 +148,10 @@ class _FakeReminders extends RemindersNotifier {
 /// Overrides for the three data seams, plus health and reminders.
 List<Override> homeOverrides(
   FakePropertyRepository property,
-  FakeHomeItemsRepository items,
-) => [
+  FakeHomeItemsRepository items, {
+  bool premium = false,
+}) => [
+  isPremiumProvider.overrideWithValue(premium),
   isAuthenticatedProvider.overrideWithValue(true),
   propertyRepositoryProvider.overrideWithValue(property),
   homeItemsRepositoryProvider.overrideWithValue(items),

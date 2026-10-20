@@ -1,16 +1,20 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:keystona/core/router/app_router.dart';
 import 'package:keystona/core/widgets/empty_state.dart';
 import 'package:keystona/core/widgets/error_view.dart';
 import 'package:keystona/features/home_profile/models/item_completion.dart';
 import 'package:keystona/features/home_profile/models/item_ref.dart';
+import 'package:keystona/features/home_profile/models/item_service_entry.dart';
+import 'package:keystona/features/home_profile/systems_copy.dart';
 import 'package:keystona/features/home_profile/screens/item_tasks_screen.dart';
 import 'package:keystona/features/maintenance/models/maintenance_task.dart';
 import 'package:keystona/features/maintenance/tasks_copy.dart';
 
 import '../../maintenance/form_reminders/form_reminders_support.dart'
     show testResponsiveLoaded;
+import '../support/fake_item_service_log_repository.dart';
 import 'c_support.dart';
 
 const ItemTasksScreen washer = ItemTasksScreen(item: ItemRef.appliance('wa'));
@@ -35,6 +39,37 @@ List<ItemCompletion> done() => [
   ItemCompletion(id: '1', taskName: 'Replaced the filter', completedOn: DateTime(2026, 7, 6), doneBy: 'You', cost: 22),
   ItemCompletion(id: '2', taskName: 'Annual tune-up', completedOn: DateTime(2025, 10, 5), doneBy: 'Summit Heating & Air', cost: 129),
 ];
+
+ItemServiceEntry igniter({double? cost = 210, bool warranty = true}) => ItemServiceEntry(
+  id: 'ig',
+  item: const ItemRef.appliance('wa'),
+  kind: ServiceKind.repair,
+  serviceDate: DateTime(2025, 2, 10),
+  title: 'Replaced the igniter',
+  provider: 'Summit Heating',
+  cost: cost,
+  underWarranty: warranty,
+);
+
+class FailingLogRepository extends FakeItemServiceLogRepository {
+  @override
+  Future<List<ItemServiceEntry>> list(ItemRef item) async => throw StateError('x');
+}
+
+Future<void> openDone(WidgetTester tester, int count) async {
+  await tester.tap(find.text('Done · $count'));
+  await settle(tester);
+}
+
+List<Override> doneOverrides({
+  List<ItemCompletion>? completions,
+  FakeItemServiceLogRepository? log,
+  FakeItemCompletionsRepository? repo,
+}) => cOverrides(
+  tasks: washerTasks(),
+  completions: repo ?? FakeItemCompletionsRepository(completions ?? done()),
+  log: log,
+);
 
 void main() {
   testWidgets('Coming up lists the item\'s open tasks, soonest first, as kit cards', (
@@ -205,5 +240,176 @@ void main() {
     'item tasks hold up',
     () => washer,
     overrides: () => cOverrides(tasks: washerTasks(), completions: FakeItemCompletionsRepository(done())),
+  );
+
+  group('Done tab merges finished tasks and the service log', () {
+    testWidgets('one list, newest first, totals across both, count in the tab', (tester) async {
+      await openScreen(
+        tester,
+        washer,
+        overrides: doneOverrides(log: FakeItemServiceLogRepository([igniter()])),
+      );
+      expect(find.text('Done · 3'), findsOneWidget);
+      await openDone(tester, 3);
+      // 22 + 129 + 210
+      expect(find.text('\$361'), findsOneWidget);
+      expect(find.text('SPENT ON UPKEEP SINCE 2025 · 3 TIMES'), findsOneWidget);
+      double y(String t) => tester.getTopLeft(find.text(t)).dy;
+      expect(y('Replaced the filter'), lessThan(y('Annual tune-up')));
+      expect(y('Annual tune-up'), lessThan(y('Replaced the igniter')));
+    });
+
+    testWidgets('a log row shows kind, provider, warranty marker and cost at the edges', (
+      tester,
+    ) async {
+      await openScreen(
+        tester,
+        washer,
+        overrides: doneOverrides(log: FakeItemServiceLogRepository([igniter()])),
+      );
+      await openDone(tester, 3);
+      final title = tester.getTopLeft(find.text('Replaced the igniter'));
+      final meta = find.text('REPAIR · FEB 2025 · SUMMIT HEATING');
+      expect(meta, findsOneWidget);
+      final marker = find.text('UNDER WARRANTY');
+      expect(marker, findsOneWidget);
+      // Kind and marker line up with the title at the left; the cost is the
+      // rightmost thing in the row.
+      expect(tester.getTopLeft(meta).dx, title.dx);
+      expect(tester.getTopLeft(marker).dx, title.dx);
+      expect(tester.getTopLeft(marker).dy, greaterThan(tester.getTopLeft(meta).dy));
+      final cost = tester.getTopRight(find.text('\$210'));
+      expect(cost.dx, greaterThan(390 - 60));
+      expect(cost.dx, lessThan(390 - 16));
+      expect(tester.getTopRight(meta).dx, lessThan(tester.getTopLeft(find.text('\$210')).dx));
+    });
+
+    testWidgets('no warranty marker unless the entry is under warranty', (tester) async {
+      await openScreen(
+        tester,
+        washer,
+        overrides: doneOverrides(log: FakeItemServiceLogRepository([igniter(warranty: false)])),
+      );
+      await openDone(tester, 3);
+      expect(find.text('UNDER WARRANTY'), findsNothing);
+    });
+
+    testWidgets('a tap on a log row opens it to edit; a finished task does not', (tester) async {
+      await openScreen(
+        tester,
+        washer,
+        overrides: doneOverrides(log: FakeItemServiceLogRepository([igniter()])),
+      );
+      await openDone(tester, 3);
+      await tester.tap(find.text('Annual tune-up'));
+      await settle(tester);
+      expect(find.text(SystemsCopy.logEditTitle), findsNothing);
+      await tester.tap(find.text('Replaced the igniter'));
+      await settle(tester);
+      expect(find.text(SystemsCopy.logEditTitle), findsOneWidget);
+    });
+
+    testWidgets('log entries alone fill the tab; the empty state needs both empty', (
+      tester,
+    ) async {
+      await openScreen(
+        tester,
+        washer,
+        overrides: doneOverrides(completions: const [], log: FakeItemServiceLogRepository([igniter()])),
+      );
+      await openDone(tester, 1);
+      expect(find.text('Replaced the igniter'), findsOneWidget);
+      expect(find.text('Nothing done yet'), findsNothing);
+      expect(find.text('SPENT ON UPKEEP SINCE 2025 · 1 TIME'), findsOneWidget);
+    });
+
+    testWidgets('both sources count towards the twenty-row cap', (tester) async {
+      final tasks = [
+        for (var i = 0; i < 12; i++)
+          ItemCompletion(id: 'c$i', taskName: 'Task $i', completedOn: DateTime(2026, 1, 1).subtract(Duration(days: i))),
+      ];
+      final entries = [
+        for (var i = 0; i < 12; i++)
+          ItemServiceEntry(
+            id: 'l$i',
+            item: const ItemRef.appliance('wa'),
+            kind: ServiceKind.service,
+            serviceDate: DateTime(2025, 6, 1).subtract(Duration(days: i)),
+            title: 'Entry $i',
+          ),
+      ];
+      await openScreen(
+        tester,
+        washer,
+        size: const Size(390, 8000),
+        overrides: doneOverrides(completions: tasks, log: FakeItemServiceLogRepository(entries)),
+      );
+      await openDone(tester, 24);
+      expect(find.text('Task 11'), findsOneWidget);
+      expect(find.text('Entry 7'), findsOneWidget);
+      expect(find.text('Entry 8'), findsNothing);
+      expect(find.textContaining('+ 4 EARLIER'), findsOneWidget);
+      await tester.tap(find.textContaining('+ 4 EARLIER'));
+      await settle(tester);
+      expect(find.text('Entry 11'), findsOneWidget);
+    });
+
+    testWidgets('a failed service log still shows the finished tasks, with a notice', (
+      tester,
+    ) async {
+      await openScreen(tester, washer, overrides: doneOverrides(log: FailingLogRepository()));
+      await openDone(tester, 2);
+      expect(find.text('Replaced the filter'), findsOneWidget);
+      expect(find.byType(ErrorView), findsNothing);
+      expect(find.text("Couldn't load repairs and service. Totals are missing them."), findsOneWidget);
+      expect(find.text('Try again'), findsOneWidget);
+    });
+
+    testWidgets('failed finished tasks still show the log, with a notice', (tester) async {
+      final repo = FakeItemCompletionsRepository(done())..error = StateError('x');
+      await openScreen(
+        tester,
+        washer,
+        overrides: doneOverrides(repo: repo, log: FakeItemServiceLogRepository([igniter()])),
+      );
+      await openDone(tester, 1);
+      expect(find.text('Replaced the igniter'), findsOneWidget);
+      expect(find.text("Couldn't load finished tasks. Totals are missing them."), findsOneWidget);
+      repo.error = null;
+      await tester.tap(find.text('Try again'));
+      await settle(tester);
+      expect(find.text('Replaced the filter'), findsOneWidget);
+      expect(find.textContaining("Totals are missing"), findsNothing);
+    });
+
+    testWidgets('both failing is the error view', (tester) async {
+      final repo = FakeItemCompletionsRepository()..error = StateError('x');
+      await openScreen(tester, washer, overrides: doneOverrides(repo: repo, log: FailingLogRepository()));
+      await openDone(tester, 0);
+      expect(find.byType(ErrorView), findsOneWidget);
+    });
+
+    testWidgets('pull to refresh reads both sources again', (tester) async {
+      final log = FakeItemServiceLogRepository([igniter()]);
+      await openScreen(tester, washer, overrides: doneOverrides(log: log));
+      await openDone(tester, 3);
+      final before = log.calls.where((c) => c == 'list').length;
+      await tester.fling(find.byType(Scrollable).first, const Offset(0, 400), 1000);
+      await settle(tester);
+      expect(log.calls.where((c) => c == 'list').length, greaterThan(before));
+    });
+  });
+
+  testResponsiveLoaded(
+    'the merged Done tab holds up',
+    () => washer,
+    overrides: () => doneOverrides(
+      log: FakeItemServiceLogRepository([igniter()]),
+    ),
+    after: (tester) async {
+      await tester.tap(find.text('Done · 3'));
+      await settle(tester);
+      expect(find.text('Replaced the igniter'), findsOneWidget);
+    },
   );
 }

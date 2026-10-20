@@ -18,10 +18,14 @@ class SystemHistoryBody extends StatelessWidget {
     super.key,
     required this.rows,
     required this.onLog,
+    this.onEntryTap,
   });
 
   final List<ItemTimelineRow> rows;
   final VoidCallback onLog;
+
+  /// Opens a logged entry (by id) for editing.
+  final ValueChanged<String>? onEntryTap;
 
   @override
   Widget build(BuildContext context) {
@@ -32,7 +36,7 @@ class SystemHistoryBody extends StatelessWidget {
         if (rows.isEmpty)
           _Empty()
         else
-          ItemHistoryTimeline(rows: rows),
+          ItemHistoryTimeline(rows: rows, onEntryTap: onEntryTap),
         SizedBox(height: a.of(AuroraSpacing.space5)),
         DashedActionButton(
           icon: Icons.add,

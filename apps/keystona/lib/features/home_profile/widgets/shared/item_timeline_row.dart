@@ -6,6 +6,7 @@ class ItemTimelineRow {
     this.subtitle,
     this.costLabel,
     this.hollow = false,
+    this.entryId,
   });
 
   /// "OCT 2025".
@@ -20,4 +21,8 @@ class ItemTimelineRow {
 
   /// A hollow dot marks where it all began (the install or purchase row).
   final bool hollow;
+
+  /// The service-log entry behind this row; null for rows derived from the
+  /// item's own install or purchase fields, which cannot be opened.
+  final String? entryId;
 }

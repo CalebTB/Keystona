@@ -12,17 +12,21 @@ import '../../maintenance/models/task_schedule.dart';
 import '../../maintenance/providers/maintenance_tasks_provider.dart';
 import '../../maintenance/providers/tasks_today_provider.dart';
 import '../item_copy.dart';
-import '../models/item_completion.dart';
+import '../item_done_copy.dart';
+import '../models/item_done_feed.dart';
 import '../models/item_ref.dart';
 import '../models/item_summary.dart';
 import '../models/item_tasks.dart';
 import '../providers/item_data_providers.dart';
+import '../providers/item_done_feed_provider.dart';
+import '../providers/item_service_log_provider.dart';
 import '../providers/item_summary_provider.dart';
 import '../widgets/item/item_header.dart';
 import '../widgets/item/item_page.dart';
 import '../widgets/item/item_skeleton.dart';
 import '../widgets/item/item_top_bar.dart';
 import '../widgets/item/item_top_bar_action.dart';
+import '../widgets/service/log_service_sheet.dart';
 import '../widgets/item_tasks/item_tasks_done_list.dart';
 import '../widgets/item_tasks/item_tasks_open_list.dart';
 import '../widgets/item_tasks/item_tasks_tabs.dart';
@@ -73,6 +77,7 @@ class _ItemTasksScreenState extends ConsumerState<ItemTasksScreen> {
   Future<void> _refresh() async {
     ref.invalidate(itemSummaryProvider(_item));
     ref.invalidate(itemCompletionsProvider(_item));
+    ref.invalidate(itemServiceLogProvider(_item));
     await ref.read(maintenanceTasksProvider.notifier).refresh();
   }
 
@@ -80,7 +85,7 @@ class _ItemTasksScreenState extends ConsumerState<ItemTasksScreen> {
   Widget build(BuildContext context) {
     final summary = ref.watch(itemSummaryProvider(_item));
     final tasks = ref.watch(maintenanceTasksProvider);
-    final done = ref.watch(itemCompletionsProvider(_item));
+    final done = ref.watch(itemDoneFeedProvider(_item));
     final today = ref.watch(tasksTodayProvider);
     final gap = SizedBox(height: context.aurora.of(AuroraSpacing.space7));
 
@@ -130,7 +135,6 @@ class _ItemTasksScreenState extends ConsumerState<ItemTasksScreen> {
     }
 
     final open = ItemTasks.open(all, _item);
-    final completions = done.value;
     final overdue = open.any((t) => TaskSchedule.isOverdue(t, today));
     final Widget? fill = _fill(info, open.isEmpty, done);
 
@@ -157,7 +161,7 @@ class _ItemTasksScreenState extends ConsumerState<ItemTasksScreen> {
           ItemTasksTabs(
             labels: [
               ItemCopy.comingUpTab(open.length),
-              ItemCopy.doneTab(completions?.length ?? 0),
+              ItemCopy.doneTab(done.rows.length),
             ],
             selected: _tab,
             onSelected: (i) => setState(() => _tab = i),
@@ -169,10 +173,22 @@ class _ItemTasksScreenState extends ConsumerState<ItemTasksScreen> {
               addLabel: ItemCopy.addTask(info),
               onAdd: _addTask,
             )
-          else if (fill == null && completions != null)
+          else if (fill == null && !done.loading)
             ItemTasksDoneList(
-              completions: completions,
+              rows: done.rows,
               today: today,
+              onOpenEntry: (e) => LogServiceSheet.show(
+                context,
+                ref,
+                _item,
+                editing: e,
+              ),
+              missing: done.tasksFailed
+                  ? ItemDoneCopy.partialTasks
+                  : done.logFailed
+                  ? ItemDoneCopy.partialLog
+                  : null,
+              onRetryMissing: _retryDone,
               onSchedule: !overdue,
               expanded: _showAllDone,
               onExpand: () => setState(() => _showAllDone = true),
@@ -189,12 +205,17 @@ class _ItemTasksScreenState extends ConsumerState<ItemTasksScreen> {
     );
   }
 
+  void _retryDone() {
+    ref.invalidate(itemCompletionsProvider(_item));
+    ref.invalidate(itemServiceLogProvider(_item));
+  }
+
   /// The state that takes the page under the tabs: empty tab or failed Done
   /// tab. Null when the tab has content (or is still loading).
   Widget? _fill(
     ItemSummary info,
     bool noOpen,
-    AsyncValue<List<ItemCompletion>> done,
+    ItemDoneFeedState done,
   ) {
     if (_tab == _upTab) {
       if (!noOpen) return null;
@@ -206,14 +227,10 @@ class _ItemTasksScreenState extends ConsumerState<ItemTasksScreen> {
         onAction: _addTask,
       );
     }
-    if (done.hasError) {
-      return ErrorView(
-        message: ItemCopy.loadError,
-        onRetry: () => ref.invalidate(itemCompletionsProvider(_item)),
-      );
+    if (done.failed) {
+      return ErrorView(message: ItemCopy.loadError, onRetry: _retryDone);
     }
-    final list = done.value;
-    if (list != null && list.isEmpty) {
+    if (done.empty) {
       return EmptyState(
         icon: Icons.history_outlined,
         title: ItemCopy.doneEmptyTitle,

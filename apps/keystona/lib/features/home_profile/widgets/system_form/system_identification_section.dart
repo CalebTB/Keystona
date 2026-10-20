@@ -40,6 +40,9 @@ class SystemIdentificationSection extends StatelessWidget {
                 label: SystemsCopy.brand,
                 controller: form.brand,
                 fromScan: form.brandFromScan(),
+                helperText: form.brandNeedsCheck()
+                    ? SystemsCopy.scanCheck
+                    : null,
                 maxLength: AuroraHomeBSizes.fieldMaxLength,
               ),
             ),
@@ -49,6 +52,9 @@ class SystemIdentificationSection extends StatelessWidget {
                 label: SystemsCopy.model,
                 controller: form.model,
                 fromScan: form.modelFromScan(),
+                helperText: form.modelNeedsCheck()
+                    ? SystemsCopy.scanCheck
+                    : null,
                 maxLength: AuroraHomeBSizes.fieldMaxLength,
               ),
             ),
@@ -58,7 +64,9 @@ class SystemIdentificationSection extends StatelessWidget {
           label: SystemsCopy.serial,
           controller: form.serial,
           fromScan: form.serialFromScan(),
-          helperText: SystemsCopy.serialHelper,
+          helperText: form.serialNeedsCheck()
+              ? SystemsCopy.scanCheck
+              : SystemsCopy.serialHelper,
           maxLength: AuroraHomeBSizes.fieldMaxLength,
           suffix: onRescan == null
               ? null

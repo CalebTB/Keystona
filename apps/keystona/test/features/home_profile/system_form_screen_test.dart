@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:keystona/features/home_profile/models/scan_prefill.dart';
+import 'package:keystona/features/home_profile/widgets/shared/scan_field_box.dart';
 import 'package:keystona/features/home_profile/models/system_template.dart';
 import 'package:keystona/features/home_profile/providers/scan_providers.dart';
 import 'package:keystona/features/home_profile/screens/system_form_screen.dart';
@@ -26,6 +27,24 @@ final scan = ScanPrefill(
     manufactureDate: '2021-03',
     category: 'hvac',
     estimatedLifespanYears: 15,
+  ),
+);
+
+final structuredScan = ScanPrefill(
+  kind: ScanKind.system,
+  photo: XFile('label.jpg'),
+  result: const LabelScanResult(
+    brand: 'Northline',
+    modelNumber: 'NF95-080B',
+    serialNumber: '2103A47719',
+    name: 'Furnace',
+    manufactureDate: '2021-03',
+    category: 'hvac',
+    estimatedLifespanYears: 15,
+    confidence: ScanConfidence(serialNumber: ScanConfidenceLevel.low),
+    fuelType: 'Natural gas',
+    outputLabel: '80,000 BTU',
+    filterSize: '16x25x1',
   ),
 );
 
@@ -124,6 +143,77 @@ void main() {
     expect(find.text('LABEL'), findsOneWidget);
   });
 
+  testWidgets(
+    'a structured scan shows Fuel, Output and Filter size, saved with the row',
+    (tester) async {
+      final o = await open(tester, SystemFormScreen(prefill: structuredScan));
+      expect(find.text('SPECIFICATIONS'), findsOneWidget);
+      expect(find.text('Natural gas'), findsOneWidget);
+      expect(find.text('80,000 BTU'), findsOneWidget);
+      expect(find.text('16x25x1'), findsOneWidget);
+      expect(find.text('We read 8 fields from the label'), findsOneWidget);
+      // Labels sit left, stacked in order: fuel, output, filter.
+      final fuel = tester.getTopLeft(
+        find.textContaining('FUEL', findRichText: true),
+      );
+      final output = tester.getTopLeft(
+        find.textContaining('OUTPUT', findRichText: true),
+      );
+      final filter = tester.getTopLeft(
+        find.textContaining('FILTER SIZE', findRichText: true),
+      );
+      expect(output.dy, greaterThan(fuel.dy));
+      expect(filter.dy, greaterThan(output.dy));
+      expect(output.dx, fuel.dx);
+      await tester.tap(find.byType(AuroraSwitch));
+      await tester.pump();
+      await tester.tap(find.text('Save system'));
+      await settle(tester);
+      expect(o.systems.created.single['specifications'], {
+        'fuel': 'Natural gas',
+        'output': '80,000 BTU',
+        'filter': '16x25x1',
+      });
+    },
+  );
+
+  testWidgets(
+    'a low-confidence serial is filled, asks to be checked, and has no edge',
+    (tester) async {
+      await open(tester, SystemFormScreen(prefill: structuredScan));
+      expect(find.text('2103A47719'), findsOneWidget);
+      final help = find.text('HARD TO READ · PLEASE CHECK');
+      expect(help, findsOneWidget);
+      // The line sits under the serial value, at the field's left edge.
+      expect(
+        tester.getTopLeft(help).dy,
+        greaterThan(tester.getBottomLeft(find.text('2103A47719')).dy),
+      );
+      expect(
+        tester.getTopLeft(help).dx,
+        tester
+            .getTopLeft(
+              find.textContaining('SERIAL NUMBER', findRichText: true),
+            )
+            .dx,
+      );
+      final edged = tester
+          .widgetList<ScanFieldBox>(find.byType(ScanFieldBox))
+          .where((b) => b.fromScan)
+          .length;
+      // brand, model, Mar, 2021, fuel, output, filter; not the serial.
+      expect(edged, 7);
+    },
+  );
+
+  testWidgets('the old scan shape shows no specifications section', (
+    tester,
+  ) async {
+    await open(tester, SystemFormScreen(prefill: scan));
+    expect(find.text('SPECIFICATIONS'), findsNothing);
+    expect(find.text('HARD TO READ · PLEASE CHECK'), findsNothing);
+  });
+
   testWidgets('Save with a scan uploads the label photo as type label', (
     tester,
   ) async {
@@ -140,10 +230,7 @@ void main() {
   testWidgets('a suggestion template opens with category and name filled', (
     tester,
   ) async {
-    await open(
-      tester,
-      SystemFormScreen(template: SystemTemplates.all[2]),
-    );
+    await open(tester, SystemFormScreen(template: SystemTemplates.all[2]));
     expect(find.text('Sump pump'), findsOneWidget);
     expect(find.text('Plumbing'), findsOneWidget);
     expect(find.text('50 years'), findsOneWidget);
@@ -178,9 +265,10 @@ void main() {
   });
 
   group('edit mode', () {
-    final furnace = aSystem('fu', installed: ago(years: 5)).copyWith(
-      location: 'Basement utility room',
-    );
+    final furnace = aSystem(
+      'fu',
+      installed: ago(years: 5),
+    ).copyWith(location: 'Basement utility room');
 
     testWidgets('Edit heading, no scan banner or tasks switch, more details', (
       tester,
@@ -238,9 +326,7 @@ void main() {
     'edit form does not overflow',
     () => SystemFormScreen(existingSystem: aSystem('fu')),
     wrap: (app) => ProviderScope(
-      overrides: homeOverrides(
-        systems: FakeSystemsRepository([aSystem('fu')]),
-      ),
+      overrides: homeOverrides(systems: FakeSystemsRepository([aSystem('fu')])),
       child: app,
     ),
   );
