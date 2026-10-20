@@ -14,7 +14,7 @@ class SupabaseHomeItemsRepository implements HomeItemsRepository {
   static const List<String> _inService = ['active', 'needs_repair'];
 
   @override
-  Future<List<HomeItem>> fetchItems(String propertyId) async {
+  Future<List<HomeItem>> fetchItems(String propertyId, {int? yearBuilt}) async {
     final results = await Future.wait([
       _client
           .from('systems')
@@ -31,7 +31,8 @@ class SupabaseHomeItemsRepository implements HomeItemsRepository {
     ]);
     final now = DateTime.now();
     return [
-      for (final row in results[0]) HomeItemMapper.system(row, now),
+      for (final row in results[0])
+        HomeItemMapper.system(row, now, yearBuilt: yearBuilt),
       for (final row in results[1]) HomeItemMapper.appliance(row, now),
     ];
   }

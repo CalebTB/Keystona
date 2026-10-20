@@ -35,6 +35,7 @@ abstract final class SystemsListView {
     List<HomeSystem> systems, {
     SystemGroup? group,
     SystemSort sort = SystemSort.oldestFirst,
+    int? yearBuilt,
     DateTime? now,
   }) {
     final today = now ?? DateTime.now();
@@ -43,7 +44,7 @@ abstract final class SystemsListView {
         if (group == null || s.category.group == group)
           SystemListItem(
             system: s,
-            reading: s.reading(now: today),
+            reading: s.reading(now: today, yearBuilt: yearBuilt),
             warrantyEndsOn: _warrantyNote(s, today),
           ),
     ];
@@ -64,9 +65,8 @@ abstract final class SystemsListView {
     return c != 0 ? c : _byName(a, b);
   }
 
-  static int _byName(SystemListItem a, SystemListItem b) => a.system.name
-      .toLowerCase()
-      .compareTo(b.system.name.toLowerCase());
+  static int _byName(SystemListItem a, SystemListItem b) =>
+      a.system.name.toLowerCase().compareTo(b.system.name.toLowerCase());
 
   /// The warranty end date when it falls inside the note window.
   static DateTime? _warrantyNote(HomeSystem s, DateTime today) {
@@ -80,8 +80,12 @@ abstract final class SystemsListView {
   }
 
   /// How many systems are aging, at the end of their life or past it.
-  static int agingCount(List<HomeSystem> systems, {DateTime? now}) => systems
-      .where((s) => s.reading(now: now).isAgingOrWorse)
+  static int agingCount(
+    List<HomeSystem> systems, {
+    int? yearBuilt,
+    DateTime? now,
+  }) => systems
+      .where((s) => s.reading(now: now, yearBuilt: yearBuilt).isAgingOrWorse)
       .length;
 
   /// The filter groups that have at least one system, in chip order.

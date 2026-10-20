@@ -18,11 +18,15 @@ enum LifespanBand {
 ///
 /// Systems age from `installation_date`, appliances from `purchase_date`.
 /// With no start date there is no age; with no life there is no band.
+///
+/// A system with no install date may fall back to the property's year built.
+/// That reading is flagged [isEstimated] and is never saved as a date.
 class LifespanReading {
   const LifespanReading._({
     required this.ageYears,
     required this.lifeYears,
     required this.startYear,
+    this.isEstimated = false,
   });
 
   /// Unknown reading: no start date and no life.
@@ -37,14 +41,21 @@ class LifespanReading {
   /// The single life is `override ?? lifeYears ?? midpoint(min, max) ?? min ??
   /// max`. The midpoint is rounded to a whole year (half rounds up). [now]
   /// defaults to the current time.
+  ///
+  /// Start order: [start] (install or purchase date), then [yearBuilt]
+  /// (systems only: pass null for appliances), then unknown. A [yearBuilt]
+  /// reading starts on 1 January of that year and is [isEstimated]. A year
+  /// before 1 or after [now]'s year is ignored.
   factory LifespanReading.from({
     DateTime? start,
     int? lifeYears,
     int? min,
     int? max,
     int? override,
+    int? yearBuilt,
     DateTime? now,
   }) {
+    final today = now ?? DateTime.now();
     final life = expectedLife(
       lifeYears: lifeYears,
       min: min,
@@ -52,14 +63,22 @@ class LifespanReading {
       override: override,
     );
     if (start == null) {
+      if (yearBuilt == null || yearBuilt < 1 || yearBuilt > today.year) {
+        return LifespanReading._(
+          ageYears: null,
+          lifeYears: life,
+          startYear: null,
+        );
+      }
       return LifespanReading._(
-        ageYears: null,
+        ageYears: _ageYears(DateTime(yearBuilt), today),
         lifeYears: life,
-        startYear: null,
+        startYear: yearBuilt,
+        isEstimated: true,
       );
     }
     return LifespanReading._(
-      ageYears: _ageYears(start, now ?? DateTime.now()),
+      ageYears: _ageYears(start, today),
       lifeYears: life,
       startYear: start.year,
     );
@@ -120,6 +139,9 @@ class LifespanReading {
 
   /// Year the item started (install or purchase), null when unknown.
   final int? startYear;
+
+  /// True when the start is the property's year built, not a real date.
+  final bool isEstimated;
 
   /// Percent of life used, null when age or life is unknown. Can exceed 100.
   double? get percent {

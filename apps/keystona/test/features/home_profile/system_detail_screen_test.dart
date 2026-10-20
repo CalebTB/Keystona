@@ -188,7 +188,12 @@ void main() {
     await open(tester, systems: FakeSystemsRepository([bare]));
     expect(find.text('No service history yet'), findsOneWidget);
     expect(find.text('HISTORY · 0'), findsOneWidget);
-    expect(find.text('Add the install date to see how much life is left.'), findsOneWidget);
+    // The fake property was built in 1998, so the lifespan is an estimate.
+    expect(find.text('ESTIMATED FROM YEAR BUILT 1998'), findsOneWidget);
+    expect(
+      find.text('Add the install date to see how much life is left.'),
+      findsNothing,
+    );
   });
 
   testWidgets('documents list with meta and open the document', (tester) async {

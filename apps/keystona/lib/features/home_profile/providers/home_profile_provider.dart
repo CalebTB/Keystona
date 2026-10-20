@@ -31,7 +31,9 @@ class HomeProfileNotifier extends _$HomeProfileNotifier {
     if (property == null) throw const NoPropertyException();
     final path = property.exteriorPhotoPath;
     final results = await Future.wait<Object?>([
-      ref.read(homeItemsRepositoryProvider).fetchItems(property.id),
+      ref
+          .read(homeItemsRepositoryProvider)
+          .fetchItems(property.id, yearBuilt: property.yearBuilt),
       if (path != null) properties.signedPhotoUrl(path),
     ]);
     return HomeProfileOverview(
@@ -46,10 +48,7 @@ class HomeProfileNotifier extends _$HomeProfileNotifier {
   Future<void> saveEdits(PropertyEdits edits) async {
     final current = state.value;
     if (current == null) throw const NoPropertyException();
-    await ref.read(propertyRepositoryProvider).save(
-      current.property.id,
-      edits,
-    );
+    await ref.read(propertyRepositoryProvider).save(current.property.id, edits);
     ref.invalidateSelf();
     await future;
   }

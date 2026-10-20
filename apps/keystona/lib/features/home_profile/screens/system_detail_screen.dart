@@ -26,6 +26,7 @@ import '../presenters/system_detail_view.dart';
 import '../providers/item_service_log_provider.dart';
 import '../providers/item_task_counts_provider.dart';
 import '../providers/system_detail_provider.dart';
+import '../providers/systems_provider.dart';
 import '../providers/warranty_check.dart';
 import '../systems_copy.dart';
 import '../widgets/service/log_service_sheet.dart';
@@ -145,7 +146,8 @@ class _SystemDetailScreenState extends ConsumerState<SystemDetailScreen> {
     final a = context.aurora;
     final system = detail.system;
     final today = TaskSchedule.dayOf(DateTime.now());
-    final reading = system.reading(now: today);
+    final yearBuilt = ref.watch(propertyBriefProvider).value?.yearBuilt;
+    final reading = system.reading(now: today, yearBuilt: yearBuilt);
     final tasks = SystemDetailView.openTasks(
       ref.watch(maintenanceTasksProvider).value ?? const [],
       system.id,
@@ -192,7 +194,11 @@ class _SystemDetailScreenState extends ConsumerState<SystemDetailScreen> {
           ),
           DetailSection(
             label: SystemsCopy.lifespanSection,
-            child: SystemLifespanCard(system: system, now: today),
+            child: SystemLifespanCard(
+              system: system,
+              yearBuilt: yearBuilt,
+              now: today,
+            ),
           ),
           if (nextUp.isNotEmpty)
             DetailSection(

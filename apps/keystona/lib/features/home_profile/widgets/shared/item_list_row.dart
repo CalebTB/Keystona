@@ -8,6 +8,7 @@ import '../../../../core/theme/aurora_sizes.dart';
 import '../../../../core/theme/aurora_spacing.dart';
 import '../../../../core/theme/aurora_typography.dart';
 import '../../../../core/widgets/aurora/aurora_pressable.dart';
+import '../../home_year_built_copy.dart';
 import '../../lifespan/lifespan_reading.dart';
 import 'lifespan_bar.dart';
 import 'lifespan_colors.dart';
@@ -48,12 +49,19 @@ class ItemListRow extends StatelessWidget {
 
   /// The line under the bar: status, else the warranty note, else
   /// "REPLACE ~YEAR".
+  ///
+  /// An estimated reading (from the year built) always says so: it adds
+  /// "ESTIMATED" to the line, or becomes the line when there is nothing else.
   String? get _footnote {
-    final status = reading.statusLabel;
-    if (status != null) return status;
-    if (warrantyNote != null) return warrantyNote!.toUpperCase();
     final year = reading.replaceYear;
-    return year == null ? null : 'REPLACE ~$year';
+    final base =
+        reading.statusLabel ??
+        warrantyNote?.toUpperCase() ??
+        (year == null ? null : 'REPLACE ~$year');
+    if (!reading.isEstimated) return base;
+    return base == null
+        ? HomeYearBuiltCopy.rowNote
+        : '$base · ${HomeYearBuiltCopy.rowTag}';
   }
 
   Color get _footnoteColor {
@@ -68,6 +76,7 @@ class ItemListRow extends StatelessWidget {
       if (reading.ageLabel.isNotEmpty) reading.ageLabel,
       if (reading.lifeLabel.isNotEmpty) 'of ${reading.lifeLabel}',
       ?reading.statusLabel,
+      if (reading.isEstimated) HomeYearBuiltCopy.rowTag.toLowerCase(),
     ];
     return parts.join(', ');
   }
@@ -84,7 +93,9 @@ class ItemListRow extends StatelessWidget {
   Widget _compact(BuildContext context) {
     final a = context.aurora;
     return ConstrainedBox(
-      constraints: BoxConstraints(minHeight: a.minControl(AuroraSizes.minTouch)),
+      constraints: BoxConstraints(
+        minHeight: a.minControl(AuroraSizes.minTouch),
+      ),
       child: Padding(
         padding: a.symmetric(
           horizontal: AuroraSpacing.space6,
@@ -99,11 +110,23 @@ class ItemListRow extends StatelessWidget {
             ),
             SizedBox(width: a.of(AuroraSpacing.space5)),
             Expanded(
-              child: Text(
-                name,
-                style: AuroraType.rowTitle,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    name,
+                    style: AuroraType.rowTitle,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  if (reading.isEstimated)
+                    Text(
+                      HomeYearBuiltCopy.rowNote,
+                      style: AuroraType.meta,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                ],
               ),
             ),
             SizedBox(width: a.of(AuroraSpacing.space3)),

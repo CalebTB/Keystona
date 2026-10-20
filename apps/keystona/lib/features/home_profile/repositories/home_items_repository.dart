@@ -4,5 +4,8 @@ import '../models/home_item.dart';
 /// overview and lifespan screens (only the columns they need).
 abstract interface class HomeItemsRepository {
   /// Systems and appliances that are still in service, not soft-deleted.
-  Future<List<HomeItem>> fetchItems(String propertyId);
+  ///
+  /// [yearBuilt] is the property's; systems with no install date read an
+  /// estimated age from it. Appliances never do.
+  Future<List<HomeItem>> fetchItems(String propertyId, {int? yearBuilt});
 }

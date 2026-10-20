@@ -8,18 +8,22 @@ extension HomeSystemReading on HomeSystem {
       installationDate == null ? null : DateTime.tryParse(installationDate!);
 
   /// The warranty end date, or null when none is set.
-  DateTime? get warrantyEndsOn =>
-      warrantyExpiration == null ? null : DateTime.tryParse(warrantyExpiration!);
+  DateTime? get warrantyEndsOn => warrantyExpiration == null
+      ? null
+      : DateTime.tryParse(warrantyExpiration!);
 
-  /// Age from the install date against the one expected life. Pass [now] in
-  /// tests.
-  LifespanReading reading({DateTime? now}) => LifespanReading.from(
-    start: installedOn,
-    min: expectedLifespanMin,
-    max: expectedLifespanMax,
-    override: lifespanOverride,
-    now: now,
-  );
+  /// Age from the install date against the one expected life. With no install
+  /// date, [yearBuilt] (the property's) gives an estimated reading. Pass [now]
+  /// in tests.
+  LifespanReading reading({DateTime? now, int? yearBuilt}) =>
+      LifespanReading.from(
+        yearBuilt: yearBuilt,
+        start: installedOn,
+        min: expectedLifespanMin,
+        max: expectedLifespanMax,
+        override: lifespanOverride,
+        now: now,
+      );
 
   /// "Northline NF95-080B · Basement": brand and model, then where it is.
   /// Null when there is nothing to say.

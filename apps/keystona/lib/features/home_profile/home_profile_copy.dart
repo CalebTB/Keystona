@@ -1,4 +1,5 @@
 import 'home_profile_format.dart';
+import 'home_year_built_copy.dart';
 import 'lifespan/lifespan_forecast.dart';
 import 'lifespan/lifespan_reading.dart';
 import 'models/home_item.dart';
@@ -62,7 +63,7 @@ abstract final class HomeProfileCopy {
     final r = item.reading;
     final cost = item.cost;
     return [
-      '${r.ageLabel} of ${r.lifeLabel}',
+      '${HomeYearBuiltCopy.age(r)} of ${r.lifeLabel}',
       if (cost != null)
         'Budget ~${HomeFormat.money(cost)} for ${forecast.yearFor(item)}',
     ].join(' · ').toUpperCase();
@@ -87,9 +88,8 @@ abstract final class HomeProfileCopy {
   }
 
   /// "~$4,400" and "to replace 3 things".
-  static String totalBig(LifespanForecast f) => f.total > 0
-      ? '~${HomeFormat.money(f.total)}'
-      : '${f.dueItems.length}';
+  static String totalBig(LifespanForecast f) =>
+      f.total > 0 ? '~${HomeFormat.money(f.total)}' : '${f.dueItems.length}';
   static String totalSub(LifespanForecast f) {
     final n = f.dueItems.length;
     return f.total > 0

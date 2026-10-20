@@ -125,7 +125,7 @@ class FakeHomeItemsRepository implements HomeItemsRepository {
   List<HomeItem> items;
 
   @override
-  Future<List<HomeItem>> fetchItems(String propertyId) async => items;
+  Future<List<HomeItem>> fetchItems(String propertyId, {int? yearBuilt}) async => items;
 }
 
 class _FakeHealth extends HomeHealthScoreNotifier {

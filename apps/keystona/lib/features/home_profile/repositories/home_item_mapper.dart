@@ -16,19 +16,25 @@ abstract final class HomeItemMapper {
       'expected_lifespan_min, expected_lifespan_max, lifespan_override, '
       'estimated_replacement_cost';
 
-  /// A system ages from its installation date.
-  static HomeItem system(Map<String, dynamic> row, DateTime now) =>
-      _item(row, ItemKind.system, 'installation_date', now);
+  /// A system ages from its installation date, else (as an estimate) from
+  /// the property's [yearBuilt].
+  static HomeItem system(
+    Map<String, dynamic> row,
+    DateTime now, {
+    int? yearBuilt,
+  }) => _item(row, ItemKind.system, 'installation_date', now, yearBuilt);
 
-  /// An appliance ages from its purchase date.
+  /// An appliance ages from its purchase date. It never falls back to the
+  /// year built.
   static HomeItem appliance(Map<String, dynamic> row, DateTime now) =>
-      _item(row, ItemKind.appliance, 'purchase_date', now);
+      _item(row, ItemKind.appliance, 'purchase_date', now, null);
 
   static HomeItem _item(
     Map<String, dynamic> row,
     ItemKind kind,
     String startColumn,
     DateTime now,
+    int? yearBuilt,
   ) {
     final start = DateTime.tryParse((row[startColumn] as String?) ?? '');
     final model = _clean(row['model']);
@@ -46,6 +52,7 @@ abstract final class HomeItemMapper {
         min: (row['expected_lifespan_min'] as num?)?.toInt(),
         max: (row['expected_lifespan_max'] as num?)?.toInt(),
         override: (row['lifespan_override'] as num?)?.toInt(),
+        yearBuilt: yearBuilt,
         now: now,
       ),
     );

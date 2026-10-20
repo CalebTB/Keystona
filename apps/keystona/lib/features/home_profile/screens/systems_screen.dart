@@ -114,7 +114,12 @@ class _SystemsScreenState extends ConsumerState<SystemsScreen> {
     final present = SystemsListView.groupsPresent(list);
     // A filter whose last system was removed falls back to "All".
     final group = present.contains(_group) ? _group : null;
-    final items = SystemsListView.items(list, group: group, sort: _sort);
+    final items = SystemsListView.items(
+      list,
+      group: group,
+      sort: _sort,
+      yearBuilt: brief?.yearBuilt,
+    );
     final suggestions = SystemTemplates.suggestionsFor(
       yearBuilt: brief?.yearBuilt,
       tracked: list,
@@ -133,7 +138,10 @@ class _SystemsScreenState extends ConsumerState<SystemsScreen> {
             eyebrow: SystemsCopy.listEyebrow(
               address: brief?.addressLine1,
               tracked: list.length,
-              aging: SystemsListView.agingCount(list),
+              aging: SystemsListView.agingCount(
+                list,
+                yearBuilt: brief?.yearBuilt,
+              ),
             ),
           ),
           SizedBox(height: a.of(AuroraSpacing.space7)),

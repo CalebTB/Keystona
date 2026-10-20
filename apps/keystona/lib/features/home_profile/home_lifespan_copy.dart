@@ -1,4 +1,5 @@
 import 'home_profile_format.dart';
+import 'home_year_built_copy.dart';
 import 'lifespan/lifespan_forecast.dart';
 import 'lifespan/lifespan_reading.dart';
 import 'lifespan/timeline_axis.dart';
@@ -45,8 +46,8 @@ abstract final class HomeLifespanCopy {
     if ((r.percent ?? 0) > LifespanReading.pastAfter) {
       return 'PAST ITS LIFE · REPLACE ANY TIME';
     }
-    final year = (r.percent ?? 0) >= LifespanReading.endOfLifeFrom &&
-            replace < firstYear
+    final year =
+        (r.percent ?? 0) >= LifespanReading.endOfLifeFrom && replace < firstYear
         ? firstYear
         : replace;
     return 'REPLACE ~$year';
@@ -57,8 +58,12 @@ abstract final class HomeLifespanCopy {
     final r = item.reading;
     final start = r.startYear;
     if (start == null) return r.lifeLabel.isEmpty ? '' : 'OF ${r.lifeLabel}';
-    final head = start < axis.startYear ? 'SINCE $start' : 'INSTALLED $start';
-    final age = r.ageLabel.toUpperCase();
+    final head = r.isEstimated
+        ? HomeYearBuiltCopy.timelineHead(start)
+        : start < axis.startYear
+        ? 'SINCE $start'
+        : 'INSTALLED $start';
+    final age = HomeYearBuiltCopy.age(r);
     final life = r.lifeLabel;
     return [head, if (life.isEmpty) age else '$age OF $life'].join(' · ');
   }

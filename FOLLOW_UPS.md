@@ -115,7 +115,7 @@ Still open:
 - [x] Long-press lives in the shared `ItemNextUpList`; `SystemNextUp`/`ApplianceNextUp` deleted.
 - [x] "What to set aside" table and the monthly amount are Premium. Free users lose the monthly sentence on the profile card; five-year totals stay free. Open: lock those too?
 - [x] `scan-label` deployed (v8) with structured specs, label-found flag and per-field confidence. Model id `claude-opus-4-8` still to be confirmed current; the deployed `_shared/sentry.ts` is a trimmed copy (no `captureInvocation`).
-- [ ] **Year built fallback** (systems only, labelled estimate, never saved as install date): install date, then scan manufacture date, then year built, then unknown.
+- [x] **Year built fallback** for systems (done 2026-10-21): install date, then year built (labelled estimate, never saved), then unknown; appliances never fall back. Estimate is marked in words only, no colour or bar styling: design call open. Copy in `home_year_built_copy.dart` is invented.
 - [ ] Invented copy to review: `home_followup_copy.dart` (remove entry, locked set-aside card, upgrade sheet), `item_done_copy.dart` (kind labels, partial-failure notices), scan "Specifications" section on the create form. The locked card, remove button and "UNDER WARRANTY" line have no kit design.
 - [ ] Weak test: "Undo after the screen closed" passes with or without the container-based restore.
 
