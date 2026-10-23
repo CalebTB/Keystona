@@ -1,5 +1,7 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
 
+import 'breaker_entry.dart';
+
 part 'utility_shutoff.freezed.dart';
 part 'utility_shutoff.g.dart';
 
@@ -32,12 +34,25 @@ abstract class UtilityShutoff with _$UtilityShutoff {
     String? mainBreakerLocation,
     /// [#45] Amperage rating of main breaker (e.g. 200).
     int? mainBreakerAmperage,
-    /// [#45] Circuit directory: list of {breaker, label} maps.
+    /// Circuit directory: list of {number, label, amps, area} maps.
+    /// Use [UtilityShutoffBreakers.breakers] for the typed view.
     @Default([]) List<Map<String, dynamic>> circuitDirectory,
 
     // ── General ──────────────────────────────────────────────────────────────
     @Default([]) List<String> toolsRequired,
     String? specialInstructions,
+
+    /// HOW steps, in order (jsonb array of strings).
+    @Default([]) List<String> steps,
+
+    /// Utility company name (outages and emergencies line).
+    String? companyName,
+
+    /// Utility company phone.
+    String? companyPhone,
+
+    /// When the user last confirmed the shutoff works ("LAST TESTED").
+    DateTime? lastVerifiedAt,
 
     required DateTime createdAt,
     required DateTime updatedAt,
@@ -55,4 +70,10 @@ extension UtilityTypeLabel on String {
         'electrical' => 'Electrical Panel',
         _ => this,
       };
+}
+
+/// Typed access to [UtilityShutoff.circuitDirectory].
+extension UtilityShutoffBreakers on UtilityShutoff {
+  List<BreakerEntry> get breakers =>
+      circuitDirectory.map(BreakerEntry.fromJson).toList();
 }

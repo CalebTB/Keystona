@@ -121,6 +121,26 @@ Still open:
 
 Decisions still open (Sprint 3): should the callout on the profile also show at "aging" (75-90%) or only 90%+? Where should "no home yet" send people (today onboarding's property step)? Several photos on Edit Home (today one)? "Add by hand" from the scan chooser: which kind? Should HomeSystems "+ Add" show the chooser first (today it opens the system camera)? Photo limit during the trial? Should an item screen allow deleting a task (kit has no delete UI)? "HEALTHY" = status + lifespan band (as built).
 
+## Sprint 4 (Emergency), built 2026-10-23
+
+Decided (defaults accepted): read-only offline cache (drift) with `emergency-hub-sync` (deployed v1); shutoff call cards dial the pinned contact; no panel-photo OCR; contacts hard-delete without Undo; insurance scan stubbed; free limits 10 contacts / 3 pins client-side. Migrations `20261023120000_sprint4_emergency_gaps` and `...120100_shutoff_photos_update_hardening` applied (SQL test `supabase/tests/sprint4_emergency_test.sql`).
+
+Still open:
+
+- [ ] Nothing starts `emergencySyncServiceProvider` at app launch; the first Emergency read starts it. Start it once after sign-in.
+- [ ] Two connectivity providers do the same job (`emergencyOnlineProvider`, `onlineStatusProvider`); merge. Guards read `isOnlineProvider` and rely on `OfflineBanner` keeping it watched.
+- [ ] `contact_category` has no `utility` value, so the kit's Utility chip/filter is dropped. Needs `ALTER TYPE contact_category ADD VALUE 'utility'` (migration OK needed).
+- [ ] Contact detail "Work at your home" / "Shows up on" omitted (needs a repository read over `project_contractors`). Contacts list is a plain column, not a builder.
+- [ ] Usage meter ("6 of 10") shows only for non-Premium; kit shows it during the trial.
+- [ ] Insurance: renewal reminder days saved but no notification scheduled; declarations scan is a stub (`scanDeclarations()`); date field is plain text (no slash insertion); no discard confirmation on Cancel; eyebrow address drops offline (cached address not exposed); warranty/wind/service-fee fields display only when set (no inputs).
+- [ ] Gas "furnace" link in the keep-it-off card is plain text; "USES GAS" row omitted; electrical footnote reads "TAP EDIT TO FIX A LABEL" (no photo reading).
+- [ ] Verify the `emergency-photos` bucket's storage RLS against the upload path `{userId}/{shutoffId}/{uuid}`; `photo_type` values wide/closeup/panel have no CHECK.
+- [ ] Sheets are built as pages/hosts in places the kit draws sheets (insurance form is a full page); Projects does not yet call `showAddContactSheet`.
+- [ ] Platform: `NSContactsUsageDescription` and `READ_CONTACTS` added; picker untested on a device.
+- [ ] Invented copy to review: `hub_copy.dart`, `shutoff_copy.dart`, `contacts_copy.dart`, `insurance_copy.dart`.
+- [ ] Core-worthy shared widgets (need OK): `ContactGroupCard`, back link, page frame, mono section label, row group, dashed border/button, photo tile (Home widgets are reused by Emergency).
+- [ ] Not verified on a device or against the PNGs; regression tests were not reverted to prove they fail.
+
 ## Copy to review
 
 The agents wrote copy where the kit had none. Review in one pass: documents (`docs_copy.dart`, `categories_copy.dart`), tasks (`tasks_copy.dart`, `task_form_copy.dart`, `reminders_copy.dart`), auth (`auth_copy.dart`), onboarding, and error/empty/snackbar strings generally.

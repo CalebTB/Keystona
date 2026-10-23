@@ -27,12 +27,14 @@ import '../../features/maintenance/screens/task_review_screen.dart';
 import '../../features/maintenance/screens/tasks_all_year_screen.dart';
 import '../../features/emergency/models/emergency_contact.dart';
 import '../../features/emergency/models/insurance_policy.dart';
+import '../../features/emergency/screens/contact_detail_screen.dart';
 import '../../features/emergency/screens/contact_form_screen.dart';
 import '../../features/emergency/screens/contacts_list_screen.dart';
 import '../../features/emergency/screens/emergency_hub_screen.dart';
 import '../../features/emergency/screens/insurance_form_screen.dart';
 import '../../features/emergency/screens/insurance_list_screen.dart';
 import '../../features/emergency/screens/shutoff_detail_screen.dart';
+import '../../features/emergency/screens/shutoff_sheet_host_screen.dart';
 import '../../features/home_profile/models/appliance_form_route.dart';
 import '../../features/home_profile/models/item_ref.dart';
 import '../../features/home_profile/screens/appliance_detail_screen.dart';
@@ -137,6 +139,13 @@ abstract final class AppRoutes {
   static const emergencyInsurance = '/emergency/insurance';
   static const emergencyInsuranceAdd = '/emergency/insurance/add';
   static const emergencyInsuranceEdit = '/emergency/insurance/edit/:policyId';
+  // Sprint 4 additions (GoRoute entries are added by the integrator; static
+  // segments such as `.../local/add` and `/contacts/add` must precede params).
+  static const emergencyShutoffLocalAdd =
+      '/emergency/shutoffs/:type/local/add';
+  static const emergencyShutoffEdit = '/emergency/shutoffs/:type/edit';
+  static const emergencyContactDetail = '/emergency/contacts/:contactId';
+  static const emergencyContactEdit = '/emergency/contacts/:contactId/edit';
 
   // Tab 1 — Docs
   static const documents = '/documents';
@@ -560,6 +569,28 @@ final routerProvider = Provider<GoRouter>((ref) {
                         utilityType: state.pathParameters['type']!,
                       ),
                     ),
+                    routes: [
+                      GoRoute(
+                        path: 'edit',
+                        pageBuilder: (_, state) => _buildPage(
+                          state,
+                          ShutoffSheetHostScreen.setup(
+                            utilityType: state.pathParameters['type']!,
+                          ),
+                          fullscreenDialog: true,
+                        ),
+                      ),
+                      GoRoute(
+                        path: 'local/add',
+                        pageBuilder: (_, state) => _buildPage(
+                          state,
+                          ShutoffSheetHostScreen.localAdd(
+                            utilityType: state.pathParameters['type']!,
+                          ),
+                          fullscreenDialog: true,
+                        ),
+                      ),
+                    ],
                   ),
                   GoRoute(
                     path: 'contacts',
@@ -577,6 +608,28 @@ final routerProvider = Provider<GoRouter>((ref) {
                           ),
                           fullscreenDialog: true,
                         ),
+                      ),
+                      // After 'add': a param segment would swallow it.
+                      GoRoute(
+                        path: ':contactId',
+                        pageBuilder: (_, state) => _buildPage(
+                          state,
+                          ContactDetailScreen(
+                            contactId: state.pathParameters['contactId']!,
+                          ),
+                        ),
+                        routes: [
+                          GoRoute(
+                            path: 'edit',
+                            pageBuilder: (_, state) => _buildPage(
+                              state,
+                              ContactFormScreen(
+                                contactId: state.pathParameters['contactId']!,
+                              ),
+                              fullscreenDialog: true,
+                            ),
+                          ),
+                        ],
                       ),
                     ],
                   ),
@@ -596,6 +649,10 @@ final routerProvider = Provider<GoRouter>((ref) {
                       ),
                       GoRoute(
                         path: 'edit/:policyId',
+                        // A deep link carries no policy: show the list.
+                        redirect: (_, state) => state.extra is InsurancePolicy
+                            ? null
+                            : AppRoutes.emergencyInsurance,
                         pageBuilder: (_, state) => _buildPage(
                           state,
                           InsuranceFormScreen(

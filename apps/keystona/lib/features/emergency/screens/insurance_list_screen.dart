@@ -1,162 +1,186 @@
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/router/app_router.dart';
 import '../../../core/theme/aurora_colors.dart';
+import '../../../core/theme/aurora_emergency_insurance.dart';
+import '../../../core/theme/aurora_scale.dart';
 import '../../../core/theme/aurora_spacing.dart';
-import '../../../core/theme/aurora_typography.dart';
-import '../../../core/widgets/aurora/aurora.dart';
+import '../../../core/widgets/aurora/aurora_sheet.dart';
 import '../../../core/widgets/error_view.dart';
+import '../../../core/widgets/snackbar_service.dart';
+import '../cache/emergency_connectivity.dart';
+import '../insurance_copy.dart';
 import '../models/insurance_policy.dart';
-import '../providers/emergency_hub_provider.dart';
+import '../providers/insurance_provider.dart';
+import '../services/call_launcher.dart';
+import '../widgets/insurance/insurance_actions.dart';
+import '../widgets/insurance/insurance_list_content.dart';
+import '../widgets/insurance/insurance_list_header.dart';
 import '../widgets/insurance_empty_state.dart';
 import '../widgets/insurance_list_skeleton.dart';
-import '../widgets/insurance_policy_card.dart';
 
+/// InsuranceList (kit 2.36): yearly total, next renewal, one card per policy
+/// and the Flood gap. Reads work offline from the cache; writes need a
+/// connection.
 class InsuranceListScreen extends ConsumerWidget {
   const InsuranceListScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final isIOS = Theme.of(context).platform == TargetPlatform.iOS;
-    return isIOS ? const _IOSLayout() : const _AndroidLayout();
-  }
-}
+    final a = context.aurora;
+    // Watched so the provider lives (and has read connectivity) before a write
+    // handler reads it; a bare read would always see the optimistic default.
+    ref.watch(emergencyOnlineProvider);
+    final policies = ref.watch(insurancePoliciesProvider);
+    final address = ref.watch(insuranceAddressProvider).value;
 
-// ── iOS layout ────────────────────────────────────────────────────────────────
-
-class _IOSLayout extends ConsumerWidget {
-  const _IOSLayout();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    return CupertinoPageScaffold(
-      backgroundColor: AuroraColors.paper,
-      child: Stack(
-        children: [
-          CustomScrollView(
-            slivers: [
-              CupertinoSliverNavigationBar(
-                largeTitle: const Text('Insurance'),
-                backgroundColor: AuroraColors.paper,
-              ),
-              CupertinoSliverRefreshControl(
-                onRefresh: () =>
-                    ref.read(emergencyHubProvider.notifier).refresh(),
-              ),
-              const _ContentSliver(),
-              const SliverToBoxAdapter(child: SizedBox(height: 88)),
-            ],
-          ),
-          Positioned(
-            right: AuroraSpacing.space9,
-            bottom: AuroraSpacing.space10,
-            child: AuroraFAB(
-              icon: Icons.add,
-              onPressed: () =>
-                  context.push(AppRoutes.emergencyInsuranceAdd),
-              tooltip: 'Add Policy',
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-// ── Android layout ────────────────────────────────────────────────────────────
-
-class _AndroidLayout extends ConsumerWidget {
-  const _AndroidLayout();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
     return Scaffold(
       backgroundColor: AuroraColors.paper,
-      floatingActionButton: AuroraFAB(
-        icon: Icons.add,
-        onPressed: () => context.push(AppRoutes.emergencyInsuranceAdd),
-        tooltip: 'Add Policy',
-      ),
-      body: RefreshIndicator(
-        color: AuroraColors.coral,
-        onRefresh: () => ref.read(emergencyHubProvider.notifier).refresh(),
-        child: CustomScrollView(
-          slivers: [
-            SliverAppBar(
-              title: Text('Insurance', style: AuroraType.h3),
-              floating: true,
-              backgroundColor: AuroraColors.paper,
-              scrolledUnderElevation: 0,
-              elevation: 0,
-            ),
-            const _ContentSliver(),
-            const SliverToBoxAdapter(
-                child: SizedBox(height: AuroraSpacing.space10)),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-// ── Content sliver ────────────────────────────────────────────────────────────
-
-class _ContentSliver extends ConsumerWidget {
-  const _ContentSliver();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final overviewAsync = ref.watch(emergencyHubProvider);
-
-    return overviewAsync.when(
-      loading: () => const SliverFillRemaining(
-        hasScrollBody: false,
-        child: InsuranceListSkeleton(),
-      ),
-      error: (_, _) => SliverFillRemaining(
-        hasScrollBody: false,
-        child: ErrorView(
-          message: "Couldn't load insurance policies.",
-          onRetry: () => ref.invalidate(emergencyHubProvider),
-        ),
-      ),
-      data: (overview) {
-        final policies = overview.policies;
-        if (policies.isEmpty) {
-          return SliverFillRemaining(
-            hasScrollBody: false,
-            child: InsuranceEmptyState(
-              onAddPolicy: () =>
-                  context.push(AppRoutes.emergencyInsuranceAdd),
-            ),
-          );
-        }
-        return SliverPadding(
-          padding: const EdgeInsets.all(AuroraSpacing.screenPadH),
-          sliver: SliverList.builder(
-            itemCount: policies.length,
-            itemBuilder: (_, i) => Padding(
-              padding: EdgeInsets.only(
-                bottom: i < policies.length - 1 ? AuroraSpacing.space3 : 0,
-              ),
-              child: InsurancePolicyCard(
-                policy: policies[i],
-                onTap: () => _onPolicyTap(context, policies[i]),
+      body: SafeArea(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(maxWidth: a.contentMaxWidth),
+            child: RefreshIndicator(
+              color: AuroraColors.cobalt,
+              onRefresh: () =>
+                  ref.read(insurancePoliciesProvider.notifier).refresh(),
+              child: CustomScrollView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                slivers: [
+                  SliverPadding(
+                    padding: EdgeInsets.fromLTRB(
+                      a.of(AuroraSpacing.screenPadH),
+                      a.of(AuroraSpacing.screenPadTop),
+                      a.of(AuroraSpacing.screenPadH),
+                      0,
+                    ),
+                    sliver: SliverToBoxAdapter(
+                      child: InsuranceListHeader(
+                        eyebrow: InsuranceCopy.eyebrow(
+                          address: address,
+                          count: policies.value?.length ?? 0,
+                        ),
+                        onBack: () => _back(context),
+                        onAdd: () => context.push(AppRoutes.emergencyInsuranceAdd),
+                      ),
+                    ),
+                  ),
+                  ..._body(context, ref, policies, a),
+                ],
               ),
             ),
           ),
-        );
-      },
+        ),
+      ),
     );
   }
 
-  void _onPolicyTap(BuildContext context, InsurancePolicy policy) {
-    context.push(
-      AppRoutes.emergencyInsuranceEdit.replaceFirst(':policyId', policy.id),
-      extra: policy,
+  List<Widget> _body(
+    BuildContext context,
+    WidgetRef ref,
+    AsyncValue<List<InsurancePolicy>> policies,
+    AuroraScale a,
+  ) {
+    final inset = EdgeInsets.fromLTRB(
+      a.of(AuroraSpacing.screenPadH),
+      a.of(AuroraInsurance.blockGap),
+      a.of(AuroraSpacing.screenPadH),
+      a.of(AuroraSpacing.screenPadBottom),
     );
+    final list = policies.value;
+    if (list != null && list.isNotEmpty) {
+      return [
+        SliverPadding(
+          padding: inset,
+          sliver: SliverToBoxAdapter(
+            child: InsuranceListContent(
+              policies: list,
+              now: DateTime.now(),
+              onOpen: (p) => _edit(context, p),
+              onMenu: (p) => _menu(context, ref, p),
+              onClaims: (phone) => _call(context, phone),
+              onPdf: (id) => context.push(
+                AppRoutes.documentDetail.replaceFirst(':documentId', id),
+              ),
+              onAddFlood: () => context.push(
+                AppRoutes.emergencyInsuranceAdd,
+                extra: 'flood',
+              ),
+            ),
+          ),
+        ),
+      ];
+    }
+    if (list != null) {
+      return [
+        SliverFillRemaining(
+          hasScrollBody: false,
+          child: InsuranceEmptyState(
+            onAdd: () => context.push(AppRoutes.emergencyInsuranceAdd),
+          ),
+        ),
+      ];
+    }
+    if (policies.hasError) {
+      return [
+        SliverFillRemaining(
+          hasScrollBody: false,
+          child: ErrorView(
+            message: InsuranceCopy.loadError,
+            onRetry: () => ref.invalidate(insurancePoliciesProvider),
+          ),
+        ),
+      ];
+    }
+    return [
+      SliverPadding(
+        padding: inset,
+        sliver: const SliverToBoxAdapter(child: InsuranceListSkeleton()),
+      ),
+    ];
+  }
+
+  void _back(BuildContext context) {
+    if (context.canPop()) {
+      context.pop();
+    } else {
+      context.go(AppRoutes.emergency);
+    }
+  }
+
+  void _edit(BuildContext context, InsurancePolicy policy) => context.push(
+        AppRoutes.emergencyInsuranceEdit.replaceFirst(':policyId', policy.id),
+        extra: policy,
+      );
+
+  Future<void> _menu(
+    BuildContext context,
+    WidgetRef ref,
+    InsurancePolicy policy,
+  ) async {
+    final choice = await AuroraSheet.actionSheet(
+      context,
+      title: InsuranceCopy.kindName(policy.policyType),
+      actions: const [
+        AuroraSheetAction(label: InsuranceCopy.menuEdit, icon: Icons.edit_outlined),
+        AuroraSheetAction(
+          label: InsuranceCopy.menuDelete,
+          icon: Icons.delete_outline,
+          destructive: true,
+        ),
+      ],
+    );
+    if (!context.mounted) return;
+    if (choice == 0) _edit(context, policy);
+    if (choice == 1) await InsuranceActions.deleteWithUndo(context, ref, policy);
+  }
+
+  Future<void> _call(BuildContext context, String phone) async {
+    final ok = await CallLauncher.dial(phone);
+    if (!ok && context.mounted) {
+      SnackbarService.showError(context, InsuranceCopy.callFailed);
+    }
   }
 }

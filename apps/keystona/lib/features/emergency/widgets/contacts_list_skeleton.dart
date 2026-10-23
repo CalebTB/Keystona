@@ -1,100 +1,73 @@
 import 'package:flutter/material.dart';
-import 'package:shimmer/shimmer.dart';
 
-import '../../../core/theme/aurora_colors.dart';
-import '../../../core/theme/aurora_spacing.dart';
+import '../../../core/theme/aurora_emergency_contacts.dart';
 import '../../../core/theme/aurora_radius.dart';
+import '../../../core/theme/aurora_scale.dart';
+import '../../../core/theme/aurora_sizes.dart';
+import '../../../core/theme/aurora_spacing.dart';
+import '../../../core/widgets/loading_skeleton_card.dart';
+import 'contact_group_card.dart';
 
-/// Shimmer loading placeholder matching the [ContactCard] layout.
+/// The pinned/other list while loading: one card of rows in the real layout.
 class ContactsListSkeleton extends StatelessWidget {
   const ContactsListSkeleton({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return Shimmer.fromColors(
-      baseColor: AuroraColors.butter,
-      highlightColor: AuroraColors.paper,
-      child: ListView(
-        padding: const EdgeInsets.all(AuroraSpacing.screenPadH),
-        children: const [
-          _SkeletonContactCard(),
-          SizedBox(height: AuroraSpacing.space3),
-          _SkeletonContactCard(),
-          SizedBox(height: AuroraSpacing.space3),
-          _SkeletonContactCard(),
-          SizedBox(height: AuroraSpacing.space3),
-          _SkeletonContactCard(),
-        ],
-      ),
-    );
-  }
-}
-
-class _SkeletonContactCard extends StatelessWidget {
-  const _SkeletonContactCard();
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      height: 76,
-      padding: const EdgeInsets.symmetric(
-        horizontal: AuroraSpacing.space7,
-        vertical: AuroraSpacing.space3,
-      ),
-      decoration: BoxDecoration(
-        color: AuroraColors.paper,
-        borderRadius: AuroraRadius.md,
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 44,
-            height: 44,
-            decoration: const BoxDecoration(
-              color: AuroraColors.butter,
-              shape: BoxShape.circle,
+    final a = context.aurora;
+    return ContactGroupCard(
+      children: [
+        for (var i = 0; i < AuroraContactSizes.skeletonRows; i++)
+          ConstrainedBox(
+            constraints: BoxConstraints(
+              minHeight: a.minControl(AuroraContactSizes.rowMin),
+            ),
+            child: Padding(
+              padding: a.symmetric(
+                horizontal: AuroraSpacing.space6,
+                vertical: AuroraSpacing.space4,
+              ),
+              child: Row(
+                children: [
+                  LoadingSkeletonCard(
+                    height: a.of(AuroraContactSizes.avatar),
+                    width: a.of(AuroraContactSizes.avatar),
+                    borderRadius: AuroraRadius.full,
+                  ),
+                  SizedBox(width: a.of(AuroraSpacing.space5)),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        FractionallySizedBox(
+                          widthFactor: AuroraContactSizes.skeletonTitleFraction,
+                          child: LoadingSkeletonCard(
+                            height: a.of(AuroraContactSizes.skeletonLine),
+                            borderRadius: AuroraRadius.xs,
+                          ),
+                        ),
+                        SizedBox(height: a.of(AuroraSpacing.space2)),
+                        FractionallySizedBox(
+                          widthFactor: AuroraContactSizes.skeletonMetaFraction,
+                          child: LoadingSkeletonCard(
+                            height: a.of(AuroraContactSizes.skeletonBar),
+                            borderRadius: AuroraRadius.xs,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  SizedBox(width: a.of(AuroraSpacing.space5)),
+                  LoadingSkeletonCard(
+                    height: a.minControl(AuroraSizes.minTouch),
+                    width: a.minControl(AuroraSizes.minTouch),
+                    borderRadius: AuroraRadius.full,
+                  ),
+                ],
+              ),
             ),
           ),
-          const SizedBox(width: AuroraSpacing.space7),
-
-          Expanded(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                FractionallySizedBox(
-                  widthFactor: 0.55,
-                  child: Container(height: 14, color: AuroraColors.butter),
-                ),
-                const SizedBox(height: 6),
-                FractionallySizedBox(
-                  widthFactor: 0.38,
-                  child: Container(height: 11, color: AuroraColors.butter),
-                ),
-              ],
-            ),
-          ),
-
-          Container(
-            width: 28,
-            height: 28,
-            decoration: const BoxDecoration(
-              color: AuroraColors.butter,
-              shape: BoxShape.circle,
-            ),
-          ),
-          const SizedBox(width: AuroraSpacing.space3),
-
-          Container(
-            width: 36,
-            height: 36,
-            decoration: const BoxDecoration(
-              color: AuroraColors.butter,
-              shape: BoxShape.circle,
-            ),
-          ),
-        ],
-      ),
+      ],
     );
   }
 }

@@ -20,3 +20,5 @@ features/documents/providers/scan_reading_provider.dart | 1 | FLOW STATE (smart-
 features/documents/providers/document_upload_services_provider.dart | 4 | service singletons, no per-flow state
 features/documents/providers/document_renewal_provider.dart | 1 | stateless repository
 features/onboarding/providers/onboarding_provider.dart | 10 | stateless dependencies + progress persisted per user + property draft scoped to the user (test/features/onboarding/onboarding_draft_scope_test.dart)
+features/emergency/cache/emergency_connectivity.dart | 1 | stateless connectivity probe, no user data
+features/emergency/providers/emergency_repository_provider.dart | 5 | database handle, cache store, photo files, sync service and the repository: the cache must exist before an Emergency screen opens and after it closes (offline). Per-user: the repository rebuilds when the signed-in user changes and CachedEmergencyRepository empties another user's cache (EmergencyCacheStore.ensureOwner; test/features/emergency/cache/emergency_cache_store_test.dart)

@@ -1,229 +1,107 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/theme/aurora_colors.dart';
+import '../../../core/theme/aurora_emergency_insurance.dart';
+import '../../../core/theme/aurora_scale.dart';
+import '../../../core/theme/aurora_sizes.dart';
 import '../../../core/theme/aurora_spacing.dart';
 import '../../../core/theme/aurora_typography.dart';
+import '../../../core/widgets/aurora/aurora_pressable.dart';
+import '../insurance_copy.dart';
 import '../models/insurance_policy.dart';
-import '../../../core/theme/aurora_radius.dart';
+import '../services/insurance_summary.dart';
+import 'insurance/insurance_card_footer.dart';
+import 'insurance/insurance_detail_rows.dart';
+import 'insurance/insurance_renewal_pill.dart';
 
-/// Card displaying an insurance policy summary.
+/// One policy: icon, kind and carrier, its figures, the renewal pill and the
+/// Claims line / Policy PDF buttons. The outline is amber inside the renewal
+/// window. Tap edits, long-press opens the menu (kit: no ... buttons).
 class InsurancePolicyCard extends StatelessWidget {
   const InsurancePolicyCard({
     super.key,
     required this.policy,
+    required this.now,
     required this.onTap,
+    required this.onLongPress,
+    this.onClaims,
+    this.onPdf,
   });
 
   final InsurancePolicy policy;
-  final VoidCallback onTap;
 
-  static IconData _iconFor(String policyType) => switch (policyType) {
-        'homeowners' => Icons.home_outlined,
-        'flood' => Icons.water_outlined,
-        'earthquake' => Icons.terrain_outlined,
+  /// Today, passed in so the card never reads the clock.
+  final DateTime now;
+  final VoidCallback onTap;
+  final VoidCallback onLongPress;
+
+  /// Null hides the Claims line button (no claims phone).
+  final VoidCallback? onClaims;
+
+  /// Null hides the Policy PDF button (no linked document).
+  final VoidCallback? onPdf;
+
+  static IconData iconFor(String policyType) => switch (policyType) {
+        'homeowners' => Icons.shield_outlined,
         'umbrella' => Icons.umbrella_outlined,
-        'home_warranty' => Icons.handyman_outlined,
+        'home_warranty' => Icons.edit_outlined,
+        'flood' => Icons.water_outlined,
+        'earthquake' => Icons.vibration,
         _ => Icons.shield_outlined,
       };
 
-  bool get _isExpiringSoon {
-    final exp = policy.expirationDate;
-    if (exp == null) return false;
-    return exp.difference(DateTime.now()).inDays <= 30 &&
-        exp.isAfter(DateTime.now());
-  }
-
-  String _formatCurrency(double amount) {
-    if (amount >= 1000000) {
-      final m = amount / 1000000;
-      return '\$${m % 1 == 0 ? m.toInt() : m.toStringAsFixed(1)}M';
-    }
-    if (amount >= 1000) {
-      final k = amount / 1000;
-      return '\$${k % 1 == 0 ? k.toInt() : k.toStringAsFixed(1)}K';
-    }
-    return '\$${amount.toInt()}';
-  }
-
-  String _formatDate(DateTime dt) =>
-      '${dt.month.toString().padLeft(2, '0')}/${dt.day.toString().padLeft(2, '0')}/${dt.year}';
-
-  Future<void> _callPhone(BuildContext context, String phone) async {
-    final uri = Uri(scheme: 'tel', path: phone);
-    if (await canLaunchUrl(uri)) {
-      await launchUrl(uri);
-    }
-    if (!context.mounted) return;
-  }
-
   @override
   Widget build(BuildContext context) {
-    final expiringSoon = _isExpiringSoon;
-    final borderColor =
-        expiringSoon ? AuroraColors.yellowDeep : AuroraColors.inkBorder;
+    final a = context.aurora;
+    final days = InsuranceSummary.daysUntilRenewal(policy, now);
+    final soon = InsuranceSummary.isRenewalSoon(days);
+    final pill = InsuranceSummary.renewalPill(policy, now);
+    final rows = InsuranceSummary.rows(policy);
+    final kind = InsuranceCopy.kindName(policy.policyType);
+    final radius = BorderRadius.circular(a.of(AuroraInsurance.cardRadius));
 
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        decoration: BoxDecoration(
-          color: AuroraColors.paper,
-          borderRadius: AuroraRadius.md,
-          border: Border.all(color: borderColor, width: expiringSoon ? 1.5 : 1),
+    return DecoratedBox(
+      position: DecorationPosition.foreground,
+      decoration: BoxDecoration(
+        borderRadius: radius,
+        border: Border.all(
+          color: soon ? AuroraColors.amber : AuroraColors.inkBorder,
+          width: soon ? AuroraBorders.emphasis : AuroraBorders.regular,
         ),
-        padding: const EdgeInsets.all(AuroraSpacing.space7),
+      ),
+      child: ClipRRect(
+        borderRadius: radius,
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            // ── Header row ──────────────────────────────────────────────────
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Container(
-                  width: 40,
-                  height: 40,
-                  decoration: BoxDecoration(
-                    color: AuroraColors.ink.withValues(alpha: 0.08),
-                    borderRadius: AuroraRadius.sm,
-                  ),
-                  child: Icon(
-                    _iconFor(policy.policyType),
-                    size: 24,
-                    color: AuroraColors.ink,
-                  ),
-                ),
-                const SizedBox(width: AuroraSpacing.space3),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        '${policy.policyType.policyTypeLabel} · ${policy.carrier}',
-                        style: AuroraType.body.copyWith(fontWeight: FontWeight.w600),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      if (policy.policyNumber != null) ...[
-                        const SizedBox(height: 2),
-                        Text(
-                          'Policy #${policy.policyNumber}',
-                          style: AuroraType.bodySm.copyWith(
-                            color: AuroraColors.inkSecondary,
-                          ),
-                        ),
-                      ],
+            AuroraPressable(
+              onTap: onTap,
+              onLongPress: onLongPress,
+              semanticLabel: '$kind, ${policy.carrier}',
+              child: Padding(
+                padding: a.all(AuroraSpacing.space6),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _Header(
+                      icon: iconFor(policy.policyType),
+                      kind: kind,
+                      carrierLine: InsuranceSummary.carrierLine(policy),
+                    ),
+                    if (rows.isNotEmpty) ...[
+                      SizedBox(height: a.of(AuroraSpacing.space3)),
+                      InsuranceDetailRows(rows: rows),
                     ],
-                  ),
+                    if (pill != null) ...[
+                      SizedBox(height: a.of(AuroraSpacing.space5)),
+                      InsuranceRenewalPill(label: pill, soon: soon),
+                    ],
+                  ],
                 ),
-                const SizedBox(width: AuroraSpacing.space1),
-                const Icon(
-                  Icons.chevron_right,
-                  size: 24,
-                  color: AuroraColors.inkSecondary,
-                ),
-              ],
+              ),
             ),
-
-            // ── Coverage / Deductible / Premium ─────────────────────────────
-            if (policy.coverageAmount != null ||
-                policy.deductible != null ||
-                policy.premiumAnnual != null) ...[
-              const SizedBox(height: AuroraSpacing.space3),
-              Row(
-                children: [
-                  if (policy.coverageAmount != null)
-                    _MetricChip(
-                      label: 'Coverage',
-                      value: _formatCurrency(policy.coverageAmount!),
-                    ),
-                  if (policy.deductible != null) ...[
-                    const SizedBox(width: AuroraSpacing.space3),
-                    _MetricChip(
-                      label: 'Deductible',
-                      value: _formatCurrency(policy.deductible!),
-                    ),
-                  ],
-                  if (policy.premiumAnnual != null) ...[
-                    const SizedBox(width: AuroraSpacing.space3),
-                    _MetricChip(
-                      label: 'Premium/yr',
-                      value: _formatCurrency(policy.premiumAnnual!),
-                    ),
-                  ],
-                ],
-              ),
-            ],
-
-            // ── Expiration date ──────────────────────────────────────────────
-            if (policy.expirationDate != null) ...[
-              const SizedBox(height: AuroraSpacing.space3),
-              Row(
-                children: [
-                  Icon(
-                    Icons.calendar_today_outlined,
-                    size: 12,
-                    color: expiringSoon
-                        ? AuroraColors.yellowDeep
-                        : AuroraColors.inkSecondary,
-                  ),
-                  const SizedBox(width: 4),
-                  Text(
-                    'Expires ${_formatDate(policy.expirationDate!)}',
-                    style: AuroraType.bodySm.copyWith(
-                      color: expiringSoon
-                          ? AuroraColors.yellowDeep
-                          : AuroraColors.inkSecondary,
-                    ),
-                  ),
-                  if (expiringSoon) ...[
-                    const SizedBox(width: AuroraSpacing.space1),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 6,
-                        vertical: 2,
-                      ),
-                      decoration: BoxDecoration(
-                        color: AuroraColors.yellowDim,
-                        borderRadius: BorderRadius.circular(100),
-                      ),
-                      child: Text(
-                        'Expiring soon',
-                        style: AuroraType.bodySm.copyWith(
-                          fontSize: 10,
-                          color: AuroraColors.yellowDeep,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ),
-                  ],
-                ],
-              ),
-            ],
-
-            // ── Call buttons ─────────────────────────────────────────────────
-            if (policy.claimsPhone != null || policy.agentPhone != null) ...[
-              const SizedBox(height: AuroraSpacing.space3),
-              const Divider(height: 1, color: AuroraColors.inkBorder),
-              const SizedBox(height: AuroraSpacing.space3),
-              Row(
-                children: [
-                  if (policy.claimsPhone != null)
-                    _CallButton(
-                      label: 'Claims',
-                      phone: policy.claimsPhone!,
-                      onTap: () => _callPhone(context, policy.claimsPhone!),
-                    ),
-                  if (policy.claimsPhone != null && policy.agentPhone != null)
-                    const SizedBox(width: AuroraSpacing.space3),
-                  if (policy.agentPhone != null)
-                    _CallButton(
-                      label: 'Agent',
-                      phone: policy.agentPhone!,
-                      onTap: () => _callPhone(context, policy.agentPhone!),
-                    ),
-                ],
-              ),
-            ],
+            InsuranceCardFooter(onClaims: onClaims, onPdf: onPdf),
           ],
         ),
       ),
@@ -231,78 +109,68 @@ class InsurancePolicyCard extends StatelessWidget {
   }
 }
 
-// ── Private helpers ────────────────────────────────────────────────────────────
-
-class _MetricChip extends StatelessWidget {
-  const _MetricChip({required this.label, required this.value});
-
-  final String label;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-      decoration: BoxDecoration(
-        color: AuroraColors.butter,
-        borderRadius: AuroraRadius.sm,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            label,
-            style: AuroraType.bodySm.copyWith(
-              color: AuroraColors.inkSecondary,
-            ),
-          ),
-          Text(
-            value,
-            style: AuroraType.bodySm.copyWith(
-              fontSize: 11,
-              fontWeight: FontWeight.w600,
-              color: AuroraColors.ink,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _CallButton extends StatelessWidget {
-  const _CallButton({
-    required this.label,
-    required this.phone,
-    required this.onTap,
+class _Header extends StatelessWidget {
+  const _Header({
+    required this.icon,
+    required this.kind,
+    required this.carrierLine,
   });
 
-  final String label;
-  final String phone;
-  final VoidCallback onTap;
+  final IconData icon;
+  final String kind;
+  final String carrierLine;
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const Icon(
-            Icons.phone_outlined,
-            size: 14,
-            color: AuroraColors.ink,
-          ),
-          const SizedBox(width: 4),
-          Text(
-            '$label: $phone',
-            style: AuroraType.bodySm.copyWith(
-              color: AuroraColors.ink,
-              fontWeight: FontWeight.w500,
+    final a = context.aurora;
+    return Row(
+      children: [
+        Container(
+          width: a.of(AuroraInsurance.iconTile),
+          height: a.of(AuroraInsurance.iconTile),
+          decoration: BoxDecoration(
+            borderRadius:
+                BorderRadius.circular(a.of(AuroraInsurance.iconTileRadius)),
+            border: Border.all(
+              color: AuroraColors.inkTileBorder,
+              width: AuroraBorders.regular,
             ),
           ),
-        ],
-      ),
+          child: Icon(
+            icon,
+            size: a.of(AuroraInsurance.iconTileGlyph),
+            color: AuroraColors.ink,
+          ),
+        ),
+        SizedBox(width: a.of(AuroraSpacing.space5)),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                kind,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AuroraType.bodyLg.copyWith(
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              Text(
+                carrierLine,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: AuroraType.label,
+              ),
+            ],
+          ),
+        ),
+        SizedBox(width: a.of(AuroraSpacing.space3)),
+        Icon(
+          CupertinoIcons.chevron_right,
+          size: a.of(AuroraInsurance.chevron),
+          color: AuroraColors.inkTertiary,
+        ),
+      ],
     );
   }
 }

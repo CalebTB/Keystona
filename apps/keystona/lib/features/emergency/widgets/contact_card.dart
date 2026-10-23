@@ -1,209 +1,104 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:url_launcher/url_launcher.dart';
 
-import '../../../core/theme/aurora_colors.dart';
+import '../../../core/theme/aurora_emergency_contacts.dart';
+import '../../../core/theme/aurora_scale.dart';
 import '../../../core/theme/aurora_spacing.dart';
 import '../../../core/theme/aurora_typography.dart';
-import '../../../core/widgets/snackbar_service.dart';
-import '../models/emergency_contact.dart';
-import '../providers/contacts_list_provider.dart';
-import '../../../core/theme/aurora_radius.dart';
+import '../../../core/widgets/aurora/aurora_pressable.dart';
+import '../contacts_copy.dart';
+import 'contact_avatar.dart';
+import 'contact_call_button.dart';
+import 'contact_pill.dart';
 
-/// A 60px-content-height row card for a single [EmergencyContact].
-class ContactCard extends ConsumerWidget {
+/// One row of the contacts list: avatar, name (+ 24/7), meta line, call.
+/// Tapping the row opens the contact; the round button dials.
+class ContactCard extends StatelessWidget {
   const ContactCard({
     super.key,
-    required this.contact,
-    this.onTap,
+    required this.title,
+    required this.initials,
+    required this.meta,
+    required this.pinned,
+    required this.is24x7,
+    required this.onTap,
+    required this.onCall,
   });
 
-  final EmergencyContact contact;
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        decoration: BoxDecoration(
-          color: AuroraColors.paper,
-          borderRadius: AuroraRadius.md,
-          border: Border.all(color: AuroraColors.inkBorder),
-        ),
-        padding: const EdgeInsets.symmetric(
-          horizontal: AuroraSpacing.space7,
-          vertical: AuroraSpacing.space3,
-        ),
-        child: Row(
-          children: [
-            _Avatar(name: contact.name, isFavorite: contact.isFavorite),
-            const SizedBox(width: AuroraSpacing.space7),
-
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    contact.name,
-                    style: AuroraType.body.copyWith(fontWeight: FontWeight.w700, color: AuroraColors.ink),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    _subtitle,
-                    style: AuroraType.bodySm.copyWith(
-                      color: AuroraColors.inkSecondary,
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(width: AuroraSpacing.space3),
-
-            _FavoriteButton(
-              isFavorite: contact.isFavorite,
-              onToggle: () => _toggleFavorite(context, ref),
-            ),
-            const SizedBox(width: AuroraSpacing.space1),
-
-            _PhoneButton(
-              phone: contact.phonePrimary,
-              onCall: () => _call(context, ref),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  String get _subtitle {
-    final label = contact.category.categoryLabel;
-    if (contact.companyName != null && contact.companyName!.isNotEmpty) {
-      return '$label · ${contact.companyName}';
-    }
-    return label;
-  }
-
-  Future<void> _toggleFavorite(BuildContext context, WidgetRef ref) async {
-    final notifier = ref.read(contactsListProvider.notifier);
-    try {
-      await notifier.updateContact(contact.id, {
-        'is_favorite': !contact.isFavorite,
-      });
-    } catch (_) {
-      if (context.mounted) {
-        SnackbarService.showError(
-          context,
-          "Couldn't update favorite. Try again.",
-        );
-      }
-    }
-  }
-
-  Future<void> _call(BuildContext context, WidgetRef ref) async {
-    final uri = Uri(scheme: 'tel', path: contact.phonePrimary);
-    if (!await launchUrl(uri)) {
-      if (context.mounted) {
-        SnackbarService.showError(context, "Couldn't open phone dialer.");
-      }
-      return;
-    }
-
-    unawaited(
-      ref
-          .read(contactsListProvider.notifier)
-          .updateContact(contact.id, {
-            'times_used': contact.timesUsed + 1,
-          })
-          .catchError((_) {}),
-    );
-  }
-}
-
-// ── Avatar ────────────────────────────────────────────────────────────────────
-
-class _Avatar extends StatelessWidget {
-  const _Avatar({required this.name, required this.isFavorite});
-  final String name;
-  final bool isFavorite;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: 44,
-      height: 44,
-      decoration: BoxDecoration(
-        color: isFavorite
-            ? AuroraColors.yellow.withValues(alpha: 0.15)
-            : AuroraColors.ink.withValues(alpha: 0.1),
-        shape: BoxShape.circle,
-      ),
-      child: Center(
-        child: Text(
-          name.isNotEmpty ? name[0].toUpperCase() : '?',
-          style: AuroraType.body.copyWith(fontWeight: FontWeight.w700, color: isFavorite ? AuroraColors.yellowDeep : AuroraColors.ink),
-        ),
-      ),
-    );
-  }
-}
-
-// ── Favorite button ───────────────────────────────────────────────────────────
-
-class _FavoriteButton extends StatelessWidget {
-  const _FavoriteButton({
-    required this.isFavorite,
-    required this.onToggle,
-  });
-  final bool isFavorite;
-  final VoidCallback onToggle;
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onToggle,
-      behavior: HitTestBehavior.opaque,
-      child: Padding(
-        padding: const EdgeInsets.all(AuroraSpacing.space1),
-        child: Icon(
-          isFavorite ? Icons.star_rounded : Icons.star_outline_rounded,
-          size: 22,
-          color: isFavorite ? AuroraColors.yellow : AuroraColors.inkSecondary,
-        ),
-      ),
-    );
-  }
-}
-
-// ── Phone button ──────────────────────────────────────────────────────────────
-
-class _PhoneButton extends StatelessWidget {
-  const _PhoneButton({required this.phone, required this.onCall});
-  final String phone;
+  final String title;
+  final String initials;
+  final String meta;
+  final bool pinned;
+  final bool is24x7;
+  final VoidCallback onTap;
   final VoidCallback onCall;
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onCall,
-      child: Container(
-        width: 36,
-        height: 36,
-        decoration: BoxDecoration(
-          color: AuroraColors.limeDeep.withValues(alpha: 0.12),
-          shape: BoxShape.circle,
+    final a = context.aurora;
+    return ConstrainedBox(
+      constraints: BoxConstraints(
+        minHeight: a.minControl(AuroraContactSizes.rowMin),
+      ),
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(
+          a.of(AuroraSpacing.space6),
+          a.of(AuroraSpacing.space4),
+          a.of(AuroraSpacing.space3),
+          a.of(AuroraSpacing.space4),
         ),
-        child: const Icon(
-          Icons.phone_outlined,
-          size: 18,
-          color: AuroraColors.limeDeep,
+        child: Row(
+          children: [
+            Expanded(
+              child: AuroraPressable(
+                onTap: onTap,
+                semanticLabel: title,
+                child: Row(
+                  children: [
+                    ContactAvatar(initials: initials, pinned: pinned),
+                    SizedBox(width: a.of(AuroraSpacing.space5)),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Row(
+                            children: [
+                              Flexible(
+                                child: Text(
+                                  title,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: AuroraContactType.rowName,
+                                ),
+                              ),
+                              if (is24x7) ...[
+                                SizedBox(width: a.of(AuroraSpacing.space2)),
+                                const ContactPill(
+                                  label: ContactsCopy.badge247,
+                                ),
+                              ],
+                            ],
+                          ),
+                          SizedBox(height: a.of(AuroraSpacing.space1)),
+                          Text(
+                            meta,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: AuroraType.meta,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            SizedBox(width: a.of(AuroraSpacing.space5)),
+            ContactCallButton(
+              label: ContactsCopy.callLabel(title),
+              onTap: onCall,
+            ),
+          ],
         ),
       ),
     );

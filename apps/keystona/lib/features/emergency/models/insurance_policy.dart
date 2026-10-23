@@ -26,6 +26,22 @@ abstract class InsurancePolicy with _$InsurancePolicy {
     /// [#47] Annual premium amount in dollars.
     double? premiumAnnual,
 
+    /// 'yearly' or 'monthly': how [premiumAnnual] is entered and shown.
+    /// The column keeps the amount the user typed, per this frequency.
+    @Default('yearly') String premiumFrequency,
+
+    /// Wind/hail deductible as a percent of coverage (e.g. 1 for "1% WIND").
+    double? windDeductiblePct,
+
+    /// Home warranty: what is covered.
+    String? warrantyCovers,
+
+    /// Home warranty: fee per service call, in dollars.
+    double? serviceFee,
+
+    /// 14, 30 or 60 days before expiration; null = no reminder.
+    int? renewalReminderDays,
+
     // ── Agent ─────────────────────────────────────────────────────────────────
     /// [#47] Agent full name.
     String? agentName,
