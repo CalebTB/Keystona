@@ -19,6 +19,9 @@ abstract class ProjectPhase with _$ProjectPhase {
     @JsonKey(name: 'planned_end_date') DateTime? plannedEndDate,
     @JsonKey(name: 'actual_start_date') DateTime? actualStartDate,
     @JsonKey(name: 'actual_end_date') DateTime? actualEndDate,
+
+    /// Money set aside for this phase (null = none set).
+    double? plannedBudget,
     required DateTime createdAt,
     required DateTime updatedAt,
     DateTime? deletedAt,
@@ -90,4 +93,21 @@ abstract final class PhaseStatusTransitions {
 
   static List<String> nextFor(String current) =>
       _allowed[current] ?? [];
+}
+
+/// A phase to create together with a new project or from a template.
+class NewPhaseDraft {
+  const NewPhaseDraft({
+    required this.name,
+    this.description,
+    this.plannedStartDate,
+    this.plannedEndDate,
+    this.plannedBudget,
+  });
+
+  final String name;
+  final String? description;
+  final DateTime? plannedStartDate;
+  final DateTime? plannedEndDate;
+  final double? plannedBudget;
 }

@@ -1,30 +1,48 @@
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import '../../../core/theme/aurora_colors.dart';
-import '../../../core/theme/aurora_typography.dart';
-import '../../../core/theme/aurora_spacing.dart';
-import '../../../core/widgets/aurora/aurora.dart';
 
 import '../../../core/router/app_router.dart';
+import '../../../core/theme/aurora_colors.dart';
+import '../../../core/theme/aurora_scale.dart';
+import '../../../core/theme/aurora_spacing.dart';
+import '../../../core/theme/aurora_typography.dart';
+import '../../../core/widgets/aurora/aurora_chip.dart';
+import '../../../core/widgets/aurora/aurora_pressable.dart';
+import '../../../core/widgets/aurora/aurora_sheet.dart';
+import '../../../core/widgets/empty_state.dart';
+import '../../../core/widgets/error_view.dart';
 import '../../../core/widgets/snackbar_service.dart';
+import '../../emergency/providers/online_status_provider.dart';
+import '../actions/projdoc_add_flow.dart';
+import '../actions/projdoc_missing_actions.dart';
+import '../models/project_budget_item.dart';
+import '../models/project_document_link.dart';
+import '../presenters/projdoc_format.dart';
+import '../presenters/projdoc_icons.dart';
+import '../presenters/projdoc_presenter.dart';
+import '../project_documents_copy.dart';
+import '../project_people_routes.dart';
 import '../providers/project_documents_provider.dart';
-import '../providers/project_detail_provider.dart';
-import '../widgets/document_link_picker_sheet.dart';
-import '../widgets/documents/by_type/documents_by_type_view.dart';
+import '../providers/projdoc_lookup_provider.dart';
+import '../widgets/projdoc_doc_row.dart';
+import '../widgets/projdoc_group_card.dart';
+import '../widgets/projdoc_header.dart';
+import '../widgets/projdoc_missing_card.dart';
+import '../widgets/projdoc_online.dart';
+import '../widgets/projdoc_outline_pill.dart';
+import '../widgets/projdoc_page.dart';
+import '../widgets/projdoc_section_label.dart';
+import '../widgets/projdoc_skeleton.dart';
+import '../widgets/projdoc_top_bar.dart';
 
+/// Documents tied to one project (kit 5.20): what is missing, filter chips
+/// with counts, permits and contracts, and receipts with the purchase behind
+/// each. "Link" opens the Link documents screen.
 class ProjectDocumentsScreen extends ConsumerStatefulWidget {
-  const ProjectDocumentsScreen({
-    super.key,
-    required this.projectId,
-    this.contractorId,
-    this.contractorName,
-  });
+  const ProjectDocumentsScreen({super.key, required this.projectId});
 
   final String projectId;
-  final String? contractorId;
-  final String? contractorName;
 
   @override
   ConsumerState<ProjectDocumentsScreen> createState() =>
@@ -33,218 +51,387 @@ class ProjectDocumentsScreen extends ConsumerStatefulWidget {
 
 class _ProjectDocumentsScreenState
     extends ConsumerState<ProjectDocumentsScreen> {
-  Future<void> _onLink() async {
-    final result = await showDocumentLinkPickerSheet(context);
-    if (result == null) return;
-    if (!mounted) return;
+  ProjdocFilter _filter = ProjdocFilter.all;
+  bool _missingOpen = true;
 
-    final notifier =
-        ref.read(projectDocumentsProvider(widget.projectId).notifier);
+  /// Missing rows added during this visit (shown as "Added ✓" until reload).
+  final Set<String> _added = {};
+
+  /// Documents linked during this visit (the lime "NEW" word).
+  final Set<String> _newDocIds = {};
+
+  String get _pid => widget.projectId;
+
+  void _back() {
+    if (context.canPop()) {
+      context.pop();
+    } else {
+      context.go(ProjectPeopleRoutes.project(_pid));
+    }
+  }
+
+  Future<void> _refresh() async {
+    ref.invalidate(projdocBudgetItemsProvider(_pid));
+    ref.invalidate(projdocMissingProvider(_pid));
+    _added.clear();
+    await ref.read(projectDocumentsProvider(_pid).notifier).refresh();
+  }
+
+  Future<void> _link() async {
+    if (!ProjdocOnline.ensure(
+        context, ref, ProjectDocumentsCopy.needsConnection)) {
+      return;
+    }
+    await context.push(ProjectPeopleRoutes.linkDocuments(_pid));
+    ref.invalidate(projdocMissingProvider(_pid));
+    ref.invalidate(projdocBudgetItemsProvider(_pid));
+  }
+
+  Future<void> _addFor(MissingPaperwork m) async {
+    if (!ProjdocOnline.ensure(
+        context, ref, ProjectDocumentsCopy.needsConnection)) {
+      return;
+    }
     try {
-      await notifier.linkDocument(
-        documentId: result.documentId,
-        linkType: result.linkType,
-      );
+      final created = await ProjdocAddFlow.run(context, ref, _pid);
+      if (created.isEmpty || !mounted) return;
+      await ProjdocMissingActions.attach(ref, _pid, m, created.first.id);
       if (!mounted) return;
-      SnackbarService.showSuccess(context, 'Document linked.');
+      setState(() {
+        _added.add(ProjdocPresenter.missingKey(m));
+        _newDocIds.add(created.first.id);
+      });
+      ref.invalidate(projectDocumentsProvider(_pid));
+      ref.invalidate(projdocBudgetItemsProvider(_pid));
     } catch (_) {
+      if (mounted) {
+        SnackbarService.showError(context, ProjectDocumentsCopy.saveFailed);
+      }
+    }
+  }
+
+  Future<void> _rowActions(ProjectDocumentLink link) async {
+    final choice = await AuroraSheet.actionSheet(
+      context,
+      title: link.documentName,
+      cancelLabel: ProjectDocumentsCopy.cancel,
+      actions: const [
+        AuroraSheetAction(label: ProjectDocumentsCopy.openDocument),
+        AuroraSheetAction(label: ProjectDocumentsCopy.changeType),
+        AuroraSheetAction(label: ProjectDocumentsCopy.unlink, destructive: true),
+      ],
+    );
+    if (choice == null || !mounted) return;
+    switch (choice) {
+      case 0:
+        context.push(ProjectPeopleRoutes.document(link.documentId));
+      case 1:
+        await _changeType(link);
+      default:
+        await _unlink(link);
+    }
+  }
+
+  Future<void> _changeType(ProjectDocumentLink link) async {
+    if (!ProjdocOnline.ensure(
+        context, ref, ProjectDocumentsCopy.needsConnection)) {
+      return;
+    }
+    final types = [
+      for (final t in DocumentLinkTypes.all)
+        if (t.value != link.linkType) t,
+    ];
+    final index = await AuroraSheet.actionSheet(
+      context,
+      title: ProjectDocumentsCopy.changeType,
+      cancelLabel: ProjectDocumentsCopy.cancel,
+      actions: [for (final t in types) AuroraSheetAction(label: t.label)],
+    );
+    if (index == null || !mounted) return;
+    try {
+      await ref
+          .read(projectDocumentsProvider(_pid).notifier)
+          .changeType(link.id, types[index].value);
+    } catch (_) {
+      if (mounted) {
+        SnackbarService.showError(context, ProjectDocumentsCopy.saveFailed);
+      }
+    }
+  }
+
+  Future<void> _unlink(ProjectDocumentLink link) async {
+    if (!ProjdocOnline.ensure(
+        context, ref, ProjectDocumentsCopy.needsConnection)) {
+      return;
+    }
+    final notifier = ref.read(projectDocumentsProvider(_pid).notifier);
+    try {
+      final removed = await notifier.unlink(link.id);
       if (!mounted) return;
-      SnackbarService.showError(context, 'Could not link document.');
+      SnackbarService.showUndo(
+        context,
+        message: ProjectDocumentsCopy.unlinkedSnack(removed.documentName),
+        onUndo: () => notifier.restore(removed),
+      );
+    } catch (_) {
+      if (mounted) {
+        SnackbarService.showError(context, ProjectDocumentsCopy.saveFailed);
+      }
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final asyncLinks = ref.watch(projectDocumentsProvider(widget.projectId));
-    final asyncProject = ref.watch(projectDetailProvider(widget.projectId));
-    final isIOS = Theme.of(context).platform == TargetPlatform.iOS;
-
-    final projectName = asyncProject.value?.name ?? '';
-
-    final body = asyncLinks.when(
-      loading: () => const Center(child: CircularProgressIndicator(strokeWidth: 2)),
-      error: (_, _) => _ErrorState(
-        onRetry: () =>
-            ref.invalidate(projectDocumentsProvider(widget.projectId)),
-      ),
-      data: (allLinks) {
-        final contractorId = widget.contractorId;
-        final links = contractorId != null
-            ? allLinks.where((l) => l.contactId == contractorId).toList()
-            : allLinks;
-
-        if (allLinks.isEmpty) return _EmptyState(onLink: _onLink);
-
-        if (contractorId != null && links.isEmpty) {
-          return _ContractorEmptyState(
-            contractorName: widget.contractorName ?? 'this contractor',
-          );
-        }
-
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+    ref.watch(onlineStatusProvider);
+    final project = ref.watch(projdocProjectProvider(_pid)).value;
+    final async = ref.watch(projectDocumentsProvider(_pid));
+    final links = async.value;
+    final a = context.aurora;
+    return ProjdocPage(
+      onRefresh: _refresh,
+      children: [
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            if (contractorId != null)
-              _ContractorBanner(name: widget.contractorName ?? 'Contractor'),
-            Expanded(
-              child: DocumentsByTypeView(
-                links: links,
-                projectName: projectName,
-                onDocumentTap: (link) => context.push(
-                  AppRoutes.documentDetail
-                      .replaceFirst(':documentId', link.documentId),
-                ),
-                onLinkDocument: _onLink,
+            ProjdocTopBar(
+              backLabel: project?.name ?? '',
+              onBack: _back,
+              trailing: ProjdocOutlinePill(
+                label: ProjectDocumentsCopy.link,
+                icon: Icons.link,
+                onTap: _link,
               ),
             ),
+            SizedBox(height: a.of(AuroraSpacing.space3)),
+            ProjdocHeader(
+              eyebrow: project?.name ?? '',
+              title: ProjectDocumentsCopy.title,
+              meta: links == null
+                  ? null
+                  : ProjectDocumentsCopy.meta(
+                      links.length,
+                      ProjdocPresenter.count(links, ProjdocFilter.receipt),
+                      ProjdocPresenter.count(links, ProjdocFilter.permit),
+                      ProjdocPresenter.count(links, ProjdocFilter.contract),
+                    ),
+            ),
           ],
-        );
-      },
-    );
-
-    if (isIOS) {
-      return CupertinoPageScaffold(
-        navigationBar: CupertinoNavigationBar(
-          middle: const Text('Documents'),
-          trailing: CupertinoButton(
-            padding: EdgeInsets.zero,
-            onPressed: _onLink,
-            child: const Icon(CupertinoIcons.add),
-          ),
         ),
-        child: SafeArea(bottom: false, child: body),
-      );
+        if (links != null) const _Caption(),
+        ..._body(async, links),
+      ],
+    );
+  }
+
+  List<Widget> _body(
+    AsyncValue<List<ProjectDocumentLink>> async,
+    List<ProjectDocumentLink>? links,
+  ) {
+    if (async.hasError && links == null) {
+      return [
+        ErrorView(
+          message: ProjectDocumentsCopy.loadError,
+          onRetry: () =>
+              ref.read(projectDocumentsProvider(_pid).notifier).refresh(),
+        ),
+      ];
     }
+    if (links == null) return const [ProjdocSkeleton()];
+    final items = ref.watch(projdocBudgetItemsProvider(_pid)).value ??
+        const <ProjectBudgetItem>[];
+    final missing = ref.watch(projdocMissingProvider(_pid)).value ??
+        const <MissingPaperwork>[];
+    final shown = ProjdocPresenter.matching(links, _filter);
+    return [
+      if (missing.isNotEmpty) _missingCard(missing, items),
+      if (links.isEmpty)
+        EmptyState(
+          icon: Icons.folder_open_outlined,
+          title: ProjectDocumentsCopy.emptyTitle,
+          subtitle: ProjectDocumentsCopy.emptyBody,
+          actionLabel: ProjectDocumentsCopy.emptyAction,
+          onAction: _link,
+        )
+      else ...[
+        _filters(links),
+        if (shown.isEmpty)
+          Text(ProjectDocumentsCopy.filterEmpty, style: AuroraType.body)
+        else
+          ..._groups(shown, items),
+      ],
+    ];
+  }
 
-    return Scaffold(
-      appBar: AppBar(title: const Text('Documents')),
-      body: body,
-      floatingActionButton: asyncLinks.value?.isNotEmpty == true
-          ? AuroraFAB(
-              icon: Icons.link,
-              onPressed: _onLink,
-              tooltip: 'Link document',
-            )
-          : null,
+  Widget _missingCard(
+    List<MissingPaperwork> missing,
+    List<ProjectBudgetItem> items,
+  ) {
+    final byId = {for (final i in items) i.id: i};
+    final left = [
+      for (final m in missing)
+        if (!_added.contains(ProjdocPresenter.missingKey(m))) m,
+    ];
+    final receipts = left.where((m) => m.kind == 'receipt').length;
+    return ProjdocMissingCard(
+      eyebrow: left.isEmpty
+          ? ProjectDocumentsCopy.allCaughtUp
+          : ProjectDocumentsCopy.missingEyebrow(left.length),
+      title: left.isEmpty
+          ? ProjectDocumentsCopy.allCaughtUpTitle
+          : ProjectDocumentsCopy.missingTitle(
+              receipts,
+              left.any((m) => m.kind == 'contract'),
+            ),
+      open: _missingOpen,
+      onToggle: () => setState(() => _missingOpen = !_missingOpen),
+      items: [
+        for (final m in missing)
+          ProjdocMissingItem(
+            id: ProjdocPresenter.missingKey(m),
+            title: m.title,
+            meta: ProjdocPresenter.missingMeta(m, byId[m.itemId]),
+            actionLabel: m.kind == 'contract'
+                ? ProjectDocumentsCopy.addContract
+                : ProjectDocumentsCopy.addReceipt,
+            added: _added.contains(ProjdocPresenter.missingKey(m)),
+          ),
+      ],
+      onAction: (item) =>
+          _addFor(missing.firstWhere((m) => ProjdocPresenter.missingKey(m) == item.id)),
+    );
+  }
+
+  Widget _filters(List<ProjectDocumentLink> links) {
+    final a = context.aurora;
+    const labels = {
+      ProjdocFilter.all: ProjectDocumentsCopy.filterAll,
+      ProjdocFilter.receipt: ProjectDocumentsCopy.filterReceipts,
+      ProjdocFilter.permit: ProjectDocumentsCopy.filterPermits,
+      ProjdocFilter.contract: ProjectDocumentsCopy.filterContracts,
+    };
+    return Wrap(
+      spacing: a.of(AuroraSpacing.space3),
+      runSpacing: a.of(AuroraSpacing.space3),
+      children: [
+        for (final f in ProjdocFilter.values)
+          FilterPill(
+            label: labels[f]!,
+            count: ProjdocPresenter.count(links, f),
+            selected: _filter == f,
+            onTap: () => setState(() => _filter = f),
+          ),
+      ],
+    );
+  }
+
+  List<Widget> _groups(
+    List<ProjectDocumentLink> shown,
+    List<ProjectBudgetItem> items,
+  ) {
+    final byReceipt = ProjdocPresenter.itemsByReceipt(items);
+    final paperwork = ProjdocPresenter.paperwork(shown);
+    final receipts = ProjdocPresenter.receipts(shown);
+    final others = ProjdocPresenter.others(shown);
+    final cover = ProjdocPresenter.coverage(items);
+    return [
+      if (paperwork.isNotEmpty)
+        _group(
+          '${ProjectDocumentsCopy.groupPermitsContracts} · ${paperwork.length}',
+          null,
+          [for (final l in paperwork) _row(l, null)],
+        ),
+      if (receipts.isNotEmpty)
+        _group(
+          '${ProjectDocumentsCopy.groupReceipts} · ${receipts.length}',
+          items.isEmpty
+              ? null
+              : ProjectDocumentsCopy.spentOf(
+                  ProjdocFormat.money(cover.covered),
+                  ProjdocFormat.money(cover.spent),
+                ),
+          [for (final l in receipts) _row(l, byReceipt[l.documentId])],
+        ),
+      if (others.isNotEmpty)
+        _group(
+          '${ProjectDocumentsCopy.groupOther} · ${others.length}',
+          null,
+          [for (final l in others) _row(l, null)],
+        ),
+    ];
+  }
+
+  Widget _group(String label, String? trailing, List<Widget> rows) {
+    final a = context.aurora;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        ProjdocSectionLabel(
+          label,
+          trailing: trailing == null
+              ? null
+              : Text(trailing.toUpperCase(), style: AuroraType.meta),
+        ),
+        SizedBox(height: a.of(AuroraSpacing.space4)),
+        ProjdocGroupCard(children: rows),
+      ],
+    );
+  }
+
+  Widget _row(ProjectDocumentLink l, ProjectBudgetItem? item) {
+    final isNew = _newDocIds.contains(l.documentId);
+    final isReceipt = l.linkType == 'receipt';
+    final tag = isNew
+        ? ProjdocTag.isNew
+        : (isReceipt && item != null
+            ? (item.isPaid ? ProjdocTag.paid : ProjdocTag.notPaid)
+            : ProjdocTag.none);
+    return ProjdocDocRow(
+      icon: ProjdocIcons.forLinkType(l.linkType),
+      name: l.documentName,
+      meta: isReceipt
+          ? ProjdocPresenter.receiptMeta(l, item)
+          : ProjdocPresenter.paperworkMeta(l),
+      amount: item == null ? null : ProjdocFormat.money(item.amount),
+      tag: tag,
+      tagLabel: switch (tag) {
+        ProjdocTag.isNew => ProjectDocumentsCopy.tagNew,
+        ProjdocTag.paid => ProjectDocumentsCopy.tagPaid,
+        ProjdocTag.notPaid => ProjectDocumentsCopy.notPaidYet,
+        ProjdocTag.none => null,
+      },
+      onTap: () => _rowActions(l),
     );
   }
 }
 
-class _ContractorBanner extends StatelessWidget {
-  const _ContractorBanner({required this.name});
-  final String name;
+class _Caption extends StatelessWidget {
+  const _Caption();
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      color: AuroraColors.ink.withValues(alpha: 0.07),
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
-      child: Row(
+    return Text.rich(
+      TextSpan(
+        style: AuroraType.bodyLg.copyWith(color: AuroraColors.inkSecondary),
         children: [
-          const Icon(Icons.person_outline, size: 14, color: AuroraColors.ink),
-          const SizedBox(width: 6),
-          Text(
-            'Filtered by $name',
-            style: AuroraType.bodySm.copyWith(
-              color: AuroraColors.ink,
-              fontWeight: FontWeight.w600,
+          const TextSpan(text: '${ProjectDocumentsCopy.caption} '),
+          WidgetSpan(
+            alignment: PlaceholderAlignment.baseline,
+            baseline: TextBaseline.alphabetic,
+            child: AuroraPressable(
+              onTap: () => context.go(AppRoutes.documents),
+              semanticLabel: ProjectDocumentsCopy.captionLink,
+              enforceTouchTarget: true,
+              child: Text(
+                ProjectDocumentsCopy.captionLink,
+                style: AuroraType.bodyLg.copyWith(
+                  color: AuroraColors.cobalt,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
             ),
           ),
+          const TextSpan(text: ' ${ProjectDocumentsCopy.captionEnd}'),
         ],
-      ),
-    );
-  }
-}
-
-class _ContractorEmptyState extends StatelessWidget {
-  const _ContractorEmptyState({required this.contractorName});
-  final String contractorName;
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Padding(
-        padding: EdgeInsets.all(AuroraSpacing.screenPadH),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(Icons.description_outlined,
-                size: 48.0, color: AuroraColors.inkTertiary),
-            const SizedBox(height: AuroraSpacing.space7),
-            Text(
-              'No documents linked to $contractorName yet.',
-              style: AuroraType.h3,
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: AuroraSpacing.space3),
-            Text(
-              'Link a document and assign it to this contractor.',
-              style: AuroraType.body
-                  .copyWith(color: AuroraColors.inkSecondary),
-              textAlign: TextAlign.center,
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _EmptyState extends StatelessWidget {
-  const _EmptyState({required this.onLink});
-  final VoidCallback onLink;
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Padding(
-        padding: EdgeInsets.all(AuroraSpacing.screenPadH),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(Icons.link_outlined,
-                size: 48.0, color: AuroraColors.inkTertiary),
-            const SizedBox(height: AuroraSpacing.space7),
-            Text('Link your project documents',
-                style: AuroraType.h3, textAlign: TextAlign.center),
-            const SizedBox(height: AuroraSpacing.space3),
-            Text(
-              'Attach receipts, permits, contracts, and more from your Document Vault.',
-              style: AuroraType.body
-                  .copyWith(color: AuroraColors.inkSecondary),
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: AuroraSpacing.space10),
-            PrimaryButton(label: '+ Link Document', onPressed: onLink),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _ErrorState extends StatelessWidget {
-  const _ErrorState({required this.onRetry});
-  final VoidCallback onRetry;
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Padding(
-        padding: EdgeInsets.all(AuroraSpacing.screenPadH),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(Icons.error_outline,
-                size: 48.0, color: AuroraColors.coral),
-            const SizedBox(height: AuroraSpacing.space7),
-            Text("Couldn't load documents",
-                style: AuroraType.h3, textAlign: TextAlign.center),
-            const SizedBox(height: AuroraSpacing.space9),
-            PrimaryButton(label: 'Retry', onPressed: onRetry),
-          ],
-        ),
       ),
     );
   }

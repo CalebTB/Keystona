@@ -1,462 +1,466 @@
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+
 import '../../../core/theme/aurora_colors.dart';
-import '../../../core/theme/aurora_typography.dart';
+import '../../../services/providers/service_providers.dart';
+import '../../../core/theme/aurora_projects_phases.dart';
+import '../../../core/theme/aurora_scale.dart';
 import '../../../core/theme/aurora_spacing.dart';
-import '../../../core/widgets/aurora/aurora.dart';
-
+import '../../../core/theme/aurora_typography.dart';
+import '../../../core/widgets/error_view.dart';
+import '../../../core/widgets/offline_banner.dart';
 import '../../../core/widgets/snackbar_service.dart';
+import '../models/project.dart';
 import '../models/project_phase.dart';
+import '../phases_copy.dart';
+import '../phases_delete_flow.dart';
+import '../phases_online_guard.dart';
+import '../phases_paths.dart';
+import '../phases_rules.dart';
+import '../providers/phase_context_provider.dart';
 import '../providers/project_phases_provider.dart';
-import '../widgets/phase_card.dart';
+import '../services/project_status_service.dart';
 import '../widgets/phase_list_skeleton.dart';
+import '../widgets/phases/phase_segments_bar.dart';
+import '../widgets/phases/phases_add_section.dart';
+import '../widgets/phases/phases_clash_note.dart';
+import '../widgets/phases/phases_header.dart';
+import '../widgets/phases/phases_list_card.dart';
+import '../widgets/phases/phases_summary_card.dart';
+import '../widgets/phases/phases_top_bar.dart';
 
-/// Project Phases list screen.
+/// PhasesEditor (kit 5.5): the plan of a project at a glance, with status,
+/// order, dates and money per phase.
 ///
-/// Shows all phases for a project with drag-to-reorder and swipe-to-delete.
-/// FAB/nav-bar button opens the phase create form.
-///
-/// Route: /projects/:projectId/phases
-class PhasesScreen extends ConsumerWidget {
-  const PhasesScreen({super.key, required this.projectId});
+/// Route: `/projects/:projectId/phases`. [onAllDone] runs when the last
+/// non-skipped phase is set Done (or Skipped) and nothing is left to do; the
+/// ProjectDetail owner uses it to offer "Mark project finished". This screen
+/// never writes the project status itself.
+class PhasesScreen extends ConsumerStatefulWidget {
+  const PhasesScreen({super.key, required this.projectId, this.onAllDone});
 
   final String projectId;
+  final VoidCallback? onAllDone;
+
+  /// Suggestions offered under the add field.
+  static const int suggestionLimit = 3;
+
+  /// Suggestions offered while the project has no phases yet.
+  static const int emptySuggestionLimit = 6;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final asyncPhases = ref.watch(projectPhasesProvider(projectId));
-    final isIOS = Theme.of(context).platform == TargetPlatform.iOS;
+  ConsumerState<PhasesScreen> createState() => _PhasesScreenState();
+}
 
-    void onAddTap() =>
-        context.push('/projects/$projectId/phases/create');
+class _PhasesScreenState extends ConsumerState<PhasesScreen> {
+  bool _reordering = false;
+  String? _openId;
 
-    final body = asyncPhases.when(
-      loading: () => const PhaseListSkeleton(),
-      error: (_, _) => _ErrorState(
-        onRetry: () => ref.invalidate(projectPhasesProvider(projectId)),
+  /// Set when a phase was made Active while another one still was: the open
+  /// row asks whether to mark [_conflictOtherId] done.
+  String? _conflictOtherId;
+
+  ProjectPhasesNotifier get _notifier =>
+      ref.read(projectPhasesProvider(widget.projectId).notifier);
+
+  List<ProjectPhase> get _phases =>
+      ref.read(projectPhasesProvider(widget.projectId)).value ?? const [];
+
+  void _back() {
+    if (context.canPop()) {
+      context.pop();
+    } else {
+      context.go(PhasesPaths.detail(widget.projectId));
+    }
+  }
+
+  void _toggleOpen(String id) => setState(() {
+        _openId = _openId == id ? null : id;
+        _conflictOtherId = null;
+      });
+
+  void _toggleReorder() => setState(() {
+        _reordering = !_reordering;
+        _openId = null;
+        _conflictOtherId = null;
+      });
+
+  void _failed(String message) {
+    if (mounted) SnackbarService.showError(context, message);
+  }
+
+  Future<void> _refresh() async {
+    ref.invalidate(phaseBudgetProvider(widget.projectId));
+    await _notifier.refresh();
+  }
+
+  Future<void> _add(String name) async {
+    if (!PhasesOnlineGuard.ensure(context, ref)) return;
+    final notifier = _notifier;
+    try {
+      final phase = await notifier.add(name);
+      if (mounted) setState(() => _openId = phase.id);
+    } catch (_) {
+      _failed(PhasesCopy.couldNotAdd);
+    }
+  }
+
+  Future<void> _setStatus(ProjectPhase phase, String status) async {
+    if (phase.status == status) return;
+    if (!PhasesOnlineGuard.ensure(context, ref)) return;
+    final notifier = _notifier;
+    final before = _phases;
+    final wasAllDone = PhasesRules.allCountedDone(before);
+    final other = status == 'in_progress'
+        ? PhasesRules.otherActive(before, phase.id)
+        : null;
+    setState(() => _conflictOtherId = other?.id);
+    try {
+      await notifier.setStatus(phase.id, status);
+    } catch (_) {
+      _failed(PhasesCopy.couldNotSave);
+      return;
+    }
+    if (!mounted || wasAllDone) return;
+    if (PhasesRules.allCountedDone(_phases)) widget.onAllDone?.call();
+  }
+
+  Future<void> _markOtherDone() async {
+    final id = _conflictOtherId;
+    if (id == null) return;
+    setState(() => _conflictOtherId = null);
+    if (!PhasesOnlineGuard.ensure(context, ref)) return;
+    try {
+      await _notifier.setStatus(id, 'completed');
+    } catch (_) {
+      _failed(PhasesCopy.couldNotSave);
+    }
+  }
+
+  Future<void> _reorder(int from, int to) async {
+    final phases = _phases;
+    if (to < 0 || to >= phases.length || from == to) return;
+    if (!PhasesOnlineGuard.ensure(context, ref)) return;
+    final ids = [for (final p in phases) p.id];
+    ids.insert(to, ids.removeAt(from));
+    try {
+      await _notifier.reorder(ids);
+    } catch (_) {
+      _failed(PhasesCopy.couldNotReorder);
+    }
+  }
+
+  Future<void> _delete(ProjectPhase phase) async {
+    final deleted = await PhasesDeleteFlow.delete(context, ref, phase);
+    if (deleted && mounted) setState(() => _openId = null);
+  }
+
+  void _edit(ProjectPhase phase) => context.push<void>(
+        PhasesPaths.edit(widget.projectId, phase.id),
+        extra: phase,
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    // Keeps the connectivity stream alive so PhasesOnlineGuard can read it.
+    ref.watch(isOnlineProvider);
+    final phasesAsync = ref.watch(projectPhasesProvider(widget.projectId));
+    final project = ref.watch(phaseProjectProvider(widget.projectId)).value;
+    final topBar = Padding(
+      padding: EdgeInsets.symmetric(
+        horizontal: context.aurora.of(AuroraSpacing.screenPadH),
       ),
-      data: (phases) => phases.isEmpty
-          ? _EmptyState(onAddTap: onAddTap)
-          : _PhaseList(
-              phases: phases,
-              projectId: projectId,
-            ),
+      child: PhasesTopBar(
+        backLabel: project?.name ?? PhasesCopy.back,
+        onBack: _back,
+        reordering: _reordering,
+        onToggleReorder: _toggleReorder,
+        canReorder: (phasesAsync.value?.length ?? 0) > 1,
+      ),
     );
 
-    if (isIOS) {
-      return CupertinoPageScaffold(
-        navigationBar: CupertinoNavigationBar(
-          middle: const Text('Phases'),
-          trailing: CupertinoButton(
-            padding: EdgeInsets.zero,
-            onPressed: onAddTap,
-            child: const Icon(CupertinoIcons.add),
+    final Widget body;
+    if (phasesAsync.hasValue) {
+      body = _Content(
+        project: project,
+        phases: phasesAsync.value!,
+        topBar: topBar,
+        reordering: _reordering,
+        openId: _openId,
+        conflictOtherId: _conflictOtherId,
+        projectId: widget.projectId,
+        onRefresh: _refresh,
+        onToggle: _toggleOpen,
+        onStatus: _setStatus,
+        onEdit: _edit,
+        onDelete: _delete,
+        onReorder: _reorder,
+        onAdd: _add,
+        onConflictMarkDone: _markOtherDone,
+        onConflictKeepBoth: () => setState(() => _conflictOtherId = null),
+      );
+    } else if (phasesAsync.hasError) {
+      body = Column(
+        children: [
+          topBar,
+          Expanded(
+            child: ErrorView(
+              message: PhasesCopy.loadError,
+              onRetry: () => ref.invalidate(projectPhasesProvider(widget.projectId)),
+            ),
           ),
-        ),
-        child: SafeArea(bottom: false, child: body),
+        ],
+      );
+    } else {
+      body = _Frame(
+        topBar: topBar,
+        projectName: project?.name,
+        child: const PhaseListSkeleton(),
       );
     }
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Phases')),
-      body: body,
-      floatingActionButton: AuroraFAB(
-        icon: Icons.add,
-        onPressed: onAddTap,
-        tooltip: 'Add phase',
+      backgroundColor: AuroraColors.paper,
+      body: SafeArea(
+        child: Column(
+          children: [
+            const OfflineBanner(),
+            Expanded(child: body),
+          ],
+        ),
       ),
     );
   }
 }
 
-// ── Phase list with reorder + swipe-delete ────────────────────────────────────
-
-class _PhaseList extends ConsumerWidget {
-  const _PhaseList({
-    required this.phases,
-    required this.projectId,
+/// Scrolling page frame: top bar, header, then [child], centered and capped on
+/// wide screens.
+class _Frame extends StatelessWidget {
+  const _Frame({
+    required this.topBar,
+    required this.projectName,
+    required this.child,
+    this.onRefresh,
   });
 
-  final List<ProjectPhase> phases;
-  final String projectId;
-
-  Future<void> _onReorder(
-    BuildContext context,
-    WidgetRef ref,
-    int oldIndex,
-    int newIndex,
-  ) async {
-    // SliverReorderableList passes newIndex computed before removal;
-    // adjust when moving an item down the list.
-    if (newIndex > oldIndex) newIndex -= 1;
-    final reordered = List<ProjectPhase>.from(phases);
-    reordered.insert(newIndex, reordered.removeAt(oldIndex));
-    final ids = reordered.map((p) => p.id).toList();
-    try {
-      await ref.read(projectPhasesProvider(projectId).notifier).reorderPhases(ids);
-    } catch (_) {
-      if (!context.mounted) return;
-      SnackbarService.showError(context, 'Could not reorder phases.');
-    }
-  }
-
-  Future<void> _showStatusPicker(
-    BuildContext context,
-    WidgetRef ref,
-    ProjectPhase phase,
-  ) async {
-    final next = PhaseStatusTransitions.nextFor(phase.status);
-    if (next.isEmpty) return;
-
-    final isIOS = Theme.of(context).platform == TargetPlatform.iOS;
-    String? picked;
-
-    if (isIOS) {
-      await showCupertinoModalPopup<void>(
-        context: context,
-        builder: (ctx) => CupertinoActionSheet(
-          title: Text(phase.name),
-          message: const Text('Move to status'),
-          actions: next
-              .map(
-                (s) => CupertinoActionSheetAction(
-                  onPressed: () {
-                    picked = s;
-                    Navigator.of(ctx).pop();
-                  },
-                  child: Text(s.phaseStatusLabel),
-                ),
-              )
-              .toList(),
-          cancelButton: CupertinoActionSheetAction(
-            isDefaultAction: true,
-            onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('Cancel'),
-          ),
-        ),
-      );
-    } else {
-      picked = await showModalBottomSheet<String>(
-        context: context,
-        builder: (ctx) => SafeArea(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(
-                    AuroraSpacing.space7, AuroraSpacing.space7, AuroraSpacing.space7, AuroraSpacing.space1),
-                child: Text('Move to status',
-                    style: AuroraType.h3),
-              ),
-              ...next.map(
-                (s) => ListTile(
-                  title: Text(s.phaseStatusLabel),
-                  onTap: () => Navigator.of(ctx).pop(s),
-                ),
-              ),
-            ],
-          ),
-        ),
-      );
-    }
-
-    if (picked == null || !context.mounted) return;
-
-    final notifier = ref.read(projectPhasesProvider(projectId).notifier);
-    try {
-      await notifier.updatePhase(phase.id, {'status': picked});
-    } catch (_) {
-      if (!context.mounted) return;
-      SnackbarService.showError(context, 'Could not update status.');
-    }
-  }
-
-  Future<void> _deletePhase(BuildContext context, WidgetRef ref, ProjectPhase phase) async {
-    final isIOS = Theme.of(context).platform == TargetPlatform.iOS;
-    bool confirmed = false;
-
-    if (isIOS) {
-      await showCupertinoDialog<void>(
-        context: context,
-        builder: (ctx) => CupertinoAlertDialog(
-          title: const Text('Delete Phase'),
-          content: const Text(
-              'This phase will be deleted. Budget items and notes keep their project link.'),
-          actions: [
-            CupertinoDialogAction(
-              isDefaultAction: true,
-              onPressed: () => Navigator.of(ctx).pop(),
-              child: const Text('Cancel'),
-            ),
-            CupertinoDialogAction(
-              isDestructiveAction: true,
-              onPressed: () {
-                confirmed = true;
-                Navigator.of(ctx).pop();
-              },
-              child: const Text('Delete'),
-            ),
-          ],
-        ),
-      );
-    } else {
-      confirmed = await showDialog<bool>(
-            context: context,
-            builder: (ctx) => AlertDialog(
-              title: const Text('Delete Phase'),
-              content: const Text(
-                  'This phase will be deleted. Budget items and notes keep their project link.'),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.of(ctx).pop(false),
-                  child: const Text('Cancel'),
-                ),
-                TextButton(
-                  onPressed: () => Navigator.of(ctx).pop(true),
-                  child: Text('Delete',
-                      style: TextStyle(color: AuroraColors.coral)),
-                ),
-              ],
-            ),
-          ) ??
-          false;
-    }
-
-    if (!confirmed || !context.mounted) return;
-
-    final notifier =
-        ref.read(projectPhasesProvider(projectId).notifier);
-    try {
-      await notifier.deletePhase(phase.id);
-      if (!context.mounted) return;
-      SnackbarService.showSuccess(context, 'Phase deleted.');
-    } catch (_) {
-      if (!context.mounted) return;
-      SnackbarService.showError(
-          context, 'Could not delete phase. Please try again.');
-    }
-  }
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    return CustomScrollView(
-      slivers: [
-        CupertinoSliverRefreshControl(
-          onRefresh: () =>
-              ref.read(projectPhasesProvider(projectId).notifier).refresh(),
-        ),
-        SliverToBoxAdapter(
-          child: Padding(
-            padding: EdgeInsets.all(AuroraSpacing.screenPadH).copyWith(bottom: 0),
-            child: _ProgressHeader(phases: phases),
-          ),
-        ),
-        SliverPadding(
-          padding: EdgeInsets.all(AuroraSpacing.screenPadH).copyWith(top: AuroraSpacing.space3),
-          sliver: SliverReorderableList(
-            itemCount: phases.length,
-            onReorder: (oldIndex, newIndex) =>
-                _onReorder(context, ref, oldIndex, newIndex),
-            itemBuilder: (ctx, i) {
-              final phase = phases[i];
-              return ReorderableDelayedDragStartListener(
-                key: ValueKey(phase.id),
-                index: i,
-                child: Padding(
-                  padding: const EdgeInsets.only(bottom: AuroraSpacing.space3),
-                  child: Dismissible(
-                    key: Key('dismiss_${phase.id}'),
-                    direction: DismissDirection.endToStart,
-                    background: _DeleteBackground(),
-                    confirmDismiss: (_) async {
-                      await _deletePhase(ctx, ref, phase);
-                      return false;
-                    },
-                    child: PhaseCard(
-                      phase: phase,
-                      onTap: () => ctx.push(
-                        '/projects/$projectId/phases/${phase.id}/edit',
-                        extra: phase,
-                      ),
-                      onStatusTap: () => _showStatusPicker(ctx, ref, phase),
-                      leading: Icon(
-                        Icons.drag_handle,
-                        size: 20,
-                        color: AuroraColors.inkTertiary,
-                      ),
-                    ),
-                  ),
-                ),
-              );
-            },
-          ),
-        ),
-        const SliverToBoxAdapter(
-          child: SizedBox(height: 48.0 + AuroraSpacing.space10),
-        ),
-      ],
-    );
-  }
-}
-
-// ── Progress header ───────────────────────────────────────────────────────────
-
-class _ProgressHeader extends StatelessWidget {
-  const _ProgressHeader({required this.phases});
-
-  final List<ProjectPhase> phases;
+  final Widget topBar;
+  final String? projectName;
+  final Widget child;
+  final Future<void> Function()? onRefresh;
 
   @override
   Widget build(BuildContext context) {
-    final active = phases
-        .where((p) => p.status != 'cancelled' && p.deletedAt == null)
-        .toList();
-    final total = active.length;
-    if (total == 0) return const SizedBox.shrink();
-
-    final completed = active.where((p) => p.status == 'completed').length;
-    final inProgress = active.where((p) => p.status == 'in_progress').length;
-    final fraction = completed / total;
-
-    return Container(
-      margin: const EdgeInsets.only(bottom: AuroraSpacing.space3),
-      padding: const EdgeInsets.symmetric(
-        horizontal: AuroraSpacing.space7,
-        vertical: AuroraSpacing.space3 + 4,
-      ),
-      decoration: BoxDecoration(
-        color: AuroraColors.paper,
-        borderRadius: BorderRadius.circular(14.0),
-        border: Border.all(color: AuroraColors.inkBorder),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Text(
-                '$completed of $total complete',
-                style: AuroraType.h3,
-              ),
-              if (inProgress > 0) ...[
-                const SizedBox(width: AuroraSpacing.space1),
-                Text(
-                  '· $inProgress in progress',
-                  style: AuroraType.body.copyWith(
-                    color: AuroraColors.cobalt,
+    final a = context.aurora;
+    final scroll = CustomScrollView(
+      physics: const AlwaysScrollableScrollPhysics(),
+      slivers: [
+        SliverToBoxAdapter(
+          child: Align(
+            alignment: Alignment.topCenter,
+            child: ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: a.contentMaxWidth),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  topBar,
+                  Padding(
+                    padding: EdgeInsets.fromLTRB(
+                      a.of(AuroraSpacing.screenPadH),
+                      0,
+                      a.of(AuroraSpacing.screenPadH),
+                      a.of(AuroraSpacing.screenPadBottom),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        PhasesHeader(projectName: projectName),
+                        SizedBox(height: a.of(AuroraSpacing.space8)),
+                        child,
+                      ],
+                    ),
                   ),
-                ),
-              ],
-              const Spacer(),
-              Text(
-                '${(fraction * 100).round()}%',
-                style: AuroraType.label.copyWith(
-                  color: AuroraColors.inkSecondary,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: AuroraSpacing.space3),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(999.0),
-            child: LinearProgressIndicator(
-              value: fraction,
-              minHeight: 6,
-              backgroundColor: AuroraColors.butter,
-              valueColor: AlwaysStoppedAnimation<Color>(
-                completed == total ? AuroraColors.lime : AuroraColors.cobalt,
+                ],
               ),
             ),
           ),
+        ),
+      ],
+    );
+    return onRefresh == null
+        ? scroll
+        : RefreshIndicator(onRefresh: onRefresh!, child: scroll);
+  }
+}
+
+/// The loaded page: overview, list, notes and the add section.
+class _Content extends ConsumerWidget {
+  const _Content({
+    required this.project,
+    required this.phases,
+    required this.topBar,
+    required this.reordering,
+    required this.openId,
+    required this.conflictOtherId,
+    required this.projectId,
+    required this.onRefresh,
+    required this.onToggle,
+    required this.onStatus,
+    required this.onEdit,
+    required this.onDelete,
+    required this.onReorder,
+    required this.onAdd,
+    required this.onConflictMarkDone,
+    required this.onConflictKeepBoth,
+  });
+
+  final Project? project;
+  final List<ProjectPhase> phases;
+  final Widget topBar;
+  final bool reordering;
+  final String? openId;
+  final String? conflictOtherId;
+  final String projectId;
+  final Future<void> Function() onRefresh;
+  final ValueChanged<String> onToggle;
+  final void Function(ProjectPhase, String) onStatus;
+  final ValueChanged<ProjectPhase> onEdit;
+  final ValueChanged<ProjectPhase> onDelete;
+  final void Function(int, int) onReorder;
+  final ValueChanged<String> onAdd;
+  final VoidCallback onConflictMarkDone;
+  final VoidCallback onConflictKeepBoth;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final a = context.aurora;
+    final figures =
+        ref.watch(phaseBudgetProvider(projectId)).value ?? PhaseBudgetFigures.empty;
+    final templates = project == null
+        ? const <PhaseTemplate>[]
+        : ref.watch(phaseTemplatesProvider(project!.projectType)).value ??
+            const <PhaseTemplate>[];
+    final gap = SizedBox(height: a.of(AuroraSpacing.space8));
+    final counted = ProjectStatusService.counted(phases);
+    final taken = {for (final p in phases) p.name.toLowerCase()};
+    final limit = phases.isEmpty
+        ? PhasesScreen.emptySuggestionLimit
+        : PhasesScreen.suggestionLimit;
+    final suggestions = [
+      for (final t in templates)
+        if (!taken.contains(t.name.toLowerCase())) t.name,
+    ].take(limit).toList();
+    final typeLabel = ProjectTypes.all
+        .where((t) => t.value == project?.projectType && t.value != 'other')
+        .map((t) => t.label)
+        .firstOrNull;
+    final clash = PhasesRules.clashNote(phases);
+    final conflictName =
+        phases.where((p) => p.id == conflictOtherId).map((p) => p.name).firstOrNull;
+    final budget = project?.estimatedBudget ?? figures.total;
+    final planned = PhasesRules.plannedTotal(phases);
+
+    return _Frame(
+      topBar: topBar,
+      projectName: project?.name,
+      onRefresh: onRefresh,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (phases.isNotEmpty) ...[
+            PhasesSummaryCard(
+              title: PhasesRules.summaryTitle(phases),
+              range: PhasesRules.summaryRange(phases),
+              segments: [
+                for (final p in counted)
+                  PhaseSegment(
+                    p.status,
+                    fraction: (p.plannedBudget ?? 0) > 0
+                        ? figures.spentFor(p.id) / p.plannedBudget!
+                        : 0,
+                  ),
+              ],
+              planText: budget > 0
+                  ? PhasesCopy.givenToPhases(
+                      PhasesRules.money(planned),
+                      PhasesRules.money(budget),
+                    )
+                  : PhasesCopy.planNoBudget,
+              chip: budget > 0 ? PhasesRules.planChip(planned, budget) : null,
+            ),
+            gap,
+            if (reordering) ...[
+              const _ReorderHint(),
+              SizedBox(height: a.of(AuroraSpacing.space5)),
+            ],
+            PhasesListCard(
+              phases: phases,
+              numbers: PhasesRules.numbers(phases),
+              money: {
+                for (final p in phases)
+                  p.id: PhasesRules.phaseMoney(p, figures.spentFor(p.id)),
+              },
+              reordering: reordering,
+              openId: openId,
+              onToggle: onToggle,
+              onStatus: onStatus,
+              onEdit: onEdit,
+              onDelete: onDelete,
+              onReorder: onReorder,
+              conflictName: conflictName,
+              onConflictMarkDone: onConflictMarkDone,
+              onConflictKeepBoth: onConflictKeepBoth,
+            ),
+            if (clash != null) ...[
+              gap,
+              PhasesClashNote(text: clash),
+            ],
+          ] else ...[
+            Text(PhasesCopy.emptyTitle, style: AuroraType.h2),
+            SizedBox(height: a.of(AuroraSpacing.space2)),
+            Text(
+              PhasesCopy.emptyBody,
+              style: AuroraType.body.copyWith(color: AuroraColors.inkBody),
+            ),
+          ],
+          if (!reordering) ...[
+            gap,
+            PhasesAddSection(
+              suggestions: suggestions,
+              suggestionsLabel: typeLabel == null
+                  ? PhasesCopy.suggestionsGeneric
+                  : PhasesCopy.suggestionsFor(typeLabel),
+              onAdd: onAdd,
+            ),
+          ],
         ],
       ),
     );
   }
 }
 
-class _DeleteBackground extends StatelessWidget {
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      alignment: Alignment.centerRight,
-      padding: const EdgeInsets.only(right: AuroraSpacing.space9),
-      decoration: BoxDecoration(
-        color: AuroraColors.coral,
-        borderRadius: BorderRadius.circular(12.0),
-      ),
-      child: const Icon(Icons.delete_outline, color: Colors.white),
-    );
-  }
-}
-
-// ── Empty state ───────────────────────────────────────────────────────────────
-
-class _EmptyState extends StatelessWidget {
-  const _EmptyState({required this.onAddTap});
-  final VoidCallback onAddTap;
+class _ReorderHint extends StatelessWidget {
+  const _ReorderHint();
 
   @override
   Widget build(BuildContext context) {
-    return Center(
-      child: Padding(
-        padding: EdgeInsets.all(AuroraSpacing.screenPadH),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              Icons.playlist_add_outlined,
-              size: 48.0,
-              color: AuroraColors.inkTertiary,
-            ),
-            const SizedBox(height: AuroraSpacing.space7),
-            Text(
-              'Break your project into phases',
-              style: AuroraType.h3,
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: AuroraSpacing.space3),
-            Text(
-              'Phases keep your project organized from start to finish.',
-              style: AuroraType.body
-                  .copyWith(color: AuroraColors.inkSecondary),
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: AuroraSpacing.space10),
-            PrimaryButton(label: '+ Add Phase', onPressed: onAddTap),
-          ],
+    final a = context.aurora;
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(
+          Icons.drag_indicator_rounded,
+          size: a.of(AuroraPhaseSizes.noteIcon),
+          color: AuroraColors.cobalt,
         ),
-      ),
-    );
-  }
-}
-
-// ── Error state ───────────────────────────────────────────────────────────────
-
-class _ErrorState extends StatelessWidget {
-  const _ErrorState({required this.onRetry});
-  final VoidCallback onRetry;
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Padding(
-        padding: EdgeInsets.all(AuroraSpacing.screenPadH),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(Icons.error_outline,
-                size: 48.0, color: AuroraColors.coral),
-            const SizedBox(height: AuroraSpacing.space7),
-            Text("Couldn't load phases",
-                style: AuroraType.h3, textAlign: TextAlign.center),
-            const SizedBox(height: AuroraSpacing.space9),
-            PrimaryButton(label: 'Retry', onPressed: onRetry),
-          ],
+        SizedBox(width: a.of(AuroraSpacing.space3)),
+        Expanded(
+          child: Text(
+            PhasesCopy.reorderHint,
+            style: AuroraType.body.copyWith(color: AuroraColors.inkBody),
+          ),
         ),
-      ),
+      ],
     );
   }
 }

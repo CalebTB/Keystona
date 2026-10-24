@@ -23,6 +23,20 @@ const BODY_OVERHEAD_BYTES = 4096;
 /** Room for the label facts, `specifications` and `notes`. */
 const MAX_OUTPUT_TOKENS = 1024;
 
+/** Cheapest model first; set the SCAN_LABEL_MODEL secret to try another
+ * (e.g. claude-sonnet-5-5) without redeploying. */
+const DEFAULT_MODEL = "claude-haiku-5-5";
+
+/** Plain extraction: keep reasoning tokens from eating max_tokens. The way to
+ * turn thinking off differs by model; unknown models keep their default. */
+function thinkingFor(model: string): Record<string, unknown> {
+  if (model.startsWith("claude-haiku-5")) return { thinking: { type: "disabled" } };
+  if (model.startsWith("claude-sonnet-5-5")) {
+    return { thinking: { type: "between_tools" } };
+  }
+  return {};
+}
+
 function json(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), { status, headers: jsonHeaders });
 }
@@ -71,6 +85,7 @@ Deno.serve(async (req) => {
       return json({ error: "ANTHROPIC_API_KEY not configured" }, 500);
     }
 
+    const model = Deno.env.get("SCAN_LABEL_MODEL") ?? DEFAULT_MODEL;
     const claudeRes = await fetch("https://api.anthropic.com/v1/messages", {
       method: "POST",
       headers: {
@@ -79,8 +94,9 @@ Deno.serve(async (req) => {
         "content-type": "application/json",
       },
       body: JSON.stringify({
-        model: "claude-opus-4-8",
+        model,
         max_tokens: MAX_OUTPUT_TOKENS,
+        ...thinkingFor(model),
         messages: [
           {
             role: "user",
@@ -107,6 +123,14 @@ Deno.serve(async (req) => {
     }
 
     const claudeData = await claudeRes.json();
+    // Counts only, never label text: lets us measure cost per scan.
+    console.log(JSON.stringify({
+      fn: "scan-label",
+      model,
+      input_tokens: claudeData.usage?.input_tokens,
+      output_tokens: claudeData.usage?.output_tokens,
+      stop_reason: claudeData.stop_reason,
+    }));
     const rawText: string = claudeData.content?.[0]?.text ?? "{}";
 
     // ── Normalize ────────────────────────────────────────────────────────────

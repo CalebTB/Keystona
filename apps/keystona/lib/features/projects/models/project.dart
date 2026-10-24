@@ -50,8 +50,25 @@ abstract class Project with _$Project {
     /// [#5.3] Denormalized phase count — updated by trigger.
     @Default(0) int phaseCount,
 
-    /// [#5.5] Contractor IDs from the shared emergency_contacts pool.
+    /// Legacy mirror of `project_contractors`; no longer written. Read
+    /// `ProjectContractorsRepository` instead.
     @Default([]) List<String> contractorIds,
+
+    // ── Sprint 5 ───────────────────────────────────────────────────────────
+
+    /// 'renovation' | 'repair' | 'upgrade' | 'outdoor' | 'other'. Chooses the
+    /// phase template; [projectType] stays the tile / type value.
+    String? projectKind,
+
+    /// The home system this project works on (optional link).
+    String? systemId,
+
+    /// The appliance this project works on (optional link).
+    String? applianceId,
+
+    /// Free-text "Next time" reflection on the finished screen. Never part of
+    /// the History Report.
+    String? nextTimeNotes,
 
     // ── Computed phase progress (not persisted) ────────────────────────────
 
@@ -171,4 +188,20 @@ abstract final class ProjectStatusTransitions {
   /// the current status is unrecognized.
   static List<String> nextFor(String currentStatus) =>
       allowed[currentStatus] ?? ProjectStatuses.all.map((s) => s.value).toList();
+}
+
+/// The five project kinds of the Aurora New project sheet.
+abstract final class ProjectKinds {
+  static const all = [
+    (value: 'renovation', label: 'Renovation'),
+    (value: 'repair', label: 'Repair'),
+    (value: 'upgrade', label: 'Upgrade'),
+    (value: 'outdoor', label: 'Outdoor'),
+    (value: 'other', label: 'Other'),
+  ];
+
+  static String labelFor(String? value) => all
+      .firstWhere((k) => k.value == value,
+          orElse: () => (value: 'other', label: 'Other'))
+      .label;
 }

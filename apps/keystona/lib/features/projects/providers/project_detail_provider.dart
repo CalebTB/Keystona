@@ -1,39 +1,39 @@
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
-import '../../../services/supabase_service.dart';
 import '../models/project.dart';
+import 'projects_repository_provider.dart';
 
 part 'project_detail_provider.g.dart';
 
-const _kProjectColumns =
-    'id, property_id, user_id, name, description, project_type, status, work_type, '
-    'estimated_budget, actual_spent, planned_start_date, planned_end_date, '
-    'actual_start_date, actual_end_date, cover_photo_path, '
-    'phase_count, contractor_ids, created_at, updated_at, deleted_at';
+/// Thrown when a project id has no live row (deleted, or not the user's).
+class ProjectNotFoundException implements Exception {
+  const ProjectNotFoundException(this.projectId);
+  final String projectId;
 
-/// Loads and caches a single project by [projectId].
+  @override
+  String toString() => 'ProjectNotFoundException($projectId)';
+}
+
+/// Loads and caches a single project by [projectId] through the repository.
 ///
-/// Auto-disposed on pop — use [ref.invalidateSelf()] + [await future] after
-/// any mutation to refresh detail data without leaving a stale state.
+/// Auto-disposed on pop. Other project screens invalidate it after a write
+/// (`ref.invalidate(projectDetailProvider(id))`); the detail data provider
+/// watches it, so one invalidate refreshes both.
 @riverpod
 class ProjectDetailNotifier extends _$ProjectDetailNotifier {
   @override
   Future<Project> build(String projectId) => _fetch();
 
-  /// Refetches the project from Supabase.
+  /// Refetches the project (keeps the old one on screen while loading).
   Future<void> refresh() async {
-    state = const AsyncLoading();
-    state = await AsyncValue.guard(_fetch);
+    ref.invalidateSelf();
+    await future;
   }
 
   Future<Project> _fetch() async {
-    final row = await SupabaseService.client
-        .from('projects')
-        .select(_kProjectColumns)
-        .eq('id', projectId)
-        .isFilter('deleted_at', null)
-        .single();
-
-    return Project.fromJson(row);
+    final project =
+        await ref.read(projectsRepositoryProvider).getProject(projectId);
+    if (project == null) throw ProjectNotFoundException(projectId);
+    return project;
   }
 }

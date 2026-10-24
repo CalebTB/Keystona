@@ -1,162 +1,103 @@
-import 'dart:io';
-
-import 'package:image_picker/image_picker.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
-import 'package:uuid/uuid.dart';
 
-import '../../../services/storage_service.dart';
-import '../../../services/supabase_service.dart';
 import '../models/project_photo.dart';
+import '../services/photo_capture_service.dart';
+import 'photo_pairs_provider.dart';
+import 'project_photos_repository_provider.dart';
 
 part 'project_photos_provider.g.dart';
 
-const _kBucket = 'project-photos';
-
-const _kColumns =
-    'id, project_id, storage_path, photo_type, room_tag, phase_id, pair_id, caption, created_at';
-
+/// Photos of one project, newest first, with signed URLs. Writes are
+/// optimistic: the list changes first, the repository after, and a failure
+/// puts the old list back and rethrows (the UI shows the snackbar).
 @riverpod
 class ProjectPhotosNotifier extends _$ProjectPhotosNotifier {
   @override
-  Future<List<ProjectPhoto>> build(String projectId) async {
-    return _fetch();
-  }
-
-  Future<List<ProjectPhoto>> _fetch() async {
-    final client = SupabaseService.client;
-    final rows = await client
-        .from('project_photos')
-        .select(_kColumns)
-        .eq('project_id', projectId)
-        .order('created_at', ascending: false);
-
-    if (rows.isEmpty) return [];
-
-    final storage = StorageService();
-    final urls = await Future.wait(
-      rows.map((r) async {
-        try {
-          return await storage.getSignedUrl(
-            bucket: _kBucket,
-            path: r['storage_path'] as String,
-          );
-        } catch (_) {
-          return '';
-        }
-      }),
-    );
-
-    return List.generate(
-      rows.length,
-      (i) => ProjectPhoto.fromJson(rows[i]).copyWith(signedUrl: urls[i]),
-    );
-  }
-
-  /// Picks an image (already selected via [ImagePicker]) and uploads it.
-  /// Returns the new photo's ID.
-  Future<String> uploadPhoto({
-    required XFile file,
-    required String photoType,
-    String? roomTag,
-    String? phaseId,
-    String? caption,
-  }) async {
-    final client = SupabaseService.client;
-    final project = await client
-        .from('projects')
-        .select('property_id')
-        .eq('id', projectId)
-        .single();
-    final propertyId = project['property_id'] as String;
-    final userId = client.auth.currentUser!.id;
-
-    final ext = file.name.split('.').last.toLowerCase();
-    final filename = '${const Uuid().v4()}.$ext';
-    final storagePath = '$userId/$propertyId/$projectId/$filename';
-
-    final storage = StorageService();
-    await storage.uploadFile(
-      bucket: _kBucket,
-      path: storagePath,
-      file: File(file.path),
-      contentType: 'image/jpeg',
-    );
-
-    final row = await client.from('project_photos').insert({
-      'project_id': projectId,
-      'user_id': userId,
-      'storage_path': storagePath,
-      'photo_type': photoType,
-      // ignore: use_null_aware_elements
-      if (roomTag case final r? when r.isNotEmpty) 'room_tag': r,
-      // ignore: use_null_aware_elements
-      if (phaseId != null) 'phase_id': phaseId,
-      // ignore: use_null_aware_elements
-      if (caption != null && caption.isNotEmpty) 'caption': caption,
-    }).select('id').single();
-
-    // NOTE: After merge-train lands #52, also invalidate projectDetailProvider(projectId) here.
-    ref.invalidateSelf();
-    await future;
-
-    return row['id'] as String;
-  }
-
-  /// Updates metadata (room tag, caption) on a single photo.
-  Future<void> updatePhoto(
-    String photoId, {
-    String? roomTag,
-    String? caption,
-  }) async {
-    final fields = <String, dynamic>{};
-    if (roomTag != null) fields['room_tag'] = roomTag.isEmpty ? null : roomTag;
-    if (caption != null) fields['caption'] = caption.isEmpty ? null : caption;
-    if (fields.isEmpty) return;
-
-    await SupabaseService.client
-        .from('project_photos')
-        .update(fields)
-        .eq('id', photoId);
-
-    ref.invalidateSelf();
-    await future;
-  }
-
-  /// Removes the pair_id from both photos, breaking the before/after pair.
-  Future<void> unpairPhotos(String beforeId, String afterId) async {
-    await SupabaseService.client
-        .from('project_photos')
-        .update({'pair_id': null}).inFilter('id', [beforeId, afterId]);
-
-    ref.invalidateSelf();
-    await future;
-  }
-
-  /// Links a before and after photo with a shared [pairId].
-  Future<void> pairPhotos(String beforeId, String afterId) async {
-    final pairId = const Uuid().v4();
-    await SupabaseService.client
-        .from('project_photos')
-        .update({'pair_id': pairId}).inFilter('id', [beforeId, afterId]);
-
-    ref.invalidateSelf();
-    await future;
-  }
-
-  /// Deletes the photo file from storage and removes the DB row.
-  Future<void> deletePhoto(String photoId, String storagePath) async {
-    final client = SupabaseService.client;
-    final storage = StorageService();
-
-    await storage.deleteFile(bucket: _kBucket, path: storagePath);
-    await client.from('project_photos').delete().eq('id', photoId);
-
-    ref.invalidateSelf();
-    await future;
-  }
+  Future<List<ProjectPhoto>> build(String projectId) =>
+      ref.watch(projectPhotosRepositoryProvider).listPhotos(projectId);
 
   Future<void> refresh() async {
     ref.invalidateSelf();
     await future;
+  }
+
+  List<ProjectPhoto> get _current => state.value ?? const [];
+
+  void _sorted(List<ProjectPhoto> list) {
+    state = AsyncData(list..sort((a, b) => b.date.compareTo(a.date)));
+  }
+
+  /// Uploads a captured photo and puts it in the list.
+  Future<ProjectPhoto> add(
+    CapturedPhoto photo, {
+    required String photoType,
+    String? phaseId,
+  }) async {
+    final saved = await ref.read(projectPhotosRepositoryProvider).uploadPhoto(
+          projectId,
+          bytes: photo.bytes,
+          thumbnailBytes: photo.thumbnail,
+          fileName: photo.fileName,
+          photoType: photoType,
+          phaseId: phaseId,
+          takenAt: photo.takenAt,
+        );
+    _sorted([..._current, saved]);
+    return saved;
+  }
+
+  /// Sets or clears the caption.
+  Future<void> setCaption(String photoId, String? caption) async {
+    final before = _current;
+    final clean = (caption == null || caption.trim().isEmpty) ? null : caption.trim();
+    state = AsyncData([
+      for (final p in before)
+        if (p.id == photoId) p.copyWith(caption: clean) else p,
+    ]);
+    try {
+      await ref
+          .read(projectPhotosRepositoryProvider)
+          .updatePhoto(photoId, {'caption': clean});
+    } catch (_) {
+      state = AsyncData(before);
+      rethrow;
+    }
+  }
+
+  /// Removes the photo row (Undo = [restore]). Files stay until [purge].
+  Future<void> remove(ProjectPhoto photo) async {
+    final before = _current;
+    state = AsyncData([
+      for (final p in before)
+        if (p.id != photo.id) p,
+    ]);
+    try {
+      await ref.read(projectPhotosRepositoryProvider).deletePhoto(photo.id);
+    } catch (_) {
+      state = AsyncData(before);
+      rethrow;
+    }
+    ref.invalidate(projectPairsProvider(projectId));
+  }
+
+  /// Undo of [remove].
+  Future<void> restore(ProjectPhoto photo) async {
+    try {
+      await future;
+    } catch (_) {
+      // a failed list load must not block the undo
+    }
+    final back = await ref.read(projectPhotosRepositoryProvider).restorePhoto(photo);
+    _sorted([..._current, back]);
+    ref.invalidate(projectPairsProvider(projectId));
+  }
+
+  /// Deletes the files once the Undo window is over. Never blocks the UI.
+  Future<void> purge(ProjectPhoto photo) async {
+    try {
+      await ref.read(projectPhotosRepositoryProvider).purgePhotoFiles(photo);
+    } catch (_) {
+      // note: orphaned files are harmless; a cleanup job can sweep them
+    }
   }
 }

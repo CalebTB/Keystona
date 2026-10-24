@@ -1,0 +1,286 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../../core/theme/aurora_colors.dart';
+import '../../../core/theme/aurora_scale.dart';
+import '../../../core/theme/aurora_spacing.dart';
+import '../../../core/theme/aurora_typography.dart';
+import '../../../core/widgets/aurora/aurora_button.dart';
+import '../../../core/widgets/aurora/aurora_chip.dart';
+import '../../../core/widgets/aurora/aurora_text_field.dart';
+import '../../../core/widgets/error_view.dart';
+import '../../../core/widgets/snackbar_service.dart';
+import '../../emergency/providers/online_status_provider.dart';
+import '../actions/projdoc_add_flow.dart';
+import '../models/project_document_link.dart';
+import '../presenters/projdoc_format.dart';
+import '../presenters/projdoc_icons.dart';
+import '../project_documents_copy.dart';
+import '../providers/project_documents_provider.dart';
+import '../widgets/projdoc_group_card.dart';
+import '../widgets/projdoc_link_row.dart';
+import '../widgets/projdoc_online.dart';
+import '../widgets/projdoc_scan_new_row.dart';
+import '../widgets/projdoc_sheet_frame.dart';
+import '../widgets/projdoc_skeleton.dart';
+
+/// The chips of the Link documents list (they map to link types).
+enum _LinkChip { all, receipt, permit, contract, warranty }
+
+/// Link documents to a project (kit 5.23): pick existing documents, or scan
+/// or upload something new through the Docs add flow (it is linked on save).
+class ProjectLinkDocsScreen extends ConsumerStatefulWidget {
+  const ProjectLinkDocsScreen({super.key, required this.projectId});
+
+  final String projectId;
+
+  @override
+  ConsumerState<ProjectLinkDocsScreen> createState() =>
+      _ProjectLinkDocsScreenState();
+}
+
+class _ProjectLinkDocsScreenState extends ConsumerState<ProjectLinkDocsScreen> {
+  final _search = TextEditingController();
+  final Set<String> _selected = {};
+  _LinkChip _chip = _LinkChip.all;
+  bool _busy = false;
+
+  String get _pid => widget.projectId;
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
+  void _close() {
+    if (context.canPop()) {
+      context.pop();
+    } else if (_busy) {
+      // Opened without a page below (a deep link): stay, ready for more.
+      setState(() => _busy = false);
+    }
+  }
+
+  List<ProjectDocumentCandidate> _visible(List<ProjectDocumentCandidate> all) {
+    final q = _search.text.trim().toLowerCase();
+    return [
+      for (final d in all)
+        if ((_chip == _LinkChip.all || _typeOf(d) == _chip) &&
+            (q.isEmpty || d.name.toLowerCase().contains(q)))
+          d,
+    ];
+  }
+
+  static _LinkChip? _typeOf(ProjectDocumentCandidate d) =>
+      switch (d.suggestedLinkType) {
+        'receipt' => _LinkChip.receipt,
+        'permit' => _LinkChip.permit,
+        'contract' => _LinkChip.contract,
+        'warranty' => _LinkChip.warranty,
+        _ => null,
+      };
+
+  Future<bool> _linkSelected(List<ProjectDocumentCandidate> all) async {
+    final chosen = [
+      for (final d in all)
+        if (_selected.contains(d.id) && !d.alreadyLinked) d,
+    ];
+    if (chosen.isEmpty) return true;
+    if (!ProjdocOnline.ensure(
+      context,
+      ref,
+      ProjectDocumentsCopy.needsConnection,
+    )) {
+      return false;
+    }
+    setState(() => _busy = true);
+    try {
+      await ref.read(projectDocumentsProvider(_pid).notifier).linkAll([
+        for (final d in chosen)
+          (documentId: d.id, linkType: d.suggestedLinkType),
+      ]);
+      if (!mounted) return true;
+      SnackbarService.showSuccess(
+        context,
+        ProjectDocumentsCopy.linkedSnack(chosen.length),
+      );
+      return true;
+    } catch (_) {
+      if (mounted) {
+        setState(() => _busy = false);
+        SnackbarService.showError(context, ProjectDocumentsCopy.saveFailed);
+      }
+      return false;
+    }
+  }
+
+  Future<void> _done(List<ProjectDocumentCandidate> all) async {
+    if (await _linkSelected(all) && mounted) _close();
+  }
+
+  Future<void> _scanNew() async {
+    if (!ProjdocOnline.ensure(
+      context,
+      ref,
+      ProjectDocumentsCopy.needsConnection,
+    )) {
+      return;
+    }
+    setState(() => _busy = true);
+    try {
+      final created = await ProjdocAddFlow.run(context, ref, _pid);
+      if (created.isNotEmpty) {
+        await ref.read(projectDocumentsProvider(_pid).notifier).linkAll([
+          for (final d in created)
+            (documentId: d.id, linkType: d.suggestedLinkType),
+        ]);
+        if (mounted) {
+          SnackbarService.showSuccess(
+            context,
+            ProjectDocumentsCopy.newLinkedSnack(created.length),
+          );
+        }
+      }
+    } catch (_) {
+      if (mounted) {
+        SnackbarService.showError(context, ProjectDocumentsCopy.saveFailed);
+      }
+    } finally {
+      ref.invalidate(projdocCandidatesProvider(_pid));
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    ref.watch(onlineStatusProvider);
+    final async = ref.watch(projdocCandidatesProvider(_pid));
+    final all = async.value;
+    final count = all == null
+        ? 0
+        : all.where((d) => _selected.contains(d.id) && !d.alreadyLinked).length;
+    return Scaffold(
+      backgroundColor: AuroraColors.paper,
+      body: SafeArea(
+        child: ProjdocSheetFrame(
+          title: ProjectDocumentsCopy.sheetTitle,
+          cancelLabel: ProjectDocumentsCopy.cancel,
+          onCancel: _close,
+          saveLabel: ProjectDocumentsCopy.done,
+          onSave: _busy || all == null ? null : () => _done(all),
+          saving: _busy,
+          onRefresh: () async {
+            ref.invalidate(projdocCandidatesProvider(_pid));
+            await ref.read(projdocCandidatesProvider(_pid).future);
+          },
+          child: _body(async, all, count),
+        ),
+      ),
+    );
+  }
+
+  Widget _body(
+    AsyncValue<List<ProjectDocumentCandidate>> async,
+    List<ProjectDocumentCandidate>? all,
+    int count,
+  ) {
+    final a = context.aurora;
+    final gap = SizedBox(height: a.of(AuroraSpacing.space7));
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        ProjdocScanNewRow(onTap: _scanNew, busy: _busy),
+        gap,
+        AuroraTextField(
+          label: ProjectDocumentsCopy.search,
+          controller: _search,
+          onChanged: (_) => setState(() {}),
+        ),
+        gap,
+        _chips(),
+        gap,
+        if (async.hasError && all == null)
+          ErrorView(
+            message: ProjectDocumentsCopy.loadError,
+            onRetry: () => ref.invalidate(projdocCandidatesProvider(_pid)),
+          )
+        else if (all == null)
+          const ProjdocSkeleton()
+        else
+          _list(all),
+        gap,
+        PrimaryButton(
+          label: count == 0
+              ? ProjectDocumentsCopy.ctaNone
+              : ProjectDocumentsCopy.cta(count),
+          onPressed: count == 0 || _busy ? null : () => _done(all!),
+          expand: true,
+          large: true,
+        ),
+      ],
+    );
+  }
+
+  Widget _chips() {
+    final a = context.aurora;
+    const labels = {
+      _LinkChip.all: ProjectDocumentsCopy.chipAll,
+      _LinkChip.receipt: ProjectDocumentsCopy.chipReceipts,
+      _LinkChip.permit: ProjectDocumentsCopy.chipPermits,
+      _LinkChip.contract: ProjectDocumentsCopy.chipContracts,
+      _LinkChip.warranty: ProjectDocumentsCopy.chipWarranties,
+    };
+    return Wrap(
+      spacing: a.of(AuroraSpacing.space3),
+      runSpacing: a.of(AuroraSpacing.space3),
+      children: [
+        for (final c in _LinkChip.values)
+          FilterPill(
+            label: labels[c]!,
+            selected: _chip == c,
+            onTap: () => setState(() => _chip = c),
+          ),
+      ],
+    );
+  }
+
+  Widget _list(List<ProjectDocumentCandidate> all) {
+    final shown = _visible(all);
+    if (shown.isEmpty) {
+      return Text(
+        all.isEmpty
+            ? ProjectDocumentsCopy.noDocuments
+            : ProjectDocumentsCopy.noMatch,
+        style: AuroraType.body,
+      );
+    }
+    return ProjdocGroupCard(
+      children: [
+        for (final d in shown)
+          ProjdocLinkRow(
+            icon: ProjdocIcons.forLinkType(d.suggestedLinkType),
+            name: d.name,
+            meta: _meta(d),
+            checked: _selected.contains(d.id),
+            locked: d.alreadyLinked,
+            onTap: () => setState(() {
+              if (!_selected.add(d.id)) _selected.remove(d.id);
+            }),
+          ),
+      ],
+    );
+  }
+
+  String _meta(ProjectDocumentCandidate d) {
+    final type = d.typeName?.trim();
+    return [
+      (type == null || type.isEmpty
+              ? DocumentLinkTypes.labelFor(d.suggestedLinkType)
+              : type)
+          .toUpperCase(),
+      if (d.createdAt != null) ProjdocFormat.shortDate(d.createdAt!),
+    ].join(' · ');
+  }
+}

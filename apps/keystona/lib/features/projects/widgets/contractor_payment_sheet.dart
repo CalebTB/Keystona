@@ -1,0 +1,191 @@
+import 'package:flutter/material.dart';
+
+import '../../../core/theme/aurora_scale.dart';
+import '../../../core/theme/aurora_spacing.dart';
+import '../../../core/widgets/aurora/aurora_text_field.dart';
+import '../contractors_copy.dart';
+import '../models/project_payment.dart';
+import '../presenters/projdoc_format.dart';
+import 'projdoc_date_field.dart';
+import 'projdoc_sheet.dart';
+import 'projdoc_sheet_frame.dart';
+import 'projdoc_text_action.dart';
+import '../../../core/theme/aurora_colors.dart';
+
+/// What the payment sheet collected.
+class PaymentValues {
+  const PaymentValues({
+    required this.label,
+    required this.amount,
+    this.dueOn,
+    this.paidOn,
+    this.method,
+  });
+
+  final String label;
+  final double amount;
+  final DateTime? dueOn;
+  final DateTime? paidOn;
+  final String? method;
+}
+
+/// Add or edit one scheduled payment to a contractor (a deposit, the
+/// balance). Edit mode offers Delete.
+abstract final class ContractorPaymentSheet {
+  /// [onSave] and [onDelete] return false after showing their own error,
+  /// which keeps the sheet open.
+  static Future<void> show(
+    BuildContext context, {
+    ProjectPayment? existing,
+    required String suggestedLabel,
+    required Future<bool> Function(PaymentValues values) onSave,
+    Future<bool> Function()? onDelete,
+  }) {
+    return ProjdocSheet.show<void>(
+      context,
+      builder: (sheetContext) => _PaymentBody(
+        existing: existing,
+        suggestedLabel: suggestedLabel,
+        onSave: onSave,
+        onDelete: onDelete,
+        onClose: () => Navigator.of(sheetContext).pop(),
+      ),
+    );
+  }
+}
+
+class _PaymentBody extends StatefulWidget {
+  const _PaymentBody({
+    required this.existing,
+    required this.suggestedLabel,
+    required this.onSave,
+    required this.onDelete,
+    required this.onClose,
+  });
+
+  final ProjectPayment? existing;
+  final String suggestedLabel;
+  final Future<bool> Function(PaymentValues) onSave;
+  final Future<bool> Function()? onDelete;
+  final VoidCallback onClose;
+
+  @override
+  State<_PaymentBody> createState() => _PaymentBodyState();
+}
+
+class _PaymentBodyState extends State<_PaymentBody> {
+  late final _label = TextEditingController(
+    text: widget.existing?.label ?? widget.suggestedLabel,
+  );
+  late final _amount = TextEditingController(
+    text: ProjdocFormat.moneyField(widget.existing?.amount),
+  );
+  late final _method = TextEditingController(text: widget.existing?.method);
+  late DateTime? _due = widget.existing?.dueOn;
+  late DateTime? _paid = widget.existing?.paidOn;
+  bool _busy = false;
+
+  @override
+  void dispose() {
+    _label.dispose();
+    _amount.dispose();
+    _method.dispose();
+    super.dispose();
+  }
+
+  double? get _parsed => ProjdocFormat.parseMoney(_amount.text);
+
+  bool get _valid =>
+      _label.text.trim().isNotEmpty && (_parsed ?? 0) > 0 && !_busy;
+
+  Future<void> _run(Future<bool> Function() action) async {
+    setState(() => _busy = true);
+    final done = await action();
+    if (!mounted) return;
+    if (done) {
+      widget.onClose();
+    } else {
+      setState(() => _busy = false);
+    }
+  }
+
+  void _save() => _run(() {
+        final method = _method.text.trim();
+        return widget.onSave(PaymentValues(
+          label: _label.text.trim(),
+          amount: _parsed!,
+          dueOn: _due,
+          paidOn: _paid,
+          method: method.isEmpty ? null : method,
+        ));
+      });
+
+  @override
+  Widget build(BuildContext context) {
+    final a = context.aurora;
+    final gap = SizedBox(height: a.of(AuroraSpacing.space7));
+    final onDelete = widget.onDelete;
+    return ProjdocSheetFrame(
+      title: widget.existing == null
+          ? ContractorsCopy.paymentTitleNew
+          : ContractorsCopy.paymentTitleEdit,
+      cancelLabel: ContractorsCopy.cancel,
+      onCancel: widget.onClose,
+      saveLabel: ContractorsCopy.save,
+      onSave: _valid ? _save : null,
+      saving: _busy,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          AuroraTextField(
+            label: ContractorsCopy.paymentLabel,
+            controller: _label,
+            required: true,
+            hintText: ContractorsCopy.paymentLabelHint,
+            onChanged: (_) => setState(() {}),
+          ),
+          gap,
+          AuroraTextField(
+            label: ContractorsCopy.paymentAmount,
+            controller: _amount,
+            required: true,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            onChanged: (_) => setState(() {}),
+          ),
+          gap,
+          ProjdocDateField(
+            label: ContractorsCopy.paymentDue,
+            value: _due,
+            onChanged: (d) => setState(() => _due = d),
+            onClear: () => setState(() => _due = null),
+            clearLabel: ContractorsCopy.clearDate,
+          ),
+          gap,
+          ProjdocDateField(
+            label: ContractorsCopy.paymentPaid,
+            value: _paid,
+            onChanged: (d) => setState(() => _paid = d),
+            onClear: () => setState(() => _paid = null),
+            clearLabel: ContractorsCopy.clearDate,
+          ),
+          gap,
+          AuroraTextField(
+            label: ContractorsCopy.paymentMethod,
+            controller: _method,
+            hintText: ContractorsCopy.paymentMethodHint,
+          ),
+          if (onDelete != null) ...[
+            SizedBox(height: a.of(AuroraSpacing.space10)),
+            Center(
+              child: ProjdocTextAction(
+                label: ContractorsCopy.paymentDelete,
+                color: AuroraColors.coralDeep,
+                onTap: _busy ? null : () => _run(onDelete),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}

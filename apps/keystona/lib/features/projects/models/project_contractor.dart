@@ -26,6 +26,22 @@ abstract class ProjectContractor with _$ProjectContractor {
     double? amountPaid,
     int? rating,
     String? reviewNotes,
+
+    /// The phase this contractor works on.
+    String? phaseId,
+
+    /// Free-text site info (never log: may hold access details).
+    String? siteDays,
+    String? siteHours,
+    String? siteNotes,
+
+    /// Paperwork on file.
+    DateTime? insuranceExpiresOn,
+    DateTime? licenseCheckedOn,
+    String? foundVia,
+
+    /// The signed contract document, if any.
+    String? linkedDocumentId,
     required DateTime createdAt,
   }) = _ProjectContractor;
 

@@ -19,6 +19,29 @@ abstract class ProjectBudgetItem with _$ProjectBudgetItem {
     String? vendor,
     String? receiptDocumentId,
     String? phaseId,
+    String? notes,
+
+    /// The day it was bought (DATE). Null only for rows read by legacy
+    /// selects; use [ProjectBudgetItemX.date].
+    DateTime? purchasedOn,
+
+    /// Quantity x [unitPrice] lines (receipt view); null for one-total lines.
+    double? quantity,
+    String? unit,
+    double? unitPrice,
+
+    /// A return. [actualCost] is stored NEGATIVE for returns.
+    @Default(false) bool isReturn,
+
+    /// A flat fee (delivery, deposit): never counted as a quantity.
+    @Default(false) bool isFee,
+
+    /// Normalized name that ties the same product across trips
+    /// (`ProjectBudgetService.itemKeyFor`).
+    String? itemKey,
+
+    /// The store trip (`project_trips`) this line belongs to.
+    String? tripId,
     required DateTime createdAt,
     required DateTime updatedAt,
     DateTime? deletedAt,
@@ -28,7 +51,18 @@ abstract class ProjectBudgetItem with _$ProjectBudgetItem {
       _$ProjectBudgetItemFromJson(json);
 }
 
-// ── Budget summary (from RPC) ──────────────────────────────────────────────
+extension ProjectBudgetItemX on ProjectBudgetItem {
+  /// When the money was spent (purchase day, else the day it was entered).
+  DateTime get date => purchasedOn ?? createdAt;
+
+  /// The line's money: actual cost, else the estimate; negative for returns.
+  double get amount {
+    final v = actualCost != 0 ? actualCost : estimatedCost;
+    return isReturn ? -v.abs() : v;
+  }
+}
+
+// ── Budget summary (legacy, from the old RPC) ──────────────────────────────────────────────
 
 /// Aggregate returned by `get_project_budget_summary`.
 class BudgetSummary {
@@ -87,6 +121,8 @@ extension BudgetCategoryLabel on String {
         'labor' => 'Labor',
         'permits' => 'Permits',
         'fixtures' => 'Fixtures',
+        'contingency' => 'Contingency',
+        'flooring' => 'Flooring',
         'equipment_rental' => 'Equipment Rental',
         'design' => 'Design',
         'other' => 'Other',
@@ -103,5 +139,25 @@ abstract final class BudgetCategories {
     'equipment_rental',
     'design',
     'other',
+    'contingency',
+    'flooring',
   ];
+
+  /// The categories the Aurora kit shows, in kit order (design is hidden).
+  static const kit = [
+    'labor',
+    'materials',
+    'fixtures',
+    'flooring',
+    'permits',
+    'equipment_rental',
+    'other',
+    'contingency',
+  ];
+
+  /// Kit wording ("Rentals" for equipment_rental).
+  static String kitLabel(String category) => switch (category) {
+        'equipment_rental' => 'Rentals',
+        _ => category.budgetCategoryLabel,
+      };
 }

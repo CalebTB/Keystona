@@ -1,107 +1,105 @@
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
-import '../../../services/supabase_service.dart';
+import '../models/project_budget_item.dart';
 import '../models/project_document_link.dart';
+import '../repositories/project_documents_repository.dart';
+import 'project_budget_repository_provider.dart';
+import 'project_documents_repository_provider.dart';
 
 part 'project_documents_provider.g.dart';
 
+/// Documents linked to one project, newest first, with optimistic writes.
+///
+/// A link is removed with a hard delete; Undo re-inserts it with its old id.
+/// A failed write puts the old list back and rethrows.
 @riverpod
 class ProjectDocumentsNotifier extends _$ProjectDocumentsNotifier {
   @override
-  Future<List<ProjectDocumentLink>> build(String projectId) async {
-    return _fetch();
-  }
+  Future<List<ProjectDocumentLink>> build(String projectId) =>
+      ref.watch(projectDocumentsRepositoryProvider).listLinks(projectId);
 
-  Future<List<ProjectDocumentLink>> _fetch() async {
-    final rows = await SupabaseService.client
-        .from('project_documents')
-        .select(
-          'id, project_id, document_id, link_type, linked_by, contact_id, created_at, '
-          'documents(name, document_types(name))',
-        )
-        .eq('project_id', projectId)
-        .order('created_at', ascending: false);
+  ProjectDocumentsRepository get _repo =>
+      ref.read(projectDocumentsRepositoryProvider);
 
-    return (rows as List).map((r) {
-      final raw = r as Map<String, dynamic>;
-      final doc = raw['documents'] as Map<String, dynamic>?;
-      final docType = doc?['document_types'] as Map<String, dynamic>?;
-      return ProjectDocumentLink(
-        id: raw['id'] as String,
-        projectId: raw['project_id'] as String,
-        documentId: raw['document_id'] as String,
-        linkType: raw['link_type'] as String,
-        linkedBy: raw['linked_by'] as String,
-        contactId: raw['contact_id'] as String?,
-        createdAt: DateTime.parse(raw['created_at'] as String),
-        documentName: doc?['name'] as String? ?? 'Unknown',
-        documentTypeName: docType?['name'] as String?,
-      );
-    }).toList();
-  }
-
-  Future<void> linkDocument({
-    required String documentId,
-    required String linkType,
-  }) async {
-    final client = SupabaseService.client;
-    await client.from('project_documents').insert({
-      'project_id': projectId,
-      'document_id': documentId,
-      'link_type': linkType,
-      'linked_by': client.auth.currentUser!.id,
-    });
-    // NOTE: After merge-train lands #52, also invalidate projectDetailProvider(projectId) here.
-    ref.invalidateSelf();
-    await future;
-  }
-
-  Future<void> unlinkDocument(String linkId) async {
-    await SupabaseService.client
-        .from('project_documents')
-        .delete()
-        .eq('id', linkId);
-    ref.invalidateSelf();
-    await future;
-  }
-
+  /// Pull-to-refresh and retry; the old list stays while loading.
   Future<void> refresh() async {
     ref.invalidateSelf();
     await future;
   }
+
+  /// Links several documents at once and reloads the list (the rows need
+  /// the document names the repository joins in).
+  Future<void> linkAll(
+    List<({String documentId, String linkType})> documents,
+  ) async {
+    if (documents.isEmpty) return;
+    await _repo.linkDocuments(projectId, documents);
+    ref.invalidateSelf();
+    await future;
+  }
+
+  /// Links one document with the given type.
+  Future<void> link(String documentId, String linkType) =>
+      linkAll([(documentId: documentId, linkType: linkType)]);
+
+  Future<void> changeType(String linkId, String linkType) async {
+    final before = state.value;
+    if (before == null) return;
+    state = AsyncData([
+      for (final l in before)
+        if (l.id == linkId) l.copyWith(linkType: linkType) else l,
+    ]);
+    try {
+      await _repo.updateLinkType(linkId, linkType);
+    } catch (_) {
+      state = AsyncData(before);
+      rethrow;
+    }
+  }
+
+  /// Removes the link only (the document stays in Docs); returns it for Undo.
+  Future<ProjectDocumentLink> unlink(String linkId) async {
+    final before = state.value;
+    final link = before?.where((l) => l.id == linkId).firstOrNull;
+    if (before == null || link == null) {
+      throw StateError('Link is not loaded.');
+    }
+    state = AsyncData([for (final l in before) if (l.id != linkId) l]);
+    try {
+      await _repo.unlink(linkId);
+    } catch (_) {
+      state = AsyncData(before);
+      rethrow;
+    }
+    return link;
+  }
+
+  /// Undo of [unlink].
+  Future<void> restore(ProjectDocumentLink link) async {
+    final back = await _repo.restoreLink(link);
+    final now = state.value ?? const <ProjectDocumentLink>[];
+    state = AsyncData([...now.where((l) => l.id != back.id), back]
+      ..sort((a, b) => b.createdAt.compareTo(a.createdAt)));
+  }
 }
 
-/// Fetches all documents for the current property to power the picker.
+/// Budget lines of the project: a receipt row shows the purchase behind it
+/// (amount, what, paid or not) and the Missing card counts lines without one.
 @riverpod
-Future<List<({String id, String name, String? typeName})>>
-    propertyDocumentPickerList(Ref ref) async {
-  final client = SupabaseService.client;
-  final userId = client.auth.currentUser!.id;
+Future<List<ProjectBudgetItem>> projdocBudgetItems(Ref ref, String projectId) =>
+    ref.watch(projectBudgetRepositoryProvider).items(projectId);
 
-  // Look up the user's property via the properties table.
-  final propertyRow = await client
-      .from('properties')
-      .select('id')
-      .eq('user_id', userId)
-      .maybeSingle();
-  if (propertyRow == null) return [];
+/// Purchases without a receipt and contractors without a contract.
+@riverpod
+Future<List<MissingPaperwork>> projdocMissing(Ref ref, String projectId) =>
+    ref.watch(projectDocumentsRepositoryProvider).missingPaperwork(projectId);
 
-  final propertyId = propertyRow['id'] as String;
-
-  final rows = await client
-      .from('documents')
-      .select('id, name, document_types(name)')
-      .eq('property_id', propertyId)
-      .filter('deleted_at', 'is', null)
-      .order('name', ascending: true);
-
-  return (rows as List).map((r) {
-    final raw = r as Map<String, dynamic>;
-    final docType = raw['document_types'] as Map<String, dynamic>?;
-    return (
-      id: raw['id'] as String,
-      name: raw['name'] as String,
-      typeName: docType?['name'] as String?,
-    );
-  }).toList();
-}
+/// The property's documents for the Link documents sheet, with the ones
+/// already on this project flagged. Filtering by chip and search happens on
+/// the screen's copy of the list.
+@riverpod
+Future<List<ProjectDocumentCandidate>> projdocCandidates(
+  Ref ref,
+  String projectId,
+) =>
+    ref.watch(projectDocumentsRepositoryProvider).candidateDocuments(projectId);

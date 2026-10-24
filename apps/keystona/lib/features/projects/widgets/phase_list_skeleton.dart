@@ -1,117 +1,108 @@
 import 'package:flutter/material.dart';
+
 import '../../../core/theme/aurora_colors.dart';
-import '../../../core/theme/aurora_spacing.dart';
+import '../../../core/theme/aurora_projects_phases.dart';
 import '../../../core/theme/aurora_radius.dart';
+import '../../../core/theme/aurora_scale.dart';
+import '../../../core/theme/aurora_sizes.dart';
+import '../../../core/theme/aurora_spacing.dart';
+import '../../../core/widgets/loading_skeleton_card.dart';
 
+/// What PhasesEditor shows while loading: the overview card and a grouped list
+/// of rows (mark, name, dates, bar) in the real layout.
+class PhaseListSkeleton extends StatelessWidget {
+  const PhaseListSkeleton({super.key, this.showSummary = true});
 
-/// Pulse-shimmer skeleton matching [PhaseCard] layout.
-///
-/// Uses addPostFrameCallback per the lesson:
-/// "addPostFrameCallback is required in ALL skeleton initState methods".
-class PhaseListSkeleton extends StatefulWidget {
-  const PhaseListSkeleton({super.key});
+  /// False for the ProjectDetail panel, which has no overview card.
+  final bool showSummary;
 
-  @override
-  State<PhaseListSkeleton> createState() => _PhaseListSkeletonState();
-}
+  /// Rows drawn while loading.
+  static const int rows = 4;
 
-class _PhaseListSkeletonState extends State<PhaseListSkeleton>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _ctrl;
-  late final Animation<double> _opacity;
-
-  @override
-  void initState() {
-    super.initState();
-    _ctrl = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 900),
-    );
-    _opacity = Tween<double>(begin: 0.3, end: 0.7).animate(_ctrl);
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _ctrl.repeat(reverse: true);
-    });
-  }
-
-  @override
-  void dispose() {
-    _ctrl.dispose();
-    super.dispose();
-  }
+  /// Widths of the placeholder lines, as fractions of the row text column.
+  static const double nameFraction = 0.55;
+  static const double datesFraction = 0.4;
+  static const double barFraction = 0.7;
 
   @override
   Widget build(BuildContext context) {
-    return AnimatedBuilder(
-      animation: _opacity,
-      builder: (_, _) => Opacity(
-        opacity: _opacity.value,
-        child: ListView(
-          padding: EdgeInsets.all(AuroraSpacing.screenPadH),
-          children: const [
-            _SkeletonPhaseCard(),
-            SizedBox(height: AuroraSpacing.space3),
-            _SkeletonPhaseCard(),
-            SizedBox(height: AuroraSpacing.space3),
-            _SkeletonPhaseCard(),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _SkeletonPhaseCard extends StatelessWidget {
-  const _SkeletonPhaseCard();
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      constraints: const BoxConstraints(minHeight: 72.0),
-      padding: const EdgeInsets.all(AuroraSpacing.space7),
-      decoration: BoxDecoration(
-        color: AuroraColors.paper,
-        borderRadius: AuroraRadius.md,
-        border: Border.all(color: const Color(0xFFEEEDF2)),
-      ),
-      child: Row(
-        children: [
-          // Drag handle column.
-          Column(
-            mainAxisSize: MainAxisSize.min,
+    final a = context.aurora;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (showSummary) ...[
+          LoadingSkeletonCard(height: a.of(AuroraPhaseSizes.summarySkeleton)),
+          SizedBox(height: a.of(AuroraSpacing.space8)),
+        ],
+        Container(
+          decoration: BoxDecoration(
+            borderRadius: AuroraRadius.xl,
+            border: Border.all(color: AuroraColors.inkBorder, width: AuroraBorders.regular),
+          ),
+          child: Column(
             children: [
-              Container(width: 14, height: 14, color: const Color(0xFFEEEDF2)),
-              const SizedBox(height: 4),
-              Container(width: 14, height: 14, color: const Color(0xFFEEEDF2)),
+              for (var i = 0; i < rows; i++) ...[
+                if (i > 0)
+                  const Divider(
+                    height: AuroraBorders.hairline,
+                    thickness: AuroraBorders.hairline,
+                    color: AuroraColors.inkBorder,
+                  ),
+                const _SkeletonRow(),
+              ],
             ],
           ),
-          const SizedBox(width: AuroraSpacing.space7),
-          // Name + description column.
+        ),
+      ],
+    );
+  }
+}
+
+class _SkeletonRow extends StatelessWidget {
+  const _SkeletonRow();
+
+  @override
+  Widget build(BuildContext context) {
+    final a = context.aurora;
+    return Padding(
+      padding: a.all(AuroraSpacing.space6),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          LoadingSkeletonCard(
+            height: a.of(AuroraPhaseSizes.mark),
+            width: a.of(AuroraPhaseSizes.mark),
+            borderRadius: AuroraRadius.full,
+          ),
+          SizedBox(width: a.of(AuroraSpacing.space5)),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 FractionallySizedBox(
-                  widthFactor: 0.55,
-                  alignment: Alignment.centerLeft,
-                  child: Container(height: 16, color: const Color(0xFFEEEDF2)),
+                  widthFactor: PhaseListSkeleton.nameFraction,
+                  child: LoadingSkeletonCard(
+                    height: a.of(AuroraSpacing.space7),
+                    borderRadius: AuroraRadius.xs,
+                  ),
                 ),
-                const SizedBox(height: AuroraSpacing.space1),
+                SizedBox(height: a.of(AuroraSpacing.space3)),
                 FractionallySizedBox(
-                  widthFactor: 0.8,
-                  alignment: Alignment.centerLeft,
-                  child: Container(height: 12, color: const Color(0xFFEEEDF2)),
+                  widthFactor: PhaseListSkeleton.datesFraction,
+                  child: LoadingSkeletonCard(
+                    height: a.of(AuroraSpacing.space4),
+                    borderRadius: AuroraRadius.xs,
+                  ),
+                ),
+                SizedBox(height: a.of(AuroraSpacing.space3)),
+                FractionallySizedBox(
+                  widthFactor: PhaseListSkeleton.barFraction,
+                  child: LoadingSkeletonCard(
+                    height: a.of(AuroraPhaseSizes.barHeight),
+                    borderRadius: AuroraRadius.bar,
+                  ),
                 ),
               ],
-            ),
-          ),
-          const SizedBox(width: AuroraSpacing.space3),
-          // Status badge placeholder.
-          Container(
-            width: 72,
-            height: 24,
-            decoration: BoxDecoration(
-              color: const Color(0xFFEEEDF2),
-              borderRadius: AuroraRadius.full,
             ),
           ),
         ],

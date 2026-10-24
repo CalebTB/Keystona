@@ -1,27 +1,43 @@
-import 'dart:async';
-
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
-import '../../../core/theme/aurora_colors.dart';
-import '../../../core/theme/aurora_radius.dart';
-import '../../../core/theme/aurora_typography.dart';
+
+import '../../../core/theme/aurora_scale.dart';
 import '../../../core/theme/aurora_spacing.dart';
-import '../../../core/widgets/aurora/aurora.dart';
-
+import '../../../core/theme/aurora_typography.dart';
+import '../../../core/widgets/aurora/aurora_chip.dart';
+import '../../../core/widgets/empty_state.dart';
+import '../../../core/widgets/error_view.dart';
 import '../../../core/widgets/snackbar_service.dart';
-import '../../../services/supabase_service.dart';
+import '../../emergency/providers/online_status_provider.dart';
+import '../models/project_budget_item.dart';
+import '../models/project_document_link.dart';
 import '../models/project_journal_note.dart';
+import '../models/project_phase.dart';
+import '../models/project_photo.dart';
+import '../notes_copy.dart';
+import '../presenters/contractor_presenter.dart';
+import '../presenters/note_presenter.dart';
+import '../presenters/projdoc_format.dart';
+import '../presenters/projdoc_presenter.dart';
+import '../project_people_routes.dart';
+import '../providers/project_contractors_provider.dart';
+import '../providers/project_documents_provider.dart';
 import '../providers/project_journal_provider.dart';
-import '../widgets/journal_note_card.dart';
-import '../widgets/journal_skeleton.dart';
+import '../providers/project_photos_repository_provider.dart';
+import '../providers/projdoc_lookup_provider.dart';
+import '../services/project_status_service.dart';
+import '../widgets/note_card.dart';
+import '../widgets/note_composer.dart';
+import '../widgets/note_edit_sheet.dart';
+import '../widgets/note_skeleton.dart';
+import '../widgets/projdoc_header.dart';
+import '../widgets/projdoc_online.dart';
+import '../widgets/projdoc_page.dart';
+import '../widgets/projdoc_top_bar.dart';
 
-/// Journal feed screen for a single project.
-///
-/// Shows notes sorted newest-first with swipe-to-delete.
-/// Route: /projects/:projectId/notes
+/// A project's notes (kit 5.19): a quick composer, filter chips, and cards
+/// with the kind, phase, photos and links to a contractor or document.
 class ProjectJournalScreen extends ConsumerStatefulWidget {
   const ProjectJournalScreen({super.key, required this.projectId});
 
@@ -32,654 +48,304 @@ class ProjectJournalScreen extends ConsumerStatefulWidget {
       _ProjectJournalScreenState();
 }
 
-class _ProjectJournalScreenState
-    extends ConsumerState<ProjectJournalScreen> {
-  final Map<String, String> _phaseNames = {};
-  String? _selectedPhaseId;
+class _ProjectJournalScreenState extends ConsumerState<ProjectJournalScreen> {
+  NoteFilter _filter = NoteFilter.all;
+  final Set<String> _open = {};
 
-  @override
-  void initState() {
-    super.initState();
-    _loadPhaseNames();
+  String get _pid => widget.projectId;
+
+  ProjectJournalNotifier get _notifier =>
+      ref.read(projectJournalProvider(_pid).notifier);
+
+  bool _online() =>
+      ProjdocOnline.ensure(context, ref, NotesCopy.needsConnection);
+
+  void _failed() {
+    if (mounted) SnackbarService.showError(context, NotesCopy.saveFailed);
   }
 
-  Future<void> _loadPhaseNames() async {
-    try {
-      final rows = await SupabaseService.client
-          .from('project_phases')
-          .select('id, name')
-          .eq('project_id', widget.projectId);
-      if (!mounted) return;
-      final names = <String, String>{};
-      for (final row in rows as List<dynamic>) {
-        final m = row as Map<String, dynamic>;
-        names[m['id'] as String] = m['name'] as String;
-      }
-      setState(() => _phaseNames.addAll(names));
-    } catch (_) {
-      // Phase names are supplemental — silently ignore failures.
-    }
-  }
-
-  Map<String, String> _linkedPhases(List<ProjectJournalNote> notes) {
-    final ids = notes
-        .where((n) => n.phaseId != null)
-        .map((n) => n.phaseId!)
-        .toSet();
-    return {
-      for (final id in ids)
-        if (_phaseNames.containsKey(id)) id: _phaseNames[id]!,
-    };
-  }
-
-  Future<void> _showFilterSheet(
-    BuildContext ctx,
-    Map<String, String> linked,
-  ) async {
-    const kClear = '__all__';
-    String? picked;
-
-    await showCupertinoModalPopup<void>(
-      context: ctx,
-      builder: (sheetCtx) => CupertinoActionSheet(
-        title: const Text('Filter by Phase'),
-        actions: [
-          CupertinoActionSheetAction(
-            onPressed: () {
-              picked = kClear;
-              Navigator.of(sheetCtx).pop();
-            },
-            child: Row(
-              children: [
-                const Expanded(child: Text('All notes')),
-                if (_selectedPhaseId == null)
-                  const Icon(CupertinoIcons.checkmark, size: 16),
-              ],
-            ),
-          ),
-          ...linked.entries.map(
-            (e) => CupertinoActionSheetAction(
-              onPressed: () {
-                picked = e.key;
-                Navigator.of(sheetCtx).pop();
-              },
-              child: Row(
-                children: [
-                  Expanded(child: Text(e.value)),
-                  if (_selectedPhaseId == e.key)
-                    const Icon(CupertinoIcons.checkmark, size: 16),
-                ],
-              ),
-            ),
-          ),
-        ],
-        cancelButton: CupertinoActionSheetAction(
-          isDefaultAction: true,
-          onPressed: () => Navigator.of(sheetCtx).pop(),
-          child: const Text('Cancel'),
-        ),
-      ),
-    );
-
-    if (picked == null || !mounted) return;
-    setState(() =>
-        _selectedPhaseId = picked == kClear ? null : picked);
-  }
-
-  void _onAddTap() =>
-      context.push('/projects/${widget.projectId}/notes/create');
-
-  Future<void> _onDeleteNote(ProjectJournalNote note) async {
-    final confirmed = await _confirmDelete(context);
-    if (!confirmed) return;
-
-    final notifier =
-        ref.read(projectJournalProvider(widget.projectId).notifier);
-    try {
-      await notifier.deleteNote(note.id);
-      if (!mounted) return;
-      SnackbarService.showSuccess(context, 'Note deleted.');
-    } catch (_) {
-      if (!mounted) return;
-      SnackbarService.showError(
-          context, 'Could not delete note. Please try again.');
-    }
-  }
-
-  Future<bool> _confirmDelete(BuildContext context) async {
-    final isIOS = Theme.of(context).platform == TargetPlatform.iOS;
-    if (isIOS) {
-      bool result = false;
-      await showCupertinoDialog<void>(
-        context: context,
-        builder: (ctx) => CupertinoAlertDialog(
-          title: const Text('Delete Note'),
-          content: const Text('This note will be permanently deleted.'),
-          actions: [
-            CupertinoDialogAction(
-              isDefaultAction: true,
-              onPressed: () => Navigator.of(ctx).pop(),
-              child: const Text('Cancel'),
-            ),
-            CupertinoDialogAction(
-              isDestructiveAction: true,
-              onPressed: () {
-                result = true;
-                Navigator.of(ctx).pop();
-              },
-              child: const Text('Delete'),
-            ),
-          ],
-        ),
-      );
-      return result;
+  void _back() {
+    if (context.canPop()) {
+      context.pop();
     } else {
-      final result = await showDialog<bool>(
-        context: context,
-        builder: (ctx) => AlertDialog(
-          title: const Text('Delete Note'),
-          content: const Text('This note will be permanently deleted.'),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(ctx).pop(false),
-              child: const Text('Cancel'),
-            ),
-            TextButton(
-              onPressed: () => Navigator.of(ctx).pop(true),
-              child: Text(
-                'Delete',
-                style: TextStyle(color: AuroraColors.coral),
-              ),
-            ),
-          ],
-        ),
+      context.go(ProjectPeopleRoutes.project(_pid));
+    }
+  }
+
+  Future<void> _refresh() async {
+    ref.invalidate(projdocPhasesProvider(_pid));
+    ref.invalidate(notePhotosProvider(_pid));
+    await _notifier.refresh();
+  }
+
+  Future<bool> _post(NoteDraft draft) async {
+    if (!_online()) return false;
+    final parts = NotePresenter.split(draft.text);
+    try {
+      final created = await _notifier.add(
+        content: parts.content,
+        title: parts.title,
+        noteKind: draft.kind,
+        phaseId: draft.phaseId,
       );
-      return result ?? false;
+      await _uploadPhotos(created, draft);
+      return true;
+    } catch (_) {
+      _failed();
+      return false;
     }
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final isIOS = Theme.of(context).platform == TargetPlatform.iOS;
-    final asyncData = ref.watch(projectJournalProvider(widget.projectId));
-    final allNotes = asyncData.value ?? [];
-    final linked = _linkedPhases(allNotes);
-    final isFiltered = _selectedPhaseId != null;
-
-    final body = asyncData.when(
-      loading: () => const JournalSkeleton(),
-      error: (_, _) => _ErrorState(
-        onRetry: () => ref.invalidate(projectJournalProvider(widget.projectId)),
-      ),
-      data: (notes) => notes.isEmpty
-          ? _EmptyState(onAddTap: _onAddTap)
-          : _NoteList(
-              notes: notes,
-              phaseNames: _phaseNames,
-              projectId: widget.projectId,
-              onDelete: _onDeleteNote,
-              selectedPhaseId: _selectedPhaseId,
-            ),
-    );
-
-    if (isIOS) {
-      return CupertinoPageScaffold(
-        navigationBar: CupertinoNavigationBar(
-          middle: const Text('Journal'),
-          trailing: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (linked.isNotEmpty)
-                CupertinoButton(
-                  padding: EdgeInsets.zero,
-                  onPressed: () => _showFilterSheet(context, linked),
-                  child: Stack(
-                    clipBehavior: Clip.none,
-                    children: [
-                      Icon(
-                        CupertinoIcons.slider_horizontal_3,
-                        color: isFiltered ? AuroraColors.coral : null,
-                      ),
-                      if (isFiltered)
-                        Positioned(
-                          top: -2,
-                          right: -2,
-                          child: Container(
-                            width: 8,
-                            height: 8,
-                            decoration: BoxDecoration(
-                              color: AuroraColors.coral,
-                              shape: BoxShape.circle,
-                            ),
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-              CupertinoButton(
-                padding: EdgeInsets.zero,
-                onPressed: _onAddTap,
-                child: const Icon(CupertinoIcons.add),
-              ),
-            ],
-          ),
-        ),
-        child: SafeArea(bottom: false, child: body),
-      );
-    }
-
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Journal'),
-        actions: [
-          if (linked.isNotEmpty)
-            IconButton(
-              icon: Icon(
-                Icons.filter_list,
-                color: isFiltered ? AuroraColors.coral : null,
-              ),
-              onPressed: () => _showFilterSheet(context, linked),
-            ),
-        ],
-      ),
-      body: body,
-      floatingActionButton: AuroraFAB(
-        icon: Icons.add,
-        onPressed: _onAddTap,
-        tooltip: 'Add note',
-      ),
-    );
-  }
-}
-
-// ── Timeline item types ───────────────────────────────────────────────────────
-
-sealed class _ListItem { const _ListItem(); }
-
-class _HeaderItem extends _ListItem {
-  const _HeaderItem(this.label);
-  final String label;
-}
-
-class _NoteItem extends _ListItem {
-  const _NoteItem(this.note);
-  final ProjectJournalNote note;
-}
-
-// ── Note list ─────────────────────────────────────────────────────────────────
-
-class _NoteList extends ConsumerStatefulWidget {
-  const _NoteList({
-    required this.notes,
-    required this.phaseNames,
-    required this.projectId,
-    required this.onDelete,
-    this.selectedPhaseId,
-  });
-
-  final List<ProjectJournalNote> notes;
-  final Map<String, String> phaseNames;
-  final String projectId;
-  final void Function(ProjectJournalNote) onDelete;
-  final String? selectedPhaseId;
-
-  @override
-  ConsumerState<_NoteList> createState() => _NoteListState();
-}
-
-class _NoteListState extends ConsumerState<_NoteList> {
-  final _searchCtrl = TextEditingController();
-  Timer? _debounce;
-  String _query = '';
-
-  static final _monthFmt = DateFormat('MMMM yyyy');
-
-  @override
-  void dispose() {
-    _searchCtrl.dispose();
-    _debounce?.cancel();
-    super.dispose();
-  }
-
-  void _onSearchChanged(String val) {
-    _debounce?.cancel();
-    _debounce = Timer(const Duration(milliseconds: 300), () {
-      if (mounted) setState(() => _query = val.toLowerCase().trim());
-    });
-  }
-
-  List<ProjectJournalNote> get _filtered {
-    var result = widget.notes;
-    if (widget.selectedPhaseId != null) {
-      result = result
-          .where((n) => n.phaseId == widget.selectedPhaseId)
-          .toList();
-    }
-    if (_query.isNotEmpty) {
-      result = result.where((n) =>
-          (n.title?.toLowerCase().contains(_query) ?? false) ||
-          n.content.toLowerCase().contains(_query)).toList();
-    }
-    return result;
-  }
-
-  List<_ListItem> _buildItems(List<ProjectJournalNote> notes) {
-    final items = <_ListItem>[];
-    String? currentMonth;
-    for (final note in notes) {
-      final month = _monthFmt.format(note.noteDate);
-      if (month != currentMonth) {
-        items.add(_HeaderItem(month));
-        currentMonth = month;
+  /// Photos are a secondary write: the note is already saved.
+  Future<void> _uploadPhotos(ProjectJournalNote note, NoteDraft draft) async {
+    if (draft.photos.isEmpty) return;
+    final repo = ref.read(projectPhotosRepositoryProvider);
+    try {
+      for (final file in draft.photos) {
+        await repo.uploadPhoto(
+          _pid,
+          bytes: await file.readAsBytes(),
+          fileName: file.uri.pathSegments.last,
+          noteId: note.id,
+          phaseId: draft.phaseId,
+          takenAt: DateTime.now(),
+        );
       }
-      items.add(_NoteItem(note));
+      ref.invalidate(notePhotosProvider(_pid));
+    } catch (_) {
+      _failed();
     }
-    return items;
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final filtered = _filtered;
-    final items = _buildItems(filtered);
-    final isIOS = Theme.of(context).platform == TargetPlatform.iOS;
-
-    return CustomScrollView(
-      slivers: [
-        CupertinoSliverRefreshControl(
-          onRefresh: () => ref
-              .read(projectJournalProvider(widget.projectId).notifier)
-              .refresh(),
-        ),
-
-        // Search bar
-        SliverToBoxAdapter(
-          child: Padding(
-            padding: EdgeInsets.all(AuroraSpacing.screenPadH).copyWith(bottom: 0),
-            child: Padding(
-              padding: const EdgeInsets.only(bottom: AuroraSpacing.space3),
-              child: isIOS
-                  ? CupertinoSearchTextField(
-                      controller: _searchCtrl,
-                      placeholder: 'Search notes…',
-                      onChanged: _onSearchChanged,
-                    )
-                  : TextField(
-                      controller: _searchCtrl,
-                      onChanged: _onSearchChanged,
-                      decoration: InputDecoration(
-                        hintText: 'Search notes…',
-                        prefixIcon: const Icon(Icons.search, size: 20),
-                        contentPadding: const EdgeInsets.symmetric(
-                          horizontal: AuroraSpacing.space7,
-                          vertical: AuroraSpacing.space3,
-                        ),
-                        border: OutlineInputBorder(
-                          borderRadius: AuroraRadius.md,
-                          borderSide: BorderSide(color: AuroraColors.inkBorder),
-                        ),
-                        enabledBorder: OutlineInputBorder(
-                          borderRadius: AuroraRadius.md,
-                          borderSide: BorderSide(color: AuroraColors.inkBorder),
-                        ),
-                      ),
-                    ),
-            ),
-          ),
-        ),
-
-        // Summary bar (hidden while searching or filtering)
-        if (_query.isEmpty && widget.selectedPhaseId == null)
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: EdgeInsets.all(AuroraSpacing.screenPadH).copyWith(bottom: 0),
-              child: _SummaryBar(notes: widget.notes),
-            ),
-          ),
-
-        // Notes feed or no-results state
-        if (filtered.isEmpty && _query.isNotEmpty)
-          SliverFillRemaining(
-            hasScrollBody: false,
-            child: Center(
-              child: Padding(
-                padding: EdgeInsets.all(AuroraSpacing.screenPadH),
-                child: Text(
-                  'No notes match "$_query"',
-                  style: AuroraType.body
-                      .copyWith(color: AuroraColors.inkSecondary),
-                  textAlign: TextAlign.center,
-                ),
-              ),
-            ),
-          )
-        else
-          SliverPadding(
-            padding: EdgeInsets.all(AuroraSpacing.screenPadH).copyWith(top: AuroraSpacing.space3),
-            sliver: SliverList.builder(
-              itemCount: items.length,
-              itemBuilder: (ctx, i) {
-                final item = items[i];
-                return switch (item) {
-                  _HeaderItem(:final label) => Padding(
-                      padding: EdgeInsets.only(
-                        top: i == 0 ? 0 : AuroraSpacing.space7,
-                        bottom: AuroraSpacing.space3,
-                      ),
-                      child: _MonthHeader(label: label),
-                    ),
-                  _NoteItem(:final note) => Padding(
-                      padding: const EdgeInsets.only(bottom: AuroraSpacing.space3),
-                      child: Dismissible(
-                        key: ValueKey(note.id),
-                        direction: DismissDirection.endToStart,
-                        background: _DeleteBackground(),
-                        confirmDismiss: (_) async {
-                          widget.onDelete(note);
-                          return false;
-                        },
-                        child: JournalNoteCard(
-                          note: note,
-                          phaseName: note.phaseId != null
-                              ? widget.phaseNames[note.phaseId]
-                              : null,
-                          onTap: () => ctx.push(
-                            '/projects/${widget.projectId}/notes/${note.id}/edit',
-                            extra: note,
-                          ),
-                        ),
-                      ),
-                    ),
-                };
-              },
-            ),
-          ),
-
-        const SliverToBoxAdapter(
-          child: SizedBox(height: 48.0 + AuroraSpacing.space10),
-        ),
+  Future<void> _edit(ProjectJournalNote note) async {
+    if (!_online()) return;
+    final phases = ref.read(projdocPhasesProvider(_pid)).value ??
+        const <ProjectPhase>[];
+    final contractors =
+        ref.read(projectContractorsProvider(_pid)).value?.contractors ??
+            const [];
+    final links =
+        ref.read(projectDocumentsProvider(_pid)).value ?? const [];
+    await NoteEditSheet.show(
+      context,
+      note: note,
+      phases: phases,
+      contractors: [
+        for (final c in contractors)
+          NoteOption(c.contactId, ContractorPresenter.title(c)),
       ],
+      documents: [
+        for (final l in links) NoteOption(l.documentId, l.documentName),
+      ],
+      onSave: (values) async {
+        try {
+          await _notifier.edit(note.id, values);
+          return true;
+        } catch (_) {
+          _failed();
+          return false;
+        }
+      },
+      onDelete: () => _delete(note),
     );
   }
-}
 
-// ── Summary bar ───────────────────────────────────────────────────────────────
+  Future<bool> _delete(ProjectJournalNote note) async {
+    final notifier = _notifier;
+    final messenger = context;
+    try {
+      final removed = await notifier.delete(note.id);
+      if (messenger.mounted) {
+        SnackbarService.showUndo(
+          messenger,
+          message: NotesCopy.deletedSnack(NotePresenter.displayTitle(removed)),
+          onUndo: () => notifier.restore(removed.id),
+        );
+      }
+      return true;
+    } catch (_) {
+      _failed();
+      return false;
+    }
+  }
 
-class _SummaryBar extends StatelessWidget {
-  const _SummaryBar({required this.notes});
-
-  final List<ProjectJournalNote> notes;
-
-  static final _sinceFmt = DateFormat("MMM ''yy");
+  Future<void> _write(Future<void> Function() action) async {
+    if (!_online()) return;
+    try {
+      await action();
+    } catch (_) {
+      _failed();
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
-    final phaseCount =
-        notes.where((n) => n.phaseId != null).map((n) => n.phaseId!).toSet().length;
-
-    // Notes are sorted newest-first; oldest is last.
-    final oldest = notes.last.noteDate;
-    final sinceLabel = _sinceFmt.format(oldest);
-
-    final parts = [
-      '${notes.length} ${notes.length == 1 ? 'note' : 'notes'}',
-      if (phaseCount > 0)
-        '$phaseCount ${phaseCount == 1 ? 'phase' : 'phases'}',
-      'since $sinceLabel',
-    ];
-
-    return Container(
-      margin: const EdgeInsets.only(bottom: AuroraSpacing.space3),
-      padding: const EdgeInsets.symmetric(
-        horizontal: AuroraSpacing.space7,
-        vertical: AuroraSpacing.space3 + 2,
-      ),
-      decoration: BoxDecoration(
-        color: AuroraColors.paper,
-        borderRadius: BorderRadius.circular(14.0),
-        border: Border.all(color: AuroraColors.inkBorder),
-      ),
-      child: Row(
-        children: [
-          for (var i = 0; i < parts.length; i++) ...[
-            if (i > 0)
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: AuroraSpacing.space1),
-                child: Text(
-                  '·',
-                  style: AuroraType.bodySm.copyWith(
-                    color: AuroraColors.inkTertiary,
-                  ),
-                ),
-              ),
-            Text(
-              parts[i],
-              style: AuroraType.bodySm.copyWith(
-                color: i == 0
-                    ? AuroraColors.ink
-                    : AuroraColors.inkSecondary,
-                fontWeight: i == 0 ? FontWeight.w600 : FontWeight.w400,
-              ),
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-}
-
-// ── Month section header ──────────────────────────────────────────────────────
-
-class _MonthHeader extends StatelessWidget {
-  const _MonthHeader({required this.label});
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
+    ref.watch(onlineStatusProvider);
+    final project = ref.watch(projdocProjectProvider(_pid)).value;
+    final async = ref.watch(projectJournalProvider(_pid));
+    final notes = async.value;
+    final phases =
+        ref.watch(projdocPhasesProvider(_pid)).value ?? const <ProjectPhase>[];
+    final a = context.aurora;
+    return ProjdocPage(
+      onRefresh: _refresh,
       children: [
-        Text(
-          label,
-          style: AuroraType.label.copyWith(
-            color: AuroraColors.inkSecondary,
-            fontWeight: FontWeight.w700,
-            letterSpacing: 0.5,
-          ),
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            ProjdocTopBar(backLabel: project?.name ?? '', onBack: _back),
+            SizedBox(height: a.of(AuroraSpacing.space3)),
+            ProjdocHeader(
+              eyebrow: project?.name ?? '',
+              title: NotesCopy.title,
+              meta: notes == null
+                  ? null
+                  : NotesCopy.counts(
+                      notes.length,
+                      NotePresenter.decisions(notes),
+                      NotePresenter.openFollowUps(notes),
+                    ),
+            ),
+          ],
         ),
-        const SizedBox(width: AuroraSpacing.space3),
-        const Expanded(
-          child: Divider(thickness: 1),
+        NoteComposer(
+          phases: phases,
+          defaultPhaseId: ProjectStatusService.currentPhase(phases)?.id,
+          onPost: _post,
         ),
+        ..._body(async, notes, phases),
       ],
     );
   }
-}
 
-class _DeleteBackground extends StatelessWidget {
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      alignment: Alignment.centerRight,
-      padding: const EdgeInsets.only(right: AuroraSpacing.space9),
-      decoration: BoxDecoration(
-        color: AuroraColors.coral,
-        borderRadius: BorderRadius.circular(12.0),
-      ),
-      child: const Icon(Icons.delete_outline, color: Colors.white),
+  List<Widget> _body(
+    AsyncValue<List<ProjectJournalNote>> async,
+    List<ProjectJournalNote>? notes,
+    List<ProjectPhase> phases,
+  ) {
+    if (async.hasError && notes == null) {
+      return [
+        ErrorView(message: NotesCopy.loadError, onRetry: _notifier.refresh),
+      ];
+    }
+    if (notes == null) return const [NoteSkeleton()];
+    if (notes.isEmpty) {
+      return [
+        const EmptyState(
+          icon: Icons.sticky_note_2_outlined,
+          title: NotesCopy.emptyTitle,
+          subtitle: NotesCopy.emptyBody,
+        ),
+      ];
+    }
+    final photos = ref.watch(notePhotosProvider(_pid)).value ??
+        const <String, List<ProjectPhoto>>{};
+    final withPhotos = {
+      for (final e in photos.entries)
+        if (e.value.isNotEmpty) e.key,
+    };
+    final shown = NotePresenter.filtered(notes, _filter, withPhotos);
+    return [
+      _filters(),
+      if (shown.isEmpty)
+        Text(_emptyFilterText(), style: AuroraType.body)
+      else
+        _cards(shown, phases, photos),
+    ];
+  }
+
+  String _emptyFilterText() => switch (_filter) {
+        NoteFilter.decisions => NotesCopy.filterEmptyDecisions,
+        NoteFilter.followUp => NotesCopy.filterEmptyFollowUp,
+        _ => NotesCopy.filterEmptyPhotos,
+      };
+
+  Widget _filters() {
+    final a = context.aurora;
+    const labels = {
+      NoteFilter.all: NotesCopy.filterAll,
+      NoteFilter.decisions: NotesCopy.filterDecisions,
+      NoteFilter.followUp: NotesCopy.filterFollowUp,
+      NoteFilter.photos: NotesCopy.filterPhotos,
+    };
+    return Wrap(
+      spacing: a.of(AuroraSpacing.space3),
+      runSpacing: a.of(AuroraSpacing.space3),
+      children: [
+        for (final f in NoteFilter.values)
+          FilterPill(
+            label: labels[f]!,
+            selected: _filter == f,
+            onTap: () => setState(() => _filter = f),
+          ),
+      ],
     );
   }
-}
 
-// ── Empty state ───────────────────────────────────────────────────────────────
-
-class _EmptyState extends StatelessWidget {
-  const _EmptyState({required this.onAddTap});
-  final VoidCallback onAddTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Padding(
-        padding: EdgeInsets.all(AuroraSpacing.screenPadH),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              Icons.menu_book_outlined,
-              size: 48.0,
-              color: AuroraColors.inkTertiary,
+  Widget _cards(
+    List<ProjectJournalNote> shown,
+    List<ProjectPhase> phases,
+    Map<String, List<ProjectPhoto>> photos,
+  ) {
+    final a = context.aurora;
+    final contractors =
+        ref.watch(projectContractorsProvider(_pid)).value?.contractors ??
+            const [];
+    final links = ref.watch(projectDocumentsProvider(_pid)).value ??
+        const <ProjectDocumentLink>[];
+    final items = ref.watch(projdocBudgetItemsProvider(_pid)).value ??
+        const <ProjectBudgetItem>[];
+    final byReceipt = ProjdocPresenter.itemsByReceipt(items);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final n in shown)
+          Padding(
+            padding: EdgeInsets.only(bottom: a.of(AuroraSpacing.space5)),
+            child: NoteCard(
+              note: n,
+              expanded: _open.contains(n.id),
+              phaseName: _phase(phases, n.phaseId)?.name,
+              phaseStatus: _phase(phases, n.phaseId)?.status ?? 'planning',
+              photos: photos[n.id] ?? const [],
+              links: [
+                for (final c in contractors)
+                  if (c.contactId == n.contactId)
+                    NoteLinkData(
+                      ContractorPresenter.title(c),
+                      () => context.push(ProjectPeopleRoutes.contractor(_pid, c.id)),
+                    ),
+                for (final l in links)
+                  if (l.documentId == n.documentId)
+                    NoteLinkData(
+                      _docLabel(l, byReceipt[l.documentId]),
+                      () => context.push(ProjectPeopleRoutes.documents(_pid)),
+                    ),
+              ],
+              onToggle: () => setState(() {
+                if (!_open.add(n.id)) _open.remove(n.id);
+              }),
+              onEdit: () => _edit(n),
+              onPin: () => _write(() => _notifier.setPinned(n.id, !n.isPinned)),
+              onToggleDone: () => _write(
+                () => _notifier.setFollowUpDone(n.id, n.followUpDoneAt == null),
+              ),
             ),
-            const SizedBox(height: AuroraSpacing.space7),
-            Text(
-              'Start your project journal',
-              style: AuroraType.h3,
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: AuroraSpacing.space3),
-            Text(
-              'Jot down contractor quotes, material choices, or decisions as you go.',
-              style: AuroraType.body
-                  .copyWith(color: AuroraColors.inkSecondary),
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: AuroraSpacing.space10),
-            PrimaryButton(label: '+ Add Note', onPressed: onAddTap),
-          ],
-        ),
-      ),
+          ),
+      ],
     );
   }
-}
 
-// ── Error state ───────────────────────────────────────────────────────────────
+  static ProjectPhase? _phase(List<ProjectPhase> phases, String? id) {
+    if (id == null) return null;
+    for (final p in phases) {
+      if (p.id == id) return p;
+    }
+    return null;
+  }
 
-class _ErrorState extends StatelessWidget {
-  const _ErrorState({required this.onRetry});
-  final VoidCallback onRetry;
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Padding(
-        padding: EdgeInsets.all(AuroraSpacing.screenPadH),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              Icons.error_outline,
-              size: 48.0,
-              color: AuroraColors.coral,
-            ),
-            const SizedBox(height: AuroraSpacing.space7),
-            Text(
-              "Couldn't load journal",
-              style: AuroraType.h3,
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: AuroraSpacing.space9),
-            PrimaryButton(label: 'Retry', onPressed: onRetry),
-          ],
-        ),
-      ),
-    );
+  static String _docLabel(ProjectDocumentLink l, ProjectBudgetItem? item) {
+    final type = DocumentLinkTypes.labelFor(l.linkType);
+    return item == null ? type : '$type · ${ProjdocFormat.money(item.amount)}';
   }
 }

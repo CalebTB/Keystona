@@ -141,6 +141,28 @@ Still open:
 - [ ] Core-worthy shared widgets (need OK): `ContactGroupCard`, back link, page frame, mono section label, row group, dashed border/button, photo tile (Home widgets are reused by Emergency).
 - [ ] Not verified on a device or against the PNGs; regression tests were not reverted to prove they fail.
 
+## Sprint 5 (Projects), built 2026-10-24
+
+Decided (defaults accepted): free plan = 2 projects TOTAL whatever their status (deleting a project hides everything linked and frees the slot; soft delete with Undo, so the data stays in the database); receipt scan is a stub (`scanReceipt()`), hidden; online-first with read-only offline; no long-press (tap opens edit sheet with Delete + Undo). Migrations `20261024120000_sprint5_projects`, `...120100_..._service_role`, `...120200_..._system_appliance_ownership` applied; SQL test `supabase/tests/sprint5_projects_test.sql` (foreign-document check skipped when the second test user has no document).
+
+Still open:
+
+- [ ] Purge job for soft-deleted projects (and their storage files) after N days; N is the user's call.
+- [ ] Receipt scan: Google (Document AI / Textract, SRS v2.0) is not set up; a Claude Vision `extract-receipt` function (like `scan-label`) would work today.
+- [ ] Free-limit is enforced in the repository only (the database cannot see the RevenueCat entitlement). Server-side entitlement check later.
+- [ ] Contractor payments are NOT budget items (no double count); "Other payment" adds a Labor expense. Confirm this is what the user wants.
+- [ ] Derived next steps (missed start, overdue phase, balance due) cannot be snoozed beyond the session; the detail screen has no way to add a stored next step.
+- [ ] Photo viewer lives in the Projects feature (Sprint 0's PhotoViewer was never built); move to core with approval. Ghost overlay for 'Take the after now' needs the `camera` package. No way to create a pending pair ("Take the after later").
+- [ ] `ProjectsRepository`/budget/etc. queries never ran against the live DB with real data: check `projectsForContact`, overview nested contact select, next-steps snooze filter, category-budget upsert, restore of a deleted project.
+- [ ] Docs add flow has no project preselection; Track C diffs the document list before/after and links what is new.
+- [ ] Reminders (balance due, after photo, re-seal) persist dates only; scheduling is Sprint 8. "Left behind" / DIY helpers omitted (no `maintenance_tasks.project_id`).
+- [ ] Dead classes `BudgetSummary` and `BudgetCategoryRow` in `models/project_budget_item.dart`; delete.
+- [ ] Phase 'paused since' and BudgetScale 'PAUSED' marker use no hold date (not stored).
+- [ ] Share / History Report on a finished project is a stub until Sprint 9.
+- [ ] `Container(alignment:)` in tight rows can expand to full width: `project_form_link`, `projdoc_link_row`, `projdoc_doc_row`, `projdoc_more_row`, `project_form_photo_row`, `project_done_workers` not changed; watch for overflow on device.
+- [ ] Invented copy to review: `projects_copy`, `phases_copy`, `budget_copy`, `contractors_copy`, `project_documents_copy`, `notes_copy`, `photos_copy`.
+- [ ] Not verified on a device or against the PNGs; regression tests were not reverted to prove they fail.
+
 ## Copy to review
 
 The agents wrote copy where the kit had none. Review in one pass: documents (`docs_copy.dart`, `categories_copy.dart`), tasks (`tasks_copy.dart`, `task_form_copy.dart`, `reminders_copy.dart`), auth (`auth_copy.dart`), onboarding, and error/empty/snackbar strings generally.

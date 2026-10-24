@@ -1,0 +1,94 @@
+import 'package:flutter/material.dart';
+
+import '../../../../core/theme/aurora_colors.dart';
+import '../../../../core/theme/aurora_radius.dart';
+import '../../../../core/theme/aurora_scale.dart';
+import '../../../../core/theme/aurora_sizes.dart';
+import '../../../../core/theme/aurora_spacing.dart';
+import '../../../../core/theme/aurora_typography.dart';
+import '../../../../core/widgets/aurora/aurora_pressable.dart';
+import '../../photos_copy.dart';
+
+/// `Cancel | New pair. | Next` (Save pair on the last step). The action is
+/// greyed out until the step has what it needs.
+class PairMakerHeader extends StatelessWidget {
+  const PairMakerHeader({
+    super.key,
+    required this.actionLabel,
+    required this.canGo,
+    required this.onCancel,
+    required this.onGo,
+  });
+
+  final String actionLabel;
+  final bool canGo;
+  final VoidCallback onCancel;
+  final VoidCallback onGo;
+
+  @override
+  Widget build(BuildContext context) {
+    final a = context.aurora;
+    return Container(
+      padding: a.symmetric(
+        horizontal: AuroraSpacing.screenPadH,
+        vertical: AuroraSpacing.space4,
+      ),
+      decoration: const BoxDecoration(
+        border: Border(
+          bottom: BorderSide(color: AuroraColors.inkBorder, width: AuroraBorders.hairline),
+        ),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: AuroraPressable(
+                onTap: onCancel,
+                semanticLabel: PhotosCopy.cancel,
+                enforceTouchTarget: true,
+                child: Text(PhotosCopy.cancel, style: AuroraType.cancel),
+              ),
+            ),
+          ),
+          Flexible(
+            flex: 2,
+            child: Text(
+              PhotosCopy.newPair,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.center,
+              style: AuroraType.sheetTitle,
+            ),
+          ),
+          Expanded(
+            child: Align(
+              alignment: Alignment.centerRight,
+              child: AuroraPressable(
+                onTap: canGo ? onGo : null,
+                semanticLabel: actionLabel,
+                enforceTouchTarget: true,
+                child: Container(
+                  constraints: BoxConstraints(minHeight: a.of(AuroraSizes.buttonHeightSm)),
+                  padding: a.symmetric(horizontal: AuroraSpacing.pillHCompact),
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: canGo ? AuroraColors.cobalt : AuroraColors.inkDisabledFill,
+                    borderRadius: AuroraRadius.full,
+                  ),
+                  child: Text(
+                    actionLabel,
+                    maxLines: 1,
+                    style: AuroraType.buttonSm.copyWith(
+                      color: canGo ? AuroraColors.paper : AuroraColors.inkPlaceholder,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

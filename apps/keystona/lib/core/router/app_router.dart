@@ -51,10 +51,16 @@ import '../../features/home_profile/screens/scan_flow_screen.dart';
 import '../../features/home_profile/screens/system_detail_screen.dart';
 import '../../features/projects/models/project.dart';
 import '../../features/projects/models/project_budget_item.dart';
-import '../../features/projects/models/project_journal_note.dart';
 import '../../features/projects/models/project_phase.dart';
 import '../../features/projects/screens/budget_item_form_screen.dart';
-import '../../features/projects/screens/note_form_screen.dart';
+import '../../features/projects/screens/budget_category_screen.dart';
+import '../../features/projects/screens/contractor_detail_screen.dart';
+import '../../features/projects/screens/pair_maker_screen.dart';
+import '../../features/projects/screens/photo_comparison_screen.dart';
+import '../../features/projects/screens/project_done_screen.dart';
+import '../../features/projects/screens/project_link_docs_screen.dart';
+import '../../features/projects/screens/project_next_steps_screen.dart';
+import '../../features/projects/screens/projects_finished_screen.dart';
 import '../../features/projects/screens/phase_form_screen.dart';
 import '../../features/projects/screens/phases_screen.dart';
 import '../../features/projects/screens/project_budget_screen.dart';
@@ -187,6 +193,27 @@ abstract final class AppRoutes {
   static const projectNotesEdit = '/projects/:projectId/notes/:noteId/edit';
   static const projectContractors = '/projects/:projectId/contractors';
   static const projectDocuments = '/projects/:projectId/documents';
+
+  // Sprint 5 (Aurora). Constants only: the GoRoute entries are added when the
+  // screens are wired. Ordering rules for that step: static segments before
+  // params - `/projects/finished` before `/projects/:projectId`;
+  // `budget/category/:category` and `budget/expense/new` before
+  // `budget/:itemId/edit`; `photos/pairs/new` before `photos/pairs/:pairId`;
+  // `documents/link` is a sibling of `documents`.
+  static const projectsFinished = '/projects/finished';
+  static const projectsNextSteps = '/projects/next-steps';
+  static const projectFinished = '/projects/:projectId/finished';
+  static const projectShare = '/projects/:projectId/share'; // Sprint 9 stub
+  static const projectBudgetCategory =
+      '/projects/:projectId/budget/category/:category';
+  static const projectExpenseNew = '/projects/:projectId/budget/expense/new';
+  static const projectPairNew = '/projects/:projectId/photos/pairs/new';
+  static const projectPairDetail = '/projects/:projectId/photos/pairs/:pairId';
+  static const projectPairEdit =
+      '/projects/:projectId/photos/pairs/:pairId/edit';
+  static const projectContractorDetail =
+      '/projects/:projectId/contractors/:contractorId';
+  static const projectDocumentsLink = '/projects/:projectId/documents/link';
 
   // Tab 4 — Settings
   static const settings = '/settings';
@@ -802,15 +829,25 @@ final routerProvider = Provider<GoRouter>((ref) {
                 path: AppRoutes.projects,
                 builder: (_, _) => const ProjectsScreen(),
                 routes: [
-                  // Static 'create' must come before parameterised ':projectId'.
+                  // Static segments before the parameterised ':projectId'.
                   GoRoute(
                     path: 'create',
                     name: 'project-create',
                     pageBuilder: (_, state) => _buildPage(
                       state,
-                      const ProjectFormScreen(),
+                      ProjectFormScreen(initialType: state.extra as String?),
                       fullscreenDialog: true,
                     ),
+                  ),
+                  GoRoute(
+                    path: 'finished',
+                    pageBuilder: (_, state) =>
+                        _buildPage(state, const ProjectsFinishedScreen()),
+                  ),
+                  GoRoute(
+                    path: 'next-steps',
+                    pageBuilder: (_, state) =>
+                        _buildPage(state, const ProjectNextStepsScreen()),
                   ),
                   GoRoute(
                     path: ':projectId',
@@ -821,7 +858,6 @@ final routerProvider = Provider<GoRouter>((ref) {
                       ),
                     ),
                     routes: [
-                      // Static 'edit' before downstream param routes.
                       GoRoute(
                         path: 'edit',
                         name: 'project-edit',
@@ -829,11 +865,21 @@ final routerProvider = Provider<GoRouter>((ref) {
                           state,
                           ProjectFormScreen(
                             existingProject: state.extra as Project?,
+                            projectId: state.pathParameters['projectId'],
                           ),
                           fullscreenDialog: true,
                         ),
                       ),
-                      // #5.3 — Phases
+                      GoRoute(
+                        path: 'finished',
+                        pageBuilder: (_, state) => _buildPage(
+                          state,
+                          ProjectDoneScreen(
+                            projectId: state.pathParameters['projectId']!,
+                          ),
+                        ),
+                      ),
+                      // Phases
                       GoRoute(
                         path: 'phases',
                         pageBuilder: (_, state) => _buildPage(
@@ -843,7 +889,6 @@ final routerProvider = Provider<GoRouter>((ref) {
                           ),
                         ),
                         routes: [
-                          // Static 'create' before parameterised ':phaseId'.
                           GoRoute(
                             path: 'create',
                             name: 'phase-create',
@@ -862,12 +907,14 @@ final routerProvider = Provider<GoRouter>((ref) {
                               PhaseFormScreen(
                                 projectId: state.pathParameters['projectId']!,
                                 existingPhase: state.extra as ProjectPhase?,
+                                phaseId: state.pathParameters['phaseId'],
                               ),
                               fullscreenDialog: true,
                             ),
                           ),
                         ],
                       ),
+                      // Budget
                       GoRoute(
                         path: 'budget',
                         pageBuilder: (_, state) => _buildPage(
@@ -889,6 +936,28 @@ final routerProvider = Provider<GoRouter>((ref) {
                             ),
                           ),
                           GoRoute(
+                            path: 'expense/new',
+                            pageBuilder: (_, state) => _buildPage(
+                              state,
+                              BudgetItemFormScreen(
+                                projectId: state.pathParameters['projectId']!,
+                                defaultCategory:
+                                    state.uri.queryParameters['category'],
+                              ),
+                              fullscreenDialog: true,
+                            ),
+                          ),
+                          GoRoute(
+                            path: 'category/:category',
+                            pageBuilder: (_, state) => _buildPage(
+                              state,
+                              BudgetCategoryScreen(
+                                projectId: state.pathParameters['projectId']!,
+                                category: state.pathParameters['category']!,
+                              ),
+                            ),
+                          ),
+                          GoRoute(
                             path: ':itemId/edit',
                             pageBuilder: (_, state) => _buildPage(
                               state,
@@ -901,6 +970,7 @@ final routerProvider = Provider<GoRouter>((ref) {
                           ),
                         ],
                       ),
+                      // Photos
                       GoRoute(
                         path: 'photos',
                         pageBuilder: (_, state) => _buildPage(
@@ -909,6 +979,40 @@ final routerProvider = Provider<GoRouter>((ref) {
                             projectId: state.pathParameters['projectId']!,
                           ),
                         ),
+                        routes: [
+                          // 'new' before ':pairId'.
+                          GoRoute(
+                            path: 'pairs/new',
+                            pageBuilder: (_, state) => _buildPage(
+                              state,
+                              PairMakerScreen(
+                                projectId: state.pathParameters['projectId']!,
+                              ),
+                              fullscreenDialog: true,
+                            ),
+                          ),
+                          GoRoute(
+                            path: 'pairs/:pairId',
+                            pageBuilder: (_, state) => _buildPage(
+                              state,
+                              PhotoComparisonScreen(
+                                projectId: state.pathParameters['projectId']!,
+                                pairId: state.pathParameters['pairId']!,
+                              ),
+                            ),
+                          ),
+                          GoRoute(
+                            path: 'pairs/:pairId/edit',
+                            pageBuilder: (_, state) => _buildPage(
+                              state,
+                              PairMakerScreen(
+                                projectId: state.pathParameters['projectId']!,
+                                pairId: state.pathParameters['pairId'],
+                              ),
+                              fullscreenDialog: true,
+                            ),
+                          ),
+                        ],
                       ),
                       GoRoute(
                         path: 'notes',
@@ -918,30 +1022,6 @@ final routerProvider = Provider<GoRouter>((ref) {
                             projectId: state.pathParameters['projectId']!,
                           ),
                         ),
-                        routes: [
-                          GoRoute(
-                            path: 'create',
-                            name: 'note-create',
-                            pageBuilder: (_, state) => _buildPage(
-                              state,
-                              NoteFormScreen(
-                                projectId: state.pathParameters['projectId']!,
-                              ),
-                              fullscreenDialog: true,
-                            ),
-                          ),
-                          GoRoute(
-                            path: ':noteId/edit',
-                            pageBuilder: (_, state) => _buildPage(
-                              state,
-                              NoteFormScreen(
-                                projectId: state.pathParameters['projectId']!,
-                                existingNote: state.extra as ProjectJournalNote?,
-                              ),
-                              fullscreenDialog: true,
-                            ),
-                          ),
-                        ],
                       ),
                       GoRoute(
                         path: 'contractors',
@@ -951,24 +1031,40 @@ final routerProvider = Provider<GoRouter>((ref) {
                             projectId: state.pathParameters['projectId']!,
                           ),
                         ),
+                        routes: [
+                          GoRoute(
+                            path: ':contractorId',
+                            pageBuilder: (_, state) => _buildPage(
+                              state,
+                              ContractorDetailScreen(
+                                projectId: state.pathParameters['projectId']!,
+                                contractorId:
+                                    state.pathParameters['contractorId']!,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                       GoRoute(
                         path: 'documents',
-                        pageBuilder: (_, state) {
-                          final extra =
-                              state.extra as Map<String, dynamic>?;
-                          return _buildPage(
-                            state,
-                            ProjectDocumentsScreen(
-                              projectId:
-                                  state.pathParameters['projectId']!,
-                              contractorId:
-                                  extra?['contractorId'] as String?,
-                              contractorName:
-                                  extra?['contractorName'] as String?,
+                        pageBuilder: (_, state) => _buildPage(
+                          state,
+                          ProjectDocumentsScreen(
+                            projectId: state.pathParameters['projectId']!,
+                          ),
+                        ),
+                        routes: [
+                          GoRoute(
+                            path: 'link',
+                            pageBuilder: (_, state) => _buildPage(
+                              state,
+                              ProjectLinkDocsScreen(
+                                projectId: state.pathParameters['projectId']!,
+                              ),
+                              fullscreenDialog: true,
                             ),
-                          );
-                        },
+                          ),
+                        ],
                       ),
                     ],
                   ),

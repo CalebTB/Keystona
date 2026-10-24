@@ -1,172 +1,125 @@
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+
 import '../../../core/theme/aurora_colors.dart';
-import '../../../core/theme/aurora_radius.dart';
-import '../../../core/theme/aurora_typography.dart';
+import '../../../core/theme/aurora_scale.dart';
+import '../../../core/theme/aurora_sizes.dart';
 import '../../../core/theme/aurora_spacing.dart';
-
-import '../models/project_photo.dart';
+import '../../../core/theme/aurora_typography.dart';
+import '../../../core/widgets/aurora/aurora_chip.dart';
+import '../../../core/widgets/aurora/aurora_pressable.dart';
 import '../../../core/widgets/aurora/aurora_sheet.dart';
+import '../photos_copy.dart';
 
-/// Shows a platform-adaptive sheet for selecting photo type and optional room tag.
-///
-/// Returns `({String photoType, String? roomTag})` or `null` if cancelled.
-Future<({String photoType, String? roomTag})?> showPhotoUploadTypeSheet(
-    BuildContext context) async {
-  final isIOS = Theme.of(context).platform == TargetPlatform.iOS;
-  if (isIOS) {
-    return showCupertinoModalPopup<({String photoType, String? roomTag})?>(
-      context: context,
-      builder: (_) => Material(
-        type: MaterialType.transparency,
-        child: _TypeSheet(),
-      ),
-    );
-  }
-  return showModalBottomSheet<({String photoType, String? roomTag})?>(
-    context: context,
-    isScrollControlled: true,
-    builder: (_) => _TypeSheet(),
+/// Where a new photo comes from.
+enum PhotoSource { camera, library }
+
+/// What the user chose in the add-photo sheet.
+class PhotoAddChoice {
+  const PhotoAddChoice({required this.source, required this.photoType});
+
+  final PhotoSource source;
+
+  /// `before`, `after` or `progress`.
+  final String photoType;
+}
+
+/// "Add a photo": Before / After / Progress, then camera or library.
+/// Resolves to null when dismissed.
+Future<PhotoAddChoice?> showPhotoUploadTypeSheet(BuildContext context) {
+  return AuroraSheet.showAuto<PhotoAddChoice>(
+    context,
+    title: PhotosCopy.addTitle,
+    child: const _AddPhotoBody(),
   );
 }
 
-class _TypeSheet extends StatefulWidget {
+class _AddPhotoBody extends StatefulWidget {
+  const _AddPhotoBody();
+
   @override
-  State<_TypeSheet> createState() => _TypeSheetState();
+  State<_AddPhotoBody> createState() => _AddPhotoBodyState();
 }
 
-class _TypeSheetState extends State<_TypeSheet> {
-  String _type = 'progress';
-  final _roomCtrl = TextEditingController();
+class _AddPhotoBodyState extends State<_AddPhotoBody> {
+  static const _types = [
+    ('before', PhotosCopy.typeBefore),
+    ('after', PhotosCopy.typeAfter),
+    ('progress', PhotosCopy.typeProgress),
+  ];
 
-  @override
-  void dispose() {
-    _roomCtrl.dispose();
-    super.dispose();
-  }
+  String _type = 'progress';
+
+  void _choose(PhotoSource source) => Navigator.of(context)
+      .pop(PhotoAddChoice(source: source, photoType: _type));
 
   @override
   Widget build(BuildContext context) {
-    return ConstrainedBox(
-      constraints: BoxConstraints(
-        maxHeight: MediaQuery.of(context).size.height * 0.55,
-      ),
-      child: SingleChildScrollView(
-        padding:
-            EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
-        child: Container(
-          decoration: BoxDecoration(
-            color: AuroraColors.paper,
-            borderRadius: AuroraSheet.topRadius(context),
-          ),
-          padding: EdgeInsets.all(AuroraSpacing.screenPadH),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              // Handle.
-              Center(
-                child: Container(
-                  width: 36,
-                  height: 4,
-                  margin: const EdgeInsets.only(bottom: AuroraSpacing.space7),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFE0DFEA),
-                    borderRadius:
-                        AuroraRadius.full,
-                  ),
-                ),
+    final a = context.aurora;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(PhotosCopy.addTypeLabel, style: AuroraType.label),
+        SizedBox(height: a.of(AuroraSpacing.space3)),
+        Wrap(
+          spacing: a.of(AuroraSpacing.space3),
+          runSpacing: a.of(AuroraSpacing.space3),
+          children: [
+            for (final t in _types)
+              FilterPill(
+                label: t.$2,
+                selected: _type == t.$1,
+                onTap: () => setState(() => _type = t.$1),
               ),
+          ],
+        ),
+        SizedBox(height: a.of(AuroraSpacing.space7)),
+        _SourceRow(
+          icon: Icons.photo_camera_outlined,
+          label: PhotosCopy.addCamera,
+          onTap: () => _choose(PhotoSource.camera),
+        ),
+        const Divider(
+          height: AuroraBorders.hairline,
+          thickness: AuroraBorders.hairline,
+          color: AuroraColors.inkBorder,
+        ),
+        _SourceRow(
+          icon: Icons.photo_library_outlined,
+          label: PhotosCopy.addLibrary,
+          onTap: () => _choose(PhotoSource.library),
+        ),
+      ],
+    );
+  }
+}
 
-              Text('Photo Type', style: AuroraType.h3),
-              const SizedBox(height: AuroraSpacing.space7),
+class _SourceRow extends StatelessWidget {
+  const _SourceRow({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
 
-              Wrap(
-                spacing: AuroraSpacing.space3,
-                runSpacing: AuroraSpacing.space3,
-                children: PhotoTypes.all.map((t) {
-                  final selected = _type == t.value;
-                  return GestureDetector(
-                    onTap: () => setState(() => _type = t.value),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: AuroraSpacing.space7,
-                          vertical: AuroraSpacing.space3),
-                      decoration: BoxDecoration(
-                        color: selected
-                            ? AuroraColors.ink
-                            : AuroraColors.paper,
-                        borderRadius:
-                            AuroraRadius.full,
-                        border: Border.all(
-                          color: selected
-                              ? AuroraColors.ink
-                              : AuroraColors.inkBorder,
-                        ),
-                      ),
-                      child: Text(
-                        t.label,
-                        style: AuroraType.label.copyWith(
-                          color: selected
-                              ? AuroraColors.paper
-                              : AuroraColors.ink,
-                          fontWeight: selected
-                              ? FontWeight.w600
-                              : FontWeight.normal,
-                        ),
-                      ),
-                    ),
-                  );
-                }).toList(),
-              ),
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
 
-              const SizedBox(height: AuroraSpacing.space7),
-
-              Text(
-                'Room / Area (optional)',
-                style: AuroraType.bodySm
-                    .copyWith(color: AuroraColors.inkSecondary),
-              ),
-              const SizedBox(height: AuroraSpacing.space1),
-              TextField(
-                controller: _roomCtrl,
-                textCapitalization: TextCapitalization.words,
-                decoration: InputDecoration(
-                  hintText: 'e.g. Master Bathroom',
-                  hintStyle: AuroraType.body
-                      .copyWith(color: AuroraColors.inkTertiary),
-                  border: OutlineInputBorder(
-                    borderRadius: AuroraRadius.md,
-                  ),
-                  contentPadding: const EdgeInsets.symmetric(
-                    horizontal: AuroraSpacing.space7,
-                    vertical: AuroraSpacing.space3,
-                  ),
-                  isDense: true,
-                ),
-              ),
-
-              const SizedBox(height: AuroraSpacing.space9),
-              SizedBox(
-                width: double.infinity,
-                child: FilledButton(
-                  onPressed: () => Navigator.of(context, rootNavigator: true)
-                      .pop((
-                    photoType: _type,
-                    roomTag: _roomCtrl.text.trim().isEmpty
-                        ? null
-                        : _roomCtrl.text.trim(),
-                  )),
-                  style: FilledButton.styleFrom(
-                    backgroundColor: AuroraColors.ink,
-                    padding: EdgeInsets.symmetric(horizontal: 18, vertical: 12),
-                  ),
-                  child: const Text('Continue'),
-                ),
-              ),
-              const SizedBox(height: AuroraSpacing.space7),
-            ],
-          ),
+  @override
+  Widget build(BuildContext context) {
+    final a = context.aurora;
+    return AuroraPressable(
+      onTap: onTap,
+      semanticLabel: label,
+      child: Container(
+        constraints: BoxConstraints(minHeight: a.minControl(AuroraSizes.actionRow)),
+        alignment: Alignment.centerLeft,
+        child: Row(
+          children: [
+            Icon(icon, size: a.of(AuroraIconSizes.xl), color: AuroraColors.ink),
+            SizedBox(width: a.of(AuroraSpacing.space5)),
+            Expanded(child: Text(label, style: AuroraType.rowTitle)),
+          ],
         ),
       ),
     );
