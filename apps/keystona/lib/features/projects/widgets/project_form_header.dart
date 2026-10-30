@@ -45,41 +45,51 @@ class ProjectFormHeader extends StatelessWidget {
           ),
         ),
       ),
-      child: Row(
-        children: [
-          Expanded(
-            child: Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: AuroraPressable(
-                onTap: onCancel,
-                semanticLabel: ProjectsCopy.cancel,
-                enforceTouchTarget: true,
-                child: Text(ProjectsCopy.cancel, style: AuroraType.cancel),
+      child: LayoutBuilder(
+        builder: (context, box) => Row(
+          children: [
+            Expanded(
+              child: Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: AuroraPressable(
+                  onTap: onCancel,
+                  semanticLabel: ProjectsCopy.cancel,
+                  enforceTouchTarget: true,
+                  child: Text(ProjectsCopy.cancel, style: AuroraType.cancel),
+                ),
               ),
             ),
-          ),
-          Flexible(
-            flex: 2,
-            child: Text(
-              title,
-              textAlign: TextAlign.center,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: AuroraType.sheetTitle,
-            ),
-          ),
-          Expanded(
-            child: Align(
-              alignment: AlignmentDirectional.centerEnd,
-              child: SaveButton(
-                label: ProjectsCopy.save,
-                onPressed: onSave,
-                loading: saving,
-                compact: true,
+            // Natural width, capped: the equal Expanded sides keep it centred.
+            ConstrainedBox(
+              constraints: BoxConstraints(
+                maxWidth: box.maxWidth * AuroraSizes.sheetTitleFraction,
+              ),
+              child: Padding(
+                padding: EdgeInsets.symmetric(
+                  horizontal: a.of(AuroraSpacing.space3),
+                ),
+                child: Text(
+                  title,
+                  textAlign: TextAlign.center,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: AuroraType.sheetTitle,
+                ),
               ),
             ),
-          ),
-        ],
+            Expanded(
+              child: Align(
+                alignment: AlignmentDirectional.centerEnd,
+                child: SaveButton(
+                  label: ProjectsCopy.save,
+                  onPressed: onSave,
+                  loading: saving,
+                  compact: true,
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

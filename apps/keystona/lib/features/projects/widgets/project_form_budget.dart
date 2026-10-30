@@ -5,9 +5,8 @@ import '../../../core/theme/aurora_spacing.dart';
 import '../../../core/widgets/aurora/aurora_text_field.dart';
 import '../projects_copy.dart';
 import 'project_choice_chips.dart';
-import 'project_section_label.dart';
 
-/// BUDGET: the total and the cushion chips, with the help line under them.
+/// Budget total: the total and the cushion chips, with the help line under them.
 class ProjectFormBudget extends StatelessWidget {
   const ProjectFormBudget({
     super.key,
@@ -50,8 +49,6 @@ class ProjectFormBudget extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const ProjectSectionLabel(ProjectsCopy.budgetEyebrow),
-        SizedBox(height: a.of(AuroraSpacing.space3)),
         if (showCushion) ...[
           total,
           SizedBox(height: a.of(AuroraSpacing.space5)),

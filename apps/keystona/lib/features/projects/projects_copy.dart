@@ -206,8 +206,7 @@ abstract final class ProjectsCopy {
   static const startLabel = 'Start';
   static const finishLabel = 'Target finish';
   static const datePlaceholder = 'MM / DD';
-  static const budgetEyebrow = 'BUDGET';
-  static const totalLabel = 'Total';
+  static const totalLabel = 'Budget total';
   static const totalHint = r'$0';
   static const cushionLabel = 'CUSHION';
   static const roughNumber = 'A ROUGH NUMBER IS FINE';

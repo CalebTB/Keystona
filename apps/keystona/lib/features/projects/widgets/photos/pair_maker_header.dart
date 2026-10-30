@@ -35,59 +35,79 @@ class PairMakerHeader extends StatelessWidget {
       ),
       decoration: const BoxDecoration(
         border: Border(
-          bottom: BorderSide(color: AuroraColors.inkBorder, width: AuroraBorders.hairline),
+          bottom: BorderSide(
+            color: AuroraColors.inkBorder,
+            width: AuroraBorders.hairline,
+          ),
         ),
       ),
-      child: Row(
-        children: [
-          Expanded(
-            child: Align(
-              alignment: Alignment.centerLeft,
-              child: AuroraPressable(
-                onTap: onCancel,
-                semanticLabel: PhotosCopy.cancel,
-                enforceTouchTarget: true,
-                child: Text(PhotosCopy.cancel, style: AuroraType.cancel),
+      child: LayoutBuilder(
+        builder: (context, box) => Row(
+          children: [
+            Expanded(
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: AuroraPressable(
+                  onTap: onCancel,
+                  semanticLabel: PhotosCopy.cancel,
+                  enforceTouchTarget: true,
+                  child: Text(PhotosCopy.cancel, style: AuroraType.cancel),
+                ),
               ),
             ),
-          ),
-          Flexible(
-            flex: 2,
-            child: Text(
-              PhotosCopy.newPair,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              textAlign: TextAlign.center,
-              style: AuroraType.sheetTitle,
+            ConstrainedBox(
+              constraints: BoxConstraints(
+                maxWidth: box.maxWidth * AuroraSizes.sheetTitleFraction,
+              ),
+              child: Padding(
+                padding: EdgeInsets.symmetric(
+                  horizontal: a.of(AuroraSpacing.space3),
+                ),
+                child: Text(
+                  PhotosCopy.newPair,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.center,
+                  style: AuroraType.sheetTitle,
+                ),
+              ),
             ),
-          ),
-          Expanded(
-            child: Align(
-              alignment: Alignment.centerRight,
-              child: AuroraPressable(
-                onTap: canGo ? onGo : null,
-                semanticLabel: actionLabel,
-                enforceTouchTarget: true,
-                child: Container(
-                  constraints: BoxConstraints(minHeight: a.of(AuroraSizes.buttonHeightSm)),
-                  padding: a.symmetric(horizontal: AuroraSpacing.pillHCompact),
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: canGo ? AuroraColors.cobalt : AuroraColors.inkDisabledFill,
-                    borderRadius: AuroraRadius.full,
-                  ),
-                  child: Text(
-                    actionLabel,
-                    maxLines: 1,
-                    style: AuroraType.buttonSm.copyWith(
-                      color: canGo ? AuroraColors.paper : AuroraColors.inkPlaceholder,
+            Expanded(
+              child: Align(
+                alignment: Alignment.centerRight,
+                child: AuroraPressable(
+                  onTap: canGo ? onGo : null,
+                  semanticLabel: actionLabel,
+                  enforceTouchTarget: true,
+                  child: Container(
+                    constraints: BoxConstraints(
+                      minHeight: a.of(AuroraSizes.buttonHeightSm),
+                    ),
+                    padding: a.symmetric(
+                      horizontal: AuroraSpacing.pillHCompact,
+                    ),
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: canGo
+                          ? AuroraColors.cobalt
+                          : AuroraColors.inkDisabledFill,
+                      borderRadius: AuroraRadius.full,
+                    ),
+                    child: Text(
+                      actionLabel,
+                      maxLines: 1,
+                      style: AuroraType.buttonSm.copyWith(
+                        color: canGo
+                            ? AuroraColors.paper
+                            : AuroraColors.inkPlaceholder,
+                      ),
                     ),
                   ),
                 ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
