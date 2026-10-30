@@ -27,7 +27,10 @@ abstract final class PhotoFormat {
 
   /// Whole days between two dates (calendar days, never negative).
   static int daysBetween(DateTime from, DateTime to) {
-    final d = dayOf(to).difference(dayOf(from)).inDays;
+    // UTC dates: local midnights are 23 h apart across a clock change.
+    final d = DateTime.utc(to.year, to.month, to.day)
+        .difference(DateTime.utc(from.year, from.month, from.day))
+        .inDays;
     return d < 0 ? 0 : d;
   }
 

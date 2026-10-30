@@ -133,6 +133,9 @@ abstract final class AppRoutes {
   static const homeReminders = '/home/reminders';
   static const homeProfile = '/home/profile';
   static const homeScan = '/home/scan';
+
+  /// Notifications list behind the Home bell. Stub until Sprint 8.
+  static const notifications = '/home/notifications';
   static const homeSystemPhotos = '/home/systems/:systemId/photos';
   static const homeAppliancePhotos = '/home/appliances/:applianceId/photos';
   static const homeSystemReminders = '/home/systems/:systemId/reminders';
@@ -580,6 +583,13 @@ final routerProvider = Provider<GoRouter>((ref) {
                     path: 'lifespan',
                     pageBuilder: (_, state) =>
                         _buildPage(state, const HomeLifespanScreen()),
+                  ),
+                  GoRoute(
+                    path: 'notifications',
+                    pageBuilder: (_, state) => _buildPage(
+                      state,
+                      const PlaceholderScreen(name: 'Notifications'),
+                    ),
                   ),
                 ],
               ),

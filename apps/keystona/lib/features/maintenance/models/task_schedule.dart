@@ -25,11 +25,18 @@ abstract final class TaskSchedule {
 
   /// Whole days between the due date and [today] (negative when not yet due).
   static int daysLate(MaintenanceTask task, DateTime today) =>
-      today.difference(dayOf(task.dueDate)).inDays;
+      _calendarDays(dayOf(task.dueDate), today);
 
   /// Whole days from [today] until the task is due.
   static int daysUntil(MaintenanceTask task, DateTime today) =>
-      dayOf(task.dueDate).difference(today).inDays;
+      _calendarDays(today, dayOf(task.dueDate));
+
+  /// Whole calendar days from [from] to [to]. UTC dates, because local
+  /// midnights are 23 h apart across a clock change.
+  static int _calendarDays(DateTime from, DateTime to) =>
+      DateTime.utc(to.year, to.month, to.day)
+          .difference(DateTime.utc(from.year, from.month, from.day))
+          .inDays;
 
   /// How many days before its due date [task] counts as "soon" (amber): the
   /// task's own reminder window (`reminder_days_before`), or the default

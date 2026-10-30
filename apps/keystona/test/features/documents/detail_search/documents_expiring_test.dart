@@ -11,22 +11,37 @@ import 'package:keystona/features/documents/widgets/expiring/expiring_skeleton.d
 import '../../../support/responsive_harness.dart';
 import 'detail_search_support.dart';
 
-FakeExpiringRepository _repo({Completer<void>? gate}) => FakeExpiringRepository(
-      [
-        expiring('bath', 'Bath renovation permit', 32, category: 'Permit'),
-        expiring('ins', 'Homeowners insurance policy', 8,
-            provider: 'Statewide Mutual'),
-        expiring('wash', 'Halden washer warranty', 65, category: 'Warranty'),
-        expiring('term', 'Termite bond', 117, category: 'Contract'),
-        expiring('old1', 'Calder water heater warranty', -400),
-        expiring('old2', 'Previous homeowners policy', -300),
-      ],
-      gate: gate,
-    );
+/// Days from today, held inside the current calendar year. A date in another
+/// year prints its year ("JAN 3, 2027"), which is wider; keeping every fixture
+/// in this year makes the layout tests independent of the day they run on.
+int _inThisYear(int days) {
+  final now = DateTime.now();
+  final today = DateTime(now.year, now.month, now.day);
+  final last = DateTime(now.year, 12, 31).difference(today).inDays;
+  final first = DateTime(now.year, 1, 1).difference(today).inDays;
+  return days.clamp(first, last);
+}
+
+FakeExpiringRepository _repo({Completer<void>? gate, bool sameYear = false}) {
+  int d(int days) => sameYear ? _inThisYear(days) : days;
+  return FakeExpiringRepository([
+    expiring('bath', 'Bath renovation permit', d(32), category: 'Permit'),
+    expiring(
+      'ins',
+      'Homeowners insurance policy',
+      d(8),
+      provider: 'Statewide Mutual',
+    ),
+    expiring('wash', 'Halden washer warranty', d(65), category: 'Warranty'),
+    expiring('term', 'Termite bond', d(117), category: 'Contract'),
+    expiring('old1', 'Calder water heater warranty', d(-400)),
+    expiring('old2', 'Previous homeowners policy', d(-300)),
+  ], gate: gate);
+}
 
 List<Override> _overrides(FakeExpiringRepository repo) => [
-      expiringDocumentsRepositoryProvider.overrideWithValue(repo),
-    ];
+  expiringDocumentsRepositoryProvider.overrideWithValue(repo),
+];
 
 Future<void> _open(WidgetTester tester, FakeExpiringRepository repo) async {
   await openScreen(tester, const DocumentsExpiringScreen(), _overrides(repo));
@@ -40,7 +55,7 @@ void main() {
     testResponsive(
       'expiring list',
       () => const DocumentsExpiringScreen(),
-      wrap: (app) => scopeWrap(_overrides(_repo()), app),
+      wrap: (app) => scopeWrap(_overrides(_repo(sameYear: true)), app),
     );
 
     testResponsive(
@@ -65,37 +80,38 @@ void main() {
     expect(find.byType(ExpiringSkeleton), findsOneWidget);
   });
 
-  testWidgets('groups by urgency, soonest first, with the count in the header', (
-    tester,
-  ) async {
-    await _open(tester, _repo());
-    await tester.pump();
+  testWidgets(
+    'groups by urgency, soonest first, with the count in the header',
+    (tester) async {
+      await _open(tester, _repo());
+      await tester.pump();
 
-    expect(find.text('EVERYTHING WITH AN END DATE · 6'), findsOneWidget);
-    expect(find.text('Expiring'), findsOneWidget);
+      expect(find.text('EVERYTHING WITH AN END DATE · 6'), findsOneWidget);
+      expect(find.text('Expiring'), findsOneWidget);
 
-    // Default range is 90 days: two bands, the 117-day bond is hidden.
-    expect(find.text('NEXT 30 DAYS'), findsOneWidget);
-    expect(find.text('NEXT 90 DAYS'), findsOneWidget);
-    expect(find.text('LATER'), findsNothing);
-    expect(find.text('Termite bond'), findsNothing);
+      // Default range is 90 days: two bands, the 117-day bond is hidden.
+      expect(find.text('NEXT 30 DAYS'), findsOneWidget);
+      expect(find.text('NEXT 90 DAYS'), findsOneWidget);
+      expect(find.text('LATER'), findsNothing);
+      expect(find.text('Termite bond'), findsNothing);
 
-    expect(
-      _top(tester, find.text('NEXT 30 DAYS')) <
-          _top(tester, find.text('NEXT 90 DAYS')),
-      isTrue,
-    );
-    // Within the 90 band the earlier date comes first.
-    expect(
-      _top(tester, find.text('Bath renovation permit')) <
-          _top(tester, find.text('Halden washer warranty')),
-      isTrue,
-    );
-    expect(find.text('8 DAYS'), findsOneWidget);
-    expect(find.text('32 DAYS'), findsOneWidget);
-    expect(find.text('2 MONTHS'), findsOneWidget);
-    expect(find.text('INSURANCE · STATEWIDE MUTUAL'), findsOneWidget);
-  });
+      expect(
+        _top(tester, find.text('NEXT 30 DAYS')) <
+            _top(tester, find.text('NEXT 90 DAYS')),
+        isTrue,
+      );
+      // Within the 90 band the earlier date comes first.
+      expect(
+        _top(tester, find.text('Bath renovation permit')) <
+            _top(tester, find.text('Halden washer warranty')),
+        isTrue,
+      );
+      expect(find.text('8 DAYS'), findsOneWidget);
+      expect(find.text('32 DAYS'), findsOneWidget);
+      expect(find.text('2 MONTHS'), findsOneWidget);
+      expect(find.text('INSURANCE · STATEWIDE MUTUAL'), findsOneWidget);
+    },
+  );
 
   testWidgets('only the inside-30-days card offers Upload renewal', (
     tester,
@@ -183,7 +199,9 @@ void main() {
     await tester.pump();
 
     expect(
-      find.text('WE REMIND YOU 30 DAYS BEFORE EACH ONE · CHANGE IT IN SETTINGS'),
+      find.text(
+        'WE REMIND YOU 30 DAYS BEFORE EACH ONE · CHANGE IT IN SETTINGS',
+      ),
       findsOneWidget,
     );
   });

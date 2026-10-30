@@ -17,7 +17,10 @@ abstract final class ApplianceWarrantyCheck {
 
   /// Whole days from [today] to [expires]; negative once it has ended.
   static int daysLeft(DateTime expires, DateTime today) =>
-      TaskSchedule.dayOf(expires).difference(TaskSchedule.dayOf(today)).inDays;
+      // UTC dates: local midnights are 23 h apart across a clock change.
+      DateTime.utc(expires.year, expires.month, expires.day)
+          .difference(DateTime.utc(today.year, today.month, today.day))
+          .inDays;
 
   /// True while the warranty is still running and ends within [soonDays].
   static bool endsSoon(DateTime? expires, DateTime today) {

@@ -163,6 +163,27 @@ Still open:
 - [ ] Invented copy to review: `projects_copy`, `phases_copy`, `budget_copy`, `contractors_copy`, `project_documents_copy`, `notes_copy`, `photos_copy`.
 - [ ] Not verified on a device or against the PNGs; regression tests were not reverted to prove they fail.
 
+## Sprint 6 (Home tab), built 2026-10-30
+
+Backend: migrations `20261029120000-120200` (profiles columns, health-score fix for turned-off reminders, `get_home_score_breakdown`) and `20261029130000` (column grants on `profiles`; billing and account-state columns are now service-role only). Pre-flight: `design/SPRINT6_PREFLIGHT.md`.
+
+- [ ] Sprint 7: RevenueCat tier and trial changes must be written by a webhook / Edge Function with the service role (clients can no longer write `subscription_tier`, `trial_*`, `account_status`, `deletion_*`).
+- [ ] Nothing calls `markRemindersReviewed`; the "Review your reminders" setup step never ticks. Call it when the maintenance review flow completes.
+- [ ] Kit scores 61 and 34 do not match the 50/30/20 weights (compute 67 and 33); fixtures use the kit numbers. Kit "ABOUT 6 MIN LEFT" computes to 5 (per-step minutes 2+2+1); decide which is right.
+- [ ] `FIRST 30 DAYS` through day 7 then `DAY n OF 30` is a guess. The algorithm doc shows the score on day 31; the RPC withholds when age < 30.
+- [ ] Quick wins card at 4+ overdue and its "back above 50" sentence are unverified.
+- [ ] Mark done on Home has no 3-stage completion animation on the healthy Do-this-next card (overdue rows have one: `completion_collapse.dart`) and no "Nice, it's done" sheet. Coming up rows have no long-press menu.
+- [ ] Snooze reuses the skip sheet (D6); real snooze needs `maintenance_tasks.snoozed_until`.
+- [ ] Freeze banner data is stubbed (no weather source). Bell has no unread data; `/home/notifications` is a placeholder until Sprint 8.
+- [ ] "$200 in repairs" consequence line: templates have no column; the card uses the task description.
+- [ ] Hero trend row wraps at narrow widths and is bottom- not baseline-aligned; check against the PNG. Banners capped at 2; warranty away rows open the appliance; freeze banner tap does nothing.
+- [ ] Promote to core: the pulse dot (a copy now exists in Home setup).
+- [ ] `supabase_home_repository.dart` is 431 lines; split the away/insight queries.
+- [ ] Docs expiring card overflows by 8 px at 320 wide and 2.0x text when the date shows a year (`widgets/expiring/expiring_document_card.dart`).
+- [ ] Day counts used local-midnight differences, which are 39 instead of 40 across a spring-forward change. Fixed in warranty check, photo format and task schedule; grep for other `difference(...).inDays`.
+- [ ] Invented copy to review: `home_copy`, `home_healthy_copy`, `setup_copy`, `home_problem_copy` (error messages, empty Coming up / Insights, documents / paused / celebration insights, "Marked done", "Syncs when you're back online").
+- [ ] Not verified on a device or against the PNGs.
+
 ## Copy to review
 
 The agents wrote copy where the kit had none. Review in one pass: documents (`docs_copy.dart`, `categories_copy.dart`), tasks (`tasks_copy.dart`, `task_form_copy.dart`, `reminders_copy.dart`), auth (`auth_copy.dart`), onboarding, and error/empty/snackbar strings generally.

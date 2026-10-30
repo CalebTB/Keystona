@@ -227,7 +227,8 @@ void main() {
   testWidgets('a warranty ending soon offers a check; tapping adds the task', (
     tester,
   ) async {
-    final soon = DateTime.now().add(const Duration(days: 40));
+    final now = DateTime.now();
+    final soon = DateTime(now.year, now.month, now.day + 40);
     final end =
         '${soon.year}-${soon.month.toString().padLeft(2, '0')}-${soon.day.toString().padLeft(2, '0')}';
     final tasks = RecordingTasks(furnaceTasks());

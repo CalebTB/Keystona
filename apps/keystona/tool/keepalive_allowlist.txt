@@ -11,7 +11,6 @@
 #
 # path (under lib/) | number of keepAlive declarations | why it is safe
 
-features/home/providers/dashboard_provider.dart | 1 | cached data; refetched on refresh
 features/home_profile/providers/appliances_provider.dart | 1 | cached list watched across features
 features/home_profile/providers/home_profile_provider.dart | 1 | cached overview; avoids refetch on every tab switch
 features/home_profile/providers/systems_provider.dart | 1 | cached list watched across features
@@ -22,3 +21,4 @@ features/documents/providers/document_renewal_provider.dart | 1 | stateless repo
 features/onboarding/providers/onboarding_provider.dart | 10 | stateless dependencies + progress persisted per user + property draft scoped to the user (test/features/onboarding/onboarding_draft_scope_test.dart)
 features/emergency/cache/emergency_connectivity.dart | 1 | stateless connectivity probe, no user data
 features/emergency/providers/emergency_repository_provider.dart | 5 | database handle, cache store, photo files, sync service and the repository: the cache must exist before an Emergency screen opens and after it closes (offline). Per-user: the repository rebuilds when the signed-in user changes and CachedEmergencyRepository empties another user's cache (EmergencyCacheStore.ensureOwner; test/features/emergency/cache/emergency_cache_store_test.dart)
+features/home/providers/home_session_provider.dart | 1 | SESSION STATE (hidden banners, the away list, last_app_open written). Must outlive tab switches; in memory only. Rebuilt empty when the signed-in user changes (it watches homeUserIdProvider) and wipes the previous user's offline queue and cache; test/features/home/home_session_provider_test.dart
