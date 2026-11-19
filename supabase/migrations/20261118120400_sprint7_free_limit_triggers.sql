@@ -72,14 +72,11 @@ $$;
 REVOKE ALL ON FUNCTION public.enforce_free_limit() FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.enforce_free_limit() TO service_role;
 
-DROP TRIGGER IF EXISTS trg_free_limit_documents ON public.documents;
-CREATE TRIGGER trg_free_limit_documents BEFORE INSERT ON public.documents
+CREATE OR REPLACE TRIGGER trg_free_limit_documents BEFORE INSERT ON public.documents
   FOR EACH ROW EXECUTE FUNCTION public.enforce_free_limit('25');
-DROP TRIGGER IF EXISTS trg_free_limit_projects ON public.projects;
-CREATE TRIGGER trg_free_limit_projects BEFORE INSERT ON public.projects
+CREATE OR REPLACE TRIGGER trg_free_limit_projects BEFORE INSERT ON public.projects
   FOR EACH ROW EXECUTE FUNCTION public.enforce_free_limit('2');
-DROP TRIGGER IF EXISTS trg_free_limit_contacts ON public.emergency_contacts;
-CREATE TRIGGER trg_free_limit_contacts BEFORE INSERT ON public.emergency_contacts
+CREATE OR REPLACE TRIGGER trg_free_limit_contacts BEFORE INSERT ON public.emergency_contacts
   FOR EACH ROW EXECUTE FUNCTION public.enforce_free_limit('10');
 
 -- Rollback:
