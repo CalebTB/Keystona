@@ -202,6 +202,10 @@ Backend: migrations `20261118120000-120300`, `120500` applied (subscription colu
 - [ ] Invented copy to review: `settings_copy.dart` (`SettingsHubCopy`, `SettingsDataCopy`), `subscription_copy.dart` (paywall unavailable/premium states, Plan footers, gate sheet bodies, projects headline "You already have 2 projects").
 - [ ] Not verified on a device, against the PNGs, or with a sandbox purchase.
 
+## Sprint 8 (Notifications), parked 2026-11-18
+
+Pre-flight done (`design/SPRINT8_PREFLIGHT.md`, decisions D1-D22 unanswered); nothing built. Caleb parked it for lack of time. Needs Firebase setup by Caleb (project, APNs key, FCM service account secret, Android icon). Until then: no inbox (the bell opens a placeholder), overdue status never written, `profiles.timezone` never written, the day-27 trial reminder promised on the paywall is not sent.
+
 ## Copy to review
 
 The agents wrote copy where the kit had none. Review in one pass: documents (`docs_copy.dart`, `categories_copy.dart`), tasks (`tasks_copy.dart`, `task_form_copy.dart`, `reminders_copy.dart`), auth (`auth_copy.dart`), onboarding, and error/empty/snackbar strings generally.
