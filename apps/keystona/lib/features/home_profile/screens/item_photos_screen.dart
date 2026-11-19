@@ -75,16 +75,8 @@ class _ItemPhotosScreenState extends ConsumerState<ItemPhotosScreen> {
 
   Future<void> _add(int count) async {
     if (_busy) return;
-    if (!ref.read(isPremiumProvider) && count >= kFreeItemPhotoLimit) {
-      await UpgradeSheet.show(
-        context,
-        config: const UpgradeSheetConfig(
-          headline: ItemCopy.upgradeHeadline,
-          reason: ItemCopy.upgradeReason,
-          features: ItemCopy.upgradeFeatures,
-          triggerKey: ItemCopy.upgradeKey,
-        ),
-      );
+    if (!ref.read(isPremiumProvider) && count >= FreeLimits.itemPhotos) {
+      await UpgradeSheet.show(context, config: ItemCopy.photoLimitSheet);
       return;
     }
     final notifier = ref.read(itemPhotosProvider(_item).notifier);
@@ -260,7 +252,7 @@ class _ItemPhotosScreenState extends ConsumerState<ItemPhotosScreen> {
           ItemPhotoLimitCard(
             title: premium
                 ? ItemCopy.premiumPhotos(data.count)
-                : ItemCopy.freePhotos(data.count, kFreeItemPhotoLimit),
+                : ItemCopy.freePhotos(data.count, FreeLimits.itemPhotos),
             note: premium ? ItemCopy.premiumPhotosNote : ItemCopy.freePhotosNote,
             busy: _busy,
             onAdd: () => _add(data.count),

@@ -1,3 +1,4 @@
+import 'package:keystona/features/documents/docs_copy.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -143,7 +144,7 @@ void main() {
     await _pump(tester, smart: false, premium: false);
     await tester.tap(find.text('Smart scan'));
     await tester.pumpAndSettle();
-    expect(find.text('Unlock Smart scan'), findsOneWidget);
+    expect(find.text(DocsCopy.smartScanSheet.headline), findsOneWidget);
     expect(find.text('PAGE 1'), findsOneWidget, reason: 'stayed in plain mode');
   });
 

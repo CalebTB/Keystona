@@ -42,17 +42,6 @@ class DocumentUploadScreen extends ConsumerStatefulWidget {
 }
 
 class _DocumentUploadScreenState extends ConsumerState<DocumentUploadScreen> {
-  static const UpgradeSheetConfig _limitUpgrade = UpgradeSheetConfig(
-    headline: 'Unlock Unlimited Documents',
-    reason: 'Your Document Vault is full on the Free plan.',
-    features: [
-      'Unlimited document storage',
-      'Smart scan fills in the details for you',
-      'Full-text search across all docs',
-    ],
-    triggerKey: 'doc_limit',
-  );
-
   @override
   void initState() {
     super.initState();
@@ -198,7 +187,7 @@ class _DocumentUploadScreenState extends ConsumerState<DocumentUploadScreen> {
     ref.read(documentUploadProvider.notifier).clearFailure();
     switch (failure) {
       case UploadFailure.limitReached:
-        UpgradeSheet.show(context, config: _limitUpgrade);
+        UpgradeSheet.show(context, config: DocsCopy.limitSheet);
       case UploadFailure.generic:
         SnackbarService.showError(
           context,

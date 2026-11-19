@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../docs_copy.dart';
 import '../../../core/theme/aurora_docs_b.dart';
 import '../../../core/theme/aurora_scale.dart';
 import '../../../core/theme/aurora_spacing.dart';
@@ -37,25 +38,12 @@ class _DocumentCameraScreenState extends ConsumerState<DocumentCameraScreen> {
   /// The reading card is up.
   bool _reading = false;
 
-  static const UpgradeSheetConfig _upgrade = UpgradeSheetConfig(
-    headline: 'Unlock Smart scan',
-    reason:
-        'Smart scan reads your document and fills in the name, dates and '
-        'what it belongs to.',
-    features: [
-      'Smart scan fills in the details for you',
-      'Unlimited document storage',
-      'Full-text search across all docs',
-    ],
-    triggerKey: 'smart_scan',
-  );
-
   ScanSession get _session =>
       ref.read(scanSessionProvider(smart: widget.startSmart).notifier);
 
   Future<void> _setSmart(bool smart) async {
     if (smart && !ref.read(isPremiumProvider)) {
-      await UpgradeSheet.show(context, config: _upgrade);
+      await UpgradeSheet.show(context, config: DocsCopy.smartScanSheet);
       return;
     }
     _session.setSmart(smart);

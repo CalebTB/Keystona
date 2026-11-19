@@ -1,3 +1,4 @@
+import 'package:keystona/features/home_profile/item_copy.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -91,7 +92,7 @@ void main() {
     expect(find.text('4 of 4 photos on Free'), findsOneWidget);
     await tester.tap(find.text('Add'));
     await settle(tester);
-    expect(find.text('Keep every photo'), findsOneWidget);
+    expect(find.text(ItemCopy.photoLimitSheet.headline), findsOneWidget);
     expect(photos.addedTypes, isEmpty);
   });
 

@@ -1,116 +1,173 @@
-import 'package:flutter/cupertino.dart';
+import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/router/app_router.dart';
 import '../../../core/theme/aurora_colors.dart';
-import '../../../core/theme/aurora_radius.dart';
+import '../../../core/theme/aurora_scale.dart';
 import '../../../core/theme/aurora_spacing.dart';
 import '../../../core/theme/aurora_typography.dart';
-import '../../../core/widgets/aurora/aurora.dart';
+import '../../../core/widgets/error_view.dart';
 import '../../../core/widgets/snackbar_service.dart';
+import '../../../services/providers/service_providers.dart';
+import '../models/account_summary.dart';
+import '../models/data_export_request.dart';
+import '../providers/account_repository_provider.dart';
+import '../providers/export_providers.dart';
+import '../services/export_formatters.dart';
+import '../services/tasks_csv.dart';
+import '../settings_copy.dart';
+import '../widgets/export/export_header.dart';
+import '../widgets/export/export_skeleton.dart';
+import '../widgets/export/home_history_report_card.dart';
+import '../widgets/export/more_exports_group.dart';
+import '../widgets/export/report_stats_grid.dart';
+import '../widgets/export/your_data_card.dart';
 
-class SettingsExportScreen extends StatefulWidget {
+/// Export your home's record (kit SettingsExport): the Premium Home History
+/// Report, the Premium document and task exports, and the free "Request a
+/// copy" on any plan.
+class SettingsExportScreen extends ConsumerStatefulWidget {
   const SettingsExportScreen({super.key});
 
   @override
-  State<SettingsExportScreen> createState() => _SettingsExportScreenState();
+  ConsumerState<SettingsExportScreen> createState() =>
+      _SettingsExportScreenState();
 }
 
-class _SettingsExportScreenState extends State<SettingsExportScreen> {
-  bool _exporting = false;
+class _SettingsExportScreenState extends ConsumerState<SettingsExportScreen> {
+  MoreExport? _busyRow;
+  bool _requesting = false;
 
-  Future<void> _requestExport() async {
-    setState(() => _exporting = true);
-    await Future.delayed(const Duration(seconds: 1));
+  Future<void> _refresh() async {
+    ref.invalidate(accountSummaryProvider);
+    ref.invalidate(exportRequestsProvider);
+    await ref
+        .read(accountSummaryProvider.future)
+        .catchError((_) => const AccountSummary());
+  }
+
+  void _openPremium() => context.push(AppRoutes.settingsPremium);
+
+  void _onReport(bool premium) => premium
+      ? SnackbarService.showInfo(context, SettingsDataCopy.reportSoon)
+      : _openPremium();
+
+  Future<void> _request(ExportKind kind) async {
+    final requests = ref.read(exportRequestsProvider.notifier);
+    setState(() {
+      _requesting = kind == ExportKind.full;
+      _busyRow = kind == ExportKind.documents ? MoreExport.documents : null;
+    });
+    final outcome = await requests.request(kind);
     if (!mounted) return;
-    setState(() => _exporting = false);
-    SnackbarService.showSuccess(
-      context,
-      "Export requested — you'll receive an email shortly.",
-    );
+    setState(() {
+      _requesting = false;
+      _busyRow = null;
+    });
+    switch (outcome) {
+      case ExportOutcome.requested:
+        if (kind == ExportKind.documents) {
+          SnackbarService.showSuccess(
+            context,
+            SettingsDataCopy.exportDocsRequested,
+          );
+        }
+      case ExportOutcome.alreadyOpen:
+        break; // The refreshed request shows as "Requested".
+      case ExportOutcome.rateLimited:
+        SnackbarService.showInfo(context, SettingsDataCopy.exportRateLimited);
+      case ExportOutcome.failed:
+        SnackbarService.showError(context, SettingsDataCopy.exportFailed);
+    }
+  }
+
+  Future<void> _shareTasks() async {
+    final source = ref.read(tasksCsvSourceProvider);
+    final sharer = ref.read(tasksCsvSharerProvider);
+    final box = context.findRenderObject() as RenderBox?;
+    final origin = box == null
+        ? null
+        : box.localToGlobal(Offset.zero) & box.size;
+    setState(() => _busyRow = MoreExport.tasks);
+    try {
+      final rows = await source.rows();
+      if (!mounted) return;
+      if (rows.isEmpty) {
+        SnackbarService.showInfo(context, SettingsDataCopy.csvEmpty);
+        return;
+      }
+      await sharer.share(
+        fileName: SettingsDataCopy.csvFileName,
+        content: TasksCsv.build(rows),
+        origin: origin,
+      );
+    } catch (_) {
+      if (mounted) {
+        SnackbarService.showError(context, SettingsDataCopy.csvFailed);
+      }
+    } finally {
+      if (mounted) setState(() => _busyRow = null);
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    return CupertinoPageScaffold(
+    final a = context.aurora;
+    final summary = ref.watch(accountSummaryProvider);
+    final premium = ref.watch(isPremiumProvider);
+    final latest = ref.watch(exportRequestsProvider).value;
+
+    return Scaffold(
       backgroundColor: AuroraColors.paper,
-      navigationBar: CupertinoNavigationBar(
-        backgroundColor: AuroraColors.paper,
-        border: null,
-        middle: const Text('Export My Data'),
-        leading: CupertinoButton(
-          padding: EdgeInsets.zero,
-          onPressed: () => context.pop(),
-          child: const Text('Back'),
-        ),
-      ),
-      child: SafeArea(
+      body: SafeArea(
         bottom: false,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: AuroraSpacing.screenPadH,
-          ).copyWith(top: AuroraSpacing.space7),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // ── Section header ────────────────────────────────────────
-              const _SectionHeader(
-                dot: AuroraColors.cobalt,
-                label: 'YOUR DATA',
-              ),
-              const SizedBox(height: AuroraSpacing.space3),
-
-              Text(
-                'Download a copy of everything Keystona stores about your home — documents, tasks, systems, and more.',
-                style: AuroraType.body.copyWith(
-                  color: AuroraColors.inkSecondary,
+        child: RefreshIndicator(
+          onRefresh: _refresh,
+          child: CustomScrollView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            slivers: [
+              SliverToBoxAdapter(
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(maxWidth: a.contentMaxWidth),
+                    child: Padding(
+                      padding: EdgeInsets.fromLTRB(
+                        a.of(AuroraSpacing.screenPadH),
+                        a.of(AuroraSpacing.screenPadTop),
+                        a.of(AuroraSpacing.screenPadH),
+                        a.of(AuroraSpacing.screenPadBottom),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        spacing: a.of(AuroraSpacing.space8),
+                        children: [
+                          ExportHeader(onBack: () => context.pop()),
+                          summary.when(
+                            loading: () => const ExportSkeleton(),
+                            error: (_, _) => ErrorView(
+                              message: SettingsDataCopy.exportLoadFailed,
+                              onRetry: _refresh,
+                            ),
+                            data: (s) => _Content(
+                              summary: s,
+                              premium: premium,
+                              latest: latest,
+                              requesting: _requesting,
+                              busyRow: _busyRow,
+                              onReport: () => _onReport(premium),
+                              onDocuments: premium
+                                  ? () => _request(ExportKind.documents)
+                                  : _openPremium,
+                              onTasks: premium ? _shareTasks : _openPremium,
+                              onRequest: () => _request(ExportKind.full),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
                 ),
-              ),
-
-              const SizedBox(height: AuroraSpacing.space8),
-
-              // ── Export items ──────────────────────────────────────────
-              _ExportItem(
-                iconBg: AuroraColors.cobaltDim,
-                iconColor: AuroraColors.cobalt,
-                icon: CupertinoIcons.doc_text,
-                title: 'Documents',
-                subtitle: 'All uploaded files and metadata',
-              ),
-              const SizedBox(height: AuroraSpacing.space3),
-              _ExportItem(
-                iconBg: AuroraColors.limeDim,
-                iconColor: AuroraColors.limeDeep,
-                icon: CupertinoIcons.wrench,
-                title: 'Maintenance tasks',
-                subtitle: 'History and completion records',
-              ),
-              const SizedBox(height: AuroraSpacing.space3),
-              _ExportItem(
-                iconBg: AuroraColors.coralDim,
-                iconColor: AuroraColors.coral,
-                icon: CupertinoIcons.house,
-                title: 'Home profile',
-                subtitle: 'Property details, systems, appliances',
-              ),
-
-              const SizedBox(height: AuroraSpacing.space10),
-
-              // ── CTA: cobalt SaveButton ────────────────────────────────
-              SaveButton(
-                label: 'Request export',
-                onPressed: _exporting ? null : _requestExport,
-                loading: _exporting,
-                expand: true,
-              ),
-
-              const SizedBox(height: AuroraSpacing.space7),
-
-              Text(
-                "You'll receive an email with a download link within 24 hours.",
-                style: AuroraType.bodySm.copyWith(
-                  color: AuroraColors.inkTertiary,
-                ),
-                textAlign: TextAlign.center,
               ),
             ],
           ),
@@ -120,95 +177,101 @@ class _SettingsExportScreenState extends State<SettingsExportScreen> {
   }
 }
 
-// ── Section header — dot + label ──────────────────────────────────────────────
+/// The three blocks under the header once the counts are in.
+class _Content extends StatelessWidget {
+  const _Content({
+    required this.summary,
+    required this.premium,
+    required this.latest,
+    required this.requesting,
+    required this.busyRow,
+    required this.onReport,
+    required this.onDocuments,
+    required this.onTasks,
+    required this.onRequest,
+  });
 
-class _SectionHeader extends StatelessWidget {
-  const _SectionHeader({required this.dot, required this.label});
-
-  final Color dot;
-  final String label;
+  final AccountSummary summary;
+  final bool premium;
+  final DataExportRequest? latest;
+  final bool requesting;
+  final MoreExport? busyRow;
+  final VoidCallback onReport;
+  final VoidCallback onDocuments;
+  final VoidCallback onTasks;
+  final VoidCallback onRequest;
 
   @override
   Widget build(BuildContext context) {
-    return Row(
+    final gap = context.aurora.of(AuroraSpacing.space8);
+    final stats = <ReportStat>[
+      (value: '${summary.itemsCount}', label: SettingsDataCopy.statSystems),
+      (
+        value: '${summary.taskCompletionsCount}',
+        label: SettingsDataCopy.statMaintenance,
+      ),
+      (
+        value: '${summary.projectsCount}',
+        label: SettingsDataCopy.statProjects(
+          ExportFormatters.compactMoney(summary.projectsActualSpent),
+        ),
+      ),
+      (value: '${summary.documentsCount}', label: SettingsDataCopy.statDocs),
+    ];
+    final now = DateTime.now();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: gap,
       children: [
-        Container(
-          width: 7,
-          height: 7,
-          decoration: BoxDecoration(
-            color: dot,
-            borderRadius: const BorderRadius.all(Radius.circular(2)),
+        HomeHistoryReportCard(
+          stats: stats,
+          isPremium: premium,
+          onPressed: onReport,
+        ),
+        _Section(
+          label: SettingsCopy.exportMore,
+          child: MoreExportsGroup(
+            isPremium: premium,
+            documentsMeta: SettingsDataCopy.exportAllDocsMeta(
+              summary.documentsCount,
+              ExportFormatters.bytes(summary.documentsBytes),
+            ),
+            tasksMeta: SettingsDataCopy.exportTasksMeta(
+              summary.taskCompletionsCount,
+            ),
+            onDocuments: onDocuments,
+            onTasks: onTasks,
+            busy: busyRow,
           ),
         ),
-        const SizedBox(width: 6),
-        Text(label.toUpperCase(), style: AuroraType.label),
+        YourDataCard(
+          line: ExportFormatters.lineFor(latest, now),
+          weekday: ExportFormatters.emailWeekday(latest?.requestedAt ?? now),
+          busy: requesting,
+          onRequest: onRequest,
+        ),
       ],
     );
   }
 }
 
-// ── Export item tile ──────────────────────────────────────────────────────────
+class _Section extends StatelessWidget {
+  const _Section({required this.label, required this.child});
 
-class _ExportItem extends StatelessWidget {
-  const _ExportItem({
-    required this.iconBg,
-    required this.iconColor,
-    required this.icon,
-    required this.title,
-    required this.subtitle,
-  });
-
-  final Color iconBg;
-  final Color iconColor;
-  final IconData icon;
-  final String title;
-  final String subtitle;
+  final String label;
+  final Widget child;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AuroraSpacing.space6,
-        vertical: 13,
-      ),
-      decoration: BoxDecoration(
-        color: AuroraColors.butter,
-        borderRadius: AuroraRadius.lg,
-        border: Border.all(color: AuroraColors.inkBorder),
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 28,
-            height: 28,
-            decoration: BoxDecoration(
-              color: iconBg,
-              borderRadius: AuroraRadius.sm,
-            ),
-            child: Icon(icon, size: 14, color: iconColor),
-          ),
-          const SizedBox(width: AuroraSpacing.space5),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  style: AuroraType.body.copyWith(
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                Text(
-                  subtitle,
-                  style: AuroraType.bodySm.copyWith(
-                    color: AuroraColors.inkSecondary,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: context.aurora.of(AuroraSpacing.space3),
+      children: [
+        Text(label, style: _eyebrow),
+        child,
+      ],
     );
   }
+
+  static TextStyle get _eyebrow => AuroraType.label;
 }

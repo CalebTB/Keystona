@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart' show TargetPlatform, defaultTargetPlatform;
+
 class AppConfig {
   static const String supabaseUrl = String.fromEnvironment(
     'SUPABASE_URL',
@@ -21,6 +23,17 @@ class AppConfig {
     defaultValue: 'test_bjTwAPcHTznQgOXzvyNPXCRwirU',
   );
   static const String revenuecatGoogleKey = String.fromEnvironment('REVENUECAT_GOOGLE_KEY');
+
+  /// The public RevenueCat key for this platform: Apple on iOS, Google
+  /// everywhere else. Empty when that key was not provided.
+  static String get revenuecatKey =>
+      defaultTargetPlatform == TargetPlatform.iOS
+          ? revenuecatAppleKey
+          : revenuecatGoogleKey;
+
+  /// False until a key exists for this platform. Every RevenueCat call is
+  /// skipped while false, so the app runs (as Free) without store setup.
+  static bool get revenuecatConfigured => revenuecatKey.isNotEmpty;
   /// Defaults to 'production', NOT 'development'. The default is the value a
   /// build gets when someone forgets --dart-define, and the two failure modes
   /// are not symmetric: defaulting to development ships a release with crash

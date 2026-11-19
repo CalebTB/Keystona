@@ -70,7 +70,7 @@ void main() {
       await tester.pump();
 
       expect(
-        find.text('12 OF $kFreeDocumentLimit · FREE PLAN'),
+        find.text('12 OF ${FreeLimits.documents} · FREE PLAN'),
         findsOneWidget,
       );
       expect(find.text('1 expiring soon'), findsOneWidget);
@@ -124,7 +124,7 @@ void main() {
       await tester.pump();
       await tester.pump();
       expect(find.byType(DocsEmptyView), findsOneWidget);
-      expect(find.text('0 OF $kFreeDocumentLimit · FREE PLAN'), findsOneWidget);
+      expect(find.text('0 OF ${FreeLimits.documents} · FREE PLAN'), findsOneWidget);
       expect(find.text('Your vault is ready'), findsOneWidget);
       expect(find.text('Add a document'), findsOneWidget);
       expect(find.text('Scan with camera'), findsOneWidget);
@@ -263,7 +263,7 @@ void main() {
       final visited = <String>[];
       final data = populatedData();
       final full = DocsTabData(
-        totalCount: kFreeDocumentLimit,
+        totalCount: FreeLimits.documents,
         recent: data.recent,
         expiring: data.expiring,
       );
@@ -277,7 +277,7 @@ void main() {
       final visited = <String>[];
       final data = populatedData();
       final full = DocsTabData(
-        totalCount: kFreeDocumentLimit,
+        totalCount: FreeLimits.documents,
         recent: data.recent,
         expiring: data.expiring,
       );

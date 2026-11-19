@@ -2,16 +2,9 @@ import '../models/project.dart';
 import '../models/project_overview.dart';
 import '../models/project_phase.dart';
 
-/// Thrown by [ProjectsRepository.createProject] when a free-plan user already
-/// has [limit] projects (every non-deleted project counts, whatever its
-/// status). The UI shows the upgrade sheet.
-class ProjectLimitReachedException implements Exception {
-  const ProjectLimitReachedException(this.limit);
-  final int limit;
-
-  @override
-  String toString() => 'ProjectLimitReachedException(limit: $limit)';
-}
+// Moved to `free_limits.dart`; re-exported so existing imports keep working.
+export '../../subscription/models/free_limits.dart'
+    show ProjectLimitReachedException;
 
 /// Data access for projects. Screens and providers depend on this interface
 /// only; tests override it with `FakeProjectsRepository`.

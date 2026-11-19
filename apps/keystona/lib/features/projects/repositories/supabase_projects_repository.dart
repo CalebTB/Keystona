@@ -1,5 +1,6 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../subscription/models/free_limits.dart';
 import '../models/project.dart';
 import '../models/project_budget_item.dart';
 import '../models/budget_category.dart';
@@ -218,7 +219,7 @@ class SupabaseProjectsRepository implements ProjectsRepository {
       throw const ProjectLimitReachedException(ProjectLimit.free);
     }
 
-    final row = await _client
+    final row = await FreeLimits.mapServerLimit(() => _client
         .from('projects')
         .insert(normalizeWrite({
           'property_id': propertyId,
@@ -236,7 +237,7 @@ class SupabaseProjectsRepository implements ProjectsRepository {
           'appliance_id': applianceId,
         }))
         .select(ProjectsColumns.project)
-        .single();
+        .single());
     final project = Project.fromJson(row);
 
     try {

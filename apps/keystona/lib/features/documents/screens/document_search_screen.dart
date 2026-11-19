@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../docs_copy.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/theme/aurora_colors.dart';
 import '../../../core/theme/aurora_motion.dart';
@@ -115,19 +116,7 @@ class _DocumentSearchScreenState extends ConsumerState<DocumentSearchScreen> {
   }
 
   void _upgrade() {
-    UpgradeSheet.show(
-      context,
-      config: const UpgradeSheetConfig(
-        headline: 'Unlock Full-Text Search',
-        reason: 'Free accounts can search by name and category only.',
-        features: [
-          'Search inside every document with OCR',
-          'Find any text across your entire vault',
-          'Instant results with highlighted snippets',
-        ],
-        triggerKey: 'document_full_text_search',
-      ),
-    );
+    UpgradeSheet.show(context, config: DocsCopy.fullTextSearchSheet);
   }
 
   Future<void> _retryResults() async {
@@ -174,11 +163,7 @@ class _DocumentSearchScreenState extends ConsumerState<DocumentSearchScreen> {
                 onCancel: _cancel,
               ),
             ),
-            Expanded(
-              child: showResults
-                  ? _results(categoryName)
-                  : _start(),
-            ),
+            Expanded(child: showResults ? _results(categoryName) : _start()),
           ],
         ),
       ),

@@ -18,7 +18,7 @@ abstract final class DocsCopy {
   /// "12 OF 25 · FREE PLAN" on the free plan, "12 DOCUMENTS · PREMIUM" after.
   static String eyebrow(int count, {required bool isPremium}) => isPremium
       ? '$count ${count == 1 ? 'DOCUMENT' : 'DOCUMENTS'} · PREMIUM'
-      : '$count OF $kFreeDocumentLimit · FREE PLAN';
+      : '$count OF ${FreeLimits.documents} · FREE PLAN';
 
   static String expiringSubtitle(int count) => '$count expiring soon';
 
@@ -164,16 +164,37 @@ abstract final class DocsCopy {
   // ─── Free-plan limit ────────────────────────────────────────────────────────
 
   static const UpgradeSheetConfig limitSheet = UpgradeSheetConfig(
-    headline: 'Unlock Unlimited Documents',
-    reason:
-        'Your Document Vault is full with $kFreeDocumentLimit documents on '
-        'the Free plan.',
-    features: [
-      'Unlimited document storage',
-      'Full-text search across all docs',
-      'Home health score tracking',
-      'Weather-based maintenance alerts',
-    ],
+    eyebrow:
+        'FREE PLAN · ${FreeLimits.documents} OF ${FreeLimits.documents} '
+        'DOCUMENTS',
+    headline: 'Your vault is full',
+    body:
+        'Free keeps ${FreeLimits.documents} documents. Everything you added '
+        'stays; Premium lifts the cap.',
+    ctaLabel: 'Unlimited documents with Premium',
     triggerKey: 'doc_limit',
+  );
+
+  /// Smart scan is Premium: document, receipt and insurance auto-fill. The
+  /// label scan for systems stays free.
+  static const UpgradeSheetConfig smartScanSheet = UpgradeSheetConfig(
+    eyebrow: 'FREE PLAN · SMART SCAN',
+    headline: 'Let Smart scan fill it in',
+    body:
+        'Smart scan reads your document and fills in the name, dates and '
+        'what it belongs to.',
+    ctaLabel: 'Get Smart scan with Premium',
+    triggerKey: 'smart_scan',
+  );
+
+  /// Searching inside document text is Premium.
+  static const UpgradeSheetConfig fullTextSearchSheet = UpgradeSheetConfig(
+    eyebrow: 'FREE PLAN · SEARCH',
+    headline: 'Search inside every document',
+    body:
+        'Free searches by name and category. Premium reads the text inside '
+        'each document too.',
+    ctaLabel: 'Search everything with Premium',
+    triggerKey: 'document_full_text_search',
   );
 }

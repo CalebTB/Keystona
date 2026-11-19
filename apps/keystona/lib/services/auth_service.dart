@@ -10,7 +10,14 @@ import 'supabase_service.dart';
 ///
 /// Never log user credentials or PII in this class.
 class AuthService {
+  AuthService({Future<void> Function()? onSignedOut})
+    : _onSignedOut = onSignedOut;
+
   final _client = SupabaseService.client;
+
+  /// Cleanup that must follow every sign-out (RevenueCat log-out). Runs even
+  /// when the server call fails, and never throws.
+  final Future<void> Function()? _onSignedOut;
 
   /// The currently signed-in user, or null if not authenticated.
   User? get currentUser => _client.auth.currentUser;
@@ -66,8 +73,16 @@ class AuthService {
   /// Signs out the current user and clears the local session.
   ///
   /// Throws on network failure when the server cannot be reached.
-  Future<void> signOut() {
-    return _client.auth.signOut();
+  Future<void> signOut() async {
+    try {
+      await _client.auth.signOut();
+    } finally {
+      try {
+        await _onSignedOut?.call();
+      } catch (_) {
+        // Cleanup is best effort.
+      }
+    }
   }
 
   /// Sends a password reset email to [email].

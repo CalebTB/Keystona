@@ -3,40 +3,19 @@ import 'dart:async';
 import 'package:purchases_flutter/purchases_flutter.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
+import '../../../core/config.dart';
 import '../../../services/supabase_service.dart';
+
+export '../models/free_limits.dart';
 
 part 'subscription_provider.g.dart';
 
-// ── Custom exceptions ─────────────────────────────────────────────────────────
-
-/// Thrown by [DocumentsNotifier.add] when a free-tier user has reached the
-/// 25-document limit.
-class DocumentLimitException implements Exception {
-  const DocumentLimitException();
-}
-
-/// Thrown by [ProjectsNotifier.createProject] when a free-tier user has
-/// reached the 2-project limit.
-class ProjectLimitException implements Exception {
-  const ProjectLimitException();
-}
-
-// ── Free-tier limits ──────────────────────────────────────────────────────────
-
-/// Maximum number of documents for free-tier accounts.
-const kFreeDocumentLimit = 25;
-
-/// Maximum number of active projects for free-tier accounts.
-const kFreeProjectLimit = 2;
-
-/// Maximum number of photos per system or appliance for free-tier accounts.
-/// Enforced in the app only (no server limit).
-const kFreeItemPhotoLimit = 4;
+// Limits and their exceptions live in `models/free_limits.dart`.
 
 // ── Trial status ──────────────────────────────────────────────────────────────
 
-/// Trial and grace-period state for the current user, derived from the
-/// `profiles` table.
+/// Trial state for the current user, derived from the `profiles` table. There
+/// is no grace period after a trial (Sprint 7, D4).
 class TrialStatus {
   const TrialStatus({
     this.trialEndsAt,
@@ -50,40 +29,15 @@ class TrialStatus {
   ///
   /// Deliberately NOT gated on `subscriptionTier == 'premium'`. A signup trial
   /// sits on a row whose tier is still the `'free'` default — nothing writes
-  /// that column — so requiring premium here meant [shouldShowTrialBanner] was
-  /// always false and the trial banner never rendered. Same root cause as the
-  /// premium gate; see [PremiumAccess].
+  /// that column. Same root cause as the premium gate; see [PremiumAccess].
   bool get isInTrial =>
       trialEndsAt != null && DateTime.now().isBefore(trialEndsAt!);
-
-  /// True when the trial has ended but the 14-day grace period has not expired.
-  bool get isInGracePeriod {
-    if (trialEndsAt == null) return false;
-    final now = DateTime.now();
-    if (now.isBefore(trialEndsAt!)) return false;
-    final gracePeriodEnd = trialEndsAt!.add(const Duration(days: 14));
-    return now.isBefore(gracePeriodEnd);
-  }
 
   /// Days remaining until the trial expires. Returns 0 when not in trial.
   int get daysRemainingInTrial {
     if (trialEndsAt == null) return 0;
     return trialEndsAt!.difference(DateTime.now()).inDays.clamp(0, 30);
   }
-
-  /// Days until documents are archived (trial end + 14 days = day 44).
-  int get daysUntilArchive {
-    if (trialEndsAt == null) return 0;
-    final archiveDate = trialEndsAt!.add(const Duration(days: 14));
-    return archiveDate.difference(DateTime.now()).inDays.clamp(0, 44);
-  }
-
-  /// Show a trial-ending warning when 5 or fewer days remain.
-  bool get shouldShowTrialBanner =>
-      isInTrial && daysRemainingInTrial <= 5;
-
-  /// Show a grace-period warning banner.
-  bool get shouldShowGraceBanner => isInGracePeriod;
 }
 
 // ── Providers ─────────────────────────────────────────────────────────────────
@@ -94,6 +48,10 @@ class TrialStatus {
 /// updates so any purchase or cancellation is reflected in real-time.
 @riverpod
 Stream<CustomerInfo> customerInfoStream(Ref ref) {
+  // No store key yet: never touch the SDK. The stream stays loading, which
+  // `PremiumAccess` reads as "unknown" and answers from the server tier.
+  if (!AppConfig.revenuecatConfigured) return const Stream<CustomerInfo>.empty();
+
   final controller = StreamController<CustomerInfo>();
 
   // Eagerly emit the current state so the first frame is not empty.

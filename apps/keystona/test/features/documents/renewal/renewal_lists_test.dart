@@ -132,7 +132,7 @@ void main() {
       final visited = <String>[];
       final data = populatedData();
       final full = DocsTabData(
-        totalCount: kFreeDocumentLimit,
+        totalCount: FreeLimits.documents,
         recent: data.recent,
         expiring: data.expiring,
       );

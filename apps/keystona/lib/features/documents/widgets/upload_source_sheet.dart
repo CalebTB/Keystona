@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../docs_copy.dart';
 import '../../../core/widgets/aurora/aurora_sheet.dart';
 import '../../../core/widgets/upgrade_sheet.dart';
 import '../../../services/providers/service_providers.dart';
@@ -15,19 +16,6 @@ import 'upload/upload_source_actions.dart';
 /// [onFilePicked] runs when a file is ready, and the caller then opens the
 /// new-document form.
 abstract final class UploadSourceSheet {
-  static const UpgradeSheetConfig _smartScanUpgrade = UpgradeSheetConfig(
-    headline: 'Unlock Smart scan',
-    reason:
-        'Smart scan reads your document and fills in the name, dates and '
-        'what it belongs to.',
-    features: [
-      'Smart scan fills in the details for you',
-      'Unlimited document storage',
-      'Full-text search across all docs',
-    ],
-    triggerKey: 'smart_scan',
-  );
-
   static Future<void> show(
     BuildContext context,
     WidgetRef ref, {
@@ -74,7 +62,7 @@ abstract final class UploadSourceSheet {
   }
 
   static Future<bool> _offerUpgrade(BuildContext context) async {
-    await UpgradeSheet.show(context, config: _smartScanUpgrade);
+    await UpgradeSheet.show(context, config: DocsCopy.smartScanSheet);
     return false;
   }
 }

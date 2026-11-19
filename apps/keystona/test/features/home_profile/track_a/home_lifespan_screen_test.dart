@@ -1,3 +1,4 @@
+import 'package:keystona/features/home_profile/home_followup_copy.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
@@ -187,8 +188,8 @@ void main() {
       SharedPreferences.setMockInitialValues({});
       await pump(t, use: overrides(premium: false));
       await tapText(t, find.text('Unlock with Premium'));
-      expect(find.text('Plan what to set aside'), findsOneWidget);
-      expect(find.text('See Premium Plans'), findsOneWidget);
+      expect(find.text(HomeFollowupCopy.upgradeSheet.headline), findsOneWidget);
+      expect(find.text(HomeFollowupCopy.upgradeSheet.ctaLabel), findsOneWidget);
     });
 
     testWidgets('locked card holds its place at 320 wide and text x2', (

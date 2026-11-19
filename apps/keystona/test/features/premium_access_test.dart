@@ -109,39 +109,38 @@ void main() {
     });
   });
 
-  group('trial and grace boundaries', () {
-    test('the instant a trial expires it is no longer a trial', () {
+  group('trial boundaries (no grace period)', () {
+    test('the instant a trial expires access ends', () {
       final access = resolve(entitlements: const {}, trialEndsAt: now);
-      expect(access.source, PremiumSource.gracePeriod,
-          reason: 'expiry is exclusive — at exactly trialEndsAt the trial is over');
-      expect(access.isPremium, isTrue, reason: 'grace still grants access');
+      expect(access.isPremium, isFalse,
+          reason: 'expiry is exclusive and nothing extends it');
+      expect(access.source, PremiumSource.none);
     });
 
-    test('inside the grace period access is retained', () {
+    test('a day after the trial there is no grace access', () {
       final access = resolve(
         entitlements: const {},
-        trialEndsAt: now.subtract(const Duration(days: 13)),
-      );
-      expect(access.isPremium, isTrue);
-      expect(access.source, PremiumSource.gracePeriod);
-    });
-
-    test('one day past grace, access is gone', () {
-      final access = resolve(
-        entitlements: const {},
-        trialEndsAt: now.subtract(const Duration(days: 15)),
+        trialEndsAt: now.subtract(const Duration(days: 1)),
       );
       expect(access.isPremium, isFalse);
       expect(access.source, PremiumSource.none);
     });
 
-    test('the grace boundary is exclusive at exactly +14 days', () {
+    test('inside the trial access is granted', () {
       final access = resolve(
         entitlements: const {},
-        trialEndsAt: now.subtract(const Duration(days: 14)),
+        trialEndsAt: now.add(const Duration(days: 1)),
       );
-      expect(access.isPremium, isFalse,
-          reason: 'at exactly trialEndsAt + grace, access has ended');
+      expect(access.isPremium, isTrue);
+      expect(access.source, PremiumSource.trial);
+    });
+
+    test('an entitlement still wins after the stored trial date passed', () {
+      final access = resolve(
+        entitlements: {kProEntitlementId},
+        trialEndsAt: now.subtract(const Duration(days: 30)),
+      );
+      expect(access.source, PremiumSource.entitlement);
     });
   });
 
@@ -190,47 +189,33 @@ void main() {
   });
 }
 
-/// `TrialStatus` lives in the provider file and carries the banner logic.
-/// Its getters had the same defect as the premium gate: `isInTrial` required
-/// `subscriptionTier == 'premium'`, a value nothing writes, so the trial
-/// banner could never render.
+/// `TrialStatus` lives in the provider file. `isInTrial` must not require
+/// `subscriptionTier == 'premium'`, a value nothing writes. There is no grace
+/// period after a trial (Sprint 7, D4).
 void trialStatusTests() {
-  group('TrialStatus banner getters', () {
-    test('a trial on a free-tier row shows the banner', () {
+  group('TrialStatus', () {
+    test('a trial on a free-tier row is in trial', () {
       final status = TrialStatus(
         subscriptionTier: 'free',
         trialEndsAt: DateTime.now().add(const Duration(days: 3)),
       );
       expect(status.isInTrial, isTrue);
-      expect(status.shouldShowTrialBanner, isTrue,
-          reason: '3 days left is inside the 5-day warning window');
+      expect(status.daysRemainingInTrial, inInclusiveRange(2, 3));
     });
 
-    test('no banner when the trial is comfortably far off', () {
-      final status = TrialStatus(
-        subscriptionTier: 'free',
-        trialEndsAt: DateTime.now().add(const Duration(days: 20)),
-      );
-      expect(status.isInTrial, isTrue);
-      expect(status.shouldShowTrialBanner, isFalse);
-    });
-
-    test('an expired trial is in grace, not in trial', () {
+    test('an expired trial is simply over: no grace', () {
       final status = TrialStatus(
         subscriptionTier: 'free',
         trialEndsAt: DateTime.now().subtract(const Duration(days: 2)),
       );
       expect(status.isInTrial, isFalse);
-      expect(status.isInGracePeriod, isTrue);
-      expect(status.shouldShowGraceBanner, isTrue);
+      expect(status.daysRemainingInTrial, 0);
     });
 
-    test('no trial date means no banners at all', () {
+    test('no trial date means not in trial', () {
       const status = TrialStatus(subscriptionTier: 'free');
       expect(status.isInTrial, isFalse);
-      expect(status.isInGracePeriod, isFalse);
-      expect(status.shouldShowTrialBanner, isFalse);
-      expect(status.shouldShowGraceBanner, isFalse);
+      expect(status.daysRemainingInTrial, 0);
     });
   });
 }

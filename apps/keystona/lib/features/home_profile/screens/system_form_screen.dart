@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 
+import '../item_copy.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/theme/aurora_motion.dart';
 import '../../../core/theme/aurora_scale.dart';
@@ -126,16 +127,8 @@ class _SystemFormScreenState extends ConsumerState<SystemFormScreen> {
 
   Future<void> _addPhoto() async {
     final premium = ref.read(isPremiumProvider);
-    if (!premium && _form.photos.length >= kFreeItemPhotoLimit) {
-      await UpgradeSheet.show(
-        context,
-        config: const UpgradeSheetConfig(
-          headline: SystemsCopy.photoLimitHeadline,
-          reason: SystemsCopy.photoLimitReason,
-          features: SystemsCopy.photoLimitFeatures,
-          triggerKey: SystemsCopy.photoLimitKey,
-        ),
-      );
+    if (!premium && _form.photos.length >= FreeLimits.itemPhotos) {
+      await UpgradeSheet.show(context, config: ItemCopy.photoLimitSheet);
       return;
     }
     final source = ref.read(photoSourceProvider);
@@ -189,7 +182,9 @@ class _SystemFormScreenState extends ConsumerState<SystemFormScreen> {
 
   Future<void> _saveEdit() async {
     final id = widget.existingSystem!.id;
-    await ref.read(systemDetailProvider(id).notifier).updateSystem(_form.toRow());
+    await ref
+        .read(systemDetailProvider(id).notifier)
+        .updateSystem(_form.toRow());
     if (!mounted) return;
     SnackbarService.showSuccess(context, SystemsCopy.updated);
     context.pop();
@@ -317,8 +312,10 @@ class _SystemFormScreenState extends ConsumerState<SystemFormScreen> {
               form: _form,
               online: online,
               showTasksSwitch: !_editing,
-              onOfflineTasks: () =>
-                  SnackbarService.showInfo(context, SystemsCopy.addTasksOffline),
+              onOfflineTasks: () => SnackbarService.showInfo(
+                context,
+                SystemsCopy.addTasksOffline,
+              ),
             ),
             if (_form.showScanSpecs) SystemScanSpecsSection(form: _form),
             if (_editing)

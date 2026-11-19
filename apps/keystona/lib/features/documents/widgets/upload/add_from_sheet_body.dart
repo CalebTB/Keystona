@@ -78,7 +78,7 @@ class _PlanLine extends ConsumerWidget {
     return Padding(
       padding: EdgeInsets.only(top: context.aurora.of(AuroraSpacing.space1)),
       child: Text(
-        '$used OF $kFreeDocumentLimit ON FREE',
+        '$used OF ${FreeLimits.documents} ON FREE',
         style: AuroraType.meta.copyWith(color: AuroraColors.inkSecondary),
       ),
     );

@@ -1,3 +1,4 @@
+import 'package:keystona/features/home_profile/item_copy.dart';
 import 'package:flutter/material.dart';
 import 'package:keystona/core/widgets/aurora/aurora_toggle_row.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -261,7 +262,7 @@ void main() {
     }
     await tester.tap(find.bySemanticsLabel('Add a photo').first);
     await settle(tester);
-    expect(find.text('Keep every photo with Premium'), findsOneWidget);
+    expect(find.text(ItemCopy.photoLimitSheet.headline), findsOneWidget);
   });
 
   group('edit mode', () {

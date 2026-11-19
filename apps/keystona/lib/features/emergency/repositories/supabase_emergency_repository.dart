@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:uuid/uuid.dart';
 
+import '../../subscription/models/free_limits.dart';
 import '../models/emergency_contact.dart';
 import '../models/emergency_hub_overview.dart';
 import '../models/insurance_policy.dart';
@@ -379,11 +380,14 @@ class SupabaseEmergencyRepository implements EmergencyRepository {
   Future<EmergencyContact> addContact(Map<String, dynamic> data) async {
     final userId = _userId();
     final propertyId = await _propertyIdOrThrow();
-    final row = await _client
-        .from('emergency_contacts')
-        .insert({...data, 'property_id': propertyId, 'user_id': userId})
-        .select(EmergencyColumns.contact)
-        .single();
+    // The server's free-limit trigger (KL001) becomes a typed exception.
+    final row = await FreeLimits.mapServerLimit(
+      () => _client
+          .from('emergency_contacts')
+          .insert({...data, 'property_id': propertyId, 'user_id': userId})
+          .select(EmergencyColumns.contact)
+          .single(),
+    );
     return EmergencyContact.fromJson(row);
   }
 

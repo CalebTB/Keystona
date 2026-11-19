@@ -299,23 +299,15 @@ class _ApplianceFormScreenState extends ConsumerState<ApplianceFormScreen> {
 
   int get _slots {
     final premium = ref.read(isPremiumProvider);
-    if (!premium) return kFreeItemPhotoLimit;
-    return _photos.length < kFreeItemPhotoLimit
-        ? kFreeItemPhotoLimit
+    if (!premium) return FreeLimits.itemPhotos;
+    return _photos.length < FreeLimits.itemPhotos
+        ? FreeLimits.itemPhotos
         : _photos.length + 1;
   }
 
   Future<void> _addPhoto() async {
-    if (!ref.read(isPremiumProvider) && _photos.length >= kFreeItemPhotoLimit) {
-      await UpgradeSheet.show(
-        context,
-        config: const UpgradeSheetConfig(
-          headline: ItemCopy.upgradeHeadline,
-          reason: ItemCopy.upgradeReason,
-          features: ItemCopy.upgradeFeatures,
-          triggerKey: ItemCopy.upgradeKey,
-        ),
-      );
+    if (!ref.read(isPremiumProvider) && _photos.length >= FreeLimits.itemPhotos) {
+      await UpgradeSheet.show(context, config: ItemCopy.photoLimitSheet);
       return;
     }
     final file = await PhotoPicker.showPicker(context);

@@ -184,6 +184,23 @@ Backend: migrations `20261029120000-120200` (profiles columns, health-score fix 
 - [ ] Invented copy to review: `home_copy`, `home_healthy_copy`, `setup_copy`, `home_problem_copy` (error messages, empty Coming up / Insights, documents / paused / celebration insights, "Marked done", "Syncs when you're back online").
 - [ ] Not verified on a device or against the PNGs.
 
+## Sprint 7 (Settings & Premium), built 2026-11-18
+
+Backend: migrations `20261118120000-120300`, `120500` applied (subscription columns + `subscription_events`, pg_cron/pg_net + Vault cron secret, `get_account_summary`, request/cancel deletion, data export, daily purge 03:15 UTC + export retry every 10 min). Edge Functions `revenuecat-webhook`, `sync-subscription`, `export-user-data`, `purge-deleted-accounts`. Pre-flight and decisions: `design/SPRINT7_PREFLIGHT.md`.
+
+- [ ] **Free-limit triggers NOT applied**: `supabase/migrations/20261118120400_sprint7_free_limit_triggers.sql` (KL001, 25 docs / 2 projects / 10 contacts). Waiting on Caleb: the dev account already has 27 docs, 11 projects, 10 contacts and is on free.
+- [ ] **External setup deferred by Caleb** (remind him): App Store Connect, Play Console, RevenueCat dashboard (prod keys; `AppConfig.revenuecatAppleKey` still defaults to a `test_` key), Supabase secrets `REVENUECAT_WEBHOOK_AUTH`, `REVENUECAT_SECRET_KEY`, `RESEND_API_KEY`, `EXPORT_FROM_EMAIL`, production SMTP. Checklist in the pre-flight §9.
+- [ ] Purge cannot revoke Sign in with Apple tokens (no Apple refresh token stored). Needed before launch for SIWA accounts.
+- [ ] Day-27 trial reminder is promised on the paywall and Plan but nothing schedules it (D14).
+- [ ] Paywall fine print has no charge date (Apple trial is a calendar month); kit shows one.
+- [ ] Terms, Privacy, What's new have no URLs (rows and paywall text do nothing).
+- [ ] Export: storage serves the `index.html` link page as text/plain; the email (when configured) carries the links. Report preview has no address. Home History Report is a stub until Sprint 9.
+- [ ] Household is its own sprint (H1); legacy `settings_household_screen.dart` stays, Hub row hidden. Legacy `settings_notifications_screen.dart` is Sprint 8. Both still fail the hard-coded guard.
+- [ ] Delete dialog: no "Manage subscription" link (no management URL without RevenueCat).
+- [ ] Core-worthy widgets built locally: password field (`ProfilePasswordField`; `AuroraTextField` has no `obscureText`), settings row/section/top bar/page header, usage meter, back link, mono section label, radio card.
+- [ ] Invented copy to review: `settings_copy.dart` (`SettingsHubCopy`, `SettingsDataCopy`), `subscription_copy.dart` (paywall unavailable/premium states, Plan footers, gate sheet bodies, projects headline "You already have 2 projects").
+- [ ] Not verified on a device, against the PNGs, or with a sandbox purchase.
+
 ## Copy to review
 
 The agents wrote copy where the kit had none. Review in one pass: documents (`docs_copy.dart`, `categories_copy.dart`), tasks (`tasks_copy.dart`, `task_form_copy.dart`, `reminders_copy.dart`), auth (`auth_copy.dart`), onboarding, and error/empty/snackbar strings generally.

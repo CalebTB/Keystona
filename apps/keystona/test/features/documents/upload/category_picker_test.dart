@@ -1,3 +1,4 @@
+import 'package:keystona/features/documents/categories_copy.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -172,7 +173,7 @@ void main() {
     await _open(tester);
     await tester.tap(find.text('New category'));
     await tester.pumpAndSettle();
-    expect(find.text('Unlock your own categories'), findsOneWidget);
+    expect(find.text(CategoriesCopy.premiumSheet.headline), findsOneWidget);
   });
 
   for (final label in ['Manage', 'New category']) {

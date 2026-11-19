@@ -47,9 +47,6 @@ enum PremiumSource {
   /// Inside an active trial window.
   trial,
 
-  /// Trial ended, still inside the grace period before data is archived.
-  gracePeriod,
-
   /// No signal granted access.
   none,
 }
@@ -77,7 +74,6 @@ class PremiumAccess {
     required String? serverTier,
     required DateTime? trialEndsAt,
     required DateTime now,
-    Duration gracePeriod = const Duration(days: 14),
   }) {
     // 1. RevenueCat wins when it has answered. It is the only signal that
     //    reflects a purchase the instant it completes, and it works offline
@@ -93,18 +89,17 @@ class PremiumAccess {
       return const PremiumAccess._(true, PremiumSource.serverTier);
     }
 
-    // 3. Trial and grace are evaluated from the date alone, NOT gated on the
+    // 3. A trial is evaluated from the date alone, NOT gated on the
     //    tier. The old code required `tier == 'premium'` before it would look
     //    at `trialEndsAt`, so a trial on a `free` row — which is what a signup
     //    trial actually looks like, since nothing writes the tier — never
     //    registered as a trial at all.
-    if (trialEndsAt != null) {
-      if (now.isBefore(trialEndsAt)) {
-        return const PremiumAccess._(true, PremiumSource.trial);
-      }
-      if (now.isBefore(trialEndsAt.add(gracePeriod))) {
-        return const PremiumAccess._(true, PremiumSource.gracePeriod);
-      }
+    //
+    //    There is no grace period (Sprint 7, D4): when a trial lapses access
+    //    ends that instant. Nothing is archived or deleted; items over the free
+    //    limits stay readable and only adding more is blocked.
+    if (trialEndsAt != null && now.isBefore(trialEndsAt)) {
+      return const PremiumAccess._(true, PremiumSource.trial);
     }
 
     return const PremiumAccess._(false, PremiumSource.none);

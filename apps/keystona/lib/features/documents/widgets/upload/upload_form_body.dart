@@ -204,7 +204,7 @@ class _UploadFormBodyState extends ConsumerState<UploadFormBody> {
     if (isPremium || ref.watch(documentUploadProvider).isRenewal) return null;
     final used = ref.watch(documentQuotaCountProvider).value;
     if (used == null) return null;
-    return '${used + 1} OF $kFreeDocumentLimit · FREE PLAN';
+    return '${used + 1} OF ${FreeLimits.documents} · FREE PLAN';
   }
 }
 

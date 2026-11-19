@@ -1,8 +1,10 @@
 import '../../../core/theme/aurora_onboarding.dart';
+import '../../subscription/models/subscription_state.dart';
+import '../../subscription/services/price_math.dart';
 import 'onboarding_models.dart';
 
-/// Plans and prices shown on OnbTrial. RevenueCat will supply the real
-/// products; these match the kit until it is wired.
+/// Plans and prices shown on OnbTrial. Every price comes from the store
+/// offering ([PaywallOffer]); nothing is typed here.
 abstract final class OnbPlans {
   /// Length of the free trial in days.
   static final int trialDays = AuroraOnbDurations.trial.inDays;
@@ -12,14 +14,31 @@ abstract final class OnbPlans {
   static DateTime trialEnd(DateTime start) =>
       DateTime(start.year, start.month, start.day + trialDays);
 
-  static const String yearlyPrice = r'$79.99';
-  static const String monthlyPrice = r'$9.99';
-  static const String yearlyPerMonth = r'$6.67 a month';
-  static const String yearlyPerYear = r'$79.99 a year';
-  static const String monthlyPerMonth = r'$9.99 a month';
+  /// Store price of [plan], empty while the offering is not loaded.
+  static String price(OnbPlan plan, PaywallOffer offer) =>
+      plan == OnbPlan.yearly
+      ? offer.yearlyPriceString
+      : offer.monthlyPriceString;
 
-  static String finePrint(OnbPlan plan, String endDate) =>
-      'Free until $endDate, then '
-      '${plan == OnbPlan.yearly ? yearlyPerYear : monthlyPerMonth}. '
-      'We remind you 3 days before. Cancel in the App Store any time.';
+  /// `$6.67 a month` for the yearly card; empty without an offering.
+  static String yearlyPerMonth(PaywallOffer offer) => offer.available
+      ? '${PriceMath.perMonthLabel(offer)} a month'
+      : '';
+
+  /// The "Save 33%" badge; null when yearly is not cheaper.
+  static String? saveBadge(PaywallOffer offer) {
+    final percent = PriceMath.savePercent(
+      monthly: offer.monthlyAmount,
+      yearly: offer.yearlyAmount,
+    );
+    return percent == 0 ? null : 'Save $percent%';
+  }
+
+  static String finePrint(OnbPlan plan, String endDate, PaywallOffer offer) {
+    final amount = price(plan, offer);
+    final cadence = plan == OnbPlan.yearly ? 'a year' : 'a month';
+    final then = amount.isEmpty ? '' : ', then $amount $cadence';
+    return 'Free until $endDate$then. '
+        'We remind you 3 days before. Cancel in the App Store any time.';
+  }
 }

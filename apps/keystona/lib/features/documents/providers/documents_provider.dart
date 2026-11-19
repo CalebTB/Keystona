@@ -85,7 +85,7 @@ class DocumentsNotifier extends _$DocumentsNotifier {
 
   /// Refreshes the list to include a newly uploaded document.
   ///
-  /// For free-tier users, enforces the [kFreeDocumentLimit] before refreshing.
+  /// For free-tier users, enforces the [FreeLimits.documents] before refreshing.
   /// Throws [DocumentLimitException] when the limit is reached.
   Future<Document> add(Map<String, dynamic> data) async {
     final isPremium = ref.read(isPremiumProvider);

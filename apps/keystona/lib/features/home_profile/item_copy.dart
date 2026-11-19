@@ -1,5 +1,7 @@
 import 'package:intl/intl.dart';
 
+import '../../core/widgets/upgrade_sheet.dart';
+import '../subscription/models/free_limits.dart';
 import 'models/item_ref.dart';
 import 'models/item_summary.dart';
 
@@ -76,15 +78,18 @@ abstract final class ItemCopy {
   static const String freePhotosNote = 'PREMIUM KEEPS EVERY PHOTO';
   static const String premiumPhotosNote = 'PREMIUM KEEPS EVERY PHOTO';
 
-  static const String upgradeHeadline = 'Keep every photo';
-  static const String upgradeReason =
-      'Free accounts keep up to 4 photos of each system or appliance.';
-  static const List<String> upgradeFeatures = [
-    'Unlimited photos on every system and appliance',
-    'Unlimited documents',
-    'Full-text document search',
-  ];
-  static const String upgradeKey = 'item_photo_limit';
+  /// Photo cap on a system or an appliance (one sheet for both).
+  static const UpgradeSheetConfig photoLimitSheet = UpgradeSheetConfig(
+    eyebrow:
+        'FREE PLAN · ${FreeLimits.itemPhotos} OF ${FreeLimits.itemPhotos} '
+        'PHOTOS',
+    headline: 'Keep every photo',
+    body:
+        'Free keeps ${FreeLimits.itemPhotos} photos of each system or '
+        'appliance. Premium keeps them all.',
+    ctaLabel: 'Unlimited photos with Premium',
+    triggerKey: 'item_photo_limit',
+  );
 
   /// The caption under the big photo when the person gave none.
   static String defaultCaption(String typeValue) => switch (typeValue) {

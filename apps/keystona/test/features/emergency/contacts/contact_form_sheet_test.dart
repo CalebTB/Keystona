@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:keystona/features/subscription/models/free_limits.dart';
 import 'package:keystona/core/widgets/aurora/aurora_button.dart';
 import 'package:keystona/core/widgets/aurora/aurora_toggle_row.dart';
 import 'package:keystona/features/emergency/contacts_copy.dart';
@@ -112,6 +113,21 @@ void main() {
     await t.tap(find.text(ContactsCopy.save));
     await t.pumpAndSettle();
     expect(find.text(ContactsCopy.saveFailed), findsOneWidget);
+    expect(_saveEnabled(t), isTrue);
+  });
+
+  testWidgets('server cap (KL001) on save opens the same upgrade sheet', (t) async {
+    final repo = FakeEmergencyRepository();
+    await _open(t, repo);
+    await t.enterText(find.widgetWithText(TextField, ContactsCopy.nameHint), 'Dana');
+    await t.enterText(find.widgetWithText(TextField, ContactsCopy.phoneHint), '2565550100');
+    await t.pump();
+    // The client count says there is room; the server trigger disagrees.
+    repo.failWith = const ContactLimitReachedException(FreeLimits.contacts);
+    await t.tap(find.text(ContactsCopy.save));
+    await t.pumpAndSettle();
+    expect(find.text(ContactsCopy.limitSheet.headline), findsOneWidget);
+    expect(find.text(ContactsCopy.saveFailed), findsNothing);
     expect(_saveEnabled(t), isTrue);
   });
 

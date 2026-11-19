@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../categories_copy.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../../core/theme/aurora_colors.dart';
 import '../../../../core/theme/aurora_radius.dart';
@@ -69,15 +70,7 @@ class _CategoryPickerBodyState extends ConsumerState<_CategoryPickerBody> {
 
   Future<void> _newCategory() async {
     if (!ref.read(isPremiumProvider)) {
-      await UpgradeSheet.show(
-        context,
-        config: const UpgradeSheetConfig(
-          headline: 'Unlock your own categories',
-          reason: 'Premium lets you add categories of your own.',
-          features: ['Your own categories', 'Unlimited document storage'],
-          triggerKey: 'custom_category',
-        ),
-      );
+      await UpgradeSheet.show(context, config: CategoriesCopy.premiumSheet);
       return;
     }
     final router = GoRouter.of(context);

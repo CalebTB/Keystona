@@ -303,7 +303,7 @@ void main() {
 
     test('a renewal at the free limit succeeds', () async {
       final renewals = FakeRenewalRepository();
-      final uploads = FakeUploadRepository()..used = kFreeDocumentLimit;
+      final uploads = FakeUploadRepository()..used = FreeLimits.documents;
       final c = renewalContainer(renewals: renewals, uploads: uploads);
       final notifier = c.read(documentUploadProvider.notifier)
         ..setExpirationDate(_newEnd);
@@ -316,7 +316,7 @@ void main() {
     });
 
     test('a plain add at the free limit is still blocked', () async {
-      final uploads = FakeUploadRepository()..used = kFreeDocumentLimit;
+      final uploads = FakeUploadRepository()..used = FreeLimits.documents;
       final c = ProviderContainer(overrides: renewalOverrides(uploads: uploads));
       addTearDown(c.dispose);
       c.read(documentUploadProvider.notifier)

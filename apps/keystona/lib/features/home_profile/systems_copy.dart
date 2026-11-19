@@ -158,16 +158,6 @@ abstract final class SystemsCopy {
   static const String photoSheet = 'Add a photo';
   static const String photoRemove = 'Remove photo';
 
-  /// Invented: the free photo limit upsell.
-  static const String photoLimitHeadline = 'Keep every photo with Premium';
-  static const String photoLimitReason =
-      'The Free plan keeps 4 photos for each system.';
-  static const List<String> photoLimitFeatures = [
-    'Unlimited photos on every system and appliance',
-    'Unlimited documents',
-    'Search inside your documents',
-  ];
-  static const String photoLimitKey = 'item_photos';
   static const String cancel = 'Cancel';
   static const String saveNew = 'Save system';
   static const String saveEdit = 'Save changes';

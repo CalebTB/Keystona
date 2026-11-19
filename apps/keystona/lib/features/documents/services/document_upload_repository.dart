@@ -116,19 +116,17 @@ class SupabaseDocumentUploadRepository implements DocumentUploadRepository {
 
     // 5. The row. user_id has no database default.
     onProgress(0.8);
-    final response = await client
-        .from('documents')
-        .insert(
-          insertRow(
-            request,
-            userId: user.id,
-            propertyId: propertyId,
-            path: path,
-            fileSizeBytes: await uploadFile.length(),
-          ),
-        )
-        .select(_columns)
-        .single();
+    final row = insertRow(
+      request,
+      userId: user.id,
+      propertyId: propertyId,
+      path: path,
+      fileSizeBytes: await uploadFile.length(),
+    );
+    // The server's free-limit trigger (KL001) becomes a DocumentLimitException.
+    final response = await FreeLimits.mapServerLimit(
+      () => client.from('documents').insert(row).select(_columns).single(),
+    );
 
     // 6. OCR is secondary: never block the save on it.
     _requestOcr(response['id'] as String);

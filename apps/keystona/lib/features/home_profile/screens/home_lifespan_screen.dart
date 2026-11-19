@@ -47,15 +47,8 @@ class _HomeLifespanScreenState extends ConsumerState<HomeLifespanScreen> {
     context.push(route);
   }
 
-  Future<void> _unlock() => UpgradeSheet.show(
-    context,
-    config: const UpgradeSheetConfig(
-      headline: HomeFollowupCopy.upgradeHeadline,
-      reason: HomeFollowupCopy.upgradeReason,
-      features: HomeFollowupCopy.upgradeFeatures,
-      triggerKey: HomeFollowupCopy.upgradeKey,
-    ),
-  );
+  Future<void> _unlock() =>
+      UpgradeSheet.show(context, config: HomeFollowupCopy.upgradeSheet);
 
   Future<void> _refresh() async {
     ref.invalidate(homeProfileProvider);

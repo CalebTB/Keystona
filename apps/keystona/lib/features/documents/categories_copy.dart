@@ -56,13 +56,12 @@ abstract final class CategoriesCopy {
   // ─── Premium gate ───────────────────────────────────────────────────────────
 
   static const UpgradeSheetConfig premiumSheet = UpgradeSheetConfig(
+    eyebrow: 'FREE PLAN · CATEGORIES',
     headline: 'Make your own categories',
-    reason: 'Custom document categories are part of Premium.',
-    features: [
-      'Your own categories, up to 10',
-      'Unlimited document storage',
-      'Full-text search across all docs',
-    ],
+    body:
+        'Free uses the standard categories. Premium lets you add up to 10 '
+        'of your own.',
+    ctaLabel: 'Add categories with Premium',
     triggerKey: 'doc_categories',
   );
 }

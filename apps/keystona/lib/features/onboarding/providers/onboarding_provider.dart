@@ -2,6 +2,8 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../../../services/providers/service_providers.dart';
 import '../../auth/providers/auth_provider.dart';
+import '../../subscription/providers/subscription_repository_provider.dart';
+import '../../subscription/services/revenuecat_trial_starter.dart';
 import '../models/onboarding_models.dart';
 import '../services/onboarding_services.dart';
 
@@ -24,7 +26,8 @@ AddressSource addressSource(Ref ref) => const ParsedAddressSource();
 ClimateSource climateSource(Ref ref) => const LocalClimateSource();
 
 @Riverpod(keepAlive: true)
-TrialStarter trialStarter(Ref ref) => const MockTrialStarter();
+TrialStarter trialStarter(Ref ref) =>
+    RevenueCatTrialStarter(ref.watch(subscriptionRepositoryProvider));
 
 /// Current time. Overridden in tests so dates are stable.
 @Riverpod(keepAlive: true)

@@ -13,6 +13,7 @@ import '../../../core/widgets/aurora/aurora_text_field.dart';
 import '../../../core/widgets/aurora/aurora_toggle_row.dart';
 import '../../../core/widgets/snackbar_service.dart';
 import '../../../services/providers/service_providers.dart';
+import '../../subscription/models/free_limits.dart';
 import '../contacts_copy.dart';
 import '../models/emergency_contact.dart';
 import '../presenters/contact_actions.dart';
@@ -186,6 +187,11 @@ class _ContactFormSheetState extends ConsumerState<ContactFormSheet> {
           : await notifier.addContact(data);
       if (!mounted) return;
       widget.onClose(saved.id);
+    } on ContactLimitReachedException {
+      // The server's cap (KL001) fired: same sheet as the client check.
+      if (!mounted) return;
+      setState(() => _saving = false);
+      await ContactActions.showContactLimit(context);
     } catch (_) {
       if (!mounted) return;
       setState(() => _saving = false);

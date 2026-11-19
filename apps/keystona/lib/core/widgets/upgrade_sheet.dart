@@ -1,194 +1,235 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../features/subscription/models/subscription_state.dart';
+import '../../features/subscription/providers/subscription_repository_provider.dart';
+import '../../features/subscription/services/paywall_text.dart';
+import '../../features/subscription/services/upgrade_throttle.dart';
+import '../../features/subscription/subscription_copy.dart';
 import '../router/app_router.dart';
 import '../theme/aurora_colors.dart';
 import '../theme/aurora_radius.dart';
+import '../theme/aurora_scale.dart';
+import '../theme/aurora_sizes.dart';
 import '../theme/aurora_spacing.dart';
+import '../theme/aurora_subscription.dart';
 import '../theme/aurora_typography.dart';
 import 'aurora/aurora_button.dart';
-import 'aurora/aurora_sheet.dart';
+import 'aurora/aurora_chip.dart';
+import 'aurora/aurora_pressable.dart';
 
-/// Configuration for an [UpgradeSheet] presentation.
-class UpgradeSheetConfig {
-  const UpgradeSheetConfig({
-    required this.headline,
-    required this.reason,
-    required this.features,
-    required this.triggerKey,
+/// A row in the sheet's optional list (kit TierLimit: the projects that fill
+/// the free slots).
+class UpgradeSheetItem {
+  const UpgradeSheetItem({
+    required this.title,
+    this.meta,
+    this.warn = false,
+    this.onTap,
   });
 
-  /// Short title for the sheet, e.g. "Unlock Unlimited Documents".
-  final String headline;
+  final String title;
 
-  /// Sentence explaining why the gate was triggered.
-  final String reason;
+  /// Mono line under the title, upper case.
+  final String? meta;
 
-  /// Bullet-list items describing what Premium unlocks.
-  final List<String> features;
+  /// Draws [meta] in amber.
+  final bool warn;
 
-  /// Unique key used for dismissal-count tracking in SharedPreferences.
-  final String triggerKey;
+  /// Runs after the sheet closes; null shows a plain row without a chevron.
+  final VoidCallback? onTap;
 }
 
-/// Full-featured premium upsell bottom sheet.
+/// What one gate says when a free user hits it (kit: TierLimit).
+class UpgradeSheetConfig {
+  const UpgradeSheetConfig({
+    required this.eyebrow,
+    required this.headline,
+    required this.body,
+    required this.ctaLabel,
+    required this.triggerKey,
+    this.items = const [],
+  });
+
+  /// Coral pill, upper case: `FREE PLAN · 2 OF 2 PROJECTS`.
+  final String eyebrow;
+  final String headline;
+  final String body;
+
+  /// Coral button label: `Unlimited projects with Premium`.
+  final String ctaLabel;
+
+  /// Names the gate for the dismissal throttle.
+  final String triggerKey;
+
+  /// Rows shown between the body and the button; usually supplied at
+  /// [UpgradeSheet.show] time because they are the user's own data.
+  final List<UpgradeSheetItem> items;
+}
+
+/// The "you've reached the free plan's limit" sheet.
 ///
-/// Call via [UpgradeSheet.show]. The static method checks dismissal history
-/// and silently returns if the user has dismissed >= 3 times within 7 days.
-class UpgradeSheet extends StatelessWidget {
-  const UpgradeSheet._({required this.config});
+/// Call via [UpgradeSheet.show]. It stays quiet for a week after the user has
+/// dismissed the same gate three times ([UpgradeThrottle]). The button opens
+/// the paywall.
+class UpgradeSheet extends ConsumerWidget {
+  const UpgradeSheet._({required this.config, required this.items});
 
   final UpgradeSheetConfig config;
+  final List<UpgradeSheetItem> items;
 
-  // ── SharedPreferences keys ────────────────────────────────────────────────
-
-  static String _countKey(String key) => 'upgrade_dismissed_count_$key';
-  static String _atKey(String key) => 'upgrade_dismissed_at_$key';
-
-  // ── Static show ───────────────────────────────────────────────────────────
-
-  /// Presents the upgrade sheet as a modal bottom sheet.
-  ///
-  /// Silently returns without presenting if the user has dismissed this sheet
-  /// 3 or more times AND the last dismissal was within the last 7 days.
+  /// Presents the sheet unless this gate is being throttled. Resolves when
+  /// the sheet closes (or at once when it is throttled).
   static Future<void> show(
     BuildContext context, {
     required UpgradeSheetConfig config,
+    List<UpgradeSheetItem>? items,
   }) async {
-    final prefs = await SharedPreferences.getInstance();
-    final countKey = _countKey(config.triggerKey);
-    final atKey = _atKey(config.triggerKey);
-
-    final count = prefs.getInt(countKey) ?? 0;
-    final lastAtMs = prefs.getInt(atKey);
-
-    if (count >= 99 && lastAtMs != null) {
-      final lastDismissed =
-          DateTime.fromMillisecondsSinceEpoch(lastAtMs);
-      final daysSince =
-          DateTime.now().difference(lastDismissed).inDays;
-      if (daysSince < 7) return;
-    }
-
+    final throttle = UpgradeThrottle(await SharedPreferences.getInstance());
+    if (!throttle.allows(config.triggerKey)) return;
     if (!context.mounted) return;
-
-    await showModalBottomSheet<void>(
+    final upgraded = await showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
       backgroundColor: AuroraColors.paper,
-      shape: RoundedRectangleBorder(
-        borderRadius: AuroraSheet.topRadius(context),
+      barrierColor: AuroraColors.scrim,
+      shape: const RoundedRectangleBorder(borderRadius: AuroraRadius.sheetTop),
+      builder: (_) =>
+          UpgradeSheet._(config: config, items: items ?? config.items),
+    );
+    if (upgraded != true) await throttle.recordDismissal(config.triggerKey);
+  }
+
+  void _upgrade(BuildContext context) {
+    // The router is captured first: this sheet's context is gone after pop.
+    final router = GoRouter.of(context);
+    Navigator.of(context).pop(true);
+    router.push(AppRoutes.settingsPremium);
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final a = context.aurora;
+    final offer =
+        ref.watch(paywallOfferProvider).value ?? PaywallOffer.unavailable;
+    final fine = PaywallText.sheetFinePrint(offer);
+    return SafeArea(
+      child: SingleChildScrollView(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(maxWidth: a.contentMaxWidth),
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(
+                a.of(AuroraSpacing.space8),
+                a.of(AuroraSpacing.space3),
+                a.of(AuroraSpacing.space8),
+                a.of(AuroraSpacing.space9),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: a.of(AuroraSpacing.space7),
+                children: [
+                  const _Grabber(),
+                  _Message(config: config),
+                  if (items.isNotEmpty) _ItemList(items: items),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    spacing: a.of(AuroraSpacing.space3),
+                    children: [
+                      PrimaryButton(
+                        label: config.ctaLabel,
+                        tone: AuroraButtonTone.coral,
+                        large: true,
+                        expand: true,
+                        onPressed: () => _upgrade(context),
+                      ),
+                      if (fine != null)
+                        Text(
+                          fine,
+                          textAlign: TextAlign.center,
+                          style: AuroraType.helper,
+                        ),
+                      _NotNow(onTap: () => Navigator.of(context).pop(false)),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
       ),
-      builder: (sheetContext) => UpgradeSheet._(config: config),
     );
   }
+}
 
-  // ── Dismissal tracking ────────────────────────────────────────────────────
-
-  static Future<void> _recordDismissal(String triggerKey) async {
-    final prefs = await SharedPreferences.getInstance();
-    final countKey = _countKey(triggerKey);
-    final atKey = _atKey(triggerKey);
-    final current = prefs.getInt(countKey) ?? 0;
-    await prefs.setInt(countKey, current + 1);
-    await prefs.setInt(
-      atKey,
-      DateTime.now().millisecondsSinceEpoch,
-    );
-  }
-
-  // ── Build ─────────────────────────────────────────────────────────────────
+class _Grabber extends StatelessWidget {
+  const _Grabber();
 
   @override
   Widget build(BuildContext context) {
-    return SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(
-          AuroraSpacing.screenPadH,
-          AuroraSpacing.space3,
-          AuroraSpacing.screenPadH,
-          AuroraSpacing.space10,
+    final a = context.aurora;
+    return Center(
+      child: Container(
+        width: a.of(AuroraSizes.grabberWidth),
+        height: a.of(AuroraSizes.grabberHeight),
+        decoration: const BoxDecoration(
+          color: AuroraColors.inkBorderStrong,
+          borderRadius: AuroraRadius.bar,
         ),
+      ),
+    );
+  }
+}
+
+class _Message extends StatelessWidget {
+  const _Message({required this.config});
+
+  final UpgradeSheetConfig config;
+
+  @override
+  Widget build(BuildContext context) {
+    final a = context.aurora;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: a.of(AuroraSpacing.space3),
+      children: [
+        StatusChip(
+          label: config.eyebrow,
+          background: AuroraColors.paper,
+          foreground: AuroraColors.coralDeep,
+          borderColor: AuroraColors.coral,
+        ),
+        Text(config.headline, style: AuroraSubType.sheetHeadline),
+        Text(config.body, style: AuroraSubType.sheetBody),
+      ],
+    );
+  }
+}
+
+class _ItemList extends StatelessWidget {
+  const _ItemList({required this.items});
+
+  final List<UpgradeSheetItem> items;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      foregroundDecoration: BoxDecoration(
+        borderRadius: AuroraRadius.xl,
+        border: Border.all(
+          color: AuroraColors.inkBorderStrong,
+          width: AuroraBorders.regular,
+        ),
+      ),
+      child: ClipRRect(
+        borderRadius: AuroraRadius.xl,
         child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            // Drag handle
-            Center(
-              child: Container(
-                width: 36,
-                height: 4,
-                decoration: const BoxDecoration(
-                  color: AuroraColors.inkBorder,
-                  borderRadius: AuroraRadius.full,
-                ),
-              ),
-            ),
-            const SizedBox(height: AuroraSpacing.space9),
-            // Coral upgrade hero card with yellow blob
-            _UpgradeHeroCard(
-              headline: config.headline,
-              reason: config.reason,
-            ),
-            const SizedBox(height: AuroraSpacing.space9),
-            // Features label
-            Text(
-              'WITH PREMIUM, YOU GET',
-              style: AuroraType.label.copyWith(
-                color: AuroraColors.inkSecondary,
-              ),
-            ),
-            const SizedBox(height: AuroraSpacing.space5),
-            // Feature bullets with lime icon tiles
-            ...config.features.map(
-              (f) => Padding(
-                padding: const EdgeInsets.only(bottom: AuroraSpacing.space5),
-                child: Row(
-                  children: [
-                    Container(
-                      width: 28,
-                      height: 28,
-                      decoration: const BoxDecoration(
-                        color: AuroraColors.limeDim,
-                        borderRadius: AuroraRadius.xs,
-                      ),
-                      child: const Center(
-                        child: Icon(
-                          Icons.check_rounded,
-                          size: 16,
-                          color: AuroraColors.limeDeep,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: AuroraSpacing.space5),
-                    Expanded(
-                      child: Text(f, style: AuroraType.body),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            const SizedBox(height: AuroraSpacing.space9),
-            // Primary CTA — PrimaryButton (coral) for purchase action
-            PrimaryButton(
-              label: 'See Premium Plans',
-              expand: true,
-              onPressed: () {
-                Navigator.of(context).pop();
-                context.push(AppRoutes.settingsPaywall);
-              },
-            ),
-            const SizedBox(height: AuroraSpacing.space1),
-            // Dismiss — GhostButton
-            GhostButton(
-              label: 'Maybe Later',
-              onPressed: () {
-                _recordDismissal(config.triggerKey);
-                Navigator.of(context).pop();
-              },
-            ),
+            for (var i = 0; i < items.length; i++)
+              _ItemRow(item: items[i], first: i == 0),
           ],
         ),
       ),
@@ -196,77 +237,96 @@ class UpgradeSheet extends StatelessWidget {
   }
 }
 
-// ── Coral hero card with yellow blob ─────────────────────────────────────────
+class _ItemRow extends StatelessWidget {
+  const _ItemRow({required this.item, required this.first});
 
-class _UpgradeHeroCard extends StatelessWidget {
-  const _UpgradeHeroCard({
-    required this.headline,
-    required this.reason,
-  });
-
-  final String headline;
-  final String reason;
+  final UpgradeSheetItem item;
+  final bool first;
 
   @override
   Widget build(BuildContext context) {
-    return ClipRRect(
-      borderRadius: AuroraRadius.xxl,
-      child: Stack(
-        children: [
-          // Coral background
-          Container(
-            width: double.infinity,
-            decoration: const BoxDecoration(
-              color: AuroraColors.coral,
-              borderRadius: AuroraRadius.xxl,
-            ),
-            padding: const EdgeInsets.all(AuroraSpacing.space8),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // PRO badge
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                  decoration: const BoxDecoration(
-                    color: AuroraColors.lime,
-                    borderRadius: AuroraRadius.xs,
+    final a = context.aurora;
+    final tap = item.onTap;
+    return AuroraPressable(
+      onTap: tap == null
+          ? null
+          : () {
+              Navigator.of(context).pop(false);
+              tap();
+            },
+      child: Container(
+        constraints: BoxConstraints(
+          minHeight: a.minControl(AuroraSubSizes.itemRowMin),
+        ),
+        padding: a.symmetric(
+          horizontal: AuroraSpacing.space6,
+          vertical: AuroraSpacing.space4,
+        ),
+        decoration: BoxDecoration(
+          border: first
+              ? null
+              : Border(
+                  top: BorderSide(
+                    color: AuroraColors.inkBorder,
+                    width: AuroraBorders.hairline,
                   ),
-                  child: Text(
-                    'PRO',
-                    style: AuroraType.labelSm.copyWith(
-                      color: AuroraColors.limeDeep,
+                ),
+        ),
+        child: Row(
+          spacing: a.of(AuroraSpacing.space5),
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: a.of(AuroraSpacing.space1),
+                children: [
+                  Text(item.title, style: AuroraSubType.itemTitle),
+                  if (item.meta != null)
+                    Text(
+                      item.meta!,
+                      style: AuroraType.meta.copyWith(
+                        color: item.warn
+                            ? AuroraColors.amberDeep
+                            : AuroraColors.inkSecondary,
+                      ),
                     ),
-                  ),
-                ),
-                const SizedBox(height: AuroraSpacing.space5),
-                Text(
-                  headline,
-                  style: AuroraType.h2.copyWith(color: Colors.white),
-                ),
-                const SizedBox(height: AuroraSpacing.space2),
-                Text(
-                  reason,
-                  style: AuroraType.body.copyWith(
-                    color: Colors.white.withValues(alpha: 0.78),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          // Yellow decorative blob
-          Positioned(
-            top: -40,
-            right: -40,
-            child: Container(
-              width: 120,
-              height: 120,
-              decoration: BoxDecoration(
-                color: AuroraColors.yellow.withValues(alpha: 0.32),
-                shape: BoxShape.circle,
+                ],
               ),
             ),
+            if (tap != null)
+              Icon(
+                Icons.chevron_right_rounded,
+                size: a.of(AuroraSubSizes.itemChevron),
+                color: AuroraColors.inkPlaceholder,
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _NotNow extends StatelessWidget {
+  const _NotNow({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final a = context.aurora;
+    return AuroraPressable(
+      onTap: onTap,
+      semanticLabel: SubscriptionCopy.notNow,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          minHeight: a.minControl(AuroraSizes.minTouch),
+        ),
+        child: Center(
+          child: Text(
+            SubscriptionCopy.notNow,
+            style: AuroraType.button.copyWith(color: AuroraColors.inkBody),
           ),
-        ],
+        ),
       ),
     );
   }

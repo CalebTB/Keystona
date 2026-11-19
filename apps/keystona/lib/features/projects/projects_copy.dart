@@ -1,4 +1,5 @@
 import '../../core/widgets/upgrade_sheet.dart';
+import '../subscription/models/free_limits.dart';
 import 'models/project.dart';
 import 'services/project_limit.dart';
 
@@ -87,15 +88,17 @@ abstract final class ProjectsCopy {
 
   // ── Free-plan limit (invented) ────────────────────────────────────────────
   static const limitKey = 'project_limit';
+  /// 2 projects TOTAL, whatever their status (so the copy never says that
+  /// finished projects are free).
   static const UpgradeSheetConfig limitSheet = UpgradeSheetConfig(
-    headline: 'Unlock unlimited projects',
-    reason: 'The free plan includes 2 projects. Premium has no limit.',
-    features: [
-      'Unlimited home improvement projects',
-      'Full budget tracking',
-      'Before & after photo comparisons',
-      'Contractor management',
-    ],
+    eyebrow:
+        'FREE PLAN · ${FreeLimits.projects} OF ${FreeLimits.projects} '
+        'PROJECTS',
+    headline: 'You already have ${FreeLimits.projects} projects',
+    body:
+        'Free covers ${FreeLimits.projects} projects in total, finished ones '
+        'included. Premium has no limit, and nothing you added goes away.',
+    ctaLabel: 'Unlimited projects with Premium',
     triggerKey: limitKey,
   );
 

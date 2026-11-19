@@ -1,4 +1,5 @@
 import '../../core/widgets/upgrade_sheet.dart';
+import '../subscription/models/free_limits.dart';
 
 /// Copy for the Emergency contacts screens. Kit text is exact; lines marked
 /// "invented" are not drawn by the kit and need review.
@@ -105,24 +106,25 @@ abstract final class ContactsCopy {
   static const pinLimitKey = 'emergency_contacts_pin_limit';
 
   static const UpgradeSheetConfig limitSheet = UpgradeSheetConfig(
+    eyebrow:
+        'FREE PLAN · ${FreeLimits.contacts} OF ${FreeLimits.contacts} '
+        'CONTACTS',
     headline: 'Add more people to call',
-    reason: 'Free has room for 10 contacts. Premium has no limit.',
-    features: [
-      'Unlimited contacts',
-      'Pin as many as you want to the Emergency page',
-      'Every contact works offline',
-    ],
+    body:
+        'Free has room for ${FreeLimits.contacts} contacts. Premium has no '
+        'limit.',
+    ctaLabel: 'Unlimited contacts with Premium',
     triggerKey: limitKey,
   );
 
   static const UpgradeSheetConfig pinSheet = UpgradeSheetConfig(
+    eyebrow:
+        'FREE PLAN · ${FreeLimits.pins} OF ${FreeLimits.pins} PINNED',
     headline: 'Pin more contacts',
-    reason: 'Free can pin 3 contacts to the Emergency page.',
-    features: [
-      'Unlimited contacts',
-      'Pin as many as you want to the Emergency page',
-      'Every contact works offline',
-    ],
+    body:
+        'Free can pin ${FreeLimits.pins} contacts to the Emergency page. '
+        'Premium pins as many as you want.',
+    ctaLabel: 'Pin more with Premium',
     triggerKey: pinLimitKey,
   );
 }

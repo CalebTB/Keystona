@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../features/subscription/models/premium_access.dart';
+import '../../features/subscription/providers/revenuecat_identity_provider.dart';
 import '../../features/subscription/providers/subscription_provider.dart';
 import '../auth_service.dart';
 import '../connectivity_service.dart';
@@ -27,7 +28,9 @@ final isOnlineProvider = StreamProvider<bool>(
 ///
 /// Inject via `ref.read(authServiceProvider)` in event handlers.
 final authServiceProvider = Provider<AuthService>(
-  (ref) => AuthService(),
+  (ref) => AuthService(
+    onSignedOut: () => ref.read(revenueCatIdentityProvider).logOut(),
+  ),
 );
 
 /// Provider for the [StorageService] singleton.

@@ -5,5 +5,5 @@ import '../../subscription/providers/subscription_provider.dart';
 /// (not deleted) document counts.
 abstract final class DocumentQuota {
   /// Whether [used] documents leave no room for another one.
-  static bool isFull(int used) => used >= kFreeDocumentLimit;
+  static bool isFull(int used) => used >= FreeLimits.documents;
 }

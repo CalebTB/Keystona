@@ -23,7 +23,7 @@ class DocumentFileSection extends ConsumerWidget {
     if (count == null) return 'Encrypted';
     return isPremium
         ? 'Encrypted · $count stored'
-        : 'Encrypted · $count of $kFreeDocumentLimit used';
+        : 'Encrypted · $count of ${FreeLimits.documents} used';
   }
 
   @override

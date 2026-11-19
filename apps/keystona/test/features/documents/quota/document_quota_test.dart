@@ -56,15 +56,15 @@ ProviderContainer _container(_FakeQuota quota, {bool premium = false}) {
 
 void main() {
   test('the vault is full at the free limit, never before', () {
-    expect(DocumentQuota.isFull(kFreeDocumentLimit - 1), isFalse);
-    expect(DocumentQuota.isFull(kFreeDocumentLimit), isTrue);
+    expect(DocumentQuota.isFull(FreeLimits.documents - 1), isFalse);
+    expect(DocumentQuota.isFull(FreeLimits.documents), isTrue);
   });
 
   group('DocumentsNotifier.add', () {
     const row = {'property_id': 'p-1'};
 
     test('refuses an add at the limit', () async {
-      final c = _container(_FakeQuota(kFreeDocumentLimit));
+      final c = _container(_FakeQuota(FreeLimits.documents));
       await expectLater(
         c.read(documentsProvider.notifier).add(row),
         throwsA(isA<DocumentLimitException>()),
@@ -72,7 +72,7 @@ void main() {
     });
 
     test('allows an add below the limit', () async {
-      final quota = _FakeQuota(kFreeDocumentLimit - 1);
+      final quota = _FakeQuota(FreeLimits.documents - 1);
       final c = _container(quota);
       final doc = await c.read(documentsProvider.notifier).add(row);
       expect(doc.id, 'doc-1');
@@ -80,7 +80,7 @@ void main() {
     });
 
     test('premium is never counted', () async {
-      final quota = _FakeQuota(kFreeDocumentLimit);
+      final quota = _FakeQuota(FreeLimits.documents);
       final c = _container(quota, premium: true);
       await c.read(documentsProvider.notifier).add(row);
       expect(quota.asked, isEmpty);

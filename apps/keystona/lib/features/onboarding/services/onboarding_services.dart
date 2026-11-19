@@ -144,15 +144,9 @@ class LocalClimateSource implements ClimateSource {
       ClimateLookup.forZip(zip, state);
 }
 
-/// Starts the Premium trial. RevenueCat is not wired yet (mocked).
+/// Starts the Premium trial through the store.
 abstract class TrialStarter {
-  Future<void> startTrial(OnbPlan plan);
-}
-
-/// Mock: succeeds without a purchase. Replace with the RevenueCat purchase.
-class MockTrialStarter implements TrialStarter {
-  const MockTrialStarter();
-
-  @override
-  Future<void> startTrial(OnbPlan plan) async {}
+  /// True when the trial started; false when the user closed the store sheet
+  /// (stay on the screen, no error). Throws when the store is unavailable.
+  Future<bool> startTrial(OnbPlan plan);
 }

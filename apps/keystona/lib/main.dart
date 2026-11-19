@@ -8,6 +8,8 @@ import 'core/config.dart';
 import 'core/observability/sentry_init.dart';
 import 'core/router/app_router.dart';
 import 'core/theme/app_theme.dart';
+import 'features/settings/widgets/delete/pending_deletion_restored_listener.dart';
+import 'features/subscription/providers/session_hooks_provider.dart';
 import 'core/providers/provider_retry.dart';
 
 Future<void> main() async {
@@ -28,12 +30,14 @@ Future<void> main() async {
 
     // Verbose only outside production — the RevenueCat SDK logs purchase
     // payloads at debug level.
-    await Purchases.setLogLevel(
-      AppConfig.isProduction ? LogLevel.error : LogLevel.debug,
-    );
-    await Purchases.configure(
-      PurchasesConfiguration(AppConfig.revenuecatAppleKey),
-    );
+    // Skipped while this platform has no key (store setup is pending): the
+    // identity and subscription code check `AppConfig.revenuecatConfigured`.
+    if (AppConfig.revenuecatConfigured) {
+      await Purchases.setLogLevel(
+        AppConfig.isProduction ? LogLevel.error : LogLevel.debug,
+      );
+      await Purchases.configure(PurchasesConfiguration(AppConfig.revenuecatKey));
+    }
 
     // SentryWidget is required for user-interaction tracing. It is inside
     // ProviderScope so Riverpod remains the outermost scope.
@@ -61,12 +65,18 @@ class KeystonaApp extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final router = ref.watch(routerProvider);
+    // Keeps RevenueCat identity and the pending-deletion restore in step with
+    // the signed-in user for the whole app session.
+    ref.watch(sessionHooksProvider);
 
     return MaterialApp.router(
       title: 'Keystona',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light,
       routerConfig: router,
+      // Shows "your account is restored" when signing in cancelled a deletion.
+      builder: (context, child) =>
+          PendingDeletionRestoredListener(child: child!),
     );
   }
 }

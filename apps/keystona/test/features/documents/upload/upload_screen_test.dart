@@ -1,3 +1,4 @@
+import 'package:keystona/features/documents/docs_copy.dart';
 import 'dart:async';
 import 'dart:io';
 
@@ -392,12 +393,12 @@ void main() {
   testWidgets('a plain add at the limit still offers the upgrade', (
     tester,
   ) async {
-    final repo = FakeUploadRepository()..used = kFreeDocumentLimit;
+    final repo = FakeUploadRepository()..used = FreeLimits.documents;
     await _pumpFlow(tester, container: _pickedContainer(repo: repo));
     await tester.tap(_save);
     await tester.pumpAndSettle();
     expect(repo.enforced, isTrue);
-    expect(find.text('Unlock Unlimited Documents'), findsOneWidget);
+    expect(find.text(DocsCopy.limitSheet.headline), findsOneWidget);
     expect(find.text('New document.'), findsOneWidget);
   });
 
@@ -406,7 +407,7 @@ void main() {
     await _pumpFlow(tester, container: _pickedContainer(repo: repo));
     await tester.tap(_save);
     await tester.pumpAndSettle();
-    expect(find.text('Unlock Unlimited Documents'), findsOneWidget);
+    expect(find.text(DocsCopy.limitSheet.headline), findsOneWidget);
     expect(find.text('New document.'), findsOneWidget);
   });
 

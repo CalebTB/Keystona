@@ -13,14 +13,16 @@ import '../../../core/theme/aurora_spacing.dart';
 import '../../../core/theme/aurora_typography.dart';
 import '../../../core/widgets/aurora/aurora_chip.dart';
 import '../../../core/widgets/snackbar_service.dart';
+import '../../subscription/models/subscription_state.dart';
+import '../../subscription/providers/subscription_repository_provider.dart';
 import '../models/onb_plans.dart';
 import '../models/onboarding_models.dart';
 import '../providers/onboarding_provider.dart';
 import '../widgets/onb_parts.dart';
 import '../widgets/onb_scaffold.dart';
 
-/// OnbTrial (1.9): the 30-day free month. RevenueCat is mocked: starting the
-/// trial succeeds without a purchase (see [MockTrialStarter]).
+/// OnbTrial (1.9): the 30-day free month, bought through the store (see
+/// `RevenueCatTrialStarter`). Prices come from the store offering.
 class TrialScreen extends ConsumerStatefulWidget {
   const TrialScreen({super.key});
 
@@ -66,7 +68,12 @@ class _TrialScreenState extends ConsumerState<TrialScreen> {
     final progress = ref.read(onboardingProgressProvider.notifier);
     setState(() => _starting = true);
     try {
-      await starter.startTrial(_plan);
+      final started = await starter.startTrial(_plan);
+      if (!started) {
+        // The store sheet was closed: stay here, nothing went wrong.
+        if (mounted) setState(() => _starting = false);
+        return;
+      }
       await progress.setTrialStarted();
     } catch (_) {
       if (!mounted) return;
@@ -116,6 +123,8 @@ class _TrialScreenState extends ConsumerState<TrialScreen> {
     final a = context.aurora;
     final clock = ref.watch(onboardingClockProvider);
     final endDate = DateFormat.MMMd().format(OnbPlans.trialEnd(clock()));
+    final offer =
+        ref.watch(paywallOfferProvider).value ?? PaywallOffer.unavailable;
     return OnbScaffold(
       step: 3,
       onBack: _busy ? null : _back,
@@ -148,9 +157,9 @@ class _TrialScreenState extends ConsumerState<TrialScreen> {
                 Expanded(
                   child: _PlanCard(
                     name: 'Yearly',
-                    price: OnbPlans.yearlyPrice,
-                    sub: OnbPlans.yearlyPerMonth,
-                    saveBadge: 'Save 33%',
+                    price: OnbPlans.price(OnbPlan.yearly, offer),
+                    sub: OnbPlans.yearlyPerMonth(offer),
+                    saveBadge: OnbPlans.saveBadge(offer),
                     selected: _plan == OnbPlan.yearly,
                     onTap: () => setState(() => _plan = OnbPlan.yearly),
                   ),
@@ -158,7 +167,7 @@ class _TrialScreenState extends ConsumerState<TrialScreen> {
                 Expanded(
                   child: _PlanCard(
                     name: 'Monthly',
-                    price: OnbPlans.monthlyPrice,
+                    price: OnbPlans.price(OnbPlan.monthly, offer),
                     sub: 'Cancel any time',
                     selected: _plan == OnbPlan.monthly,
                     onTap: () => setState(() => _plan = OnbPlan.monthly),
@@ -178,7 +187,7 @@ class _TrialScreenState extends ConsumerState<TrialScreen> {
         Padding(
           padding: EdgeInsets.only(top: a.of(AuroraSpacing.space1)),
           child: Text(
-            OnbPlans.finePrint(_plan, endDate),
+            OnbPlans.finePrint(_plan, endDate, offer),
             textAlign: TextAlign.center,
             style: AuroraOnbType.finePrint,
           ),
@@ -288,8 +297,8 @@ class _PlanCard extends StatelessWidget {
               if (saveBadge != null) StatusChip.done(label: saveBadge!),
             ],
           ),
-          Text(price, style: AuroraOnbType.planPrice),
-          Text(sub.toUpperCase(), style: AuroraType.meta),
+          if (price.isNotEmpty) Text(price, style: AuroraOnbType.planPrice),
+          if (sub.isNotEmpty) Text(sub.toUpperCase(), style: AuroraType.meta),
         ],
       ),
     );

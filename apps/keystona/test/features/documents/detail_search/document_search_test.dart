@@ -1,3 +1,4 @@
+import 'package:keystona/features/documents/docs_copy.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:keystona/core/widgets/error_view.dart';
@@ -173,7 +174,7 @@ void main() {
 
     await tester.tap(find.byType(SearchPremiumGate));
     await tester.pumpAndSettle();
-    expect(find.text('WITH PREMIUM, YOU GET'), findsOneWidget);
+    expect(find.text(DocsCopy.fullTextSearchSheet.headline), findsOneWidget);
   });
 
   testWidgets('Premium searches inside files and shows snippets, no gate', (

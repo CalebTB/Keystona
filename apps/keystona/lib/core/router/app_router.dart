@@ -80,15 +80,15 @@ import '../../features/onboarding/screens/persona_screen.dart';
 import '../../features/onboarding/screens/property_setup_screen.dart';
 import '../../features/onboarding/screens/trial_screen.dart';
 import '../../features/onboarding/screens/welcome_screen.dart';
+import '../../features/settings/screens/settings_help_screen.dart';
 import '../../features/settings/screens/settings_screen.dart';
 import '../../features/settings/screens/settings_profile_screen.dart';
 import '../../features/settings/screens/settings_notifications_screen.dart';
 import '../../features/settings/screens/settings_household_screen.dart';
 import '../../features/settings/screens/settings_export_screen.dart';
 import '../../features/settings/screens/settings_reminders_screen.dart';
-import '../../features/settings/screens/settings_delete_account_screen.dart';
-import '../../features/subscription/screens/paywall_screen.dart';
-import '../../features/subscription/screens/subscription_screen.dart';
+import '../../features/subscription/screens/plan_screen.dart';
+import '../../features/subscription/screens/premium_screen.dart';
 import '../widgets/placeholder_screen.dart';
 import 'app_shell.dart';
 
@@ -227,7 +227,12 @@ abstract final class AppRoutes {
   static const settingsHousehold = '/settings/household';
   static const settingsExport = '/settings/export';
   static const settingsReminders = '/settings/reminders';
-  static const settingsDeleteAccount = '/settings/delete-account';
+  static const settingsHelp = '/settings/help';
+
+  /// Sprint 7 names for the Plan and Premium screens. They alias the existing
+  /// paths on purpose (one path each, no duplicates); Tracks A and B use these.
+  static const settingsPlan = settingsSubscription;
+  static const settingsPremium = settingsPaywall;
 
   /// Routes that do not require an authenticated session.
   static const Set<String> _publicRoutes = {
@@ -1107,14 +1112,19 @@ final routerProvider = Provider<GoRouter>((ref) {
                   GoRoute(
                     path: 'subscription',
                     pageBuilder: (_, state) =>
-                        _buildPage(state, const SubscriptionScreen()),
+                        _buildPage(state, const PlanScreen()),
                     routes: [
                       GoRoute(
                         path: 'paywall',
                         pageBuilder: (_, state) =>
-                            _buildPage(state, const PaywallScreen()),
+                            _buildPage(state, const PremiumScreen()),
                       ),
                     ],
+                  ),
+                  GoRoute(
+                    path: 'help',
+                    pageBuilder: (_, state) =>
+                        _buildPage(state, const SettingsHelpScreen()),
                   ),
                   GoRoute(
                     path: 'household',
@@ -1133,13 +1143,6 @@ final routerProvider = Provider<GoRouter>((ref) {
                     pageBuilder: (_, state) => _buildPage(
                       state,
                       const SettingsExportScreen(),
-                    ),
-                  ),
-                  GoRoute(
-                    path: 'delete-account',
-                    pageBuilder: (_, state) => _buildPage(
-                      state,
-                      const SettingsDeleteAccountScreen(),
                     ),
                   ),
                 ],

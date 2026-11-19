@@ -13,6 +13,9 @@ import 'package:keystona/features/onboarding/screens/persona_screen.dart';
 import 'package:keystona/features/onboarding/screens/property_setup_screen.dart';
 import 'package:keystona/features/onboarding/screens/trial_screen.dart';
 import 'package:keystona/features/onboarding/services/onboarding_services.dart';
+import 'package:keystona/features/subscription/providers/subscription_repository_provider.dart';
+
+import '../../support/fake_settings_repositories.dart';
 
 /// In-memory progress store. [gate] holds `load` until completed.
 class FakeProgressStore implements OnboardingProgressStore {
@@ -77,10 +80,11 @@ class FakeTrialStarter implements TrialStarter {
   final List<OnbPlan> started = [];
 
   @override
-  Future<void> startTrial(OnbPlan plan) async {
+  Future<bool> startTrial(OnbPlan plan) async {
     if (gate != null) await gate!.future;
     if (fail) throw Exception('purchase failed');
     started.add(plan);
+    return true;
   }
 }
 
@@ -134,6 +138,9 @@ class OnbHarness {
         onboardingProgressStoreProvider.overrideWithValue(store),
         onboardingRepositoryProvider.overrideWithValue(repository),
         trialStarterProvider.overrideWithValue(trial),
+        subscriptionRepositoryProvider.overrideWithValue(
+          FakeSubscriptionRepository(),
+        ),
         if (climate != null) climateSourceProvider.overrideWithValue(climate!),
         onboardingUserIdProvider.overrideWithValue('u1'),
         onboardingFirstNameProvider.overrideWithValue('Caleb'),
