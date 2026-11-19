@@ -176,7 +176,12 @@ Deno.serve(async (req: Request) => {
     }
 
     // Links to the original files (documents bucket), newest first, capped.
-    const live = docRows.filter((d) => !d.deleted_at && typeof d.file_path === "string")
+    // Only sign files under the requester's own folder: file_path is
+    // client-written, and the service role would sign any path it is given.
+    const live = docRows.filter((d) =>
+      !d.deleted_at && typeof d.file_path === "string" &&
+      String(d.file_path).startsWith(`${uid}/`) && !String(d.file_path).includes("..")
+    )
       .sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)))
       .slice(0, MAX_DOC_LINKS);
     const urls = live.length ? await signed(admin, "documents", live.map((d) => String(d.file_path))) : [];
