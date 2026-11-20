@@ -23,9 +23,6 @@ abstract final class AuroraPeopleSizes {
   /// Minimum height of a contractor row.
   static const double contractorRowMin = 84;
 
-  /// Share of a contractor row the payment bar takes.
-  static const double barFraction = 0.5;
-
   /// Widest share of a missing-item row its action pill may take, so the
   /// title keeps room at large text sizes.
   static const double actionMaxFraction = 0.45;
@@ -120,7 +117,6 @@ abstract final class AuroraPeopleSizes {
   /// Dashed border segment lengths.
   static const double dashOn = 6;
   static const double dashOff = 4;
-
 
   /// Chevron glyph at the end of a row.
   static const double chevron = 18;

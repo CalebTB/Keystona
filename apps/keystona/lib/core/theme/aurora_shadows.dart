@@ -7,9 +7,6 @@ import 'aurora_colors.dart';
 /// Aurora is a flat system. Default to [none] unless lift adds information.
 /// [card] is opt-in. [fab] and [hero] are specific to their components.
 abstract final class AuroraShadows {
-  /// No shadow — default for all surfaces.
-  static const List<BoxShadow> none = <BoxShadow>[];
-
   /// Subtle card lift — opt-in only.
   static List<BoxShadow> get card => <BoxShadow>[
     BoxShadow(
@@ -26,11 +23,6 @@ abstract final class AuroraShadows {
       offset: Offset(0, 4),
       blurRadius: 20,
     ),
-  ];
-
-  /// Floating action button lift (ink, no brand glow).
-  static const List<BoxShadow> fabAction = <BoxShadow>[
-    BoxShadow(color: Color(0x40071238), offset: Offset(0, 4), blurRadius: 12),
   ];
 
   /// Switch knob.

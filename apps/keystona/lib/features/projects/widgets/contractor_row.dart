@@ -123,7 +123,7 @@ class ContractorRow extends StatelessWidget {
                 child: Icon(
                   CupertinoIcons.chevron_forward,
                   size: a.of(AuroraPeopleSizes.chevron),
-                  color: AuroraColors.inkTertiary,
+                  color: AuroraColors.inkPlaceholder,
                 ),
               ),
             ],

@@ -4,11 +4,8 @@ import 'package:keystona/features/documents/docs_copy.dart';
 import 'package:keystona/features/documents/models/category_lists.dart';
 import 'package:keystona/features/documents/models/docs_expiry.dart';
 import 'package:keystona/features/documents/models/docs_tab_data.dart';
-import 'package:keystona/features/documents/models/document.dart';
-import 'package:keystona/features/documents/widgets/document_card.dart';
 import 'package:keystona/features/documents/widgets/expiration_badge.dart';
 
-import '../../../support/responsive_harness.dart';
 import 'docs_tab_test_support.dart';
 
 final DateTime _today = DateTime(2026, 10, 4, 15);
@@ -171,7 +168,7 @@ void main() {
     });
   });
 
-  group('ExpirationBadge and DocumentCard', () {
+  group('ExpirationBadge', () {
     Widget host(Widget child) => MaterialApp(home: Scaffold(body: child));
 
     testWidgets('badge words match the urgency', (tester) async {
@@ -189,53 +186,5 @@ void main() {
       expect(find.text('TO ${inDays(1000).year}'), findsOneWidget);
       expect(find.byIcon(Icons.schedule), findsNothing);
     });
-
-    testWidgets('card shows the row and opens the detail route', (
-      tester,
-    ) async {
-      final visited = <String>[];
-      final doc = Document(
-        id: 'd1',
-        propertyId: 'p',
-        userId: 'u',
-        name: 'Roof warranty',
-        categoryId: 'c',
-        filePath: 'f.pdf',
-        createdAt: DateTime(2026, 9, 14),
-        updatedAt: DateTime(2026, 9, 14),
-        category: category('c', 'Warranties', system: true),
-      );
-      await tester.pumpWidget(
-        RoutedApp(
-          home: Scaffold(body: DocumentCard(document: doc)),
-          visited: visited,
-        ),
-      );
-      expect(find.text('Roof warranty'), findsOneWidget);
-      expect(find.text('WARRANTIES · SEP 14'), findsOneWidget);
-      await tester.tap(find.text('Roof warranty'));
-      await tester.pump(const Duration(seconds: 1));
-      expect(visited, ['/documents/d1']);
-    });
-
-    testResponsive(
-      'DocumentCard with a long name',
-      () => Scaffold(
-        body: DocumentCard(
-          document: Document(
-            id: 'd1',
-            propertyId: 'p',
-            userId: 'u',
-            name: 'A very long document name that keeps going and going',
-            categoryId: 'c',
-            filePath: 'f.pdf',
-            createdAt: DateTime(2026, 9, 14),
-            updatedAt: DateTime(2026, 9, 14),
-            expirationDate: inDays(9),
-            category: category('c', 'Inspection report', system: true),
-          ),
-        ),
-      ),
-    );
   });
 }

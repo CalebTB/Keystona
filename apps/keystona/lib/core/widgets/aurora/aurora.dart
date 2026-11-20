@@ -7,7 +7,6 @@ library;
 export 'aurora_button.dart';
 export 'aurora_card.dart';
 export 'aurora_chip.dart';
-export 'aurora_fab.dart';
 export 'aurora_form_section.dart';
 export 'aurora_select_field.dart';
 export 'aurora_sheet.dart';

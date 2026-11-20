@@ -5,18 +5,11 @@ import 'package:flutter/material.dart';
 /// The kit is the source of truth. White paper is the canvas. Ink is text.
 /// Coral means "act now" (one coral surface per screen). Cobalt is action and
 /// save. Lime/olive is the win. Amber is "soon". No tinted fills.
-///
-/// Tokens marked LEGACY predate the kit and are kept only so unmigrated screens
-/// compile. Do not use them in new code; each is deleted when its last caller
-/// is rebuilt.
 abstract final class AuroraColors {
   // ─── Surfaces ───────────────────────────────────────────────────────────────
 
   /// Primary canvas — 70% of pixels. Always the outermost background.
   static const Color paper = Color(0xFFFFFFFF);
-
-  /// LEGACY — not in the kit. Replace with [paper] plus a border.
-  static const Color butter = Color(0xFFF5F1E8);
 
   // ─── Brand ──────────────────────────────────────────────────────────────────
 
@@ -40,9 +33,6 @@ abstract final class AuroraColors {
   /// Secondary text — mono labels, eyebrows, captions. (0.55 opacity)
   static const Color inkSecondary = Color(0x8C071238);
 
-  /// Placeholders, inactive tab, disabled labels. (0.35 opacity) Kit name: [inkPlaceholder].
-  static const Color inkTertiary = Color(0x59071238);
-
   // ─── Borders ────────────────────────────────────────────────────────────────
 
   /// Default hairline borders on paper. (0.12 opacity)
@@ -50,20 +40,6 @@ abstract final class AuroraColors {
 
   /// Hover/focus borders, secondary button borders. (0.20 opacity)
   static const Color inkBorderStrong = Color(0x33071238);
-
-  // ─── LEGACY dim tints — the kit forbids tinted fills ────────────────────────
-
-  /// Coral tint — overdue chips, soft accent surfaces. (0.10 opacity)
-  static const Color coralDim = Color(0x1AFF3B62);
-
-  /// Cobalt tint — info chips, HVAC icon bg, link hover. (0.10 opacity)
-  static const Color cobaltDim = Color(0x1A2540D8);
-
-  /// Lime tint — task row background, success toasts. (0.40 opacity)
-  static const Color limeDim = Color(0x66ECF87F);
-
-  /// Yellow tint — due-soon task bg. (0.30 opacity)
-  static const Color yellowDim = Color(0x4DFFD947);
 
   // ─── Status deep variants (text on status surface) ───────────────────────────
 
@@ -92,8 +68,8 @@ abstract final class AuroraColors {
   /// Body text on paper. (0.70 opacity)
   static const Color inkBody = Color(0xB3071238);
 
-  /// Placeholder / inactive tab. (0.35 opacity)
-  static const Color inkPlaceholder = inkTertiary;
+  /// Placeholders, inactive tab, disabled labels. (0.35 opacity)
+  static const Color inkPlaceholder = Color(0x59071238);
 
   /// Helper text under inputs. (0.45 opacity)
   static const Color inkHelper = Color(0x73071238);
@@ -135,7 +111,6 @@ abstract final class AuroraColors {
 
   // ─── Focus rings (non-const — use withValues) ───────────────────────────────
 
-  static Color get focusCoral => coral.withValues(alpha: 0.12);
   static Color get focusCobalt => cobalt.withValues(alpha: 0.12);
 }
 

@@ -22,15 +22,9 @@ class RenderedReport {
   final int pages;
 }
 
-/// Renders the Home History Report. Pure: everything it needs is in the
-/// snapshot and [input], so it runs in an isolate.
-Future<Uint8List> buildReportPdf(
-  ReportSnapshot s,
-  ReportRenderInput input, {
-  bool compress = true,
-}) async => (await renderReport(s, input, compress: compress)).bytes;
-
-/// Same as [buildReportPdf] but also returns the page count.
+/// Renders the Home History Report and returns the bytes with the page
+/// count. Pure: everything it needs is in the snapshot and [input], so it
+/// runs in an isolate.
 Future<RenderedReport> renderReport(
   ReportSnapshot s,
   ReportRenderInput input, {

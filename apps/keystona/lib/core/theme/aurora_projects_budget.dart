@@ -45,7 +45,6 @@ abstract final class AuroraBudgetSizes {
   static const double dotSmall = 2.5;
   static const double dotSelected = 5;
   static const double dotItem = 4.5;
-  static const double dotItemMax = 7;
   static const double dotTripMin = 3.5;
 
   /// Store-trip dots grow with the square root of the trip total divided by

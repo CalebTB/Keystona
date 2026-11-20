@@ -16,8 +16,6 @@ abstract final class AuroraHomeColors {
   /// The 75% tick inside a lifespan bar. (ink 0.25)
   static const Color barTick = Color(0x40071238);
 
-  /// Outline chip border (PRO / tag chips). (ink 0.16)
-  static const Color chipBorder = Color(0x29071238);
 }
 
 abstract final class AuroraHomeSizes {

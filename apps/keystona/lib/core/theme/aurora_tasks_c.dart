@@ -51,12 +51,6 @@ abstract final class AuroraTasksCSizes {
   /// Glyph on the summary box.
   static const double summaryIcon = 20;
 
-  /// Most dues columns / choices shown side by side before they wrap.
-  static const int dueColumns = 4;
-
-  /// Choice columns in the "Who does it" row.
-  static const int whoColumns = 3;
-
   /// Width at which the first-due chips stop fitting four across.
   static const double dueChipMinWidth = 64;
 
@@ -87,7 +81,6 @@ abstract final class AuroraTasksCSizes {
 
   /// Skeleton row and block heights.
   static const double skeletonRow = 60;
-  static const double skeletonStat = 64;
   static const double skeletonSummary = 80;
 
   /// Add a task form padding above the first block and below the last.
@@ -226,9 +219,6 @@ abstract final class AuroraTasksCRatios {
   /// "Tools & supplies" is a little wider than "Estimate" (1.4 : 1).
   static const int estimateFlex = 10;
   static const int toolsFlex = 14;
-
-  /// Width below which the two cost fields stack.
-  static const double costStackWidth = 300;
 
   /// Text scale above which two-up field rows stack.
   static const double stackTextScale = 1.3;

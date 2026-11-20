@@ -54,8 +54,6 @@ abstract final class AuroraPhaseSizes {
   /// Lines the "What happens" box grows to.
   static const int descriptionLines = 5;
 
-  /// Status options of the PhaseEdit sheet (columns of the grid).
-  static const int statusColumns = 4;
 }
 
 /// Radii.

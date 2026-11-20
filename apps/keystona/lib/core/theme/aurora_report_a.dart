@@ -29,7 +29,6 @@ abstract final class AuroraReportA {
   static const double ruleWidth = 0.6;
 
   // Placeholder screens and link field.
-  static const double placeholderGap = 12;
 
   // Palette handed to the PDF (same ink and accents as the app).
   static const paper = AuroraColors.paper;

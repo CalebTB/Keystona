@@ -1,6 +1,5 @@
 import 'package:flutter/painting.dart';
 
-
 /// Home History Report Track B tokens: the Preview and Share screens and the
 /// PDF section pages. PDF sizes are points on a US Letter page (see
 /// `AuroraReportA`); screen sizes are logical px at the 390 pt reference.
@@ -16,9 +15,6 @@ abstract final class AuroraReportC {
   static const double pageShadowDy = 2;
   static const Color pageShadow = Color(0x26071238);
   static const double topBarMinHeight = 56;
-  static const double skeletonBarHeight = 12;
-  static const double skeletonGap = 10;
-  static const double skeletonBandHeight = 84;
 
   // Share sheet.
   static const double wayIconBox = 42;
@@ -32,7 +28,6 @@ abstract final class AuroraReportC {
   static const double qrQuiet = 12;
   static const double linkFieldMinHeight = 44;
   static const double disabledOpacity = 0.45;
-  static const double sectionGap = 20;
   static const double optionGap = 8;
   static const int linkKeepStart = 24;
   static const int linkKeepEnd = 8;
@@ -49,15 +44,9 @@ abstract final class AuroraReportC {
   static const double statTilePad = 8;
   static const double statTileGap = 6;
   static const double statValueSize = 17;
-  static const double sunDiameter = 150;
-  static const double sunOffsetX = 40;
-  static const double sunOffsetY = 60;
   static const double lifeBarHeight = 4;
   static const double lifeBarRadius = 2;
-  static const double lifeBarFraction = 0.5;
   static const double lifeBarStroke = 0.5;
-  static const double photoWidth = 96;
-  static const double photoHeight = 64;
   static const double thumbWidth = 70;
   static const double thumbHeight = 48;
   static const double badgePad = 2;
@@ -83,10 +72,7 @@ abstract final class AuroraReportC {
 
   /// Refresh at most this often (D3).
   static const Duration refreshEvery = Duration(hours: 6);
-  static const Duration pdfTimeout = Duration(seconds: 60);
 
-  /// 30 days and after-closing padding (D6): closing date + this many days.
-  static const int closingGraceDays = 7;
   static const int closingPickerYears = 3;
   static const Duration defaultExpiry = Duration(days: 30);
 

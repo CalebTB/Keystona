@@ -162,34 +162,6 @@ abstract final class ProjectTypes {
   ];
 }
 
-/// All work type options.
-abstract final class ProjectWorkTypes {
-  static const all = [
-    (value: 'diy',        label: 'DIY'),
-    (value: 'contractor', label: 'Contractor'),
-    (value: 'mixed',      label: 'Mixed'),
-  ];
-}
-
-/// Valid status transitions for a project.
-///
-/// Only transitions listed here should be offered in the UI.
-/// Key = current status; value = list of allowed next statuses.
-abstract final class ProjectStatusTransitions {
-  static const Map<String, List<String>> allowed = {
-    'planning':    ['in_progress', 'on_hold', 'cancelled'],
-    'in_progress': ['on_hold', 'completed', 'cancelled'],
-    'on_hold':     ['in_progress', 'cancelled'],
-    'completed':   [],
-    'cancelled':   ['planning'],
-  };
-
-  /// Returns allowed next statuses for [currentStatus], or all statuses if
-  /// the current status is unrecognized.
-  static List<String> nextFor(String currentStatus) =>
-      allowed[currentStatus] ?? ProjectStatuses.all.map((s) => s.value).toList();
-}
-
 /// The five project kinds of the Aurora New project sheet.
 abstract final class ProjectKinds {
   static const all = [

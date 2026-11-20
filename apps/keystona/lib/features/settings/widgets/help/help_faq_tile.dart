@@ -57,7 +57,7 @@ class HelpFaqTile extends StatelessWidget {
                     child: Icon(
                       CupertinoIcons.chevron_down,
                       size: a.of(AuroraSettingsBSizes.chevron),
-                      color: AuroraColors.inkTertiary,
+                      color: AuroraColors.inkPlaceholder,
                     ),
                   ),
                 ],

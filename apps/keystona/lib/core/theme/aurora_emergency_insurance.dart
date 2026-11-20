@@ -65,9 +65,6 @@ abstract final class AuroraInsurance {
   /// Gap between form blocks (kit: 20).
   static const double formGap = 20;
 
-  /// Gap between the two fields of a row (kit: 14, `space6`).
-  static const double fieldGap = 14;
-
   /// Scan block padding (kit: 14) and glyph size.
   static const double scanPad = 14;
   static const double scanGlyph = 22;

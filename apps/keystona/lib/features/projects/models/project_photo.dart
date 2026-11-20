@@ -1,8 +1,5 @@
 // ignore_for_file: invalid_annotation_target
-import 'package:flutter/material.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
-import '../../../core/theme/aurora_colors.dart';
-
 
 part 'project_photo.freezed.dart';
 part 'project_photo.g.dart';
@@ -45,48 +42,4 @@ abstract class ProjectPhoto with _$ProjectPhoto {
 extension ProjectPhotoX on ProjectPhoto {
   /// Taken time, else upload time.
   DateTime get date => takenAt ?? createdAt;
-}
-
-/// Photo type values, labels, and badge colors.
-abstract final class PhotoTypes {
-  static const all = [
-    (value: 'before', label: 'Before'),
-    (value: 'after', label: 'After'),
-    (value: 'progress', label: 'Progress'),
-    (value: 'inspiration', label: 'Inspiration'),
-    (value: 'issue', label: 'Issue'),
-  ];
-
-  static String labelFor(String value) => all
-      .firstWhere((t) => t.value == value,
-          orElse: () => (value: value, label: value))
-      .label;
-
-  static ({Color background, Color foreground}) colorFor(String value) =>
-      switch (value) {
-        'before' => (
-            background: AuroraColors.cobaltDim,
-            foreground: AuroraColors.cobaltDeep,
-          ),
-        'after' => (
-            background: AuroraColors.limeDim,
-            foreground: AuroraColors.limeDeep,
-          ),
-        'progress' => (
-            background: AuroraColors.yellowDim,
-            foreground: AuroraColors.yellow,
-          ),
-        'inspiration' => (
-            background: AuroraColors.coralDim,
-            foreground: AuroraColors.coralDeep,
-          ),
-        'issue' => (
-            background: AuroraColors.coralDim,
-            foreground: AuroraColors.coral,
-          ),
-        _ => (
-            background: AuroraColors.butter,
-            foreground: AuroraColors.inkSecondary,
-          ),
-      };
 }

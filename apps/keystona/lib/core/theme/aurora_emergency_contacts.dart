@@ -20,9 +20,6 @@ abstract final class AuroraContactSizes {
   /// Minimum height of a list row.
   static const double rowMin = 66;
 
-  /// Minimum height of a "work at your home" style row.
-  static const double detailRowMin = 58;
-
   /// Search field minimum height.
   static const double searchHeight = 46;
 
@@ -61,9 +58,6 @@ abstract final class AuroraContactSizes {
   /// Pick-from-phone button minimum height.
   static const double pickButton = 46;
 
-  /// Category chip height in the form.
-  static const double formChip = 36;
-
   /// Width factors for skeleton lines (proportion of the text column).
   static const double skeletonTitleFraction = 0.55;
   static const double skeletonMetaFraction = 0.38;
@@ -72,8 +66,6 @@ abstract final class AuroraContactSizes {
   static const int callFlex = 2;
   static const int smallActionFlex = 1;
 
-  /// Phone digits a contact number needs.
-  static const int phoneDigits = 10;
 }
 
 /// Type styles specific to the contacts screens.

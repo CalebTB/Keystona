@@ -65,7 +65,7 @@ class _Column extends StatelessWidget {
           overflow: TextOverflow.ellipsis,
           style: AuroraHomeAType.caption.copyWith(
             letterSpacing: 0,
-            color: empty ? AuroraColors.inkTertiary : AuroraColors.ink,
+            color: empty ? AuroraColors.inkPlaceholder : AuroraColors.ink,
           ),
         ),
         SizedBox(height: a.of(AuroraSpacing.space2)),

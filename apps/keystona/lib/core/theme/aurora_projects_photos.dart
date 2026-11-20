@@ -13,7 +13,6 @@ abstract final class AuroraPhotosSizes {
   /// Tiles in the mosaic of the detail panel and in a grid section before
   /// the "+N MORE" tile.
   static const int panelTiles = 6;
-  static const int gridTilesPerSection = 8;
 
   /// Gaps between tiles.
   static const double tileGap = 4;
@@ -143,7 +142,6 @@ abstract final class AuroraPhotosColors {
   static const Color tagText = Color(0xBF071238);
   static const Color datePillText = Color(0x99071238);
   static const Color dashed = Color(0x38071238);
-  static const Color dashedStrong = Color(0x4D071238);
   static const Color dashedText = Color(0xA6071238);
   static const Color handleRing = Color(0x26071238);
   static const Color railLine = Color(0x2E071238);

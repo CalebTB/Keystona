@@ -74,29 +74,3 @@ extension ContactCategoryLabel on String {
         _ => 'Other',
       };
 }
-
-/// All contact category options as value + label records.
-///
-/// Values match the DB enum exactly. Use [ContactCategories.all] to
-/// populate pickers, and [ContactCategories.labelFor] to display a label.
-abstract final class ContactCategories {
-  static const all = [
-    (value: 'plumber', label: 'Plumber'),
-    (value: 'electrician', label: 'Electrician'),
-    (value: 'hvac_tech', label: 'HVAC Technician'),
-    (value: 'general_contractor', label: 'General Contractor'),
-    (value: 'roofer', label: 'Roofer'),
-    (value: 'pest_control', label: 'Pest Control'),
-    (value: 'locksmith', label: 'Locksmith'),
-    (value: 'insurance_agent', label: 'Insurance Agent'),
-    (value: 'neighbor', label: 'Neighbor'),
-    (value: 'other', label: 'Other'),
-  ];
-
-  static String labelFor(String value) => all
-      .firstWhere(
-        (c) => c.value == value,
-        orElse: () => (value: value, label: value),
-      )
-      .label;
-}

@@ -107,7 +107,7 @@ class _AddSlot extends StatelessWidget {
             child: Icon(
               Icons.add,
               size: a.of(AuroraHomeBSizes.photoAddGlyph),
-              color: AuroraColors.inkTertiary,
+              color: AuroraColors.inkPlaceholder,
             ),
           ),
         ),

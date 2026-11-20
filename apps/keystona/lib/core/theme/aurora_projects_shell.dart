@@ -97,11 +97,6 @@ abstract final class AuroraProjectSizes {
   static const double detailCoverMin = 132;
   static const double detailCoverAspect = 358 / 132;
 
-  /// Phase mark (done check / now ring / future ring) and its inner dot.
-  static const double phaseMark = 24;
-  static const double phaseMarkDot = 8;
-  static const double phaseMarkRing = 2;
-
   /// Next-step circle and its tap area.
   static const double stepCircle = 24;
 
@@ -113,10 +108,6 @@ abstract final class AuroraProjectSizes {
 
   /// Segment height of the finished screen's tab row.
   static const double segmentHeightSm = 34;
-
-  /// Icon tile on the "More" rows.
-  static const double moreTile = 36;
-  static const double moreTileGlyph = 18;
 
   /// Minimum height of a "More" row.
   static const double moreRowMin = 60;
@@ -146,9 +137,6 @@ abstract final class AuroraProjectSizes {
   static const double star = 14;
   static const int starCount = 5;
 
-  /// Rows in the money list.
-  static const int moneyRows = 3;
-
   /// Minimum height of a "who worked" row.
   static const double workerRowMin = 64;
 
@@ -164,18 +152,11 @@ abstract final class AuroraProjectSizes {
   /// Minimum height of the dashed "before photo" tile.
   static const double beforeTileMin = 96;
 
-  /// Height of the Save pill in the sheet header.
-  static const double savePill = 36;
-
   /// Phase number circle in the template list.
   static const double phaseNumber = 22;
 
   /// Chip row height for link chips.
   static const double linkChip = 34;
-
-  /// Flex of the budget total and cushion columns.
-  static const int budgetFlex = 13;
-  static const int cushionFlex = 10;
 
   /// Date picker popup height.
   static const double pickerHeight = 300;
@@ -187,7 +168,6 @@ abstract final class AuroraProjectSizes {
   static const double dashLength = 6;
   static const double dashGap = 4;
   static const double dashedStroke = 1.5;
-  static const double dashedStrokeThin = 1;
 
   /// Minimum height of an action-sheet style row.
   static const double sheetRowMin = 56;
@@ -203,7 +183,6 @@ abstract final class AuroraProjectColors {
   static const Color gridLine = Color(0x1C2540D8);
   static const Color thumbBorder = Color(0x402540D8);
   static const Color dashed = Color(0x38071238);
-  static const Color barTrack = AuroraColors.inkTrackOff;
 }
 
 /// Text styles of the Projects shell screens.
@@ -254,15 +233,6 @@ abstract final class AuroraProjectType {
         height: 1.2,
         letterSpacing: 0.3,
         color: AuroraColors.inkBody,
-      );
-
-  /// Finished screen H1.
-  static TextStyle get doneTitle => const TextStyle(
-        fontSize: 28,
-        fontWeight: FontWeight.w800,
-        height: 1.1,
-        letterSpacing: -0.9,
-        color: AuroraColors.ink,
       );
 
   static TextStyle get bannerTitle => const TextStyle(

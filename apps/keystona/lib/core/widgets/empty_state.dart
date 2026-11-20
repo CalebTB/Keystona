@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../theme/aurora_colors.dart';
-import '../theme/aurora_radius.dart';
 import '../theme/aurora_scale.dart';
 import '../theme/aurora_sizes.dart';
 import '../theme/aurora_spacing.dart';
@@ -66,39 +65,6 @@ class EmptyState extends StatelessWidget {
       accent: accent,
       secondaryLabel: secondaryLabel,
       onSecondary: onSecondary,
-    );
-  }
-}
-
-/// Pattern A — first-time / zero-state of a primary feature screen.
-///
-/// Same outlined-circle layout as [EmptyState] with the coral accent and a
-/// full-width CTA. (The coral hero disc is not in the kit.)
-class EmptyStateHero extends StatelessWidget {
-  const EmptyStateHero({
-    super.key,
-    required this.icon,
-    required this.title,
-    required this.subtitle,
-    this.actionLabel,
-    this.onAction,
-  });
-
-  final IconData icon;
-  final String title;
-  final String subtitle;
-  final String? actionLabel;
-  final VoidCallback? onAction;
-
-  @override
-  Widget build(BuildContext context) {
-    return _EmptyStateBody(
-      icon: icon,
-      title: title,
-      subtitle: subtitle,
-      actionLabel: actionLabel,
-      onAction: onAction,
-      accent: true,
     );
   }
 }
@@ -200,81 +166,6 @@ class _EmptyStateBody extends StatelessWidget {
             ),
           ),
         ),
-      ),
-    );
-  }
-}
-
-/// Pattern E — inline CTA card.
-///
-/// Paper card with a hairline border (no tint), outlined icon tile, title,
-/// subtitle and a cobalt button. Use for secondary empty states within a
-/// screen that already has another primary empty state or for feature upsell
-/// sections.
-class EmptyStateCta extends StatelessWidget {
-  const EmptyStateCta({
-    super.key,
-    required this.icon,
-    required this.title,
-    required this.subtitle,
-    required this.actionLabel,
-    required this.onAction,
-  });
-
-  final IconData icon;
-  final String title;
-  final String subtitle;
-  final String actionLabel;
-  final VoidCallback onAction;
-
-  @override
-  Widget build(BuildContext context) {
-    final a = context.aurora;
-    return Container(
-      width: double.infinity,
-      padding: a.all(AuroraSpacing.space7),
-      decoration: BoxDecoration(
-        color: AuroraColors.paper,
-        borderRadius: AuroraRadius.xl,
-        border: Border.all(
-          color: AuroraColors.inkBorder,
-          width: AuroraBorders.regular,
-        ),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            width: a.of(AuroraSharedSizes.iconTile),
-            height: a.of(AuroraSharedSizes.iconTile),
-            decoration: BoxDecoration(
-              borderRadius: AuroraRadius.tile,
-              border: Border.all(
-                color: AuroraColors.inkTileBorder,
-                width: AuroraBorders.regular,
-              ),
-            ),
-            child: Center(
-              child: ExcludeSemantics(
-                child: Icon(
-                  icon,
-                  size: a.of(AuroraIconSizes.md),
-                  color: AuroraColors.ink,
-                ),
-              ),
-            ),
-          ),
-          SizedBox(height: a.of(AuroraSpacing.space5)),
-          Text(title, style: AuroraType.h3),
-          SizedBox(height: a.of(AuroraSpacing.space2)),
-          Text(
-            subtitle,
-            style: AuroraType.body.copyWith(color: AuroraColors.inkBody),
-          ),
-          SizedBox(height: a.of(AuroraSpacing.space7)),
-          SaveButton(label: actionLabel, onPressed: onAction),
-        ],
       ),
     );
   }

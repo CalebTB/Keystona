@@ -25,9 +25,6 @@ abstract final class AuroraSettingsBSizes {
   /// Min height of a Help topic tile.
   static const double topicMinHeight = 60;
 
-  /// Text link rows (Terms, Privacy, What's new).
-  static const double linkMinHeight = 36;
-
   /// Strength bar segments on the password field.
   static const double strengthSegment = 4;
 

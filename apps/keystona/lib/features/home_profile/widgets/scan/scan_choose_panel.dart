@@ -208,7 +208,7 @@ class _ChooseCard extends StatelessWidget {
               Icon(
                 CupertinoIcons.chevron_right,
                 size: a.of(AuroraIconSizes.md),
-                color: AuroraColors.inkTertiary,
+                color: AuroraColors.inkPlaceholder,
               ),
             ],
           ),

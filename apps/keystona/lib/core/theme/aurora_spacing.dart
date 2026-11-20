@@ -1,5 +1,3 @@
-import 'package:flutter/material.dart';
-
 /// Aurora Design System v2.0 — spacing constants.
 ///
 /// NOTE: this is NOT a 4px grid. The scale steps 4, 6, 8, 10, 12, 14, 16, 20, 24, 32.
@@ -53,18 +51,4 @@ abstract final class AuroraSpacing {
 
   /// 24px — screen bottom padding (above tab bar).
   static const double screenPadBottom = 24;
-}
-
-/// Pre-built EdgeInsets helpers referencing [AuroraSpacing].
-abstract final class AuroraPadding {
-  /// Horizontal screen edge padding (16px left/right).
-  static const EdgeInsets screenH = EdgeInsets.symmetric(
-    horizontal: AuroraSpacing.screenPadH,
-  );
-
-  /// Standard card internal padding (14px all sides).
-  static const EdgeInsets card = EdgeInsets.all(AuroraSpacing.space6);
-
-  /// Compact card padding (10px all sides).
-  static const EdgeInsets cardCompact = EdgeInsets.all(AuroraSpacing.space4);
 }

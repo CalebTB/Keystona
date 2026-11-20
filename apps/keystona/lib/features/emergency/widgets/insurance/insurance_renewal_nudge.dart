@@ -58,7 +58,7 @@ class InsuranceRenewalNudge extends StatelessWidget {
             Icon(
               CupertinoIcons.chevron_right,
               size: a.of(AuroraInsurance.chevron),
-              color: AuroraColors.inkTertiary,
+              color: AuroraColors.inkPlaceholder,
             ),
           ],
         ),

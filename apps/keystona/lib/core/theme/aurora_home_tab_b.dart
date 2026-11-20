@@ -53,7 +53,6 @@ abstract final class AuroraSetupSizes {
   // ── One-liner (sparse) ────────────────────────────────────────────────────
   static const double oneLinerPadV = 12;
   static const double oneLinerPadH = 14;
-  static const double headerGap = 8;
   static const double hideLinkMin = 44;
 }
 

@@ -68,7 +68,7 @@ class _Empty extends StatelessWidget {
             Icon(
               Icons.history,
               size: a.of(AuroraIconSizes.xl),
-              color: AuroraColors.inkTertiary,
+              color: AuroraColors.inkPlaceholder,
             ),
             SizedBox(height: a.of(AuroraSpacing.space3)),
             Text(SystemsCopy.historyEmptyTitle, style: AuroraType.h3),

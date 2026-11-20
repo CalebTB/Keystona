@@ -84,7 +84,7 @@ class _Pill extends StatelessWidget {
                 Icon(
                   Icons.chevron_right,
                   size: a.of(AuroraIconSizes.md),
-                  color: AuroraColors.inkTertiary,
+                  color: AuroraColors.inkPlaceholder,
                 ),
               ],
             ),

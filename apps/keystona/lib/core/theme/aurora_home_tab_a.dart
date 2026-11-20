@@ -61,7 +61,6 @@ abstract final class AuroraHomeTabSizes {
   static const double seeAllMin = 44;
 
   // ── Banner ────────────────────────────────────────────────────────────────
-  static const double bannerHide = 44;
   static const double bannerHideGlyph = 16;
   static const double bannerDot = 6;
   static const double bannerTextGap = 3;

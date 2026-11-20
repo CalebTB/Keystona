@@ -71,8 +71,6 @@ abstract final class AuroraDocsCSizes {
   /// Search field height and the pieces inside it.
   static const double searchFieldHeight = 44;
   static const double searchTokenHeight = 28;
-  static const double searchTokenClose = 22;
-  static const double searchClearButton = 28;
 
   /// Suggestion row ("Search in") minimum height.
   static const double suggestionRowMinHeight = 52;

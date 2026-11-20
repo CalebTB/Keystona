@@ -70,31 +70,6 @@ extension PhaseStatusLabel on String {
       };
 }
 
-/// All valid phase status options.
-abstract final class PhaseStatuses {
-  static const all = [
-    (value: 'planning',    label: 'Planning'),
-    (value: 'in_progress', label: 'In Progress'),
-    (value: 'on_hold',     label: 'On Hold'),
-    (value: 'completed',   label: 'Completed'),
-    (value: 'cancelled',   label: 'Cancelled'),
-  ];
-}
-
-/// Valid next statuses for each current phase status.
-abstract final class PhaseStatusTransitions {
-  static const Map<String, List<String>> _allowed = {
-    'planning':    ['in_progress', 'cancelled'],
-    'in_progress': ['on_hold', 'completed', 'cancelled'],
-    'on_hold':     ['in_progress', 'completed', 'cancelled'],
-    'completed':   ['in_progress'],
-    'cancelled':   ['planning'],
-  };
-
-  static List<String> nextFor(String current) =>
-      _allowed[current] ?? [];
-}
-
 /// A phase to create together with a new project or from a template.
 class NewPhaseDraft {
   const NewPhaseDraft({

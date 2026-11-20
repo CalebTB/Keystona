@@ -74,7 +74,7 @@ class ContractorPaperworkRow extends StatelessWidget {
             Icon(
               CupertinoIcons.chevron_forward,
               size: a.of(AuroraPeopleSizes.chevron),
-              color: AuroraColors.inkTertiary,
+              color: AuroraColors.inkPlaceholder,
             ),
           ],
         ),

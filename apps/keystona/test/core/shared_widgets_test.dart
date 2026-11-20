@@ -85,34 +85,6 @@ void main() {
   );
 
   testResponsive(
-    'EmptyStateHero',
-    () => const Scaffold(
-      body: EmptyStateHero(
-        icon: Icons.home_outlined,
-        title: 'Welcome',
-        subtitle: _long,
-        actionLabel: 'Start',
-        onAction: _noop,
-      ),
-    ),
-  );
-
-  testResponsive(
-    'EmptyStateCta',
-    () => const Scaffold(
-      body: SingleChildScrollView(
-        child: EmptyStateCta(
-          icon: Icons.add,
-          title: 'Add your first system',
-          subtitle: _long,
-          actionLabel: 'Add system',
-          onAction: _noop,
-        ),
-      ),
-    ),
-  );
-
-  testResponsive(
     'ErrorView full',
     () => const Scaffold(
       body: ErrorView(

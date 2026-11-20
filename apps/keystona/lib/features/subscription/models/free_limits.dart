@@ -61,12 +61,6 @@ class DocumentLimitException implements Exception {
   const DocumentLimitException();
 }
 
-/// Older name for the project cap error; new code throws
-/// [ProjectLimitReachedException].
-class ProjectLimitException implements Exception {
-  const ProjectLimitException();
-}
-
 /// A free user tried to create a project past [FreeLimits.projects].
 class ProjectLimitReachedException implements Exception {
   const ProjectLimitReachedException(this.limit);

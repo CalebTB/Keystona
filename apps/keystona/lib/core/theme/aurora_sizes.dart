@@ -41,9 +41,6 @@ abstract final class AuroraSizes {
   /// Chip height (filter and quick-pick pills).
   static const double chipHeight = 36;
 
-  /// Floating action button diameter.
-  static const double fab = 56;
-
   /// Bottom-sheet action row minimum height.
   static const double actionRow = 56;
 
@@ -81,7 +78,6 @@ abstract final class AuroraIconSizes {
 
   /// Outline stroke width (2 on plus signs and chevrons).
   static const double stroke = 1.8;
-  static const double strokeBold = 2;
 }
 
 /// Border widths.
@@ -141,9 +137,6 @@ abstract final class AuroraSharedSizes {
 
   /// Check mark inside a status pill.
   static const double pillCheck = 10;
-
-  /// Check stroke inside a status pill.
-  static const double pillCheckStroke = 3.2;
 
   /// Height of the 1 px-ring icon tile used in cards (empty-state CTA card).
   static const double iconTile = 40;

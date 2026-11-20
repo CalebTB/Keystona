@@ -15,9 +15,6 @@ abstract final class AuroraDurations {
   /// Pressed-state feedback on tappable surfaces.
   static const Duration press = Duration(milliseconds: 100);
 
-  /// Sheet and modal transition.
-  static const Duration sheet = Duration(milliseconds: 300);
-
   /// Undo snackbar for everyday actions: mark done, skip, push back, stop
   /// reminders. (The kit notes say 5 s.)
   static const Duration undo = Duration(seconds: 5);

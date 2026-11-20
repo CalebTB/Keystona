@@ -36,7 +36,7 @@ class SetAsideLockedCard extends StatelessWidget {
             Icon(
               Icons.lock_outline,
               size: a.of(AuroraIconSizes.xl),
-              color: AuroraColors.inkTertiary,
+              color: AuroraColors.inkPlaceholder,
             ),
             SizedBox(height: a.of(AuroraSpacing.space3)),
             Text(

@@ -39,6 +39,7 @@ Thumbs.db
 
 # ─── Misc ─────────────────────────────────────
 node_modules/
+__pycache__/
 hometrack-dashboard-C-home-intelligence.html
 
 # ─── Local dev notes (never commit) ───────────

@@ -49,7 +49,7 @@ class ClimateCard extends StatelessWidget {
           Icon(
             Icons.lock_outline,
             size: a.of(AuroraHomeASizes.climateLock),
-            color: AuroraColors.inkTertiary,
+            color: AuroraColors.inkPlaceholder,
           ),
         ],
       ),

@@ -71,15 +71,12 @@ void main() {
 
   group('responsive: cards and rows', () {
     testResponsive(
-      'cards, tile, hero, task rows, fab',
+      'cards and task rows',
       () => _page([
         AuroraCard(accentColor: AuroraColors.coral, onTap: () {}, child: const Text(_long)),
-        const AuroraTile(child: Text(_long)),
-        const AuroraHeroCard(score: 72, trend: 'Stable this month', maintScore: 80, docsScore: 60, emergScore: 50),
         AuroraTaskRow(name: _long, dueLabel: 'Jun 30', metaLine: _long, onTap: () {}, overdue: true, onToggle: () {}),
         AuroraTaskRow(name: _long, dueLabel: 'Today', metaLine: 'Due today', onTap: () {}, dueToday: true, iconData: Icons.build),
         AuroraTaskRow(name: _long, dueLabel: 'Done', metaLine: 'Finished', onTap: () {}, done: true, onToggle: () {}),
-        Align(alignment: Alignment.centerRight, child: AuroraFAB(icon: Icons.add, onPressed: () {}, tooltip: 'Add')),
       ]),
     );
   });

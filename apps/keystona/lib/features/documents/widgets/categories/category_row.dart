@@ -57,7 +57,7 @@ class CategoryRow extends StatelessWidget {
                 child: Icon(
                   Icons.drag_indicator,
                   size: a.of(AuroraDocsA.dragGlyph),
-                  color: AuroraColors.inkTertiary,
+                  color: AuroraColors.inkPlaceholder,
                 ),
               ),
             ),

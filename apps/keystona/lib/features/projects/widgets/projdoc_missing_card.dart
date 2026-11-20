@@ -145,7 +145,7 @@ class _Row extends StatelessWidget {
                             ? TextDecoration.lineThrough
                             : null,
                         color: item.added
-                            ? AuroraColors.inkTertiary
+                            ? AuroraColors.inkPlaceholder
                             : AuroraColors.ink,
                       ),
                     ),
