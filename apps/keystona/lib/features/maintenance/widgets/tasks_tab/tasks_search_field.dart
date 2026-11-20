@@ -36,7 +36,7 @@ class _TasksSearchFieldState extends State<TasksSearchField> {
   void _onChanged(String text) {
     _debounce?.cancel();
     _debounce = Timer(
-      AuroraDurations.searchDebounce,
+      AuroraMotion.searchDebounce,
       () => widget.onChanged(text),
     );
   }

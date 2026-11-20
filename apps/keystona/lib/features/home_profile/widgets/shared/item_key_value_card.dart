@@ -12,6 +12,7 @@ import '../../../../core/theme/aurora_typography.dart';
 import '../../../../core/widgets/aurora/aurora_pressable.dart';
 import 'item_key_value.dart';
 import 'item_row_group.dart';
+import '../../../../core/theme/aurora_motion.dart';
 
 /// A card of label / value rows: the label at the left in tracked mono, the
 /// value at the right. A [ItemKeyValue.copyable] row carries a copy icon.
@@ -39,7 +40,7 @@ class _ItemKeyValueCardState extends State<ItemKeyValueCard> {
     if (!mounted) return;
     setState(() => _copiedRow = index);
     _timer?.cancel();
-    _timer = Timer(AuroraHomeDurations.copied, () {
+    _timer = Timer(AuroraMotion.copiedFeedback, () {
       if (mounted) setState(() => _copiedRow = null);
     });
   }

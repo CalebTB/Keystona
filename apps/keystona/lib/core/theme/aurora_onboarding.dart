@@ -82,12 +82,6 @@ abstract final class AuroraOnbSizes {
   static const double skeletonRowHeight = 72;
 }
 
-/// Durations that only onboarding uses.
-abstract final class AuroraOnbDurations {
-  /// Free trial length.
-  static const Duration trial = Duration(days: 30);
-}
-
 /// Shadows that only onboarding uses.
 abstract final class AuroraOnbShadows {
   /// Address suggestion list lift.

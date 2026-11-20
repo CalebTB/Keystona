@@ -259,8 +259,8 @@ void main() {
       await openPanel(tester, _repo());
       await _tap(tester, find.text('Delete & move'));
       final bar = tester.widget<SnackBar>(find.byType(SnackBar));
-      expect(bar.duration, AuroraDurations.undoDelete);
-      expect(bar.duration, isNot(AuroraDurations.undo));
+      expect(bar.duration, AuroraMotion.undoDelete);
+      expect(bar.duration, isNot(AuroraMotion.undo));
     });
 
     testWidgets('moves to the chosen category', (tester) async {

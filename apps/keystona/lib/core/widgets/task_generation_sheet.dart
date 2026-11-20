@@ -10,12 +10,12 @@ import '../../features/maintenance/providers/reminders_providers.dart';
 import '../../features/maintenance/widgets/review/task_review_sheet.dart';
 import '../../services/providers/service_providers.dart';
 import '../../services/supabase_service.dart';
-import '../theme/aurora_tasks_c.dart';
 import 'aurora/aurora_sheet.dart';
 import 'upgrade_sheet.dart';
 
 export '../../features/maintenance/models/suggested_task.dart'
     show SuggestedTask;
+import '../theme/aurora_motion.dart';
 
 /// Fires the edge function and returns suggested tasks.
 ///
@@ -46,7 +46,7 @@ Future<List<SuggestedTask>> prefetchItemTasks({
           },
           headers: {'Authorization': 'Bearer ${session.accessToken}'},
         )
-        .timeout(AuroraTasksCDurations.suggestionTimeout, onTimeout: () => throw Exception('timeout'));
+        .timeout(AuroraMotion.suggestionTimeout, onTimeout: () => throw Exception('timeout'));
 
     if (response.data == null) return [];
     final list = response.data is List
@@ -99,7 +99,7 @@ Future<bool> showTaskGenerationSheet({
                   formType: formType,
                   isPremium: true,
                 ))
-            .timeout(AuroraTasksCDurations.suggestionTimeout, onTimeout: () => []);
+            .timeout(AuroraMotion.suggestionTimeout, onTimeout: () => []);
   } catch (_) {
     tasks = [];
   }

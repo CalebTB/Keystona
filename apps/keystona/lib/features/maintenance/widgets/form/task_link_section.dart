@@ -91,7 +91,8 @@ class _TaskLinkSectionState extends State<TaskLinkSection> {
                 SizedBox(width: a.of(AuroraSpacing.space3)),
                 AnimatedRotation(
                   turns: _open ? 0.5 : 0,
-                  duration: AuroraDurations.fast,
+                  duration: AuroraMotion.of(context).jump(AuroraMotion.standard),
+                  curve: AuroraMotion.out,
                   child: Icon(
                     Icons.keyboard_arrow_down,
                     size: a.of(AuroraIconSizes.sm),

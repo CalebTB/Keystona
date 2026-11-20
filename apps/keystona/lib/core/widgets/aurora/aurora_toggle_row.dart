@@ -11,6 +11,9 @@ import '../../theme/aurora_typography.dart';
 import 'aurora_pressable.dart';
 
 /// Aurora switch — 51x31 track, 27 knob, cobalt when on, ink 16% when off.
+/// C13: the knob slides in [AuroraMotion.switchKnob] on the `out` curve and
+/// the track changes colour with it. Reduce Motion: the knob jumps and the
+/// track crossfades.
 class AuroraSwitch extends StatelessWidget {
   const AuroraSwitch({
     super.key,
@@ -27,6 +30,7 @@ class AuroraSwitch extends StatelessWidget {
   Widget build(BuildContext context) {
     final a = context.aurora;
     final changed = onChanged;
+    final motion = AuroraMotion.of(context);
     return Semantics(
       toggled: value,
       label: semanticLabel,
@@ -34,7 +38,8 @@ class AuroraSwitch extends StatelessWidget {
         onTap: changed == null ? null : () => changed(!value),
         enforceTouchTarget: true,
         child: AnimatedContainer(
-          duration: AuroraDurations.switchToggle,
+          duration: motion.duration(AuroraMotion.switchKnob),
+          curve: AuroraMotion.out,
           width: a.of(AuroraSizes.switchWidth),
           height: a.of(AuroraSizes.switchHeight),
           padding: EdgeInsets.all(a.of(AuroraSizes.switchInset)),
@@ -43,7 +48,8 @@ class AuroraSwitch extends StatelessWidget {
             borderRadius: AuroraRadius.full,
           ),
           child: AnimatedAlign(
-            duration: AuroraDurations.switchToggle,
+            duration: motion.jump(AuroraMotion.switchKnob),
+            curve: AuroraMotion.out,
             alignment: value ? Alignment.centerRight : Alignment.centerLeft,
             child: Container(
               width: a.of(AuroraSizes.switchKnob),

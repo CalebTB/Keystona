@@ -67,7 +67,8 @@ class BudgetExpenseEstimateSection extends StatelessWidget {
               ),
               AnimatedRotation(
                 turns: open ? 0.5 : 0,
-                duration: AuroraDurations.fast,
+                duration: AuroraMotion.of(context).jump(AuroraMotion.standard),
+                curve: AuroraMotion.out,
                 child: Icon(
                   CupertinoIcons.chevron_down,
                   size: a.of(AuroraIconSizes.sm),

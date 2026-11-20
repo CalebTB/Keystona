@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/motion/emergency_motion_scope.dart';
 import '../../../core/theme/aurora_colors.dart';
 import '../../../core/theme/aurora_emergency_contacts.dart';
 import '../../../core/theme/aurora_scale.dart';
@@ -38,6 +39,8 @@ Future<String?> showAddContactSheet(
   return showModalBottomSheet<String>(
     context: context,
     isScrollControlled: true,
+    // R6: an Emergency screen's sheets hard cut too.
+    sheetAnimationStyle: EmergencyMotionScope.sheetAnimationStyle(context),
     backgroundColor: AuroraColors.paper,
     barrierColor: AuroraColors.scrim,
     shape: RoundedRectangleBorder(borderRadius: AuroraSheet.topRadius(context)),

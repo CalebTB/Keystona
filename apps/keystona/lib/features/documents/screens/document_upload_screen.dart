@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/motion/haptics.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/theme/aurora_colors.dart';
 import '../../../core/theme/aurora_scale.dart';
@@ -161,7 +161,7 @@ class _DocumentUploadScreenState extends ConsumerState<DocumentUploadScreen> {
       return;
     }
     final id = next.savedDocumentId;
-    HapticFeedback.mediumImpact();
+    AuroraHaptics.medium(context);
     SnackbarService.showSuccess(
       context,
       next.isRenewal ? DocsCopy.renewalSaved : 'Document saved',

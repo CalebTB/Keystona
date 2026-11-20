@@ -17,7 +17,7 @@ import 'log_service_outcome.dart';
 /// Saves through `itemServiceLogProvider(item)` (add, or edit when [editing]
 /// is given), says so in a snackbar and returns true. Cancelling returns
 /// false. In edit mode the sheet also offers "Remove this entry": it removes
-/// the entry, offers Undo for `AuroraDurations.undoDelete` and returns false.
+/// the entry, offers Undo for `AuroraMotion.undoDelete` and returns false.
 /// The sheet closes with its own context.
 abstract final class LogServiceSheet {
   static Future<bool> show(
@@ -61,7 +61,7 @@ abstract final class LogServiceSheet {
           SnackbarService.showUndo(
             context,
             message: HomeFollowupCopy.logRemoved,
-            duration: AuroraDurations.undoDelete,
+            duration: AuroraMotion.undoDelete,
             onUndo: () => _restore(container, item, editing!),
           );
           return false;

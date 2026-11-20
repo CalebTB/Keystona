@@ -197,9 +197,9 @@ void main() {
     ) async {
       await deleteIt(t);
       final bar = t.widget<SnackBar>(find.byType(SnackBar));
-      expect(bar.duration, AuroraDurations.undoDelete);
+      expect(bar.duration, AuroraMotion.undoDelete);
       expect(bar.duration, const Duration(seconds: 10));
-      expect(bar.duration, isNot(AuroraDurations.undo));
+      expect(bar.duration, isNot(AuroraMotion.undo));
     });
 
     testWidgets('the snackbar Undo sits to the right of its message', (

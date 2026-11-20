@@ -164,14 +164,14 @@ abstract final class PhotoActions {
       return false;
     }
     var undone = false;
-    Timer(AuroraDurations.undoDelete, () {
+    Timer(AuroraMotion.undoDelete, () {
       if (!undone) unawaited(_purge(repo, photo));
     });
     if (context.mounted) {
       SnackbarService.showUndo(
         context,
         message: PhotosCopy.photoDeleted,
-        duration: AuroraDurations.undoDelete,
+        duration: AuroraMotion.undoDelete,
         onUndo: () async {
           undone = true;
           try {

@@ -431,7 +431,7 @@ class _ApplianceFormScreenState extends ConsumerState<ApplianceFormScreen> {
     SnackbarService.showUndo(
       toast,
       message: ApplianceCopy.deleted(existing.name),
-      duration: AuroraDurations.undoDelete,
+      duration: AuroraMotion.undoDelete,
       onUndo: () => _restore(container, toast, existing.id),
     );
   }

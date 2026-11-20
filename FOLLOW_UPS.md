@@ -255,6 +255,17 @@ Ships at launch, Premium (Caleb, 2026-11-18). Migrations `20261119120000-120200`
 - [ ] Invented copy to review: `report_copy`, `report_builder_copy`, `report_share_copy`, `report_pdf_copy`, `project_share_copy`, `project_page_copy`.
 - [ ] Not verified on a device, against the PNGs, or by opening a real link in a phone browser.
 
+## Motion P0 (foundation), built 2026-11-20
+
+- [ ] **Remote motion flags.** `MotionFlags` (`lib/core/motion/motion_flags.dart`) has only the local all-on default. When a remote flag source exists, implement the interface and override `motionFlagsProvider`; P11 reviews the defaults. If flags are unreachable, animations stay on.
+- [ ] **CI.** None exists. `make motion-goldens` and `make motion-perf DEVICE=<id> GATE=60hz` are run by hand until it does; so are `flutter analyze`, `flutter test` and the two guard scripts.
+- [ ] **App-switcher cover has no arch yet.** `AppDelegate.swift` covers the window in plain coral (S5a) on `applicationWillResignActive`. P2 adds the arch from `ArchGeometry` (draw it natively or ship a PDF asset). Check it on a device, including that a system prompt (permission, Face ID) does not flash the cover at a bad moment.
+- [ ] **Emergency sheets and dialogs from the shared widgets.** The Emergency routes and the two Emergency-owned sheets (`EmergencySheetFrame.present`, `showAddContactSheet`) hard cut. `AuroraSheet`, `ConfirmDialog` and the action sheets opened from Emergency screens still animate. P1 should read `EmergencyMotionScope.isInside(context)` / `.active` in `AuroraSheet.show` and `ConfirmDialog.show` and use zero duration. The R6 test only proves the route table and the two sheet hosts today.
+- [ ] **Emergency edge swipe back.** `EmergencyPage` keeps the iOS back swipe (it tracks the finger). The settle after release still runs the stock ~300 ms; decide in P1 whether Emergency disables the gesture.
+- [ ] **Hooks for later patches.** Developer > Force next save / upload to fail sets `DevSwitches` (`lib/core/dev/dev_switches.dart`). Nothing reads it yet: P2 (`SaveButton`) and P4 (uploads) call `consumeFailure(DevFailure.save | upload)` before the write. P2 reads `MotionPrefs.firstLaunchArchSeenKey` (`first_launch_arch_seen`).
+- [ ] **Not rebuilt in P0:** the C13 knob stretch (board MmControls widens the knob while pressed; P3), `AuroraPressable(circle: true)` has no caller yet (P1 puts it on the circle buttons), `shakeOffsets` order (P2 checks it against TrValidate).
+- [ ] **Product time rules moved into `AuroraMotion`** (`trialLength`, `trialReminderLead`, `upgradeThrottleWindow`) because the per-feature `*Durations` classes were deleted. They are not motion; move them to a product-rules file if `AuroraMotion` should stay motion only.
+
 ## Copy to review
 
 The agents wrote copy where the kit had none. Review in one pass: documents (`docs_copy.dart`, `categories_copy.dart`), tasks (`tasks_copy.dart`, `task_form_copy.dart`, `reminders_copy.dart`), auth (`auth_copy.dart`), onboarding, and error/empty/snackbar strings generally.

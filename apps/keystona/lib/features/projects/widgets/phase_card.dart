@@ -114,7 +114,8 @@ class PhaseCard extends StatelessWidget {
                   SizedBox(width: a.of(AuroraSpacing.space3)),
                   AnimatedRotation(
                     turns: open ? 0.5 : 0,
-                    duration: AuroraDurations.fast,
+                    duration: AuroraMotion.of(context).jump(AuroraMotion.standard),
+                    curve: AuroraMotion.out,
                     child: Icon(
                       Icons.keyboard_arrow_down_rounded,
                       size: a.of(AuroraIconSizes.sm),
@@ -127,7 +128,8 @@ class PhaseCard extends StatelessWidget {
           ),
         ),
         AnimatedSize(
-          duration: AuroraDurations.fast,
+          duration: AuroraMotion.of(context).jump(AuroraMotion.standard),
+          curve: AuroraMotion.out,
           alignment: Alignment.topCenter,
           child: open
               ? PhaseCardDetails(

@@ -123,7 +123,7 @@ void main() {
       await tapAndSettle(tester, _checkOf('hvac'));
       await tapAndSettle(tester, find.text('Save'));
       final bar = tester.widget<SnackBar>(find.byType(SnackBar));
-      expect(bar.duration, AuroraDurations.undo);
+      expect(bar.duration, AuroraMotion.undo);
       expect(bar.duration, const Duration(seconds: 5));
     });
 
@@ -221,7 +221,7 @@ void main() {
       await tapAndSettle(tester, find.text('Skip this time'));
       expect(
         tester.widget<SnackBar>(find.byType(SnackBar)).duration,
-        AuroraDurations.undo,
+        AuroraMotion.undo,
       );
     });
 

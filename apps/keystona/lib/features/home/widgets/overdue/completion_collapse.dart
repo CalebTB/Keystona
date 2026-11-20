@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/theme/aurora_home_tab_c.dart';
+import '../../../../core/theme/aurora_motion.dart';
 
-/// Where the three-stage completion is: the check (elastic), the dim and
+/// Where the three-stage completion is: the check (overshoot), the dim and
 /// strikethrough, and the collapse.
 class CompletionProgress {
   const CompletionProgress({
@@ -20,7 +20,7 @@ class CompletionProgress {
   /// True from the tap until the item is gone.
   final bool active;
 
-  /// Scale of the green check (overshoots 1 on the elastic curve).
+  /// Scale of the green check (overshoots 1 on the overshoot curve).
   final double check;
 
   /// 0..1 of the dim and strikethrough.
@@ -51,9 +51,9 @@ class CompletionCollapse extends StatefulWidget {
 class _CompletionCollapseState extends State<CompletionCollapse>
     with SingleTickerProviderStateMixin {
   static final Duration _total =
-      AuroraHomeTabCDurations.check +
-      AuroraHomeTabCDurations.dim +
-      AuroraHomeTabCDurations.collapse;
+      AuroraMotion.completeCheck +
+      AuroraMotion.completeDim +
+      AuroraMotion.completeCollapse;
 
   late final AnimationController _controller;
   late final Animation<double> _check;
@@ -64,16 +64,16 @@ class _CompletionCollapseState extends State<CompletionCollapse>
   void initState() {
     super.initState();
     final checkEnd =
-        AuroraHomeTabCDurations.check.inMilliseconds / _total.inMilliseconds;
+        AuroraMotion.completeCheck.inMilliseconds / _total.inMilliseconds;
     final dimEnd =
-        (AuroraHomeTabCDurations.check + AuroraHomeTabCDurations.dim)
+        (AuroraMotion.completeCheck + AuroraMotion.completeDim)
             .inMilliseconds /
         _total.inMilliseconds;
     _controller = AnimationController(vsync: this, duration: _total)
       ..addStatusListener(_onStatus);
     _check = CurvedAnimation(
       parent: _controller,
-      curve: Interval(0, checkEnd, curve: Curves.elasticOut),
+      curve: Interval(0, checkEnd, curve: AuroraMotion.overshoot),
     );
     _dim = CurvedAnimation(
       parent: _controller,
@@ -82,7 +82,7 @@ class _CompletionCollapseState extends State<CompletionCollapse>
     _size = Tween<double>(begin: 1, end: 0).animate(
       CurvedAnimation(
         parent: _controller,
-        curve: Interval(dimEnd, 1, curve: Curves.easeInOut),
+        curve: Interval(dimEnd, 1, curve: AuroraMotion.inn),
       ),
     );
     if (widget.completing) {
@@ -96,7 +96,7 @@ class _CompletionCollapseState extends State<CompletionCollapse>
 
   void _start() {
     if (!mounted) return;
-    if (MediaQuery.disableAnimationsOf(context)) {
+    if (!AuroraMotion.of(context).animates()) {
       widget.onCompleted();
       return;
     }

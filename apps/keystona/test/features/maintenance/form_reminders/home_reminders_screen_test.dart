@@ -240,7 +240,7 @@ void main() {
 
       expect(find.text(RemindersCopy.deleted), findsOneWidget);
       final bar = tester.widget<SnackBar>(find.byType(SnackBar));
-      expect(bar.duration, AuroraDurations.undoDelete);
+      expect(bar.duration, AuroraMotion.undoDelete);
       // Undo at the right of its message.
       expect(
         tester.getRect(find.text('Undo')).left,

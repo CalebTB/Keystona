@@ -1,4 +1,5 @@
 import 'package:flutter/cupertino.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -205,6 +206,21 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             onLogOut: _logOut,
             onDelete: () => showDeleteAccountDialog(context),
           ),
+          // Debug builds only: dev switches and the motion gallery.
+          if (kDebugMode) ...[
+            gap,
+            SettingsSection(
+              title: 'DEVELOPER',
+              rows: [
+                SettingsRow(
+                  icon: CupertinoIcons.hammer,
+                  title: 'Developer',
+                  value: 'Debug build',
+                  onTap: () => context.push(AppRoutes.dev),
+                ),
+              ],
+            ),
+          ],
         ],
       ),
     );

@@ -5,6 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:sentry_flutter/sentry_flutter.dart';
 
 import 'core/config.dart';
+import 'core/motion/motion_scope.dart';
 import 'core/observability/sentry_init.dart';
 import 'core/router/app_router.dart';
 import 'core/theme/app_theme.dart';
@@ -75,8 +76,11 @@ class KeystonaApp extends ConsumerWidget {
       theme: AppTheme.light,
       routerConfig: router,
       // Shows "your account is restored" when signing in cancelled a deletion.
-      builder: (context, child) =>
-          PendingDeletionRestoredListener(child: child!),
+      // MotionScope is above the router so every screen shares one answer to
+      // "may I animate" (Reduce Motion, Low Power Mode, kill-switch flags).
+      builder: (context, child) => MotionScope(
+        child: PendingDeletionRestoredListener(child: child!),
+      ),
     );
   }
 }

@@ -11,6 +11,7 @@ import '../../services/pair_draft.dart';
 import 'pair_knob.dart';
 import 'photo_image.dart';
 import 'photo_tag_pill.dart';
+import '../../../../core/theme/aurora_motion.dart';
 
 /// Before / after preview: drag anywhere to move the lime divider (Slide), or
 /// blend the two photos (Fade). The after shows to the right of the divider.
@@ -186,7 +187,8 @@ class _FadingLabel extends StatelessWidget {
   Widget build(BuildContext context) {
     return AnimatedOpacity(
       opacity: !hidden ? 1 : (dim ? AuroraPhotosOpacity.labelDim : 0),
-      duration: AuroraPhotosDurations.label,
+      duration: AuroraMotion.fade,
+      curve: AuroraMotion.out,
       child: child,
     );
   }

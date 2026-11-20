@@ -64,7 +64,8 @@ class _StandardCategoriesCardState extends State<StandardCategoriesCard> {
               ),
             ),
             AnimatedSize(
-              duration: AuroraDurations.fast,
+              duration: AuroraMotion.of(context).jump(AuroraMotion.standard),
+              curve: AuroraMotion.out,
               alignment: Alignment.topCenter,
               child: _open
                   ? Padding(

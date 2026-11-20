@@ -158,7 +158,7 @@ abstract final class DocsCopy {
   // ─── Delete ─────────────────────────────────────────────────────────────────
 
   /// Subtitle of the Undo snackbar after a delete; matches
-  /// `AuroraDurations.undoDelete`.
+  /// `AuroraMotion.undoDelete`.
   static const String deleteUndoHint = 'Undo within 10 seconds.';
 
   // ─── Free-plan limit ────────────────────────────────────────────────────────

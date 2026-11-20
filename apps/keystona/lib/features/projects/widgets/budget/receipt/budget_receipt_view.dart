@@ -97,7 +97,7 @@ class _BudgetReceiptViewState extends State<BudgetReceiptView> {
 
   void _onQuery(String value) {
     _debounce?.cancel();
-    _debounce = Timer(AuroraDurations.searchDebounce, () {
+    _debounce = Timer(AuroraMotion.searchDebounce, () {
       if (!mounted) return;
       setState(() {
         _query = value;

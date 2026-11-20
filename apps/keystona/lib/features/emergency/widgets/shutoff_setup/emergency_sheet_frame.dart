@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/motion/emergency_motion_scope.dart';
 import '../../../../core/theme/aurora_breakpoints.dart';
 import '../../../../core/theme/aurora_colors.dart';
 import '../../../../core/theme/aurora_radius.dart';
@@ -41,6 +42,8 @@ class EmergencySheetFrame extends StatelessWidget {
     return showModalBottomSheet<T>(
       context: context,
       isScrollControlled: true,
+      // R6: an Emergency screen's sheets hard cut too.
+      sheetAnimationStyle: EmergencyMotionScope.sheetAnimationStyle(context),
       backgroundColor: AuroraColors.paper,
       barrierColor: AuroraColors.scrim,
       constraints: AuroraBreakpoints.isTablet(context)

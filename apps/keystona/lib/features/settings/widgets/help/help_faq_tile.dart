@@ -53,7 +53,8 @@ class HelpFaqTile extends StatelessWidget {
                   SizedBox(width: a.of(AuroraSpacing.space4)),
                   AnimatedRotation(
                     turns: open ? _openTurns : 0,
-                    duration: AuroraDurations.fast,
+                    duration: AuroraMotion.of(context).jump(AuroraMotion.standard),
+                    curve: AuroraMotion.out,
                     child: Icon(
                       CupertinoIcons.chevron_down,
                       size: a.of(AuroraSettingsBSizes.chevron),

@@ -77,7 +77,7 @@ class _DocumentSearchScreenState extends ConsumerState<DocumentSearchScreen> {
 
   void _onChanged(String _) {
     _debounce?.cancel();
-    _debounce = Timer(AuroraDurations.searchDebounce, _settle);
+    _debounce = Timer(AuroraMotion.searchDebounce, _settle);
     setState(() {});
   }
 

@@ -8,7 +8,7 @@ import '../theme/aurora_radius.dart';
 /// Shimmer placeholder card shown while content is loading.
 ///
 /// Aurora spec: ink-hairline base (no tinted fill), lighter shimmer band,
-/// [AuroraDurations.shimmer] sweep, default 16 px radius (AuroraRadius.xl).
+/// [AuroraMotion.shimmer] sweep, default 16 px radius (AuroraRadius.xl).
 ///
 /// Matches the visual footprint of real content to minimise layout shift
 /// when the actual data resolves. Use feature-specific skeletons that
@@ -45,7 +45,7 @@ class LoadingSkeletonCard extends StatelessWidget {
           ],
           stops: [0, 0.5, 1],
         ),
-        period: AuroraDurations.shimmer,
+        period: AuroraMotion.shimmer,
         child: Container(
           height: height,
           width: width == null ? double.infinity : width!,

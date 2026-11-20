@@ -183,7 +183,3 @@ abstract final class AuroraUploadRules {
   static const int readingInFlightPercent = 12;
 }
 
-abstract final class AuroraCameraDurations {
-  /// Corner colour change when edges are found.
-  static const Duration cornerFade = Duration(milliseconds: 200);
-}

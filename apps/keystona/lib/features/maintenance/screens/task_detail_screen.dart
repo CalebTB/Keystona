@@ -173,7 +173,7 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
     SnackbarService.showUndo(
       toast,
       message: 'Task deleted',
-      duration: AuroraDurations.undoDelete,
+      duration: AuroraMotion.undoDelete,
       onUndo: () => _restore(container, toast, taskId),
     );
   }

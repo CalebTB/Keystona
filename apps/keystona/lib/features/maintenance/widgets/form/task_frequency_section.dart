@@ -39,7 +39,8 @@ class TaskFrequencySection extends StatelessWidget {
           onChanged: onFrequency,
         ),
         AnimatedSize(
-          duration: AuroraDurations.fast,
+          duration: AuroraMotion.of(context).jump(AuroraMotion.standard),
+          curve: AuroraMotion.out,
           alignment: Alignment.topCenter,
           child: frequency == TaskFrequency.everyFewYears
               ? Padding(

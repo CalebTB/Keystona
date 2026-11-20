@@ -73,7 +73,9 @@ class TasksYearContent extends StatelessWidget {
           behavior: HitTestBehavior.opaque,
           onHorizontalDragEnd: _swipe,
           child: AnimatedSwitcher(
-            duration: AuroraDurations.fast,
+            duration: AuroraMotion.of(context).duration(AuroraMotion.standard),
+            switchInCurve: AuroraMotion.out,
+            switchOutCurve: AuroraMotion.inn,
             layoutBuilder: (current, previous) => Stack(
               alignment: Alignment.topCenter,
               children: [...previous, ?current],

@@ -132,11 +132,6 @@ abstract final class AuroraPhotosOpacity {
   static const double chevronOff = 0.25;
 }
 
-abstract final class AuroraPhotosDurations {
-  /// Label fade while dragging the slider.
-  static const Duration label = Duration(milliseconds: 150);
-}
-
 abstract final class AuroraPhotosColors {
   static const Color tagBorder = Color(0x47071238);
   static const Color tagText = Color(0xBF071238);

@@ -40,7 +40,7 @@ abstract final class DocumentDeleteFlow {
       context,
       message: 'Document deleted',
       subtitle: DocsCopy.deleteUndoHint,
-      duration: AuroraDurations.undoDelete,
+      duration: AuroraMotion.undoDelete,
       // The screen is gone when Undo is tapped, so there is no context left
       // to toast on: the document simply reappears in the list. A failure
       // surfaces through the global error handler.

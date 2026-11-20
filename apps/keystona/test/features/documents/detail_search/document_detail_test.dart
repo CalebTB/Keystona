@@ -220,8 +220,8 @@ void main() {
     await tester.pumpAndSettle();
 
     final bar = tester.widget<SnackBar>(find.byType(SnackBar));
-    expect(bar.duration, AuroraDurations.undoDelete);
-    expect(bar.duration, isNot(AuroraDurations.undo));
+    expect(bar.duration, AuroraMotion.undoDelete);
+    expect(bar.duration, isNot(AuroraMotion.undo));
     expect(find.text('Undo within 10 seconds.'), findsOneWidget);
     expect(find.textContaining('5 seconds'), findsNothing);
   });

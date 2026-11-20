@@ -16,7 +16,7 @@ import '../theme/aurora_typography.dart';
 ///
 /// Kit spec: ink background, 16 radius, snackbar shadow, bold message with an
 /// optional second line, floating above the tab bar. Undo toasts carry a lime
-/// "Undo" action with a 44 pt target and stay for [AuroraDurations.undo].
+/// "Undo" action with a 44 pt target and stay for [AuroraMotion.undo].
 /// Status toasts keep a small status-colored icon and always say it in words.
 ///
 /// Always use this class instead of calling [ScaffoldMessenger] directly.
@@ -33,7 +33,7 @@ abstract final class SnackbarService {
       subtitle: subtitle,
       icon: CupertinoIcons.checkmark_alt_circle,
       iconColor: AuroraColors.lime,
-      duration: AuroraSnackbarDurations.success,
+      duration: AuroraMotion.snackbarSuccess,
     );
   }
 
@@ -49,7 +49,7 @@ abstract final class SnackbarService {
       subtitle: subtitle,
       icon: CupertinoIcons.info_circle,
       iconColor: AuroraColors.paper,
-      duration: AuroraSnackbarDurations.info,
+      duration: AuroraMotion.snackbarInfo,
     );
   }
 
@@ -65,7 +65,7 @@ abstract final class SnackbarService {
       subtitle: subtitle,
       icon: CupertinoIcons.exclamationmark_triangle,
       iconColor: AuroraColors.yellow,
-      duration: AuroraSnackbarDurations.warning,
+      duration: AuroraMotion.snackbarWarning,
     );
   }
 
@@ -81,7 +81,7 @@ abstract final class SnackbarService {
       subtitle: subtitle,
       icon: CupertinoIcons.xmark_circle,
       iconColor: AuroraColors.coral,
-      duration: AuroraSnackbarDurations.error,
+      duration: AuroraMotion.snackbarError,
     );
   }
 
@@ -95,7 +95,7 @@ abstract final class SnackbarService {
     required VoidCallback onUndo,
     String? subtitle,
     String actionLabel = 'Undo',
-    Duration duration = AuroraDurations.undo,
+    Duration duration = AuroraMotion.undo,
   }) {
     _show(
       context,

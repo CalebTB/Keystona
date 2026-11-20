@@ -1,4 +1,5 @@
 import 'package:flutter/cupertino.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:sentry_flutter/sentry_flutter.dart';
@@ -25,6 +26,8 @@ import '../../features/maintenance/screens/home_reminders_screen.dart';
 import '../../features/maintenance/screens/task_form_screen.dart';
 import '../../features/maintenance/screens/task_review_screen.dart';
 import '../../features/maintenance/screens/tasks_all_year_screen.dart';
+import '../../features/dev/screens/dev_screen.dart';
+import '../../features/dev/screens/motion_gallery_screen.dart';
 import '../../features/emergency/models/emergency_contact.dart';
 import '../../features/emergency/models/insurance_policy.dart';
 import '../../features/emergency/screens/contact_detail_screen.dart';
@@ -35,6 +38,7 @@ import '../../features/emergency/screens/insurance_form_screen.dart';
 import '../../features/emergency/screens/insurance_list_screen.dart';
 import '../../features/emergency/screens/shutoff_detail_screen.dart';
 import '../../features/emergency/screens/shutoff_sheet_host_screen.dart';
+import '../motion/emergency_page.dart';
 import '../../features/home_profile/models/appliance_form_route.dart';
 import '../../features/home_profile/models/item_ref.dart';
 import '../../features/home_profile/screens/appliance_detail_screen.dart';
@@ -231,6 +235,10 @@ abstract final class AppRoutes {
   static const settingsReminders = '/settings/reminders';
   static const settingsHelp = '/settings/help';
 
+  // Debug builds only (Settings, Developer). Never registered in release.
+  static const dev = '/dev';
+  static const devMotion = '/dev/motion';
+
   /// Sprint 7 names for the Plan and Premium screens. They alias the existing
   /// paths on purpose (one path each, no duplicates); Tracks A and B use these.
   static const settingsPlan = settingsSubscription;
@@ -283,6 +291,145 @@ CupertinoPage<void> _buildPage(
   key: state.pageKey,
   child: child,
   fullscreenDialog: fullscreenDialog,
+);
+
+/// The Developer routes: registered in debug builds only, and each one
+/// redirects home if it is ever reached otherwise.
+List<RouteBase> _devRoutes() {
+  if (!kDebugMode) return const [];
+  String? releaseGuard(BuildContext _, GoRouterState _) =>
+      kDebugMode ? null : AppRoutes.home;
+  return [
+    GoRoute(
+      path: AppRoutes.dev,
+      redirect: releaseGuard,
+      pageBuilder: (_, state) => _buildPage(state, const DevScreen()),
+    ),
+    GoRoute(
+      path: AppRoutes.devMotion,
+      redirect: releaseGuard,
+      pageBuilder: (_, state) =>
+          _buildPage(state, const MotionGalleryScreen()),
+    ),
+  ];
+}
+
+/// Page for `/emergency/**`: no transition in either direction, no haptics
+/// (R6). Never use [_buildPage] for an Emergency route.
+EmergencyPage<void> _buildEmergencyPage(
+  GoRouterState state,
+  Widget child, {
+  bool fullscreenDialog = false,
+}) => EmergencyPage<void>(
+  key: state.pageKey,
+  child: child,
+  fullscreenDialog: fullscreenDialog,
+);
+
+/// The Emergency route and its sub-routes. Every page is a hard cut with
+/// haptics silenced (R6, `EmergencyPage`). Public so the R6 test builds the
+/// real route table.
+GoRoute buildEmergencyRoute() => GoRoute(
+  path: AppRoutes.emergency,
+  pageBuilder: (_, state) =>
+      _buildEmergencyPage(state, const EmergencyHubScreen()),
+  routes: [
+    GoRoute(
+      path: 'shutoffs/:type',
+      pageBuilder: (_, state) => _buildEmergencyPage(
+        state,
+        ShutoffDetailScreen(utilityType: state.pathParameters['type']!),
+      ),
+      routes: [
+        GoRoute(
+          path: 'edit',
+          pageBuilder: (_, state) => _buildEmergencyPage(
+            state,
+            ShutoffSheetHostScreen.setup(
+              utilityType: state.pathParameters['type']!,
+            ),
+            fullscreenDialog: true,
+          ),
+        ),
+        GoRoute(
+          path: 'local/add',
+          pageBuilder: (_, state) => _buildEmergencyPage(
+            state,
+            ShutoffSheetHostScreen.localAdd(
+              utilityType: state.pathParameters['type']!,
+            ),
+            fullscreenDialog: true,
+          ),
+        ),
+      ],
+    ),
+    GoRoute(
+      path: 'contacts',
+      pageBuilder: (_, state) =>
+          _buildEmergencyPage(state, const ContactsListScreen()),
+      routes: [
+        GoRoute(
+          path: 'add',
+          name: 'contact-add',
+          pageBuilder: (_, state) => _buildEmergencyPage(
+            state,
+            ContactFormScreen(
+              existingContact: state.extra as EmergencyContact?,
+            ),
+            fullscreenDialog: true,
+          ),
+        ),
+        // After 'add': a param segment would swallow it.
+        GoRoute(
+          path: ':contactId',
+          pageBuilder: (_, state) => _buildEmergencyPage(
+            state,
+            ContactDetailScreen(contactId: state.pathParameters['contactId']!),
+          ),
+          routes: [
+            GoRoute(
+              path: 'edit',
+              pageBuilder: (_, state) => _buildEmergencyPage(
+                state,
+                ContactFormScreen(
+                  contactId: state.pathParameters['contactId']!,
+                ),
+                fullscreenDialog: true,
+              ),
+            ),
+          ],
+        ),
+      ],
+    ),
+    GoRoute(
+      path: 'insurance',
+      pageBuilder: (_, state) =>
+          _buildEmergencyPage(state, const InsuranceListScreen()),
+      routes: [
+        GoRoute(
+          path: 'add',
+          name: 'insurance-add',
+          pageBuilder: (_, state) => _buildEmergencyPage(
+            state,
+            const InsuranceFormScreen(),
+            fullscreenDialog: true,
+          ),
+        ),
+        GoRoute(
+          path: 'edit/:policyId',
+          // A deep link carries no policy: show the list.
+          redirect: (_, state) => state.extra is InsurancePolicy
+              ? null
+              : AppRoutes.emergencyInsurance,
+          pageBuilder: (_, state) => _buildEmergencyPage(
+            state,
+            InsuranceFormScreen(existingPolicy: state.extra as InsurancePolicy),
+            fullscreenDialog: true,
+          ),
+        ),
+      ],
+    ),
+  ],
 );
 
 /// The Add / Edit appliance screen for a route's `extra` (an appliance to edit,
@@ -411,6 +558,9 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: AppRoutes.onboardingTrial,
         pageBuilder: (_, state) => _buildPage(state, const TrialScreen()),
       ),
+
+      // ── Developer (debug builds only) ────────────────────────────────────
+      ..._devRoutes(),
 
       // ── Shell — five tabs with persistent state ──────────────────────────
       StatefulShellRoute.indexedStack(
@@ -613,114 +763,7 @@ final routerProvider = Provider<GoRouter>((ref) {
                   ),
                 ],
               ),
-              GoRoute(
-                path: AppRoutes.emergency,
-                pageBuilder: (_, state) =>
-                    _buildPage(state, const EmergencyHubScreen()),
-                routes: [
-                  GoRoute(
-                    path: 'shutoffs/:type',
-                    pageBuilder: (_, state) => _buildPage(
-                      state,
-                      ShutoffDetailScreen(
-                        utilityType: state.pathParameters['type']!,
-                      ),
-                    ),
-                    routes: [
-                      GoRoute(
-                        path: 'edit',
-                        pageBuilder: (_, state) => _buildPage(
-                          state,
-                          ShutoffSheetHostScreen.setup(
-                            utilityType: state.pathParameters['type']!,
-                          ),
-                          fullscreenDialog: true,
-                        ),
-                      ),
-                      GoRoute(
-                        path: 'local/add',
-                        pageBuilder: (_, state) => _buildPage(
-                          state,
-                          ShutoffSheetHostScreen.localAdd(
-                            utilityType: state.pathParameters['type']!,
-                          ),
-                          fullscreenDialog: true,
-                        ),
-                      ),
-                    ],
-                  ),
-                  GoRoute(
-                    path: 'contacts',
-                    pageBuilder: (_, state) =>
-                        _buildPage(state, const ContactsListScreen()),
-                    routes: [
-                      GoRoute(
-                        path: 'add',
-                        name: 'contact-add',
-                        pageBuilder: (_, state) => _buildPage(
-                          state,
-                          ContactFormScreen(
-                            existingContact: state.extra as EmergencyContact?,
-                          ),
-                          fullscreenDialog: true,
-                        ),
-                      ),
-                      // After 'add': a param segment would swallow it.
-                      GoRoute(
-                        path: ':contactId',
-                        pageBuilder: (_, state) => _buildPage(
-                          state,
-                          ContactDetailScreen(
-                            contactId: state.pathParameters['contactId']!,
-                          ),
-                        ),
-                        routes: [
-                          GoRoute(
-                            path: 'edit',
-                            pageBuilder: (_, state) => _buildPage(
-                              state,
-                              ContactFormScreen(
-                                contactId: state.pathParameters['contactId']!,
-                              ),
-                              fullscreenDialog: true,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                  GoRoute(
-                    path: 'insurance',
-                    pageBuilder: (_, state) =>
-                        _buildPage(state, const InsuranceListScreen()),
-                    routes: [
-                      GoRoute(
-                        path: 'add',
-                        name: 'insurance-add',
-                        pageBuilder: (_, state) => _buildPage(
-                          state,
-                          const InsuranceFormScreen(),
-                          fullscreenDialog: true,
-                        ),
-                      ),
-                      GoRoute(
-                        path: 'edit/:policyId',
-                        // A deep link carries no policy: show the list.
-                        redirect: (_, state) => state.extra is InsurancePolicy
-                            ? null
-                            : AppRoutes.emergencyInsurance,
-                        pageBuilder: (_, state) => _buildPage(
-                          state,
-                          InsuranceFormScreen(
-                            existingPolicy: state.extra as InsurancePolicy,
-                          ),
-                          fullscreenDialog: true,
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
+              buildEmergencyRoute(),
             ],
           ),
 

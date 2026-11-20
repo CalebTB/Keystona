@@ -142,7 +142,7 @@ class _PhotoComparisonScreenState extends ConsumerState<PhotoComparisonScreen> {
     SnackbarService.showUndo(
       context,
       message: PhotosCopy.pairDeleted,
-      duration: AuroraDurations.undoDelete,
+      duration: AuroraMotion.undoDelete,
       onUndo: () async {
         try {
           await c.read(projectPairsProvider(_id).notifier).restore(pair);

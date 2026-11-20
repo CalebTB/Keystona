@@ -52,15 +52,6 @@ abstract final class AuroraSubSizes {
   static const double itemChevron = 16;
 }
 
-/// Time rules of the subscription screens.
-abstract final class AuroraSubDurations {
-  /// The trial reminder is due this long before the first charge.
-  static const Duration reminderLead = Duration(days: 3);
-
-  /// A silenced upgrade gate stays quiet this long after its last dismissal.
-  static const Duration throttleWindow = Duration(days: 7);
-}
-
 /// Text styles that the shared [AuroraType] set does not have at these sizes.
 abstract final class AuroraSubType {
   /// 34/800 -1.2, paywall headline.

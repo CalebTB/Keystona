@@ -1,12 +1,13 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/motion/motion_loop.dart';
 import '../../../../core/theme/aurora_colors.dart';
 import '../../../../core/theme/aurora_docs_a.dart';
 import '../../../../core/theme/aurora_motion.dart';
 import '../../../../core/theme/aurora_scale.dart';
 
 /// The coral dot before "EXPIRING SOON". A ring grows out of it and fades,
-/// unless the system asks for reduced motion.
+/// unless Reduce Motion or Low Power Mode is on; it then rests as a plain dot.
 class PulseDot extends StatefulWidget {
   const PulseDot({super.key});
 
@@ -15,21 +16,14 @@ class PulseDot extends StatefulWidget {
 }
 
 class _PulseDotState extends State<PulseDot>
-    with SingleTickerProviderStateMixin {
+    with SingleTickerProviderStateMixin, MotionLoopMixin<PulseDot> {
   late final AnimationController _controller = AnimationController(
     vsync: this,
-    duration: AuroraDurations.pulse,
+    duration: AuroraMotion.pulse,
   );
 
   @override
-  void initState() {
-    super.initState();
-    // Starting the repeat after the first frame avoids a startup assertion on
-    // pushed routes.
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _controller.repeat();
-    });
-  }
+  AnimationController get loopController => _controller;
 
   @override
   void dispose() {
@@ -40,31 +34,43 @@ class _PulseDotState extends State<PulseDot>
   @override
   Widget build(BuildContext context) {
     final a = context.aurora;
-    final reduceMotion = MediaQuery.disableAnimationsOf(context);
     final size = a.of(AuroraDocsA.pulseDot);
+    // The ring ends as wide as the dot plus the ring on both sides.
+    final grow = 1 + 2 * a.of(AuroraDocsA.pulseRing) / size;
+    final ring = ScaleTransition(
+      scale: Tween<double>(
+        begin: 1,
+        end: grow,
+      ).animate(_controller),
+      child: FadeTransition(
+        opacity: Tween<double>(
+          begin: AuroraDocsA.pulseStartOpacity,
+          end: 0,
+        ).animate(_controller),
+        child: _disc(size),
+      ),
+    );
+    // Transform and opacity only, inside a RepaintBoundary: the ring never
+    // relayouts or repaints the page around it.
     return ExcludeSemantics(
-      child: AnimatedBuilder(
-        animation: _controller,
-        builder: (context, _) {
-          final t = reduceMotion ? 0.0 : _controller.value;
-          return Container(
-            width: size,
-            height: size,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: AuroraColors.coral,
-              boxShadow: [
-                BoxShadow(
-                  color: AuroraColors.coral.withValues(
-                    alpha: (1 - t) * AuroraDocsA.pulseStartOpacity,
-                  ),
-                  spreadRadius: t * a.of(AuroraDocsA.pulseRing),
-                ),
-              ],
-            ),
-          );
-        },
+      child: SizedBox(
+        width: size,
+        height: size,
+        child: RepaintBoundary(
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [ring, _disc(size)],
+          ),
+        ),
       ),
     );
   }
+
+  static Widget _disc(double size) => DecoratedBox(
+    decoration: const BoxDecoration(
+      shape: BoxShape.circle,
+      color: AuroraColors.coral,
+    ),
+    child: SizedBox(width: size, height: size),
+  );
 }

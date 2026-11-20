@@ -181,7 +181,3 @@ abstract final class AuroraHomeType {
   );
 }
 
-abstract final class AuroraHomeDurations {
-  /// How long a copy icon shows "COPIED" before flipping back.
-  static const Duration copied = Duration(milliseconds: 1400);
-}

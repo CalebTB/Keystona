@@ -224,8 +224,3 @@ abstract final class AuroraTasksCRatios {
   static const double stackTextScale = 1.3;
 }
 
-abstract final class AuroraTasksCDurations {
-  /// How long to wait for suggested reminders before carrying on without
-  /// them.
-  static const Duration suggestionTimeout = Duration(seconds: 12);
-}

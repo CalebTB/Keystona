@@ -79,7 +79,8 @@ class _TaskMenuOverlayState extends State<TaskMenuOverlay> {
                 onTap: () => setState(() => _frequencyOpen = !_frequencyOpen),
                 trailing: AnimatedRotation(
                   turns: _frequencyOpen ? 0.5 : 0,
-                  duration: AuroraDurations.fast,
+                  duration: AuroraMotion.of(context).jump(AuroraMotion.standard),
+                  curve: AuroraMotion.out,
                   child: Icon(
                     Icons.expand_more,
                     size: a.of(AuroraIconSizes.lg),

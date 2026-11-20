@@ -20,6 +20,7 @@ import 'package:keystona/features/home_profile/widgets/shared/item_timeline_row.
 import 'package:keystona/features/home_profile/widgets/shared/mono_section_label.dart';
 
 import '../support/home_widget_harness.dart';
+import 'package:keystona/core/theme/aurora_motion.dart';
 
 final reading = LifespanReading.ofAge(
   ageYears: 5.5,
@@ -416,7 +417,7 @@ void main() {
       expect(find.text('COPIED'), findsOneWidget);
       expect(find.byIcon(Icons.content_copy_outlined), findsNothing);
 
-      await t.pump(AuroraHomeDurations.copied + const Duration(milliseconds: 50));
+      await t.pump(AuroraMotion.copiedFeedback + const Duration(milliseconds: 50));
       expect(find.text('COPIED'), findsNothing);
       expect(find.byIcon(Icons.content_copy_outlined), findsOneWidget);
     });

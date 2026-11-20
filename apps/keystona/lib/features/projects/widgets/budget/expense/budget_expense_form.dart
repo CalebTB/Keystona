@@ -112,7 +112,7 @@ class _BudgetExpenseFormState extends ConsumerState<BudgetExpenseForm> {
       return;
     }
     final repo = ref.read(projectBudgetRepositoryProvider);
-    _debounce = Timer(AuroraDurations.searchDebounce, () async {
+    _debounce = Timer(AuroraMotion.searchDebounce, () async {
       try {
         final found = await repo.boughtBefore(widget.projectId, name);
         if (mounted) setState(() => _before = found);

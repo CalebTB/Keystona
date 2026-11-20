@@ -1,4 +1,4 @@
-.PHONY: setup db-start db-stop db-reset db-push app-run app-run-staging app-test app-build-apk app-build-ios app-build-ipa app-analyze app-clean codegen codegen-watch functions-serve functions-deploy check-release-env check-symbol-env symbols-upload clean-ios-stale warn-ios-debug-artifacts check-ipa-produced
+.PHONY: setup db-start db-stop db-reset db-push app-run app-run-staging app-test app-build-apk app-build-ios app-build-ipa app-analyze app-clean motion-goldens motion-perf codegen codegen-watch functions-serve functions-deploy check-release-env check-symbol-env symbols-upload clean-ios-stale warn-ios-debug-artifacts check-ipa-produced
 
 APP := apps/keystona
 DEFINES := dart-defines.json
@@ -188,6 +188,28 @@ symbols-upload: check-symbol-env warn-ios-debug-artifacts
 
 app-analyze:
 	cd $(APP) && flutter analyze
+
+# ─── Motion (design/Keystona_Motion_Spec.md §1.4) ─────────────────────────
+# Golden frames for painters and transform-only motion (no platform text).
+# Regenerate after an intended change:  make motion-goldens UPDATE=1
+motion-goldens:
+	cd $(APP) && flutter test test/core/motion/motion_goldens_test.dart $(if $(UPDATE),--update-goldens)
+
+# Frame timings on a REAL device in profile mode. DEVICE is a `flutter devices`
+# id. GATE picks what fails the run: 60hz (no frame over 16 ms, at most one
+# over 12 ms), promotion (p95 build+raster under 8 ms) or report (default,
+# prints only). Numbers print as MOTION_PERF lines.
+#   make motion-perf DEVICE=00008030-001234 GATE=60hz
+DEVICE ?=
+GATE ?= report
+motion-perf:
+	@test -n "$(DEVICE)" || { \
+		echo "ERROR: pass DEVICE=<id> (see: flutter devices). Use a real device."; \
+		exit 1; }
+	cd $(APP) && for t in integration_test/motion/*_test.dart; do \
+		flutter drive --driver=test_driver/integration_test.dart --target=$$t \
+			--profile -d $(DEVICE) --dart-define=MOTION_GATE=$(GATE) || exit 1; \
+	done
 
 app-clean:
 	cd $(APP) && flutter clean && flutter pub get

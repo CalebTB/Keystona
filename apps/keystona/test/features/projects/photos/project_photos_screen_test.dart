@@ -153,7 +153,7 @@ void main() {
     await tester.tap(find.text('Undo'));
     await tester.pumpAndSettle();
     expect(h.photosRepo.photos.length, 5);
-    await tester.pump(AuroraDurations.undoDelete);
+    await tester.pump(AuroraMotion.undoDelete);
     expect(h.photosRepo.purged, isEmpty);
   });
 
@@ -165,7 +165,7 @@ void main() {
     await tester.tap(find.text(PhotosCopy.delete));
     await tester.pumpAndSettle();
     expect(h.photosRepo.purged, isEmpty);
-    await tester.pump(AuroraDurations.undoDelete + const Duration(seconds: 1));
+    await tester.pump(AuroraMotion.undoDelete + const Duration(seconds: 1));
     expect(h.photosRepo.purged, isNotEmpty);
   });
 }

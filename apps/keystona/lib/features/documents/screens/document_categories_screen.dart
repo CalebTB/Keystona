@@ -118,7 +118,7 @@ class _DocumentCategoriesScreenState
         context,
         message: CategoriesCopy.deleted,
         subtitle: category.name,
-        duration: AuroraDurations.undoDelete,
+        duration: AuroraMotion.undoDelete,
         onUndo: () async {
           try {
             await notifier.restoreCategory(deleted);

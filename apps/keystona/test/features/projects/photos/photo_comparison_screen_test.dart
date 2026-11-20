@@ -86,7 +86,7 @@ void main() {
     await tester.tap(find.text('Undo'));
     await tester.pumpAndSettle();
     expect(h.photosRepo.pairs.length, 2);
-    await tester.pump(AuroraDurations.undoDelete);
+    await tester.pump(AuroraMotion.undoDelete);
   });
 
   testWidgets('unknown pair says so', (tester) async {

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../../core/theme/aurora_colors.dart';
 import '../../../../../core/theme/aurora_docs_b.dart';
 import '../../../../../core/theme/aurora_scale.dart';
+import '../../../../../core/theme/aurora_motion.dart';
 
 /// The four corner guides of the viewfinder. Lime once edges are found, white
 /// while the page is still being lined up.
@@ -58,7 +59,8 @@ class _CornerGuide extends StatelessWidget {
     const none = BorderSide.none;
     const round = Radius.circular(AuroraCameraSizes.cornerRadius);
     return AnimatedContainer(
-      duration: AuroraCameraDurations.cornerFade,
+      duration: AuroraMotion.of(context).duration(AuroraMotion.standard),
+      curve: AuroraMotion.out,
       width: a.of(AuroraCameraSizes.cornerArm),
       height: a.of(AuroraCameraSizes.cornerArm),
       decoration: BoxDecoration(

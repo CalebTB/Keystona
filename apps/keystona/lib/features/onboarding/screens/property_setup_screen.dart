@@ -73,7 +73,7 @@ class _PropertySetupScreenState extends ConsumerState<PropertySetupScreen> {
       _suggestions = const [];
       _lookingUp = text.trim().isNotEmpty;
     });
-    _debounce = Timer(AuroraDurations.searchDebounce, () => _lookUp(text));
+    _debounce = Timer(AuroraMotion.searchDebounce, () => _lookUp(text));
   }
 
   Future<void> _lookUp(String text) async {

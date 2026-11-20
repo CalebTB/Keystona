@@ -56,7 +56,7 @@ class _ContactsListScreenState extends ConsumerState<ContactsListScreen> {
 
   void _onQuery(String value) {
     _debounce?.cancel();
-    _debounce = Timer(AuroraDurations.searchDebounce, () {
+    _debounce = Timer(AuroraMotion.searchDebounce, () {
       if (mounted) setState(() => _query = value);
     });
   }

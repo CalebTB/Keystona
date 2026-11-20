@@ -265,7 +265,7 @@ class _SystemFormScreenState extends ConsumerState<SystemFormScreen> {
     SnackbarService.showUndo(
       context,
       message: SystemsCopy.deleted,
-      duration: AuroraDurations.undoDelete,
+      duration: AuroraMotion.undoDelete,
       onUndo: () => container
           .read(systemsProvider.notifier)
           .restoreSystem(system.id)

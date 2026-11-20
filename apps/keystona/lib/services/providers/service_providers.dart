@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/dev/dev_switches.dart';
 import '../../features/subscription/models/premium_access.dart';
 import '../../features/subscription/providers/revenuecat_identity_provider.dart';
 import '../../features/subscription/providers/subscription_provider.dart';
@@ -20,9 +21,13 @@ final connectivityServiceProvider = Provider<ConnectivityService>(
 /// ```dart
 /// final isOnline = ref.watch(isOnlineProvider).valueOrNull ?? true;
 /// ```
-final isOnlineProvider = StreamProvider<bool>(
-  (ref) => ref.watch(connectivityServiceProvider).isOnlineStream,
-);
+///
+/// In a debug build, Settings > Developer > Force offline makes it report
+/// offline (`devForceOfflineProvider` is always false in release).
+final isOnlineProvider = StreamProvider<bool>((ref) {
+  if (ref.watch(devForceOfflineProvider)) return Stream<bool>.value(false);
+  return ref.watch(connectivityServiceProvider).isOnlineStream;
+});
 
 /// Provider for the [AuthService] singleton.
 ///

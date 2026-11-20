@@ -55,7 +55,7 @@ abstract final class InsuranceActions {
     SnackbarService.showUndo(
       context,
       message: InsuranceCopy.deleted,
-      duration: AuroraDurations.undoDelete,
+      duration: AuroraMotion.undoDelete,
       onUndo: () => _restore(container, policy.id),
     );
     return true;

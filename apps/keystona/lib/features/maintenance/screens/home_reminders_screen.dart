@@ -100,7 +100,7 @@ class HomeRemindersScreen extends ConsumerWidget {
     SnackbarService.showUndo(
       context,
       message: RemindersCopy.deleted,
-      duration: AuroraDurations.undoDelete,
+      duration: AuroraMotion.undoDelete,
       onUndo: () => _restore(context, container, item.id),
     );
   }

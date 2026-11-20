@@ -37,7 +37,7 @@ abstract final class PhasesDeleteFlow {
       context,
       message: PhasesCopy.deleted(phase.name),
       subtitle: PhasesCopy.deletedSub,
-      duration: AuroraDurations.undoDelete,
+      duration: AuroraMotion.undoDelete,
       onUndo: () => _restore(container, context, phase),
     );
     return true;

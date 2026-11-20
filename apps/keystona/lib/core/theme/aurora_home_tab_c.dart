@@ -38,17 +38,6 @@ abstract final class AuroraHomeTabCSizes {
   static const double awayRowDotOffset = 4;
 }
 
-abstract final class AuroraHomeTabCDurations {
-  /// Stage 1 of the completion: green check, elastic.
-  static const Duration check = Duration(milliseconds: 600);
-
-  /// Stage 2: dim and strikethrough.
-  static const Duration dim = Duration(milliseconds: 250);
-
-  /// Stage 3: the item collapses.
-  static const Duration collapse = Duration(milliseconds: 250);
-}
-
 abstract final class AuroraHomeTabCOpacity {
   /// Content of an item that was just checked off.
   static const double completedDim = 0.45;
