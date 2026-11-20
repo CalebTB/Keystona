@@ -112,7 +112,7 @@ class _DocumentCameraScreenState extends ConsumerState<DocumentCameraScreen> {
             decoration: BoxDecoration(
               gradient: RadialGradient(
                 center: Alignment.center,
-                radius: 1,
+                radius: AuroraCameraColors.glowRadius,
                 colors: [
                   AuroraCameraColors.glowCenter,
                   AuroraCameraColors.glowEdge,

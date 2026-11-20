@@ -52,7 +52,7 @@ class AuthGrid extends StatelessWidget {
       ),
       AuthGridFade.radial => const RadialGradient(
         center: Alignment(0, AuroraAuthSizes.splashFocusY * 2 - 1),
-        radius: 1,
+        radius: AuroraAuthSizes.splashFadeRadius,
         colors: [
           AuroraColors.ink,
           AuroraColors.ink,

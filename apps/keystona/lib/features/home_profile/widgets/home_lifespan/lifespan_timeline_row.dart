@@ -98,10 +98,7 @@ class LifespanTimelineRow extends StatelessWidget {
                     meta,
                     maxLines: 3,
                     overflow: TextOverflow.ellipsis,
-                    style: AuroraHomeAType.timelineEnd.copyWith(
-                      fontWeight: FontWeight.w500,
-                      letterSpacing: 0.3,
-                    ),
+                    style: AuroraHomeAType.timelineMeta,
                   ),
                 ),
                 if (cost.isNotEmpty) ...[

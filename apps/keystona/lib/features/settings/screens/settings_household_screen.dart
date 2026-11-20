@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/theme/aurora_colors.dart';
 import '../../../core/theme/aurora_radius.dart';
+import '../../../core/theme/aurora_settings_pending.dart';
 import '../../../core/theme/aurora_spacing.dart';
 import '../../../core/theme/aurora_typography.dart';
 import '../../../core/widgets/aurora/aurora.dart';
@@ -54,15 +55,15 @@ class SettingsHouseholdScreen extends StatelessWidget {
                   children: [
                     // Avatar circle
                     Container(
-                      width: 56,
-                      height: 56,
-                      decoration: BoxDecoration(
-                        color: AuroraColors.cobaltDim,
+                      width: AuroraSettingsPendingSizes.avatar,
+                      height: AuroraSettingsPendingSizes.avatar,
+                      decoration: const BoxDecoration(
+                        color: AuroraSettingsPendingColors.avatarTint,
                         shape: BoxShape.circle,
                       ),
                       child: const Icon(
                         CupertinoIcons.person_2,
-                        size: 26,
+                        size: AuroraSettingsPendingSizes.avatarGlyph,
                         color: AuroraColors.cobalt,
                       ),
                     ),
@@ -71,7 +72,7 @@ class SettingsHouseholdScreen extends StatelessWidget {
                       'No members yet',
                       style: AuroraType.h3,
                     ),
-                    const SizedBox(height: 4),
+                    const SizedBox(height: AuroraSpacing.space1),
                     Text(
                       'Household sharing will be available\nin a future update.',
                       style: AuroraType.bodySm.copyWith(
@@ -109,14 +110,14 @@ class _SectionHeader extends StatelessWidget {
     return Row(
       children: [
         Container(
-          width: 7,
-          height: 7,
+          width: AuroraSettingsPendingSizes.sectionDot,
+          height: AuroraSettingsPendingSizes.sectionDot,
           decoration: BoxDecoration(
             color: dot,
-            borderRadius: const BorderRadius.all(Radius.circular(2)),
+            borderRadius: AuroraSettingsPendingSizes.sectionDotRadius,
           ),
         ),
-        const SizedBox(width: 6),
+        const SizedBox(width: AuroraSpacing.space2),
         Text(label.toUpperCase(), style: AuroraType.label),
       ],
     );

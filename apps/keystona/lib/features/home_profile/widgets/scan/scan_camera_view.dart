@@ -55,8 +55,8 @@ class ScanCameraView extends StatelessWidget {
     return DecoratedBox(
       decoration: const BoxDecoration(
         gradient: RadialGradient(
-          center: Alignment(0, -0.1),
-          radius: 1.1,
+          center: AuroraHomeBColors.cameraGlowCentre,
+          radius: AuroraHomeBColors.cameraGlowRadius,
           colors: [AuroraHomeBColors.cameraCentre, AuroraHomeBColors.cameraEdge],
         ),
       ),

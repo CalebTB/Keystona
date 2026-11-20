@@ -6,6 +6,8 @@ import 'package:image_picker/image_picker.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../theme/aurora_colors.dart';
+import '../theme/aurora_sizes.dart';
+import '../theme/aurora_spacing.dart';
 import '../theme/aurora_typography.dart';
 import '../widgets/aurora/aurora_sheet.dart';
 
@@ -15,6 +17,10 @@ import '../widgets/aurora/aurora_sheet.dart';
 /// Compression is applied when the resulting file exceeds [maxSizeKb].
 abstract final class PhotoPicker {
   static final _picker = ImagePicker();
+
+  /// JPEG quality and shortest-edge floor (px) used when compressing.
+  static const int _jpegQuality = 80;
+  static const int _minEdgePx = 1080;
 
   /// Opens the device gallery and returns the selected [File].
   ///
@@ -78,9 +84,9 @@ abstract final class PhotoPicker {
     final xFile = await FlutterImageCompress.compressAndGetFile(
       file.absolute.path,
       targetPath,
-      quality: 80,
-      minWidth: 1080,
-      minHeight: 1080,
+      quality: _jpegQuality,
+      minWidth: _minEdgePx,
+      minHeight: _minEdgePx,
     );
 
     return xFile != null ? File(xFile.path) : file;
@@ -100,7 +106,12 @@ class _PhotoPickerSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 24, 16, 32),
+      padding: const EdgeInsets.fromLTRB(
+        AuroraSpacing.space7,
+        AuroraSpacing.space9,
+        AuroraSpacing.space7,
+        AuroraSpacing.space10,
+      ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -110,7 +121,7 @@ class _PhotoPickerSheet extends StatelessWidget {
             style: AuroraType.h3,
             textAlign: TextAlign.center,
           ),
-          const SizedBox(height: 24),
+          const SizedBox(height: AuroraSpacing.space9),
           ListTile(
             leading: const Icon(
               Icons.camera_alt_outlined,
@@ -119,7 +130,7 @@ class _PhotoPickerSheet extends StatelessWidget {
             title: Text('Camera', style: AuroraType.bodyLg),
             onTap: onCamera,
           ),
-          const Divider(height: 1),
+          const Divider(height: AuroraBorders.regular),
           ListTile(
             leading: const Icon(
               Icons.photo_library_outlined,

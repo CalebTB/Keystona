@@ -46,7 +46,7 @@ class LifespanSlider extends StatelessWidget {
             activeTrackColor: AuroraColors.cobalt,
             inactiveTrackColor: AuroraColors.inkBorder,
             thumbColor: AuroraColors.cobalt,
-            overlayColor: AuroraColors.cobaltDim,
+            overlayColor: AuroraHomeBColors.sliderOverlay,
             thumbShape: RoundSliderThumbShape(
               enabledThumbRadius: a.of(AuroraHomeBSizes.sliderThumbRadius),
             ),

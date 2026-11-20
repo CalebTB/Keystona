@@ -127,6 +127,9 @@ abstract final class AuroraAuthSizes {
 
   /// Vertical centre of the splash logo block (share of the screen height).
   static const double splashFocusY = 0.45;
+
+  /// Radius of the splash's radial fade (share of the shortest side).
+  static const double splashFadeRadius = 1;
 }
 
 /// Timing for the sign-in screens.

@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/theme/aurora_colors.dart';
+import '../../../core/theme/aurora_settings_pending.dart';
+import '../../../core/theme/aurora_sizes.dart';
 import '../../../core/theme/aurora_spacing.dart';
 import '../../../core/theme/aurora_typography.dart';
 import '../../../core/widgets/aurora/aurora.dart';
@@ -129,14 +131,14 @@ class _SectionHeader extends StatelessWidget {
     return Row(
       children: [
         Container(
-          width: 7,
-          height: 7,
+          width: AuroraSettingsPendingSizes.sectionDot,
+          height: AuroraSettingsPendingSizes.sectionDot,
           decoration: BoxDecoration(
             color: dot,
-            borderRadius: const BorderRadius.all(Radius.circular(2)),
+            borderRadius: AuroraSettingsPendingSizes.sectionDotRadius,
           ),
         ),
-        const SizedBox(width: 6),
+        const SizedBox(width: AuroraSpacing.space2),
         Text(label.toUpperCase(), style: AuroraType.label),
       ],
     );
@@ -158,8 +160,8 @@ class _TogglesGroup extends StatelessWidget {
           children[i],
           if (i < children.length - 1)
             const Divider(
-              height: 1,
-              thickness: 1,
+              height: AuroraBorders.regular,
+              thickness: AuroraBorders.regular,
               color: AuroraColors.inkBorder,
               indent: AuroraSpacing.screenPadH,
             ),

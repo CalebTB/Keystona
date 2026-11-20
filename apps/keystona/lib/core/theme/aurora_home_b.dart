@@ -9,6 +9,13 @@ abstract final class AuroraHomeBColors {
   static const Color cameraCentre = Color(0xFF3A3F4A);
   static const Color cameraEdge = Color(0xFF15181F);
 
+  /// Centre and radius of that gradient (alignment units).
+  static const Alignment cameraGlowCentre = Alignment(0, -0.1);
+  static const double cameraGlowRadius = 1.1;
+
+  /// Press halo around the lifespan slider thumb (cobalt 10%).
+  static const Color sliderOverlay = Color(0x1A2540D8);
+
   /// Dim chips drawn over the camera (back button, segmented control, hint).
   static const Color cameraChip = Color(0x59000000);
 

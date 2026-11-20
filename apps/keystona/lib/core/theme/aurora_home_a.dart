@@ -90,9 +90,6 @@ abstract final class AuroraHomeASizes {
   /// scale; below it the fields stack.
   static const double sideBySidePerField = 110;
 
-  /// Premium chip glyph.
-  static const double premiumGlyph = 11;
-
   /// Skeleton block heights (HomeProfile, HomeLifespan, HomeEdit).
   static const double skelLine = 14;
   static const double skelTitle = 32;
@@ -209,6 +206,10 @@ abstract final class AuroraHomeAType {
     letterSpacing: 0.4,
     color: AuroraColors.inkSecondary,
   );
+
+  /// The meta line under a timeline row: [timelineEnd] at 500, tracking 0.3.
+  static TextStyle get timelineMeta =>
+      timelineEnd.copyWith(fontWeight: FontWeight.w500, letterSpacing: 0.3);
 
   /// 10 / 600 - cost on the timeline.
   static TextStyle get timelineCost => TextStyle(

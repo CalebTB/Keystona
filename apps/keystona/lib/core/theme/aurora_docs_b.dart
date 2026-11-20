@@ -5,6 +5,9 @@ import 'package:flutter/painting.dart';
 /// "reading your document" state. Kit px values are logical px at the 390 pt
 /// reference width; widgets read sizes through `context.aurora`.
 abstract final class AuroraCameraColors {
+  /// Radius of the viewfinder glow (share of the shortest side).
+  static const double glowRadius = 1;
+
   /// Camera surface behind the viewfinder (kit `#05091C`).
   static const Color surface = Color(0xFF05091C);
 
