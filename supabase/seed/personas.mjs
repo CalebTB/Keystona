@@ -138,7 +138,16 @@ export function personas() {
         systems: [sys("furnace", { installedYearsAgo: 6, warrantyDays: 1460 }), sys("ac", { installedYearsAgo: 6, warrantyDays: 1460 }), sys("waterHeater", { installedYearsAgo: 9, warrantyDays: -400 }), sys("panel", { installedYearsAgo: 27 }), sys("roof", { installedYearsAgo: 11, warrantyDays: 3000 })],
         appliances: [app("fridge", { purchasedYearsAgo: 3, warrantyDays: 90 }), app("dishwasher", { purchasedYearsAgo: 2, warrantyDays: 400 }), app("washer", { purchasedYearsAgo: 5 }), app("dryer", { purchasedYearsAgo: 5 }), app("range", { purchasedYearsAgo: 4 }), app("microwave", { purchasedYearsAgo: 1, warrantyDays: 200 })],
         documents: [...DOCS_BASE, { key: "receiptPhoto", name: "Paint receipt (photo)", type: "Service Receipt", image: "paint_progress" }],
-        tasks: [...TASKS_BASE, { name: "Re-caulk master shower", category: "plumbing", dueIn: -3, priority: "medium" }],
+        tasks: [...TASKS_BASE, { name: "Re-caulk master shower", category: "plumbing", dueIn: -3, priority: "medium" },
+          // Motion C8 "Your year" / D1 pick a system: tasks 5-12 months out on several
+          // systems, with ~270 days left empty so one month shows "Nothing due this month."
+          { name: "Service the AC before summer", category: "hvac", recurrence: "annual", diy_or_pro: "professional", link: "ac", dueIn: 150 },
+          { name: "Test the main breaker", category: "electrical", recurrence: "annual", link: "panel", dueIn: 180 },
+          { name: "Clean the dishwasher filter", category: "interior", recurrence: "biannual", link: "dishwasher", dueIn: 210, estimated_minutes: 15 },
+          { name: "Check roof flashing after storm season", category: "exterior", recurrence: "annual", link: "roof", dueIn: 240 },
+          { name: "Replace washer hoses", category: "plumbing", recurrence: "annual", link: "washer", dueIn: 300, estimated_minutes: 30 },
+          { name: "Check the range gas line", category: "interior", recurrence: "annual", link: "range", dueIn: 330 },
+          { name: "Drain sediment from the water heater", category: "plumbing", recurrence: "annual", link: "waterHeater", dueIn: 355 }],
         serviceLog: [{ item: "furnace", kind: "installed", daysAgo: 2190, title: "Installed", provider: "Northside Heating & Air", cost: 4300 }, { item: "furnace", daysAgo: 325, title: "Annual tune-up", provider: "Northside Heating & Air", cost: 149, doc: "furnaceReceipt" }, { item: "waterHeater", kind: "repair", daysAgo: 120, title: "Replaced anode rod", cost: 85 }],
         contacts: CONTACTS,
         shutoffs: SHUTOFFS(true),
@@ -222,12 +231,16 @@ export function personas() {
         ],
         appliances: [
           app("fridge", { name: "Fridge (warranty ends tomorrow)", warrantyDays: 1, purchasedYearsAgo: 1 }),
+          // Motion C3 countdown: color changes at 30 / 14 / 3 days; 45 is the plain gray before them.
+          app("microwave", { key: "microwave3", name: "Microwave (warranty ends in 3 days)", warrantyDays: 3, purchasedYearsAgo: 1 }),
+          app("fridge", { key: "fridge14", name: "Garage fridge (warranty ends in 14 days)", warrantyDays: 14, purchasedYearsAgo: 1, location: "Garage" }),
+          app("mower", { key: "mower45", name: "Mower (warranty ends in 45 days)", warrantyDays: 45, purchasedYearsAgo: 1 }),
           app("dishwasher", { name: "Dishwasher (warranty ends in 7 days)", warrantyDays: 7, purchasedYearsAgo: 1 }),
           app("washer", { name: "Washer (warranty ends in 30 days)", warrantyDays: 30, purchasedYearsAgo: 1 }),
           app("dryer", { name: "Dryer (warranty ends in 90 days)", warrantyDays: 90, purchasedYearsAgo: 1 }),
           app("range", { name: "Range (warranty ends in 1 year)", warrantyDays: 365, purchasedYearsAgo: 1 }),
         ],
-        documents: [-30, -1, 0, 1, 7, 30, 90, 365, 3650].map((d) => ({ name: `Warranty expiring ${d < 0 ? `${-d} days ago` : d === 0 ? "today" : `in ${d} days`}`, type: "Extended Warranty", expiresIn: d })),
+        documents: [-30, -1, 0, 1, 3, 7, 14, 30, 45, 90, 365, 3650].map((d) => ({ name: `Warranty expiring ${d < 0 ? `${-d} days ago` : d === 0 ? "today" : `in ${d} days`}`, type: "Extended Warranty", expiresIn: d })),
         tasks: [
           { name: "Overdue by 90 days", category: "exterior", dueIn: -90, priority: "high" },
           { name: "Overdue by 14 days", category: "hvac", dueIn: -14, priority: "medium", link: "furnace" },
