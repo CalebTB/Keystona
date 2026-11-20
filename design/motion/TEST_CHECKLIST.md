@@ -1,0 +1,54 @@
+# Motion test checklist
+
+The motion code ships to every account. These rows say **which seeded account puts a screen into the state that plays each animation**, where to tap, what you should see, and what Reduce Motion (RM) shows instead. Accounts come from `supabase/seed/personas.mjs` (passwords in the git-ignored `DEV_CREDENTIALS.txt`). Dev switches are under Settings → Developer (debug builds only, P0).
+
+Each feature patch fills in its rows during its pre-flight. P11 runs the whole list on an iPhone 11 and a ProMotion phone.
+
+## Seeded state → motion
+
+| State needed | Account(s) | Motion IDs | Status |
+|---|---|---|---|
+| No home yet | `new@test.keystona.app` | C11 onboarding address | ✅ covered |
+| Home but nothing else | `empty@test.keystona.app` | A10 empty arch, A8 setup progress (0 stones) | ✅ covered |
+| Setup nearly done | `free@test.keystona.app`, `trial@test.keystona.app` | A8 setup progress (last stone, keystone) | ✅ covered |
+| Overdue + due today | `dates@`, `away@`, `lapsed@`, `dev@keystona.app` (1 overdue) | A11 cracked stone, C1, C7, D2 | ✅ covered |
+| Tasks spread over 12 months and several systems | `dev@keystona.app`: 16 tasks, Nov 2026 → Nov 2027, linked to AC, panel, dishwasher, roof, washer, range, water heater; **Jan and Aug empty** (dates shift with each reseed) | C8 Your year, D1 pick a system, C9 filters | ✅ covered (seeded Nov 20) |
+| Warranties at ~45, 30, 14, 3 days | `dates@test.keystona.app`: appliances at 1, 3, 7, 14, 30, 45, 90, 365 days; documents at −30, −1, 0, 1, 3, 7, 14, 30, 45, 90, 365, 3650 | C3 countdown colors | ✅ covered (seeded Nov 20) |
+| Project over budget with before/after photos and phases | `dev@` "Kitchen refresh" (19 250 / 18 000, pair, 4 phases); `edge@` "Over budget by a lot" | C2, C6, A12, D7, D6 | ✅ covered |
+| Server-verified report | none seeded | A13 seal | ⚠ **gap**: check at P9 pre-flight whether a verification response exists at all |
+| Free + Premium | `free@` / `dev@`, `big@`, `dates@` | D12 premium unlock | ⚠ partly: the unlock only plays after a purchase is confirmed (RevenueCat setup deferred). Replay it from the gallery until then |
+| Multi-page documents | `dev@` (policy, manual, inspection: 3 pages each); `edge@` "Big manual" | D3 peek, D4 viewer | ✅ covered |
+| Reminder notification → task | none | C12 | ⏸ needs Sprint 8 (notifications parked) |
+| Camera / scan | any account, real device | C4, C5 | device only, no seed needed |
+
+Seed changes go in `personas.mjs`. Reseeding (`node seed.mjs --reset --seed`) **wipes every account on the project**, so it only runs with Caleb's OK.
+
+## Dev switches (P0, debug builds only)
+
+| Switch | Lets you test |
+|---|---|
+| Replay first launch | A1 (otherwise runs once per install) |
+| Force offline | A9 sync chip, D9 offline tasks, D5 waiting upload |
+| Force next save / upload to fail | A3 keystone tips out, D10 upload failed, S1 rollback paths |
+| Motion gallery | replay any animation on demand, Reduce Motion and flag groups toggled in place |
+
+How each switch works (Settings → Developer, debug builds only; the row and the `/dev` routes are not registered in release):
+
+| Switch | How to check it |
+|---|---|
+| Replay first launch | Tap it, then check that `first_launch_arch_seen` is gone. P2 reads the key, so the arch plays on the next cold start (nothing plays it yet in P0) |
+| Force offline | Turn on: the offline banner shows and screens that read `isOnlineProvider` act offline. Turn off: back to the real connection. It does not touch the Emergency cache's own connectivity check |
+| Fail next save / upload | Arms a one-shot flag and the toggle stays on until a read consumes it. Nothing reads it in P0: it is the hook P2 and P4 use. Check that it can be armed and disarmed |
+| Motion gallery | Token list (tap a duration to replay it), the press, switch, pulse, chevron/expand and completion demos, and toggles for Reduce Motion, Low Power Mode and each flag group (`arch`, `blur`, `recap`, `chart`, `stagger`). With Reduce Motion on, every demo should fall back to a 150 ms fade or a jump |
+
+## Rows (filled by each patch)
+
+| ID | Account | Where to tap | You should see | RM shows | Patch | ✅ |
+|---|---|---|---|---|---|---|
+| R6 | any | Home → Emergency, then every screen under it: a shutoff, Contacts, Add contact, a contact, Insurance, Add policy | each screen is on screen at once, in and out (no slide, no fade, no parallax on the page under it); no haptic on any tap; nothing keeps moving (no pulse, no shimmer once loaded). Automated: `test/core/motion/emergency_hard_cut_test.dart` | same | P0 | |
+| P0-press | any | press and hold any button, row or chip | the surface scales down to 97% in 100 ms and back on release; no dimming | scale over 150 ms | P0 | |
+| P0-switch | any | Settings → a switch (or Developer) | knob slides in 220 ms, track colour changes with it | knob jumps, track fades in 150 ms | P0 | |
+| P0-pulse | `dates@` (Docs, expiring soon), `free@` (Home setup) | open Docs / Home | the coral dot pulses a ring; it stops in Low Power Mode and in Reduce Motion (plain dot); it stops on a tab that is not showing | plain dot | P0 | |
+| P0-cover | any, real device | swipe up to the app switcher | the app's card is solid coral, no user data. Pull Control Center down and an incoming call banner: note whether the cover flashes | n/a | P0 | |
+| P0-haptic | any, real device | Documents → add a document → save | one medium tap on save (the only haptic wired in P0). Nothing in Emergency | same | P0 | |
+| P0-lowpower | any, real device | turn on Low Power Mode, come back to the app | the pulse dots stop; one-shots (press, switch) still play. Turn it off and return: the dots resume | n/a | P0 | |

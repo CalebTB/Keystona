@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Everyday: empty state, lay the first stone</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+.e4 svg *{transform-box:fill-box}
+.e4 .ol{animation:e4-ol 2.4s linear infinite}
+.e4 .gk{animation:e4-gk 2.4s ease-in-out infinite}
+</style>
+<style>
+@keyframes e4-ol{from{stroke-dashoffset:0}to{stroke-dashoffset:-24}}
+@keyframes e4-gk{0%,100%{transform:translateY(-10px)}50%{transform:translateY(-4px)}}
+</style>
+</helmet>
+<div class="e4" style="width: 390px; height: 844px; box-sizing: border-box; padding: 60px 20px 40px; background: #FFFFFF; font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', system-ui, sans-serif; color: #071238; display: flex; flex-direction: column; gap: 14px">
+<h1 style="margin: 0; font-size: 32px; font-weight: 800; letter-spacing: -1.1px">Docs</h1>
+<div style="height: 48px; border-radius: 14px; background: #F2F3F7; display: flex; align-items: center; padding: 0 14px; font-size: 16px; color: rgba(7,18,56,0.4)">Search your documents</div>
+<div style="flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; text-align: center">
+<svg viewBox="0 0 100 100" width="150" height="150" role="img" aria-label="An empty arch waiting for its first stone" style="display: block; overflow: visible">
+<g class="ol" fill="none" stroke="#B3B8C7" stroke-width="1.6" stroke-dasharray="4 4" stroke-linejoin="round">
+<path d="M9.5 69 H24.5 V80 H9.5 Z"></path><path d="M75.5 69 H90.5 V80 H75.5 Z"></path>
+<path d="M9.53 63 A40.5 40.5 0 0 1 15.56 43.19 L27.75 52.04 A25.5 25.5 0 0 0 24.54 63 Z"></path>
+<path d="M19.09 38.33 A40.5 40.5 0 0 1 34.67 27.02 L39.32 41.34 A25.5 25.5 0 0 0 31.28 47.19 Z"></path>
+<path d="M65.33 27.02 A40.5 40.5 0 0 1 80.91 38.33 L68.72 47.19 A25.5 25.5 0 0 0 60.68 41.34 Z"></path>
+<path d="M84.44 43.19 A40.5 40.5 0 0 1 90.47 63 L75.46 63 A25.5 25.5 0 0 0 72.25 52.04 Z"></path>
+</g>
+<path class="gk" d="M39.13 21.35 L60.87 21.35 L54.97 39.49 A25.5 25.5 0 0 0 45.03 39.49 Z" fill="none" stroke="#FF3B62" stroke-width="1.6" stroke-dasharray="4 4" stroke-linejoin="round"></path>
+</svg>
+<span style="font-size: 24px; font-weight: 800; letter-spacing: -0.7px">Lay the first stone</span>
+<span style="max-width: 290px; font-size: 15px; line-height: 1.5; color: rgba(7,18,56,0.65)">Add one document to start your home’s record. Your insurance policy or a warranty is a good place to begin.</span>
+<a href="#" style="margin-top: 6px; height: 52px; padding: 0 24px; border-radius: 999px; background: #2540D8; color: #FFFFFF; font-size: 16px; font-weight: 700; display: flex; align-items: center; justify-content: center; text-decoration: none">Add a document</a>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>First launch: the arch is built</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+.m1 *{transform-box:fill-box}
+.m1 .pl,.m1 .pr{transform-origin:50% 100%;animation:m1-p 4s cubic-bezier(.2,.8,.2,1) infinite}
+.m1 .s0{animation:m1-s0 4s cubic-bezier(.2,.9,.25,1) infinite}
+.m1 .s4{animation:m1-s4 4s cubic-bezier(.2,.9,.25,1) infinite}
+.m1 .s1{animation:m1-s1 4s cubic-bezier(.2,.9,.25,1) infinite}
+.m1 .s3{animation:m1-s3 4s cubic-bezier(.2,.9,.25,1) infinite}
+.m1 .k{animation:m1-k 4s linear infinite}
+.m1 .g{transform-origin:50% 100%;animation:m1-g 4s ease-out infinite}
+.m1 .r{transform-origin:50% 50%;animation:m1-r 4s ease-out infinite}
+.m1 .w{animation:m1-w 4s cubic-bezier(.2,.8,.2,1) infinite}
+.m1 .t{animation:m1-t 4s cubic-bezier(.2,.8,.2,1) infinite}
+@keyframes m1-p{0%{opacity:0;transform:scaleY(0)}8%{opacity:1;transform:none}88%{opacity:1;transform:none}96%,100%{opacity:0;transform:none}}
+@keyframes m1-s0{0%,6%{opacity:0;transform:translate(-9px,2px)}13%{opacity:1;transform:none}88%{opacity:1;transform:none}96%,100%{opacity:0;transform:none}}
+@keyframes m1-s4{0%,9%{opacity:0;transform:translate(9px,2px)}16%{opacity:1;transform:none}88%{opacity:1;transform:none}96%,100%{opacity:0;transform:none}}
+@keyframes m1-s1{0%,12%{opacity:0;transform:translate(-7px,-6px)}19%{opacity:1;transform:none}88%{opacity:1;transform:none}96%,100%{opacity:0;transform:none}}
+@keyframes m1-s3{0%,15%{opacity:0;transform:translate(7px,-6px)}22%{opacity:1;transform:none}88%{opacity:1;transform:none}96%,100%{opacity:0;transform:none}}
+@keyframes m1-k{0%,25%{opacity:0;transform:translateY(-44px)}26%{opacity:1;transform:translateY(-44px);animation-timing-function:cubic-bezier(.55,0,.95,.45)}34%{transform:none;animation-timing-function:cubic-bezier(.2,.7,.4,1)}37%{transform:translateY(-3px);animation-timing-function:cubic-bezier(.6,0,.9,.5)}40%{transform:none}88%{opacity:1;transform:none}96%,100%{opacity:0;transform:none}}
+@keyframes m1-g{0%,33.8%{transform:none}35.5%{transform:scaleY(.965)}39%{transform:none}100%{transform:none}}
+@keyframes m1-r{0%,33.8%{opacity:0;transform:scale(.5)}35%{opacity:.9;transform:scale(.7)}52%,100%{opacity:0;transform:scale(2.6)}}
+@keyframes m1-w{0%,40%{opacity:0;transform:translateY(14px)}51%{opacity:1;transform:none}88%{opacity:1;transform:none}96%,100%{opacity:0;transform:none}}
+@keyframes m1-t{0%,46%{opacity:0;transform:translateY(10px)}57%{opacity:1;transform:none}88%{opacity:1;transform:none}96%,100%{opacity:0;transform:none}}
+</style>
+</helmet>
+<div class="m1" style="width: 390px; height: 844px; background: #FF3B62; font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', system-ui, sans-serif; color: #FFFFFF; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; overflow: hidden">
+<svg viewBox="0 0 100 100" width="196" height="196" role="img" aria-label="Keystona" style="display: block; overflow: visible">
+<circle class="r" cx="50" cy="30" r="12" fill="none" stroke="#FFFFFF" stroke-width="1.6"></circle>
+<g class="g" stroke-width="3" stroke-linejoin="round">
+<path class="pl" d="M9.5 69 H24.5 V80 H9.5 Z" fill="#FFFFFF" stroke="#FFFFFF"></path>
+<path class="pr" d="M75.5 69 H90.5 V80 H75.5 Z" fill="#FFFFFF" stroke="#FFFFFF"></path>
+<path class="s0" d="M9.53 63 A40.5 40.5 0 0 1 15.56 43.19 L27.75 52.04 A25.5 25.5 0 0 0 24.54 63 Z" fill="#FFFFFF" stroke="#FFFFFF"></path>
+<path class="s4" d="M84.44 43.19 A40.5 40.5 0 0 1 90.47 63 L75.46 63 A25.5 25.5 0 0 0 72.25 52.04 Z" fill="#FFFFFF" stroke="#FFFFFF"></path>
+<path class="s1" d="M19.09 38.33 A40.5 40.5 0 0 1 34.67 27.02 L39.32 41.34 A25.5 25.5 0 0 0 31.28 47.19 Z" fill="#FFFFFF" stroke="#FFFFFF"></path>
+<path class="s3" d="M65.33 27.02 A40.5 40.5 0 0 1 80.91 38.33 L68.72 47.19 A25.5 25.5 0 0 0 60.68 41.34 Z" fill="#FFFFFF" stroke="#FFFFFF"></path>
+<path class="k" d="M39.13 21.35 L60.87 21.35 L54.97 39.49 A25.5 25.5 0 0 0 45.03 39.49 Z" fill="#071238" stroke="#071238"></path>
+</g>
+</svg>
+<span class="w" style="font-size: 46px; font-weight: 800; letter-spacing: -2px; line-height: 1">Keystona</span>
+<span class="t" style="font-size: 12px; font-weight: 700; letter-spacing: 1.8px; color: rgba(255,255,255,0.88)">THE FULL RECORD OF YOUR HOME</span>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

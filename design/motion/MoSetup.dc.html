@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Setup progress: one stone per step</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+.m5 svg *{transform-box:fill-box}
+.m5 .a1{animation:m5-a1 7s cubic-bezier(.2,.9,.25,1) infinite}
+.m5 .a2{animation:m5-a2 7s cubic-bezier(.2,.9,.25,1) infinite}
+.m5 .a3{animation:m5-a3 7s cubic-bezier(.2,.9,.25,1) infinite}
+.m5 .a4{animation:m5-a4 7s cubic-bezier(.2,.9,.25,1) infinite}
+.m5 .ak{animation:m5-ak 7s linear infinite}
+.m5 .c1{animation:m5-c1 7s ease-out infinite}
+.m5 .c2{animation:m5-c2 7s ease-out infinite}
+.m5 .c3{animation:m5-c3 7s ease-out infinite}
+.m5 .c4{animation:m5-c4 7s ease-out infinite}
+.m5 .c5{animation:m5-c5 7s ease-out infinite}
+.m5 .dn{animation:m5-dn 7s cubic-bezier(.2,.8,.2,1) infinite}
+@keyframes m5-a1{0%,10%{opacity:.14;transform:none}11%{opacity:1;transform:translate(-6px,2px)}15%{opacity:1;transform:none}93%{opacity:1}98%,100%{opacity:.14}}
+@keyframes m5-a2{0%,24%{opacity:.14;transform:none}25%{opacity:1;transform:translate(6px,2px)}29%{opacity:1;transform:none}93%{opacity:1}98%,100%{opacity:.14}}
+@keyframes m5-a3{0%,38%{opacity:.14;transform:none}39%{opacity:1;transform:translate(-5px,-5px)}43%{opacity:1;transform:none}93%{opacity:1}98%,100%{opacity:.14}}
+@keyframes m5-a4{0%,52%{opacity:.14;transform:none}53%{opacity:1;transform:translate(5px,-5px)}57%{opacity:1;transform:none}93%{opacity:1}98%,100%{opacity:.14}}
+@keyframes m5-ak{0%,65%{opacity:.14;transform:none}66%{opacity:1;transform:translateY(-30px);animation-timing-function:cubic-bezier(.55,0,.95,.45)}71%{transform:none;animation-timing-function:cubic-bezier(.2,.7,.4,1)}73%{transform:translateY(-3px);animation-timing-function:cubic-bezier(.6,0,.9,.5)}75%{transform:none}93%{opacity:1;transform:none}98%,100%{opacity:.14}}
+@keyframes m5-c1{0%,9%{opacity:0;transform:scale(.4)}12%{opacity:1;transform:none}93%{opacity:1}98%,100%{opacity:0}}
+@keyframes m5-c2{0%,23%{opacity:0;transform:scale(.4)}26%{opacity:1;transform:none}93%{opacity:1}98%,100%{opacity:0}}
+@keyframes m5-c3{0%,37%{opacity:0;transform:scale(.4)}40%{opacity:1;transform:none}93%{opacity:1}98%,100%{opacity:0}}
+@keyframes m5-c4{0%,51%{opacity:0;transform:scale(.4)}54%{opacity:1;transform:none}93%{opacity:1}98%,100%{opacity:0}}
+@keyframes m5-c5{0%,69%{opacity:0;transform:scale(.4)}72%{opacity:1;transform:none}93%{opacity:1}98%,100%{opacity:0}}
+@keyframes m5-dn{0%,74%{opacity:0;transform:translateY(16px)}80%{opacity:1;transform:none}93%{opacity:1}98%,100%{opacity:0}}
+</style>
+</helmet>
+<div class="m5" style="width: 390px; height: 844px; box-sizing: border-box; padding: 60px 20px 32px; background: #FFFFFF; font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', system-ui, sans-serif; color: #071238; display: flex; flex-direction: column; gap: 18px">
+<header style="display: flex; flex-direction: column; gap: 4px"><span style="font-size: 11px; font-weight: 700; letter-spacing: 1.4px; color: rgba(7,18,56,0.55)">1428 ELM HOLLOW LN</span><h1 style="margin: 0; font-size: 30px; font-weight: 800; letter-spacing: -1px">Set up your home</h1><span style="font-size: 15px; color: rgba(7,18,56,0.65)">Each step lays a stone. The last one locks it.</span></header>
+<div style="display: flex; justify-content: center; padding: 6px 0 0">
+<svg viewBox="0 0 100 100" width="170" height="170" role="img" aria-label="Setup progress" style="display: block; overflow: visible"><g stroke-width="3" stroke-linejoin="round" fill="#071238" stroke="#071238"><path d="M9.5 69 H24.5 V80 H9.5 Z"></path><path d="M75.5 69 H90.5 V80 H75.5 Z"></path><path class="a1" d="M9.53 63 A40.5 40.5 0 0 1 15.56 43.19 L27.75 52.04 A25.5 25.5 0 0 0 24.54 63 Z"></path><path class="a2" d="M84.44 43.19 A40.5 40.5 0 0 1 90.47 63 L75.46 63 A25.5 25.5 0 0 0 72.25 52.04 Z"></path><path class="a3" d="M19.09 38.33 A40.5 40.5 0 0 1 34.67 27.02 L39.32 41.34 A25.5 25.5 0 0 0 31.28 47.19 Z"></path><path class="a4" d="M65.33 27.02 A40.5 40.5 0 0 1 80.91 38.33 L68.72 47.19 A25.5 25.5 0 0 0 60.68 41.34 Z"></path><path class="ak" d="M39.13 21.35 L60.87 21.35 L54.97 39.49 A25.5 25.5 0 0 0 45.03 39.49 Z" fill="#FF3B62" stroke="#FF3B62"></path></g></svg>
+</div>
+<ol style="list-style: none; margin: 0; padding: 0; border-radius: 20px; box-shadow: inset 0 0 0 1px rgba(7,18,56,0.12); overflow: hidden">
+<li style="display: flex; align-items: center; gap: 14px; padding: 14px 16px; min-height: 60px; box-sizing: border-box"><span style="position: relative; width: 26px; height: 26px; flex-shrink: 0; border-radius: 50%; box-shadow: inset 0 0 0 1.5px rgba(7,18,56,0.25)"><span class="c1" style="position: absolute; inset: 0; border-radius: 50%; background: #4A6604; color: #ECF87F; display: flex; align-items: center; justify-content: center"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5l10-10"></path></svg></span></span><span style="flex: 1; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 16px; font-weight: 600">Add your systems</span><span style="font-size: 12.5px; color: rgba(7,18,56,0.55)">Furnace, water heater, roof…</span></span></li>
+<li style="display: flex; align-items: center; gap: 14px; padding: 14px 16px; min-height: 60px; box-sizing: border-box; border-top: 0.5px solid rgba(7,18,56,0.12)"><span style="position: relative; width: 26px; height: 26px; flex-shrink: 0; border-radius: 50%; box-shadow: inset 0 0 0 1.5px rgba(7,18,56,0.25)"><span class="c2" style="position: absolute; inset: 0; border-radius: 50%; background: #4A6604; color: #ECF87F; display: flex; align-items: center; justify-content: center"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5l10-10"></path></svg></span></span><span style="flex: 1; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 16px; font-weight: 600">Review your reminders</span><span style="font-size: 12.5px; color: rgba(7,18,56,0.55)">Keep the ones that fit your house</span></span></li>
+<li style="display: flex; align-items: center; gap: 14px; padding: 14px 16px; min-height: 60px; box-sizing: border-box; border-top: 0.5px solid rgba(7,18,56,0.12)"><span style="position: relative; width: 26px; height: 26px; flex-shrink: 0; border-radius: 50%; box-shadow: inset 0 0 0 1.5px rgba(7,18,56,0.25)"><span class="c3" style="position: absolute; inset: 0; border-radius: 50%; background: #4A6604; color: #ECF87F; display: flex; align-items: center; justify-content: center"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5l10-10"></path></svg></span></span><span style="flex: 1; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 16px; font-weight: 600">Scan your first document</span><span style="font-size: 12.5px; color: rgba(7,18,56,0.55)">Insurance or a warranty is a good start</span></span></li>
+<li style="display: flex; align-items: center; gap: 14px; padding: 14px 16px; min-height: 60px; box-sizing: border-box; border-top: 0.5px solid rgba(7,18,56,0.12)"><span style="position: relative; width: 26px; height: 26px; flex-shrink: 0; border-radius: 50%; box-shadow: inset 0 0 0 1.5px rgba(7,18,56,0.25)"><span class="c4" style="position: absolute; inset: 0; border-radius: 50%; background: #4A6604; color: #ECF87F; display: flex; align-items: center; justify-content: center"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5l10-10"></path></svg></span></span><span style="flex: 1; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 16px; font-weight: 600">Find your shutoffs</span><span style="font-size: 12.5px; color: rgba(7,18,56,0.55)">Water, gas and power</span></span></li>
+<li style="display: flex; align-items: center; gap: 14px; padding: 14px 16px; min-height: 60px; box-sizing: border-box; border-top: 0.5px solid rgba(7,18,56,0.12)"><span style="position: relative; width: 26px; height: 26px; flex-shrink: 0; border-radius: 50%; box-shadow: inset 0 0 0 1.5px #FF3B62"><span class="c5" style="position: absolute; inset: 0; border-radius: 50%; background: #4A6604; color: #ECF87F; display: flex; align-items: center; justify-content: center"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5l10-10"></path></svg></span></span><span style="flex: 1; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 16px; font-weight: 600">Add your insurance</span><span style="font-size: 12.5px; color: rgba(7,18,56,0.55)">The keystone · locks your home’s record</span></span></li>
+</ol>
+<div class="dn" style="margin-top: auto; border-radius: 20px; background: #ECF87F; padding: 16px 18px; display: flex; align-items: center; gap: 12px"><span style="width: 32px; height: 32px; border-radius: 50%; background: #4A6604; color: #ECF87F; display: flex; align-items: center; justify-content: center; flex-shrink: 0"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5l10-10"></path></svg></span><span style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 16px; font-weight: 700; color: #071238">Your home is set up</span><span style="font-size: 13px; color: #4A6604">Home Health is on. We’ll take it from here.</span></span></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

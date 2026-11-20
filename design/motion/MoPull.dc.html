@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Pull to refresh: pull to build the arch</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+.m4 svg *{transform-box:fill-box}
+.m4 .ls{animation:m4-ls 4s cubic-bezier(.3,.7,.3,1) infinite}
+.m4 .rf{animation:m4-rf 4s ease-out infinite}
+.m4 .q0{animation:m4-q0 4s ease-out infinite}
+.m4 .q4{animation:m4-q4 4s ease-out infinite}
+.m4 .q1{animation:m4-q1 4s ease-out infinite}
+.m4 .q3{animation:m4-q3 4s ease-out infinite}
+.m4 .qk{animation:m4-qk 4s linear infinite}
+.m4 .fg{animation:m4-fg 4s ease-out infinite}
+@keyframes m4-ls{0%,8%{transform:none}30%{transform:translateY(118px)}35%{transform:translateY(96px)}64%{transform:translateY(96px)}74%,100%{transform:none}}
+@keyframes m4-rf{0%,8%{opacity:0}12%{opacity:1}66%{opacity:1}72%,100%{opacity:0}}
+@keyframes m4-q0{0%,11%{opacity:0;transform:translate(-6px,2px)}14%{opacity:1;transform:none}100%{opacity:1;transform:none}}
+@keyframes m4-q4{0%,15%{opacity:0;transform:translate(6px,2px)}18%{opacity:1;transform:none}100%{opacity:1;transform:none}}
+@keyframes m4-q1{0%,19%{opacity:0;transform:translate(-5px,-5px)}22%{opacity:1;transform:none}100%{opacity:1;transform:none}}
+@keyframes m4-q3{0%,23%{opacity:0;transform:translate(5px,-5px)}26%{opacity:1;transform:none}100%{opacity:1;transform:none}}
+@keyframes m4-qk{0%,26%{opacity:0;transform:translateY(-24px);fill:#FF3B62;stroke:#FF3B62}29%{opacity:1;transform:translateY(-16px)}36%{transform:translateY(-12px)}43%{transform:translateY(-17px)}50%{transform:translateY(-12px)}55%{transform:translateY(-16px);animation-timing-function:cubic-bezier(.55,0,.95,.45)}60%{transform:none;fill:#FF3B62;stroke:#FF3B62;animation-timing-function:cubic-bezier(.2,.7,.4,1)}62%{transform:translateY(-2px);fill:#ECF87F;stroke:#4A6604}64%,100%{transform:none;opacity:1;fill:#ECF87F;stroke:#4A6604}}
+@keyframes m4-fg{0%,8%{transform:none}30%{transform:translateX(-4px) translateY(240px)}35%,100%{transform:translateY(240px);opacity:0}}
+</style>
+</helmet>
+<div class="m4" style="width: 390px; height: 844px; position: relative; overflow: hidden; background: #FFFFFF; font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', system-ui, sans-serif; color: #071238">
+<header style="position: relative; z-index: 2; background: #FFFFFF; padding: 60px 20px 10px; display: flex; flex-direction: column; gap: 4px"><span style="font-size: 11px; font-weight: 700; letter-spacing: 1.4px; color: rgba(7,18,56,0.55)">1428 ELM HOLLOW LN</span><h1 style="margin: 0; font-size: 32px; font-weight: 800; letter-spacing: -1.1px">Tasks</h1></header>
+<div class="rf" style="position: absolute; left: 0; right: 0; top: 128px; height: 96px; display: flex; align-items: center; justify-content: center">
+<svg viewBox="0 0 100 100" width="76" height="76" role="img" aria-label="Refreshing" style="display: block; overflow: visible"><g stroke-width="3" stroke-linejoin="round" fill="#071238" stroke="#071238"><path d="M9.5 69 H24.5 V80 H9.5 Z"></path><path d="M75.5 69 H90.5 V80 H75.5 Z"></path><path class="q0" d="M9.53 63 A40.5 40.5 0 0 1 15.56 43.19 L27.75 52.04 A25.5 25.5 0 0 0 24.54 63 Z"></path><path class="q4" d="M84.44 43.19 A40.5 40.5 0 0 1 90.47 63 L75.46 63 A25.5 25.5 0 0 0 72.25 52.04 Z"></path><path class="q1" d="M19.09 38.33 A40.5 40.5 0 0 1 34.67 27.02 L39.32 41.34 A25.5 25.5 0 0 0 31.28 47.19 Z"></path><path class="q3" d="M65.33 27.02 A40.5 40.5 0 0 1 80.91 38.33 L68.72 47.19 A25.5 25.5 0 0 0 60.68 41.34 Z"></path><path class="qk" d="M39.13 21.35 L60.87 21.35 L54.97 39.49 A25.5 25.5 0 0 0 45.03 39.49 Z" fill="#FF3B62" stroke="#FF3B62"></path></g></svg>
+</div>
+<div class="ls" style="position: relative; z-index: 1; background: #FFFFFF; padding: 8px 20px 0; display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 700; letter-spacing: 1.4px; color: #B12347">OVERDUE · 1</span>
+<div style="border-radius: 20px; box-shadow: inset 0 0 0 1.5px #FF3B62; padding: 16px; display: flex; flex-direction: column; gap: 6px"><span style="font-size: 17px; font-weight: 700">Clean gutters &amp; downspouts</span><span style="font-size: 13px; color: rgba(7,18,56,0.6)">6 days overdue · around the house</span></div>
+<span style="font-size: 12px; font-weight: 700; letter-spacing: 1.4px; color: rgba(7,18,56,0.55); margin-top: 6px">THIS WEEK · 2</span>
+<div style="border-radius: 20px; box-shadow: inset 0 0 0 1px rgba(7,18,56,0.12); padding: 16px; display: flex; flex-direction: column; gap: 6px"><span style="font-size: 17px; font-weight: 700">Replace HVAC filter</span><span style="font-size: 13px; color: rgba(7,18,56,0.6)">Furnace · due Thu</span></div>
+<div style="border-radius: 20px; box-shadow: inset 0 0 0 1px rgba(7,18,56,0.12); padding: 16px; display: flex; flex-direction: column; gap: 6px"><span style="font-size: 17px; font-weight: 700">Test smoke detectors</span><span style="font-size: 13px; color: rgba(7,18,56,0.6)">Safety · due Sat</span></div>
+<span style="font-size: 12px; font-weight: 700; letter-spacing: 1.4px; color: rgba(7,18,56,0.55); margin-top: 6px">LATER · 9</span>
+<div style="border-radius: 20px; box-shadow: inset 0 0 0 1px rgba(7,18,56,0.12); padding: 16px; display: flex; flex-direction: column; gap: 6px"><span style="font-size: 17px; font-weight: 700">Flush the water heater</span><span style="font-size: 13px; color: rgba(7,18,56,0.6)">Water heater · Nov 2</span></div>
+<div style="border-radius: 20px; box-shadow: inset 0 0 0 1px rgba(7,18,56,0.12); padding: 16px; display: flex; flex-direction: column; gap: 6px"><span style="font-size: 17px; font-weight: 700">Winterize outdoor faucets</span><span style="font-size: 13px; color: rgba(7,18,56,0.6)">Outside · Nov 10 · FREEZE</span></div>
+</div>
+<span class="fg" aria-hidden="true" style="position: absolute; z-index: 3; left: 190px; top: 176px; width: 38px; height: 38px; border-radius: 50%; background: rgba(7,18,56,0.18); box-shadow: 0 0 0 6px rgba(7,18,56,0.06)"></span>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

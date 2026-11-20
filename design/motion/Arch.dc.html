@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Keystona arch mark</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="{{box}}">
+<svg viewBox="0 0 100 100" width="100%" height="100%" role="img" aria-label="Keystona" style="display: block; overflow: visible">
+<path d="{{stonesD}}" fill="{{stone}}" stroke="{{stone}}" stroke-width="{{k}}" stroke-linejoin="round"></path>
+<path d="{{keyD}}" fill="{{key}}" stroke="{{key}}" stroke-width="{{k}}" stroke-linejoin="round"></path>
+<sc-if value="{{grid}}" hint-placeholder-val="{{ false }}"><g fill="none" stroke="#2540D8" stroke-width="0.35" stroke-dasharray="1.2 1" opacity="0.75"><circle cx="50" cy="{{cy}}" r="{{gR}}"></circle><circle cx="50" cy="{{cy}}" r="{{gr}}"></circle><circle cx="50" cy="{{cy}}" r="{{gK}}"></circle><path d="{{gRays}}"></path></g></sc-if>
+</svg>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"tone":{"editor":"enum","options":["paper","coral","ink","mono","white"],"default":"paper"},"stones":{"editor":"enum","options":["3","5","7"],"default":"5"},"piers":{"editor":"boolean","default":true},"round":{"editor":"float","default":3,"min":0,"max":5,"step":0.5},"lift":{"editor":"float","default":4,"min":0,"max":12,"step":0.5},"gap":{"editor":"float","default":3,"min":1,"max":6,"step":0.2},"size":{"editor":"int","default":200,"min":12,"max":1200},"grid":{"editor":"boolean","default":false},"$preview":{"width":200,"height":200}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const P = this.props;
+    const tone = P.tone ?? 'paper';
+    const n = parseInt(P.stones ?? 5, 10);
+    const piers = P.piers === undefined ? true : (P.piers === true || P.piers === 'true');
+    const k = parseFloat(P.round ?? 3);
+    const lift = parseFloat(P.lift ?? 4);
+    const gap = parseFloat(P.gap ?? 3);
+    const size = parseFloat(P.size ?? 200);
+    const R = 42, r = 24, pierH = 14;
+    const cy = 50 + (R + lift - (piers ? gap + pierH : 0)) / 2;
+    const cx = 50, d = gap / 2 + k / 2, foot = k / 2;
+    const Ro = R - k / 2, Ri = r + k / 2, Rk = R + lift - k / 2;
+    const rad = (a) => a * Math.PI / 180, deg = (x) => x * 180 / Math.PI;
+    const f = (x) => Math.round(x * 100) / 100;
+    const pt = (rr, a) => f(cx + rr * Math.cos(rad(a))) + ' ' + f(cy - rr * Math.sin(rad(a)));
+    const off = (dist, rr) => deg(Math.asin(Math.min(0.99, dist / rr)));
+    const step = 180 / n, mid = (n - 1) / 2;
+    let stonesD = '', keyD = '';
+    for (let i = 0; i < n; i++) {
+      const a1 = 180 - i * step, a2 = a1 - step;
+      const d1 = i === 0 ? foot : d, d2 = i === n - 1 ? foot : d;
+      const i1 = a1 - off(d1, Ri), i2 = a2 + off(d2, Ri);
+      if (i === mid) {
+        const o1 = a1 - off(d1, Rk), o2 = a2 + off(d2, Rk);
+        keyD = 'M' + pt(Rk, o1) + ' L' + pt(Rk, o2) + ' L' + pt(Ri, i2) + ' A' + f(Ri) + ' ' + f(Ri) + ' 0 0 0 ' + pt(Ri, i1) + ' Z';
+      } else {
+        const o1 = a1 - off(d1, Ro), o2 = a2 + off(d2, Ro);
+        stonesD += 'M' + pt(Ro, o1) + ' A' + f(Ro) + ' ' + f(Ro) + ' 0 0 1 ' + pt(Ro, o2) + ' L' + pt(Ri, i2) + ' A' + f(Ri) + ' ' + f(Ri) + ' 0 0 0 ' + pt(Ri, i1) + ' Z ';
+      }
+    }
+    if (piers) {
+      const y1 = f(cy + gap + k / 2), y2 = f(cy + gap + pierH - k / 2);
+      stonesD += 'M' + f(cx - R + k / 2) + ' ' + y1 + ' H' + f(cx - r - k / 2) + ' V' + y2 + ' H' + f(cx - R + k / 2) + ' Z ';
+      stonesD += 'M' + f(cx + r + k / 2) + ' ' + y1 + ' H' + f(cx + R - k / 2) + ' V' + y2 + ' H' + f(cx + r + k / 2) + ' Z';
+    }
+    const T = { paper: ['#071238', '#FF3B62'], coral: ['#FFFFFF', '#071238'], ink: ['#FFFFFF', '#FF3B62'], mono: ['#071238', '#071238'], white: ['#FFFFFF', '#FFFFFF'], offbrand: ['#071238', '#2540D8'] };
+    const c = T[tone] || T.paper;
+    let rays = '';
+    for (let i = 0; i <= n; i++) { const a = 180 - i * step; rays += 'M' + pt(0, a) + ' L' + pt(R + lift + 6, a) + ' '; }
+    return {
+      box: 'width: ' + size + 'px; height: ' + size + 'px; flex-shrink: 0',
+      stonesD, keyD, stone: c[0], key: c[1], k: k || 0.001,
+      grid: P.grid === true || P.grid === 'true', cy: f(cy), gR: R, gr: r, gK: f(R + lift), gRays: rays
+    };
+  }
+}
+</script>
+</body>
+</html>

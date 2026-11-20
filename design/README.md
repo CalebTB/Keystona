@@ -10,6 +10,7 @@ Put this folder in the app repo as `design/`. Everything Claude Code needs to bu
 | `SPRINT*_PREFLIGHT.md` | Dated pre-flight research for each sprint (schema gaps, decisions) |
 | `keystona-design-update/` | A later kit drop (document renewal screens, 3.14 and 3.15) not yet merged into `screens/`, `source/` and `BUILD_ORDER.md` |
 | `Keystona_Implementation_Notes.md` | Behaviour a still screen can't show: long-press, Undo, offline, reminder rules, the report |
+| `Keystona_Motion_Spec.md` · `motion/` | Every animation (rules, tokens, perf and security gates, patch plan) and the looping reference boards with key frames |
 
 ## The approach: translate, don't transpile
 

@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Everyday: checking off a task</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+.e1 svg *{transform-box:fill-box}
+.e1 .kk{animation:e1-kk 4.4s linear infinite}
+.e1 .fg{animation:e1-fg 4.4s cubic-bezier(.4,0,.2,1) infinite}
+.e1 .sk{animation:e1-sk 4.4s cubic-bezier(.4,0,.2,1) infinite}
+.e1 .tt{animation:e1-tt 4.4s ease-out infinite}
+.e1 .rw{animation:e1-rw 4.4s cubic-bezier(.4,0,.2,1) infinite}
+.e1 .sb{animation:e1-sb 4.4s cubic-bezier(.2,.8,.2,1) infinite}
+@keyframes e1-kk{0%,22%{opacity:0;transform:scale(.3)}25%{opacity:1;transform:scale(1.15)}28%{transform:none}92%{opacity:1;transform:none}96%,100%{opacity:0;transform:scale(.3)}}
+@keyframes e1-fg{0%,10%{opacity:0;transform:translate(70px,90px)}18%{opacity:1;transform:none}21%{transform:scale(.8)}24%{opacity:1;transform:none}30%,100%{opacity:0;transform:none}}
+@keyframes e1-sk{0%,30%{transform:scaleX(0)}38%{transform:scaleX(1)}92%{transform:scaleX(1)}96%,100%{transform:scaleX(0)}}
+@keyframes e1-tt{0%,30%{color:#071238}38%,92%{color:rgba(7,18,56,0.4)}96%,100%{color:#071238}}
+@keyframes e1-rw{0%,44%{max-height:90px;opacity:1;transform:none;margin-bottom:10px}52%{max-height:90px;opacity:0;transform:translateX(40px);margin-bottom:10px}58%{max-height:0;opacity:0;margin-bottom:0}92%{max-height:0;opacity:0;margin-bottom:0;transform:none}97%,100%{max-height:90px;opacity:1;transform:none;margin-bottom:10px}}
+@keyframes e1-sb{0%,38%{opacity:0;transform:translateY(30px)}44%{opacity:1;transform:none}84%{opacity:1;transform:none}90%,100%{opacity:0;transform:translateY(30px)}}
+</style>
+</helmet>
+<div class="e1" style="width: 390px; height: 844px; position: relative; overflow: hidden; background: #FFFFFF; font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', system-ui, sans-serif; color: #071238">
+<div style="padding: 60px 20px 0; display: flex; flex-direction: column; gap: 4px"><span style="font-size: 11px; font-weight: 700; letter-spacing: 1.4px; color: rgba(7,18,56,0.55)">1428 ELM HOLLOW LN</span><h1 style="margin: 0; font-size: 32px; font-weight: 800; letter-spacing: -1.1px">Tasks</h1></div>
+<div style="padding: 18px 20px 0; display: flex; flex-direction: column">
+<span style="font-size: 12px; font-weight: 700; letter-spacing: 1.4px; color: rgba(7,18,56,0.55); margin-bottom: 10px">THIS WEEK · 3</span>
+<div class="rw" style="overflow: hidden; border-radius: 20px; box-shadow: inset 0 0 0 1px rgba(7,18,56,0.12); margin-bottom: 10px">
+<div style="display: flex; align-items: center; gap: 12px; padding: 12px 16px 12px 10px; position: relative">
+<span style="position: relative; width: 44px; height: 44px; flex-shrink: 0; display: flex; align-items: center; justify-content: center">
+<span role="img" aria-label="Mark done" style="position: relative; width: 26px; height: 26px; border-radius: 50%; box-shadow: inset 0 0 0 2px rgba(7,18,56,0.28)"><span class="kk" style="position: absolute; inset: 0; border-radius: 50%; background: #4A6604; color: #ECF87F; display: flex; align-items: center; justify-content: center"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5l10-10"></path></svg></span></span>
+<span class="fg" aria-hidden="true" style="position: absolute; left: 4px; top: 4px; width: 36px; height: 36px; border-radius: 50%; background: rgba(7,18,56,0.22); box-shadow: 0 0 0 6px rgba(7,18,56,0.07)"></span>
+</span>
+<span style="flex: 1; display: flex; flex-direction: column; gap: 3px"><span class="tt" style="position: relative; align-self: flex-start; font-size: 16px; font-weight: 700">Replace HVAC filter<span class="sk" style="position: absolute; left: 0; right: 0; top: 52%; height: 2px; background: rgba(7,18,56,0.45); transform-origin: left center"></span></span><span style="font-size: 12.5px; color: rgba(7,18,56,0.6)">Furnace · due Thu · 5 min</span></span>
+</div>
+</div>
+<div style="border-radius: 20px; box-shadow: inset 0 0 0 1px rgba(7,18,56,0.12); margin-bottom: 10px; display: flex; align-items: center; gap: 12px; padding: 12px 16px 12px 10px"><span style="width: 44px; height: 44px; flex-shrink: 0; display: flex; align-items: center; justify-content: center"><span style="width: 26px; height: 26px; border-radius: 50%; box-shadow: inset 0 0 0 2px rgba(7,18,56,0.28)"></span></span><span style="flex: 1; display: flex; flex-direction: column; gap: 3px"><span style="font-size: 16px; font-weight: 700">Test smoke detectors</span><span style="font-size: 12.5px; color: rgba(7,18,56,0.6)">Safety · due Sat · 10 min</span></span></div>
+<div style="border-radius: 20px; box-shadow: inset 0 0 0 1px rgba(7,18,56,0.12); margin-bottom: 10px; display: flex; align-items: center; gap: 12px; padding: 12px 16px 12px 10px"><span style="width: 44px; height: 44px; flex-shrink: 0; display: flex; align-items: center; justify-content: center"><span style="width: 26px; height: 26px; border-radius: 50%; box-shadow: inset 0 0 0 2px rgba(7,18,56,0.28)"></span></span><span style="flex: 1; display: flex; flex-direction: column; gap: 3px"><span style="font-size: 16px; font-weight: 700">Clean the dryer lint trap</span><span style="font-size: 12.5px; color: rgba(7,18,56,0.6)">Laundry · due Sun · 2 min</span></span></div>
+<span style="font-size: 12px; font-weight: 700; letter-spacing: 1.4px; color: rgba(7,18,56,0.55); margin: 8px 0 10px">LATER · 9</span>
+<div style="border-radius: 20px; box-shadow: inset 0 0 0 1px rgba(7,18,56,0.12); display: flex; align-items: center; gap: 12px; padding: 12px 16px 12px 10px"><span style="width: 44px; height: 44px; flex-shrink: 0; display: flex; align-items: center; justify-content: center"><span style="width: 26px; height: 26px; border-radius: 50%; box-shadow: inset 0 0 0 2px rgba(7,18,56,0.28)"></span></span><span style="flex: 1; display: flex; flex-direction: column; gap: 3px"><span style="font-size: 16px; font-weight: 700">Flush the water heater</span><span style="font-size: 12.5px; color: rgba(7,18,56,0.6)">Water heater · Nov 2 · 45 min</span></span></div>
+</div>
+<div class="sb" style="position: absolute; left: 16px; right: 16px; bottom: 34px; height: 54px; border-radius: 16px; background: #071238; color: #FFFFFF; display: flex; align-items: center; gap: 12px; padding: 0 8px 0 16px">
+<span style="width: 24px; height: 24px; border-radius: 50%; background: #ECF87F; color: #4A6604; display: flex; align-items: center; justify-content: center; flex-shrink: 0"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5l10-10"></path></svg></span>
+<span style="flex: 1; font-size: 14.5px; font-weight: 600">Filter done · next one Jan 2</span>
+<a href="#" style="min-height: 44px; padding: 0 12px; display: flex; align-items: center; font-size: 15px; font-weight: 700; color: #ECF87F; text-decoration: none">Undo</a>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

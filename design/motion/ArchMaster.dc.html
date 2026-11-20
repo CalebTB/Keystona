@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The arch: construction and sizes</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width: 1440px; height: 1000px; box-sizing: border-box; padding: 56px 64px; background: #F5F1E8; font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', system-ui, sans-serif; color: #071238; display: flex; flex-direction: column; gap: 28px">
+<header style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; font-weight: 700; letter-spacing: 1.6px; color: rgba(7,18,56,0.55)">THE ARCH · MASTER (B2 SOFTENED)</span><h1 style="margin: 0; font-size: 40px; font-weight: 800; letter-spacing: -1.4px">How it’s built</h1></header>
+<div style="flex: 1; display: grid; grid-template-columns: 640px minmax(0, 1fr); gap: 24px">
+<div style="background: #FFFFFF; border-radius: 28px; display: flex; align-items: center; justify-content: center; position: relative"><dc-import name="Arch" tone="paper" grid="true" size="540" hint-size="540px,540px"></dc-import>
+<span style="position: absolute; left: 24px; bottom: 22px; font-size: 12px; font-weight: 600; color: #2540D8">Outer ring 42 · inner ring 24 · keystone ring 46 · rays every 36°</span></div>
+<div style="display: flex; flex-direction: column; gap: 24px">
+<section style="background: #FFFFFF; border-radius: 28px; padding: 26px 28px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px 24px">
+<div style="display: flex; flex-direction: column; gap: 4px"><span style="font-size: 30px; font-weight: 800; letter-spacing: -1px">7 : 4</span><span style="font-size: 13px; line-height: 1.4; color: rgba(7,18,56,0.65)">Outer to inner radius. The opening is a little over half the width.</span></div>
+<div style="display: flex; flex-direction: column; gap: 4px"><span style="font-size: 30px; font-weight: 800; letter-spacing: -1px">5 stones</span><span style="font-size: 13px; line-height: 1.4; color: rgba(7,18,56,0.65)">36° each. The middle one is the keystone, in coral.</span></div>
+<div style="display: flex; flex-direction: column; gap: 4px"><span style="font-size: 30px; font-weight: 800; letter-spacing: -1px">+10%</span><span style="font-size: 13px; line-height: 1.4; color: rgba(7,18,56,0.65)">The keystone stands proud of the arch and has a flat top.</span></div>
+<div style="display: flex; flex-direction: column; gap: 4px"><span style="font-size: 30px; font-weight: 800; letter-spacing: -1px">3 u</span><span style="font-size: 13px; line-height: 1.4; color: rgba(7,18,56,0.65)">Gap between stones — real space, not a painted line.</span></div>
+<div style="display: flex; flex-direction: column; gap: 4px"><span style="font-size: 30px; font-weight: 800; letter-spacing: -1px">1.5 u</span><span style="font-size: 13px; line-height: 1.4; color: rgba(7,18,56,0.65)">Corner radius, so it sits with the app’s soft cards and pills.</span></div>
+<div style="display: flex; flex-direction: column; gap: 4px"><span style="font-size: 30px; font-weight: 800; letter-spacing: -1px">84 × 64</span><span style="font-size: 13px; line-height: 1.4; color: rgba(7,18,56,0.65)">Footprint on a 100-unit grid. Wider than tall.</span></div>
+</section>
+<section style="flex: 1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px">
+<div style="background: #FFFFFF; border-radius: 28px; padding: 22px 24px; display: flex; flex-direction: column; gap: 14px"><span style="font-size: 12px; font-weight: 700; letter-spacing: 1.4px; color: rgba(7,18,56,0.55)">CLEAR SPACE</span>
+<div style="flex: 1; display: flex; align-items: center; justify-content: center"><div style="padding: 26px; outline: 1.5px dashed #2540D8; outline-offset: 0; background: repeating-linear-gradient(45deg, rgba(37,64,216,0.07) 0 6px, transparent 6px 12px)"><div style="background: #FFFFFF"><dc-import name="Arch" tone="paper" size="140" hint-size="140px,140px"></dc-import></div></div></div>
+<span style="font-size: 13px; line-height: 1.4; color: rgba(7,18,56,0.65)">Keep one keystone-height clear on every side.</span></div>
+<div style="background: #FFFFFF; border-radius: 28px; padding: 22px 24px; display: flex; flex-direction: column; gap: 14px"><span style="font-size: 12px; font-weight: 700; letter-spacing: 1.4px; color: rgba(7,18,56,0.55)">SMALLEST SIZES</span>
+<div style="flex: 1; display: flex; align-items: center; justify-content: space-between">
+<span style="display: flex; flex-direction: column; align-items: center; gap: 8px"><dc-import name="Arch" tone="paper" size="64" hint-size="64px,64px"></dc-import><span style="font-size: 11px; font-weight: 700; color: rgba(7,18,56,0.5)">64</span></span>
+<span style="display: flex; flex-direction: column; align-items: center; gap: 8px"><dc-import name="Arch" tone="paper" size="40" hint-size="40px,40px"></dc-import><span style="font-size: 11px; font-weight: 700; color: rgba(7,18,56,0.5)">40</span></span>
+<span style="display: flex; flex-direction: column; align-items: center; gap: 8px"><dc-import name="Arch" tone="paper" size="28" hint-size="28px,28px"></dc-import><span style="font-size: 11px; font-weight: 700; color: rgba(7,18,56,0.5)">28</span></span>
+<span style="width: 1px; align-self: stretch; background: rgba(7,18,56,0.15)"></span>
+<span style="display: flex; flex-direction: column; align-items: center; gap: 8px"><dc-import name="Arch" tone="paper" stones="3" gap="3.4" size="24" hint-size="24px,24px"></dc-import><span style="font-size: 11px; font-weight: 700; color: #FF3B62">24</span></span>
+<span style="display: flex; flex-direction: column; align-items: center; gap: 8px"><dc-import name="Arch" tone="paper" stones="3" gap="3.4" size="16" hint-size="16px,16px"></dc-import><span style="font-size: 11px; font-weight: 700; color: #FF3B62">16</span></span>
+</div>
+<span style="font-size: 13px; line-height: 1.4; color: rgba(7,18,56,0.65)">Full arch down to 28 px. Below that, switch to the three-piece arch.</span></div>
+</section>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

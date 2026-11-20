@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Everyday: offline, then synced</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+.e3 svg *{transform-box:fill-box}
+.e3 .bn{animation:e3-bn 5.6s cubic-bezier(.4,0,.2,1) infinite}
+.e3 .sk{animation:e3-sk 5.6s linear infinite}
+.e3 .l1{animation:e3-l1 5.6s ease-out infinite}
+.e3 .l2{animation:e3-l2 5.6s ease-out infinite}
+.e3 .chip{animation:e3-chip 5.6s ease-out infinite}
+.e3 .dn{animation:e3-dn 5.6s cubic-bezier(.2,.8,.2,1) infinite}
+@keyframes e3-bn{0%,44%{max-height:100px;opacity:1}52%{max-height:50px;opacity:0}94%{max-height:50px;opacity:0}100%{max-height:100px;opacity:1}}
+@keyframes e3-sk{0%{transform:translateY(-16px);fill:#B3B8C7;stroke:#B3B8C7}10%{transform:translateY(-12px)}20%{transform:translateY(-16px)}30%{transform:translateY(-12px)}40%{transform:translateY(-16px);fill:#B3B8C7;stroke:#B3B8C7}44%{transform:translateY(-16px);fill:#FF3B62;stroke:#FF3B62;animation-timing-function:cubic-bezier(.55,0,.95,.45)}49%{transform:none;animation-timing-function:cubic-bezier(.2,.7,.4,1)}51%{transform:translateY(-4px);animation-timing-function:cubic-bezier(.6,0,.9,.5)}53%{transform:none}90%{transform:none;fill:#FF3B62;stroke:#FF3B62}96%,100%{transform:translateY(-16px);fill:#B3B8C7;stroke:#B3B8C7}}
+@keyframes e3-l1{0%,44%{opacity:1}48%,94%{opacity:0}100%{opacity:1}}
+@keyframes e3-l2{0%,48%{opacity:0}53%,74%{opacity:1}80%,100%{opacity:0}}
+@keyframes e3-chip{0%,76%{opacity:1}82%,94%{opacity:0}100%{opacity:1}}
+@keyframes e3-dn{0%,6%{background:#FFFFFF;color:#071238}10%,92%{background:#ECF87F;color:#4A6604}96%,100%{background:#FFFFFF;color:#071238}}
+</style>
+</helmet>
+<div class="e3" style="width: 390px; height: 844px; position: relative; overflow: hidden; background: #FFFFFF; font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', system-ui, sans-serif; color: #071238">
+<div class="bn" style="overflow: hidden; max-height: 100px"><div style="margin-top: 50px; padding: 10px 20px; display: flex; align-items: center; gap: 10px; border-bottom: 2px solid #B08A00; font-size: 13px; font-weight: 600"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#6B4F00" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 18h.01 M9.17 15.17a4 4 0 0 1 5.66 0 M6.34 12.34a8 8 0 0 1 4.31-2.25 M3.5 9.5a12 12 0 0 1 3.48-2.4 M3 3l18 18"></path></svg><span>You’re offline · Emergency still works</span></div></div>
+<div style="padding: 14px 20px 0; display: flex; align-items: flex-start; justify-content: space-between">
+<div style="display: flex; flex-direction: column; gap: 4px"><span style="font-size: 11px; font-weight: 700; letter-spacing: 1.4px; color: rgba(7,18,56,0.55)">1428 ELM HOLLOW LN</span><span style="font-size: 30px; font-weight: 800; letter-spacing: -1px">Good evening</span></div>
+<span class="chip" style="position: relative; margin-top: 4px; height: 34px; padding: 0 12px 0 8px; border-radius: 999px; box-shadow: inset 0 0 0 1px rgba(7,18,56,0.14); display: flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 700; width: 132px; box-sizing: border-box">
+<svg viewBox="0 0 100 100" width="22" height="22" aria-hidden="true" style="display: block; overflow: visible; flex-shrink: 0"><g stroke-width="5" stroke-linejoin="round"><path d="M9.53 62.8 A40.5 40.5 0 0 1 27.04 30.94 L34.58 43.99 A25.5 25.5 0 0 0 24.54 62.8 Z M72.96 30.94 A40.5 40.5 0 0 1 90.47 62.8 L75.46 62.8 A25.5 25.5 0 0 0 65.42 43.99 Z M9.5 69.2 H24.5 V80.2 H9.5 Z M75.5 69.2 H90.5 V80.2 H75.5 Z" fill="#071238" stroke="#071238"></path><path class="sk" d="M30.58 24.26 L69.42 24.26 L59.88 40.79 A25.5 25.5 0 0 0 40.12 40.79 Z" fill="#B3B8C7" stroke="#B3B8C7"></path></g></svg>
+<span style="position: relative; flex: 1; height: 16px"><span class="l1" style="position: absolute; left: 0; top: 0; white-space: nowrap; color: rgba(7,18,56,0.6)">On your phone</span><span class="l2" style="position: absolute; left: 0; top: 0; white-space: nowrap">All synced</span></span>
+</span>
+</div>
+<div style="padding: 16px 20px 0; display: flex; flex-direction: column; gap: 12px">
+<div style="height: 150px; border-radius: 28px; background: #FF3B62; color: #FFFFFF; padding: 20px; box-sizing: border-box; display: flex; flex-direction: column; justify-content: space-between"><span style="font-size: 12px; font-weight: 700; letter-spacing: 1.4px; color: rgba(255,255,255,0.85)">HOME HEALTH</span><span style="font-family: 'SF Pro Rounded', -apple-system, system-ui, sans-serif; font-size: 58px; font-weight: 800; letter-spacing: -2px; line-height: 1">82</span></div>
+<span style="font-size: 12px; font-weight: 700; letter-spacing: 1.4px; color: rgba(7,18,56,0.55); margin-top: 4px">DO THIS NEXT</span>
+<div style="border-radius: 20px; box-shadow: inset 0 0 0 1px rgba(7,18,56,0.12); padding: 16px; display: flex; align-items: center; gap: 12px"><span style="flex: 1; display: flex; flex-direction: column; gap: 4px"><span style="font-size: 16px; font-weight: 700">Replace HVAC filter</span><span style="font-size: 12.5px; color: rgba(7,18,56,0.6)">Furnace · due Thu</span></span><span class="dn" style="height: 40px; padding: 0 14px; border-radius: 999px; display: flex; align-items: center; gap: 6px; font-size: 13.5px; font-weight: 800; background: #ECF87F; color: #4A6604"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5l10-10"></path></svg>Done</span></div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

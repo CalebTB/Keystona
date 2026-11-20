@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Keystona CaptureFound</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+.m{font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text',system-ui,sans-serif;font-variant-numeric:tabular-nums}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;margin:0;cursor:pointer;text-align:left}
+a{color:#071238;text-decoration:none}a:hover{color:#2540D8}
+@keyframes kpulse{0%{box-shadow:0 0 0 0 rgba(255,59,98,.5)}70%{box-shadow:0 0 0 6px rgba(255,59,98,0)}100%{box-shadow:0 0 0 0 rgba(255,59,98,0)}}
+.pulse{animation:kpulse 1.8s infinite}
+input,textarea{font:inherit;color:#071238}
+input::placeholder,textarea::placeholder{color:rgba(7,18,56,0.35)}
+input:focus,textarea:focus{outline:none}
+textarea{resize:none}
+</style>
+</helmet>
+<div style="width: 390px; min-height: 980px; box-sizing: border-box; background: #FFFFFF; font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, sans-serif; color: #071238; display: flex; flex-direction: column">
+<main style="flex: 1; padding: 12px 16px 28px; display: flex; flex-direction: column; gap: 22px"><div style="display: flex; align-items: center; justify-content: space-between"><a href="CaptureSheet.dc.html" style="display: inline-flex; align-items: center; gap: 2px; min-height: 44px; margin-left: -6px; font-size: 15px; font-weight: 500"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0"><path d="M15 6l-6 6l6 6"></path></svg>Retake</a><span class="m" style="display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px; border-radius: 999px; background: #FF3B62; color: #FFFFFF; font-size: 9.5px; font-weight: 700; letter-spacing: 0.6px; white-space: nowrap; ">★ SMART SCAN</span></div>
+<header style="display: flex; gap: 14px; align-items: center; margin-top: -6px"><span style="width: 64px; height: 84px; border-radius: 6px; background: #FBFAF7; box-shadow: 0 2px 8px rgba(7,18,56,0.15), inset 0 0 0 1px rgba(7,18,56,0.1); padding: 8px; box-sizing: border-box; display: flex; flex-direction: column; gap: 4px"><span style="height: 3px; border-radius: 2px; background: #DDD; width: 80%"></span><span style="height: 3px; border-radius: 2px; background: #DDD; width: 60%"></span><span style="height: 3px; border-radius: 2px; background: #DDD; width: 90%"></span><span style="height: 3px; border-radius: 2px; background: #DDD; width: 50%"></span><span style="height: 3px; border-radius: 2px; background: #DDD; width: 70%"></span><span style="height: 3px; border-radius: 2px; background: #DDD; width: 65%"></span></span>
+<span style="display: flex; flex-direction: column; gap: 4px"><span class="m" style="margin: 0; font-size: 10px; font-weight: 500; letter-spacing: 1.2px; color: rgba(7,18,56,0.55)">LOOKS LIKE A RECEIPT</span><span style="font-size: 24px; font-weight: 800; letter-spacing: -0.6px">Valley Lumber</span><span style="font-size: 14px; color: rgba(7,18,56,0.6)">$420.00 · Oct 22, 2026 · backer board, screws</span></span></header>
+<section style="display: flex; flex-direction: column; gap: 8px"><div style="display: flex; align-items: center; justify-content: space-between; min-height: 20px"><h2 class="m" style="margin: 0; font-size: 10px; font-weight: 500; letter-spacing: 1.2px; color: rgba(7,18,56,0.55)">IT IS A…</h2></div><div role="radiogroup" style="display: flex; gap: 6px; flex-wrap: wrap"><sc-for list="{{types}}" as="t" hint-placeholder-count="5"><button type="button" role="radio" aria-checked="{{t.on}}" onClick="{{t.pick}}" style="{{t.style}}">{{t.l}}</button></sc-for></div></section>
+<section style="display: flex; flex-direction: column; gap: 8px"><div style="display: flex; align-items: center; justify-content: space-between; min-height: 20px"><h2 class="m" style="margin: 0; font-size: 10px; font-weight: 500; letter-spacing: 1.2px; color: rgba(7,18,56,0.55)">WHERE IT GOES</h2><span class="m" style="font-size: 10px; font-weight: 500; letter-spacing: 0.3px; line-height: 1.35; color: rgba(7,18,56,0.55)">WE PICKED · CHANGE ANY</span></div>
+<ul style="list-style: none; margin: 0; padding: 0; border: 1px solid rgba(7,18,56,0.12); border-radius: 16px; overflow: hidden"><sc-for list="{{dest}}" as="d" hint-placeholder-count="3"><li style="{{d.sep}}"><button type="button" role="switch" aria-checked="{{d.on}}" onClick="{{d.flip}}" style="width: 100%; min-height: 66px; display: flex; align-items: center; gap: 12px; padding: 10px 14px; box-sizing: border-box">
+<span style="width: 36px; height: 36px; border-radius: 10px; background: #F5F1E8; display: flex; align-items: center; justify-content: center; flex-shrink: 0"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#071238" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{d.icon}}"></path></svg></span>
+<span style="flex: 1; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 15px; font-weight: 600">{{d.t}}</span><span style="font-size: 12.5px; color: rgba(7,18,56,0.6)">{{d.sub}}</span></span><span style="{{d.box}}"><span style="{{d.tick}}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#4A6604" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0"><path d="M5 12l5 5l10-10"></path></svg></span></span></button></li></sc-for></ul></section>
+<section style="display: flex; flex-direction: column; gap: 8px"><div style="display: flex; align-items: center; justify-content: space-between; min-height: 20px"><h2 class="m" style="margin: 0; font-size: 10px; font-weight: 500; letter-spacing: 1.2px; color: rgba(7,18,56,0.55)">READ FROM THE RECEIPT</h2><span class="m" style="font-size: 10px; font-weight: 500; letter-spacing: 0.3px; line-height: 1.35; color: rgba(7,18,56,0.55)">TAP TO FIX</span></div><div style="border: 1px solid rgba(7,18,56,0.12); border-radius: 16px; "><div style="display: flex; justify-content: space-between; padding: 12px 14px;  font-size: 15px"><span style="color: rgba(7,18,56,0.6)">Store</span><span style="font-weight: 600">Valley Lumber · Huntsville</span></div><div style="display: flex; justify-content: space-between; padding: 12px 14px; border-top: 0.5px solid rgba(7,18,56,0.12); font-size: 15px"><span style="color: rgba(7,18,56,0.6)">Date</span><span style="font-weight: 600">Oct 22, 2026</span></div><div style="display: flex; justify-content: space-between; padding: 12px 14px; border-top: 0.5px solid rgba(7,18,56,0.12); font-size: 15px"><span style="color: rgba(7,18,56,0.6)">Total</span><span style="font-weight: 600">$420.00</span></div><div style="display: flex; justify-content: space-between; padding: 12px 14px; border-top: 0.5px solid rgba(7,18,56,0.12); font-size: 15px"><span style="color: rgba(7,18,56,0.6)">Items</span><span style="font-weight: 600">Backer board ×6, screws</span></div></div></section>
+<sc-if value="{{notSaved}}" hint-placeholder-val="{{ true }}"><button type="button" onClick="{{save}}" style="height: 54px; border-radius: 999px; background: #2540D8; color: #FFFFFF; font-size: 17px; font-weight: 700; display: flex; align-items: center; justify-content: center">{{saveLabel}}</button></sc-if>
+<sc-if value="{{saved}}" hint-placeholder-val="{{ false }}"><div style="border-radius: 18px; background: #ECF87F; color: #4A6604; padding: 16px; display: flex; flex-direction: column; gap: 10px"><span style="display: flex; align-items: center; gap: 8px; font-size: 17px; font-weight: 800"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#4A6604" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0"><path d="M5 12l5 5l10-10"></path></svg>{{savedTitle}}</span>
+<sc-for list="{{savedLinks}}" as="s" hint-placeholder-count="2"><a href="{{s.href}}" style="display: flex; align-items: center; justify-content: space-between; min-height: 40px; padding: 0 12px; border-radius: 12px; background: rgba(255,255,255,0.6); color: #071238; font-size: 14px; font-weight: 600">{{s.t}}<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#071238" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0"><path d="M9 6l6 6l-6 6"></path></svg></a></sc-for>
+<button type="button" onClick="{{undo}}" style="align-self: flex-start; min-height: 32px; font-size: 14px; font-weight: 700; color: #4A6604">Undo</button></div></sc-if></main></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":980}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const st = this.state || {};
+    const ty = st.ty || 'receipt';
+    const T = [['receipt', 'Receipt'], ['warranty', 'Warranty'], ['manual', 'Manual'], ['photo', 'Photo of a thing'], ['other', 'Something else']];
+    const D = [['proj', 'Primary bath · budget', 'Project · adds $420 to materials', "M4 4h6v8h-6z M14 4h6v4h-6z M4 16h6v4h-6z M14 12h6v8h-6z", true], ['docs', 'Docs · Receipts', 'Always kept here too, searchable', "M14 3v4a1 1 0 0 0 1 1h4 M17 21h-10a2 2 0 0 1-2-2v-14a2 2 0 0 1 2-2h7l5 5v11a2 2 0 0 1-2 2z", true], ['thing', 'Link to a thing', 'Nothing picked · bathroom isn’t tracked yet', "M5 12l-2 0l9-9l9 9l-2 0 M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7 M9 21v-6a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v6", false]];
+    const on = st.on || {};
+    const isOn = (d) => on[d[0]] !== undefined ? on[d[0]] : d[4];
+    const picked = D.filter(isOn);
+    return {
+      types: T.map(([k, l]) => ({ l, on: ty === k, pick: () => this.setState({ ty: k }),
+        style: 'min-height: 36px; padding: 0 14px; border-radius: 999px; font-size: 14px; font-weight: 600; ' + (ty === k ? 'background: #071238; color: #FFFFFF;' : 'box-shadow: inset 0 0 0 1px rgba(7,18,56,0.18);') })),
+      dest: D.map((d, i) => { const o = isOn(d); return { t: d[1], sub: d[2], icon: d[3], on: o, flip: () => this.setState({ on: Object.assign({}, on, { [d[0]]: !o }) }),
+        sep: i ? 'border-top: 0.5px solid rgba(7,18,56,0.12);' : '',
+        box: 'width: 24px; height: 24px; border-radius: 50%; box-sizing: border-box; display: flex; align-items: center; justify-content: center; flex-shrink: 0; ' + (o ? 'background: #ECF87F;' : 'box-shadow: inset 0 0 0 1.5px rgba(7,18,56,0.3);'),
+        tick: o ? 'display: flex;' : 'display: none;' }; }),
+      saveLabel: 'Save to ' + picked.length + (picked.length === 1 ? ' place' : ' places'),
+      notSaved: !st.saved, saved: !!st.saved, save: () => this.setState({ saved: true }), undo: () => this.setState({ saved: false }),
+      savedTitle: 'Filed in ' + picked.length + (picked.length === 1 ? ' place' : ' places'),
+      savedLinks: picked.map(d => ({ t: d[0] === 'proj' ? 'Primary bath · $6,240 of $9,000' : (d[0] === 'docs' ? 'Docs · Receipts · Valley Lumber' : 'Linked thing'), href: d[0] === 'proj' ? 'ProjectDetail.dc.html' : 'DocDetail.dc.html' }))
+    };
+  }
+}
+</script>
+</body>
+</html>
