@@ -45,3 +45,7 @@ hometrack-dashboard-C-home-intelligence.html
 # ─── Local dev notes (never commit) ───────────
 DEV_CREDENTIALS.txt
 *.local.txt
+
+# Seed tool: secrets and installed packages
+supabase/seed/.env
+supabase/seed/node_modules/
