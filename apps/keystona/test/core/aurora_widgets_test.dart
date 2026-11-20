@@ -178,7 +178,7 @@ void main() {
         Row(children: [SaveButton(label: 'Save', onPressed: null)]),
       ]);
       await tester.tap(find.text('Go'));
-      await tester.tap(find.byType(CircularProgressIndicator));
+      await tester.tap(find.text('Load'));
       await tester.tap(find.text('Save'));
       expect(taps, 1);
       final save = tester.widget<DecoratedBox>(find

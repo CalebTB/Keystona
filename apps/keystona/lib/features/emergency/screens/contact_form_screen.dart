@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/theme/aurora_colors.dart';
+import '../../../core/widgets/aurora/aurora_loader.dart';
 import '../models/emergency_contact.dart';
 import '../providers/contacts_list_provider.dart';
 import '../presenters/contact_list_view.dart';
@@ -28,7 +29,7 @@ class ContactFormScreen extends ConsumerWidget {
       if (!list.hasValue) {
         return const Scaffold(
           backgroundColor: AuroraColors.paper,
-          body: Center(child: CircularProgressIndicator()),
+          body: Center(child: AuroraLoader()),
         );
       }
       existing = findContact(list.value!, contactId!);

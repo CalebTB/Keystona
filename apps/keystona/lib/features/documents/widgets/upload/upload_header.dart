@@ -14,14 +14,14 @@ class UploadHeader extends StatelessWidget {
     super.key,
     required this.onCancel,
     required this.onSave,
-    required this.saving,
+    required this.status,
   });
 
   final VoidCallback? onCancel;
 
   /// Null while the form is not ready: Save looks disabled.
   final VoidCallback? onSave;
-  final bool saving;
+  final SaveStatus status;
 
   @override
   Widget build(BuildContext context) {
@@ -76,7 +76,7 @@ class UploadHeader extends StatelessWidget {
                 child: SaveButton(
                   label: 'Save',
                   compact: true,
-                  loading: saving,
+                  status: status,
                   onPressed: onSave,
                 ),
               ),

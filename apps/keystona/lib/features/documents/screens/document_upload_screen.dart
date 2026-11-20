@@ -21,6 +21,7 @@ import '../widgets/upload/upload_form_body.dart';
 import '../widgets/upload/upload_form_skeleton.dart';
 import '../widgets/upload/upload_header.dart';
 import '../widgets/upload/upload_progress_bar.dart';
+import '../../../core/widgets/aurora/save_flow.dart';
 
 /// New document (kit: AddDocument): the file, its details, and Save with
 /// upload progress.
@@ -114,7 +115,7 @@ class _DocumentUploadScreenState extends ConsumerState<DocumentUploadScreen> {
                     onSave: state.canSave && !state.isSaving
                         ? notifier.submit
                         : null,
-                    saving: state.isSaving,
+                    status: state.isSaving ? SaveStatus.saving : SaveStatus.idle,
                   ),
                   if (state.isSaving)
                     UploadProgressBar(progress: state.progress),

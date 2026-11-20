@@ -40,7 +40,7 @@ class _SettingsProfileScreenState extends ConsumerState<SettingsProfileScreen> {
   final TextEditingController _current = TextEditingController();
   final TextEditingController _next = TextEditingController();
   bool _passwordOpen = false;
-  bool _saving = false;
+  SaveStatus _status = SaveStatus.idle;
   bool _signingOutOthers = false;
 
   @override
@@ -79,7 +79,9 @@ class _SettingsProfileScreenState extends ConsumerState<SettingsProfileScreen> {
 
   bool get _dirty => _nameChanged || _passwordReady;
 
-  void _changed([String? _]) => setState(() {});
+  void _changed([String? _]) => setState(() {
+    if (_status != SaveStatus.saving) _status = SaveStatus.idle;
+  });
 
   void _togglePassword() {
     setState(() {
@@ -90,59 +92,78 @@ class _SettingsProfileScreenState extends ConsumerState<SettingsProfileScreen> {
   }
 
   Future<void> _save() async {
-    if (_saving || !_dirty) return;
+    if (_status == SaveStatus.saving || !_dirty) return;
     final names = ref.read(profileNameProvider.notifier);
     final repository = ref.read(accountRepositoryProvider);
     final saveName = _nameChanged;
     final savePassword = _passwordReady;
-    setState(() => _saving = true);
-    var failed = false;
-    if (saveName) {
-      try {
-        await names.saveName(_typedName);
-      } catch (_) {
-        failed = true;
-        if (mounted) {
-          SnackbarService.showError(context, SettingsHubCopy.saveFailed);
-        }
-      }
-    }
+    final typedName = _typedName;
+    final current = _current.text;
+    final next = _next.text;
     var passwordDone = false;
-    if (!failed && savePassword) {
-      try {
-        await repository.changePassword(
-          currentPassword: _current.text,
-          newPassword: _next.text,
-        );
-        passwordDone = true;
-      } on WrongCurrentPasswordException {
-        failed = true;
-        if (mounted) {
-          SnackbarService.showError(context, SettingsHubCopy.wrongPassword);
-        }
-      } catch (_) {
-        failed = true;
-        if (mounted) {
-          SnackbarService.showError(context, SettingsHubCopy.passwordFailed);
-        }
-      }
-    }
-    if (!mounted) return;
-    setState(() {
-      _saving = false;
-      if (passwordDone) {
-        _passwordOpen = false;
-        _current.clear();
-        _next.clear();
-      }
-    });
-    if (!failed) {
-      SnackbarService.showSuccess(
+    try {
+      await runSave(
         context,
-        passwordDone && !saveName
-            ? SettingsHubCopy.passwordChanged
-            : SettingsHubCopy.saved,
+        onStatus: (s) {
+          if (mounted) setState(() => _status = s);
+        },
+        save: () async {
+          if (saveName) {
+            try {
+              await names.saveName(typedName);
+            } catch (_) {
+              if (mounted) {
+                SnackbarService.showError(context, SettingsHubCopy.saveFailed);
+              }
+              rethrow;
+            }
+          }
+          if (savePassword) {
+            try {
+              await repository.changePassword(
+                currentPassword: current,
+                newPassword: next,
+              );
+              passwordDone = true;
+            } on WrongCurrentPasswordException {
+              if (mounted) {
+                SnackbarService.showError(
+                  context,
+                  SettingsHubCopy.wrongPassword,
+                );
+              }
+              rethrow;
+            } catch (_) {
+              if (mounted) {
+                SnackbarService.showError(
+                  context,
+                  SettingsHubCopy.passwordFailed,
+                );
+              }
+              rethrow;
+            }
+          }
+          return SaveOutcome.saved;
+        },
+        onDone: () {
+          if (!mounted) return;
+          setState(() {
+            if (passwordDone) {
+              _passwordOpen = false;
+              _current.clear();
+              _next.clear();
+            }
+          });
+          SnackbarService.showSuccess(
+            context,
+            passwordDone && !saveName
+                ? SettingsHubCopy.passwordChanged
+                : SettingsHubCopy.saved,
+          );
+        },
       );
+    } catch (_) {
+      // The snackbar for the failed write is already shown.
     }
   }
 
@@ -178,8 +199,8 @@ class _SettingsProfileScreenState extends ConsumerState<SettingsProfileScreen> {
             trailing: SaveButton(
               label: SettingsCopy.save,
               compact: true,
-              loading: _saving,
-              onPressed: _dirty ? _save : null,
+              status: _status,
+              onPressed: (_dirty || _status != SaveStatus.idle) ? _save : null,
             ),
           ),
           const SettingsPageHeader(

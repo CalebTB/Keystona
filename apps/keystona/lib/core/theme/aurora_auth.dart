@@ -20,14 +20,11 @@ abstract final class AuroraAuthColors {
   /// Grid lines on paper (welcome backdrop, check-email tile). (coral 0.12)
   static const Color gridOnPaper = Color(0x1FFF3B62);
 
-  /// Splash tagline. (white 0.80)
-  static const Color onCoralTagline = Color(0xCCFFFFFF);
+  /// White 88%: the first-launch tagline (board MoFirstLaunch).
+  static const Color onCoralLaunchTagline = Color(0xE0FFFFFF);
 
   /// Splash progress track. (white 0.30)
   static const Color onCoralTrack = Color(0x4DFFFFFF);
-
-  /// Splash logo tile lift. (ink 0.22)
-  static const Color logoShadow = Color(0x38071238);
 
   /// Outline of the check-email tile. (coral 0.35)
   static const Color coralOutline = Color(0x59FF3B62);
@@ -35,27 +32,9 @@ abstract final class AuroraAuthColors {
 
 /// Sizes that only the sign-in screens use.
 abstract final class AuroraAuthSizes {
-  /// Splash logo tile edge, glyph and corner radius.
-  static const double splashTile = 96;
-  static const double splashGlyph = 64;
-  static const double splashTileRadius = 26;
-
-  /// Splash progress bar.
-  static const double splashBarWidth = 120;
-  static const double splashBarHeight = 3;
 
   /// Auth button minimum height (kit: 52) — a minimum, never fixed.
   static const double buttonHeight = 52;
-
-  /// Splash progress bar fill (kit frame: 45%).
-  static const double splashBarFill = 0.45;
-
-  /// Splash progress bar distance from the bottom edge.
-  static const double splashBarBottom = 72;
-
-  /// Splash logo lift.
-  static const double splashShadowBlur = 40;
-  static const double splashShadowOffset = 18;
 
   /// Distance between grid lines on splash and welcome.
   static const double gridCell = 22;
@@ -134,33 +113,12 @@ abstract final class AuroraAuthSizes {
 
 /// Timing for the sign-in screens.
 abstract final class AuroraAuthTiming {
-  /// How long the splash holds before moving on to welcome.
-  static const Duration splashHold = Duration(milliseconds: 1800);
 
   /// Seconds before "Resend email" is offered again.
   static const int resendCooldownSeconds = 60;
 
   /// One tick of the resend countdown.
   static const Duration tick = Duration(seconds: 1);
-}
-
-/// Geometry of the Keystona mark in its 40 x 40 view box (kit SVG).
-abstract final class AuroraLogoGeometry {
-  static const double viewBox = 40;
-
-  /// Keystone body: M9 6 h22 l-5 28 h-12 z.
-  static const double topLeftX = 9;
-  static const double topY = 6;
-  static const double topRightX = 31;
-  static const double bottomRightX = 26;
-  static const double bottomY = 34;
-  static const double bottomLeftX = 14;
-
-  /// Bar: M16 16 h8, stroke 2.6.
-  static const double barStartX = 16;
-  static const double barEndX = 24;
-  static const double barY = 16;
-  static const double barStroke = 2.6;
 }
 
 /// Type styles that only the sign-in screens use.
@@ -224,21 +182,22 @@ abstract final class AuroraAuthType {
         color: AuroraColors.ink,
       );
 
-  /// 34/800 -1 — splash wordmark.
-  static TextStyle get splashWordmark => const TextStyle(
-        fontSize: 34,
+  /// 46/800 -2, line height 1 — the wordmark under the first-launch arch
+  /// (board MoFirstLaunch).
+  static TextStyle get launchWordmark => const TextStyle(
+        fontSize: 46,
         fontWeight: FontWeight.w800,
-        letterSpacing: -1,
+        letterSpacing: -2,
+        height: 1,
         color: AuroraColors.paper,
       );
 
-  /// 10.5/700 +2 — splash tagline. Uppercase in the copy.
-  static TextStyle get splashTagline => const TextStyle(
-        fontSize: 10.5,
+  /// 12/700 +1.8 — the first-launch tagline (board MoFirstLaunch).
+  static TextStyle get launchTagline => const TextStyle(
+        fontSize: 12,
         fontWeight: FontWeight.w700,
-        letterSpacing: 2,
-        color: AuroraAuthColors.onCoralTagline,
-        fontFeatures: [FontFeature.tabularFigures()],
+        letterSpacing: 1.8,
+        color: AuroraAuthColors.onCoralLaunchTagline,
       );
 
   /// 15/400 — "Already have an account?" and similar prompts.

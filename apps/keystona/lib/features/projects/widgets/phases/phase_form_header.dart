@@ -17,7 +17,7 @@ class PhaseFormHeader extends StatelessWidget {
     required this.title,
     required this.onCancel,
     required this.onSave,
-    this.saving = false,
+    this.status = SaveStatus.idle,
   });
 
   final String title;
@@ -25,7 +25,7 @@ class PhaseFormHeader extends StatelessWidget {
 
   /// Null keeps Save disabled.
   final VoidCallback? onSave;
-  final bool saving;
+  final SaveStatus status;
 
   @override
   Widget build(BuildContext context) {
@@ -59,7 +59,9 @@ class PhaseFormHeader extends StatelessWidget {
                     maxWidth: box.maxWidth * AuroraSizes.sheetTitleFraction,
                   ),
                   child: Padding(
-                    padding: EdgeInsets.symmetric(horizontal: a.of(AuroraSpacing.space3)),
+                    padding: EdgeInsets.symmetric(
+                      horizontal: a.of(AuroraSpacing.space3),
+                    ),
                     child: Semantics(
                       header: true,
                       child: Text(
@@ -78,7 +80,7 @@ class PhaseFormHeader extends StatelessWidget {
                     child: SaveButton(
                       label: PhasesCopy.save,
                       compact: true,
-                      loading: saving,
+                      status: status,
                       onPressed: onSave,
                     ),
                   ),

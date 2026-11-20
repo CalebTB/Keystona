@@ -16,12 +16,12 @@ class EditTopBar extends StatelessWidget {
     super.key,
     required this.onCancel,
     required this.onSave,
-    this.saving = false,
+    this.status = SaveStatus.idle,
   });
 
   final VoidCallback onCancel;
   final VoidCallback? onSave;
-  final bool saving;
+  final SaveStatus status;
 
   @override
   Widget build(BuildContext context) {
@@ -79,7 +79,7 @@ class EditTopBar extends StatelessWidget {
                 child: SaveButton(
                   label: HomeEditCopy.save,
                   compact: true,
-                  loading: saving,
+                  status: status,
                   onPressed: onSave,
                 ),
               ),

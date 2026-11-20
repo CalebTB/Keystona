@@ -19,6 +19,7 @@ import '../task_form_copy.dart';
 import '../widgets/form/task_form_body.dart';
 import '../widgets/form/task_form_header.dart';
 import '../widgets/form/task_form_skeleton.dart';
+import '../../../core/widgets/aurora/save_flow.dart';
 
 /// Add a task (kit: AddTask), and the same form to edit one.
 ///
@@ -65,7 +66,9 @@ class _TaskFormScreenState extends ConsumerState<TaskFormScreen> {
 
   /// True once the controllers hold the first answers.
   bool _seeded = false;
-  bool _saving = false;
+  SaveStatus _status = SaveStatus.idle;
+  bool get _saving =>
+      _status == SaveStatus.saving || _status == SaveStatus.saved;
 
   String? get _editId => widget.existingTask?.id ?? widget.taskId;
   bool get _isEditing => _editId != null;
@@ -140,31 +143,44 @@ class _TaskFormScreenState extends ConsumerState<TaskFormScreen> {
     String? propertyId,
     MaintenanceTask? existing,
   ) async {
-    if (_saving || !draft.isReady) return;
+    if (_status == SaveStatus.saving || !draft.isReady) return;
     final repository = ref.read(taskFormRepositoryProvider);
     final container = ProviderScope.containerOf(context);
-    setState(() => _saving = true);
     try {
-      final id = _editId;
-      if (id != null) {
-        await repository.update(
-          id,
-          draft,
-          category: existing?.category ?? draft.link!.category,
-          today: _today,
-          currentOrigin: existing?.taskOrigin,
-        );
-        container.invalidate(taskDetailProvider(id));
-      } else {
-        await repository.create(draft, propertyId: propertyId!, today: _today);
-      }
-      container
-        ..invalidate(maintenanceTasksProvider)
-        ..invalidate(remindersProvider);
-      if (mounted) context.pop();
+      await runSave(
+        context,
+        onStatus: (s) {
+          if (mounted) setState(() => _status = s);
+        },
+        save: () async {
+          final id = _editId;
+          if (id != null) {
+            await repository.update(
+              id,
+              draft,
+              category: existing?.category ?? draft.link!.category,
+              today: _today,
+              currentOrigin: existing?.taskOrigin,
+            );
+            container.invalidate(taskDetailProvider(id));
+          } else {
+            await repository.create(
+              draft,
+              propertyId: propertyId!,
+              today: _today,
+            );
+          }
+          container
+            ..invalidate(maintenanceTasksProvider)
+            ..invalidate(remindersProvider);
+          return SaveOutcome.saved;
+        },
+        onDone: () {
+          if (mounted) context.pop();
+        },
+      );
     } catch (_) {
       if (!mounted) return;
-      setState(() => _saving = false);
       SnackbarService.showError(context, TaskFormCopy.saveError);
     }
   }
@@ -220,7 +236,7 @@ class _TaskFormScreenState extends ConsumerState<TaskFormScreen> {
                     onSave: canSave
                         ? () => _save(draft!, propertyId, loadedTask)
                         : null,
-                    saving: _saving,
+                    status: _status,
                   ),
                   Expanded(child: _content(formContext, data, draft)),
                 ],

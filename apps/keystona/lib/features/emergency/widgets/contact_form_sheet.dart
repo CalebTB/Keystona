@@ -27,6 +27,7 @@ import '../services/phone_contact_picker.dart';
 import 'contact_category_picker.dart';
 import 'contact_form_header.dart';
 import 'contact_pick_button.dart';
+import '../../../core/widgets/aurora/save_flow.dart';
 
 /// Opens the Add / Edit contact sheet. Returns the id of the contact that was
 /// created or saved, or null when the sheet was cancelled.
@@ -88,7 +89,7 @@ class _ContactFormSheetState extends ConsumerState<ContactFormSheet> {
   late bool _is24x7;
   late bool _pin;
   late bool _showAfterHours;
-  bool _saving = false;
+  SaveStatus _status = SaveStatus.idle;
 
   bool get _editing => widget.existing != null;
 
@@ -183,21 +184,28 @@ class _ContactFormSheetState extends ConsumerState<ContactFormSheet> {
     }
     final notifier = ref.read(contactsListProvider.notifier);
     final data = _values.toData();
-    setState(() => _saving = true);
+    String? savedId;
     try {
-      final saved = _editing
-          ? await notifier.updateContact(widget.existing!.id, data)
-          : await notifier.addContact(data);
-      if (!mounted) return;
-      widget.onClose(saved.id);
+      await runSave(
+        context,
+        onStatus: (s) {
+          if (mounted) setState(() => _status = s);
+        },
+        save: () async {
+          final saved = _editing
+              ? await notifier.updateContact(widget.existing!.id, data)
+              : await notifier.addContact(data);
+          savedId = saved.id;
+          return SaveOutcome.saved;
+        },
+        onDone: () => widget.onClose(savedId!),
+      );
     } on ContactLimitReachedException {
       // The server's cap (KL001) fired: same sheet as the client check.
       if (!mounted) return;
-      setState(() => _saving = false);
       await ContactActions.showContactLimit(context);
     } catch (_) {
       if (!mounted) return;
-      setState(() => _saving = false);
       SnackbarService.showError(context, ContactsCopy.saveFailed);
     }
   }
@@ -229,9 +237,9 @@ class _ContactFormSheetState extends ConsumerState<ContactFormSheet> {
           ContactFormHeader(
             title: _editing ? ContactsCopy.editTitle : ContactsCopy.addTitle,
             showGrabber: widget.asSheet,
-            saving: _saving,
+            status: _status,
             onCancel: () => widget.onClose(null),
-            onSave: values.canSave && !_saving ? _save : null,
+            onSave: values.canSave && _status != SaveStatus.saving ? _save : null,
           ),
           Expanded(
             child: SingleChildScrollView(

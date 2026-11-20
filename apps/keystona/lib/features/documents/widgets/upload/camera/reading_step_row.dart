@@ -6,6 +6,7 @@ import '../../../../../core/theme/aurora_scale.dart';
 import '../../../../../core/theme/aurora_sizes.dart';
 import '../../../../../core/theme/aurora_spacing.dart';
 import '../../../../../core/theme/aurora_typography.dart';
+import '../../../../../core/widgets/aurora/aurora_loader.dart';
 
 enum ReadingStepState { pending, active, done }
 
@@ -98,10 +99,7 @@ class _Dot extends StatelessWidget {
         ReadingStepState.active => SizedBox(
           width: side,
           height: side,
-          child: const CircularProgressIndicator(
-            strokeWidth: AuroraUploadSizes.stepSpinnerStroke,
-            color: AuroraColors.cobalt,
-          ),
+          child: AuroraLoader(size: side / a.factor),
         ),
         ReadingStepState.pending => Container(
           width: side,

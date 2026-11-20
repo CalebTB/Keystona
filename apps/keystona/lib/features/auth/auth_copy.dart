@@ -4,7 +4,6 @@ abstract final class AuthCopy {
   // Brand
   static const String appName = 'Keystona';
   static const String tagline = 'THE FULL RECORD OF YOUR HOME';
-  static const String continueLabel = 'Continue';
 
   // Welcome
   static const String welcomeTitle = 'The full record\nof your home.';

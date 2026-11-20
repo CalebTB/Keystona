@@ -118,6 +118,7 @@ void main() {
       await _pickFurnace(tester);
       await tester.tap(_save);
       await settle(tester);
+      await settle(tester);
 
       final saved = repo.created.single;
       expect(saved.propertyId, 'p1');
@@ -142,6 +143,7 @@ void main() {
       expect(_saveEnabled(tester), isTrue);
 
       repo.saveError = null;
+      await settle(tester);
       await tester.tap(_save);
       await settle(tester);
       expect(repo.created, hasLength(1));
@@ -324,6 +326,7 @@ void main() {
 
       await _type(tester, 0, 'Replace the filter');
       await tester.tap(_save);
+      await settle(tester);
       await settle(tester);
 
       expect(repo.created, isEmpty);

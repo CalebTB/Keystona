@@ -90,8 +90,8 @@ class _AuroraTextFieldState extends State<AuroraTextField> {
   /// minLines must never exceed maxLines.
   int get _minLines => _isTextarea
       ? (widget.maxLines < AuroraTextField.textareaOpenLines
-          ? widget.maxLines
-          : AuroraTextField.textareaOpenLines)
+            ? widget.maxLines
+            : AuroraTextField.textareaOpenLines)
       : 1;
 
   @override

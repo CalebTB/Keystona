@@ -60,7 +60,7 @@ class _NoteComposerState extends State<NoteComposer> {
   String _kind = ProjectNoteKinds.note;
   String? _phaseId;
   bool _phaseTouched = false;
-  bool _posting = false;
+  SaveStatus _status = SaveStatus.idle;
 
   @override
   void dispose() {
@@ -77,7 +77,7 @@ class _NoteComposerState extends State<NoteComposer> {
     return NotesCopy.noPhase;
   }
 
-  bool get _canPost => _text.text.trim().isNotEmpty && !_posting;
+  bool get _canPost => _text.text.trim().isNotEmpty && _status != SaveStatus.saving;
 
   Future<void> _pickPhoto() async {
     if (_photos.length >= AuroraPeopleSizes.maxNotePhotos) return;
@@ -103,24 +103,37 @@ class _NoteComposerState extends State<NoteComposer> {
   }
 
   Future<void> _post() async {
-    setState(() => _posting = true);
-    final saved = await widget.onPost(
-      NoteDraft(
-        text: _text.text.trim(),
-        kind: _kind,
-        phaseId: _phase,
-        photos: List.of(_photos),
-      ),
-    );
-    if (!mounted) return;
-    setState(() {
-      _posting = false;
-      if (saved) {
-        _text.clear();
-        _photos.clear();
-        _kind = ProjectNoteKinds.note;
-      }
-    });
+    try {
+      await runSave(
+        context,
+        onStatus: (s) {
+          if (mounted) setState(() => _status = s);
+        },
+        save: () async {
+          final saved = await widget.onPost(
+            NoteDraft(
+              text: _text.text.trim(),
+              kind: _kind,
+              phaseId: _phase,
+              photos: List.of(_photos),
+            ),
+          );
+          if (!saved) throw StateError('save rejected');
+          return SaveOutcome.saved;
+        },
+        onDone: () {
+          if (!mounted) return;
+          setState(() {
+            _status = SaveStatus.idle;
+            _text.clear();
+            _photos.clear();
+            _kind = ProjectNoteKinds.note;
+          });
+        },
+      );
+    } catch (_) {
+      // The owner already showed its error.
+    }
   }
 
   @override
@@ -196,7 +209,7 @@ class _NoteComposerState extends State<NoteComposer> {
               SaveButton(
                 label: NotesCopy.post,
                 onPressed: _canPost ? _post : null,
-                loading: _posting,
+                status: _status,
                 compact: true,
               ),
             ],

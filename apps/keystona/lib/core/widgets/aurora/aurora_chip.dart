@@ -38,24 +38,24 @@ class StatusChip extends StatelessWidget {
   final Color? borderColor;
 
   const StatusChip.overdue({super.key, required this.label})
-      : background = AuroraColors.paper,
-        foreground = AuroraColors.coralDeep,
-        borderColor = AuroraColors.coral;
+    : background = AuroraColors.paper,
+      foreground = AuroraColors.coralDeep,
+      borderColor = AuroraColors.coral;
 
   const StatusChip.dueSoon({super.key, required this.label})
-      : background = AuroraColors.paper,
-        foreground = AuroraColors.amberDeep,
-        borderColor = AuroraColors.amber;
+    : background = AuroraColors.paper,
+      foreground = AuroraColors.amberDeep,
+      borderColor = AuroraColors.amber;
 
   const StatusChip.scheduled({super.key, required this.label})
-      : background = AuroraColors.paper,
-        foreground = AuroraColors.cobaltDeep,
-        borderColor = AuroraColors.cobalt;
+    : background = AuroraColors.paper,
+      foreground = AuroraColors.cobaltDeep,
+      borderColor = AuroraColors.cobalt;
 
   const StatusChip.done({super.key, required this.label})
-      : background = AuroraColors.lime,
-        foreground = AuroraColors.oliveDeep,
-        borderColor = null;
+    : background = AuroraColors.lime,
+      foreground = AuroraColors.oliveDeep,
+      borderColor = null;
 
   @override
   Widget build(BuildContext context) {
@@ -107,9 +107,7 @@ class FilterPill extends StatelessWidget {
       semanticLabel: count == null ? label : '$label, $count',
       enforceTouchTarget: true,
       child: Container(
-        constraints: BoxConstraints(
-          minHeight: a.of(AuroraSizes.chipHeight),
-        ),
+        constraints: BoxConstraints(minHeight: a.of(AuroraSizes.chipHeight)),
         padding: a.symmetric(
           horizontal: AuroraSpacing.space5,
           vertical: AuroraSpacing.space2,

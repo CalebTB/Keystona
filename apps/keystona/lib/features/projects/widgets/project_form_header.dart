@@ -17,7 +17,7 @@ class ProjectFormHeader extends StatelessWidget {
     required this.title,
     required this.onCancel,
     required this.onSave,
-    this.saving = false,
+    this.status = SaveStatus.idle,
   });
 
   final String title;
@@ -25,7 +25,7 @@ class ProjectFormHeader extends StatelessWidget {
 
   /// Null disables Save.
   final VoidCallback? onSave;
-  final bool saving;
+  final SaveStatus status;
 
   @override
   Widget build(BuildContext context) {
@@ -83,7 +83,7 @@ class ProjectFormHeader extends StatelessWidget {
                 child: SaveButton(
                   label: ProjectsCopy.save,
                   onPressed: onSave,
-                  loading: saving,
+                  status: status,
                   compact: true,
                 ),
               ),

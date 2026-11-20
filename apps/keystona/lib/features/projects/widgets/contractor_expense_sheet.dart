@@ -10,6 +10,7 @@ import '../presenters/projdoc_format.dart';
 import 'projdoc_date_field.dart';
 import 'projdoc_sheet.dart';
 import 'projdoc_sheet_frame.dart';
+import '../../../core/widgets/aurora/aurora_button.dart';
 
 /// What the "Other payment" sheet collected.
 class ExpenseValues {
@@ -67,7 +68,7 @@ class _ExpenseBodyState extends State<_ExpenseBody> {
   final _amount = TextEditingController();
   late DateTime _on = ProjdocFormat.dayOf(DateTime.now());
   bool _paid = true;
-  bool _busy = false;
+  SaveStatus _status = SaveStatus.idle;
 
   @override
   void dispose() {
@@ -79,21 +80,33 @@ class _ExpenseBodyState extends State<_ExpenseBody> {
   double? get _parsed => ProjdocFormat.parseMoney(_amount.text);
 
   bool get _valid =>
-      _name.text.trim().isNotEmpty && (_parsed ?? 0) > 0 && !_busy;
+      _name.text.trim().isNotEmpty &&
+      (_parsed ?? 0) > 0 &&
+      _status != SaveStatus.saving;
 
   Future<void> _save() async {
-    setState(() => _busy = true);
-    final saved = await widget.onSave(ExpenseValues(
-      name: _name.text.trim(),
-      amount: _parsed!,
-      on: _on,
-      paid: _paid,
-    ));
-    if (!mounted) return;
-    if (saved) {
-      widget.onClose();
-    } else {
-      setState(() => _busy = false);
+    try {
+      await runSave(
+        context,
+        onStatus: (s) {
+          if (mounted) setState(() => _status = s);
+        },
+        save: () async {
+          final saved = await widget.onSave(
+            ExpenseValues(
+              name: _name.text.trim(),
+              amount: _parsed!,
+              on: _on,
+              paid: _paid,
+            ),
+          );
+          if (!saved) throw StateError('save rejected');
+          return SaveOutcome.saved;
+        },
+        onDone: widget.onClose,
+      );
+    } catch (_) {
+      // The owner already showed its error.
     }
   }
 
@@ -107,7 +120,7 @@ class _ExpenseBodyState extends State<_ExpenseBody> {
       onCancel: widget.onClose,
       saveLabel: ContractorsCopy.save,
       onSave: _valid ? _save : null,
-      saving: _busy,
+      status: _status,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

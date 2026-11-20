@@ -2,10 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:pdfx/pdfx.dart';
 
-import '../../../../core/theme/aurora_colors.dart';
-import '../../../../core/theme/aurora_sizes.dart';
 import '../../providers/document_repositories_provider.dart';
 import 'document_viewer_message.dart';
+import '../../../../core/theme/aurora_arch.dart';
+import '../../../../core/widgets/aurora/aurora_loader.dart';
 
 /// Scrollable PDF pages from the private bucket, on the ink media ground.
 class DocumentPdfView extends ConsumerStatefulWidget {
@@ -39,10 +39,7 @@ class _DocumentPdfViewState extends ConsumerState<DocumentPdfView> {
   @override
   Widget build(BuildContext context) {
     const loader = Center(
-      child: CircularProgressIndicator(
-        strokeWidth: AuroraBorders.spinnerStroke,
-        color: AuroraColors.paper,
-      ),
+      child: AuroraLoader(tone: ArchTone.ink),
     );
     return PdfView(
       controller: _controller,

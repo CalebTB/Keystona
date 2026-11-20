@@ -27,6 +27,7 @@ import '../widgets/phases/phase_date_field.dart';
 import '../widgets/phases/phase_form_header.dart';
 import '../widgets/phases/phase_status_picker.dart';
 import '../widgets/phases/phase_tone_colors.dart';
+import '../../../core/widgets/aurora/aurora_button.dart';
 
 /// PhaseEdit (kit 5.6): edit one phase, or add one with details
 /// (`/projects/:projectId/phases/create`). Drawn as the kit's sheet header
@@ -58,7 +59,7 @@ class PhaseFormScreen extends ConsumerStatefulWidget {
 
 class _PhaseFormScreenState extends ConsumerState<PhaseFormScreen> {
   late final PhaseFormController _form;
-  bool _saving = false;
+  SaveStatus _status = SaveStatus.idle;
 
   @override
   void initState() {
@@ -98,42 +99,51 @@ class _PhaseFormScreenState extends ConsumerState<PhaseFormScreen> {
   }
 
   Future<void> _save(ProjectPhase? existing) async {
-    if (!_form.canSave || _saving) return;
+    if (!_form.canSave || _status == SaveStatus.saving) return;
     if (!PhasesOnlineGuard.ensure(context, ref)) return;
     final notifier = ref.read(projectPhasesProvider(widget.projectId).notifier);
     final router = GoRouter.of(context);
-    setState(() => _saving = true);
+    var allDone = false;
     try {
-      final id = existing?.id ??
-          (await notifier.add(
-            _form.name.text,
-            description: _form.description.text,
-            plannedStartDate: _form.start,
-            plannedEndDate: _form.end,
-            plannedBudget: _form.budgetAmount,
-          ))
-              .id;
-      if (existing != null) {
-        await notifier.saveDetails(
-          id,
-          name: _form.name.text,
-          description: _form.description.text,
-          plannedStartDate: _form.start,
-          plannedEndDate: _form.end,
-          plannedBudget: _form.budgetAmount,
-        );
-      }
-      final wasAllDone = PhasesRules.allCountedDone(_phases());
-      if (_form.status != _form.originalStatus) {
-        await notifier.setStatus(id, _form.status);
-      }
-      if (!mounted) return;
-      final allDone = !wasAllDone && PhasesRules.allCountedDone(_phases());
-      router.pop();
-      if (allDone) widget.onAllDone?.call();
+      await runSave(
+        context,
+        onStatus: (s) {
+          if (mounted) setState(() => _status = s);
+        },
+        save: () async {
+          final id =
+              existing?.id ??
+              (await notifier.add(
+                _form.name.text,
+                description: _form.description.text,
+                plannedStartDate: _form.start,
+                plannedEndDate: _form.end,
+                plannedBudget: _form.budgetAmount,
+              )).id;
+          if (existing != null) {
+            await notifier.saveDetails(
+              id,
+              name: _form.name.text,
+              description: _form.description.text,
+              plannedStartDate: _form.start,
+              plannedEndDate: _form.end,
+              plannedBudget: _form.budgetAmount,
+            );
+          }
+          final wasAllDone = PhasesRules.allCountedDone(_phases());
+          if (_form.status != _form.originalStatus) {
+            await notifier.setStatus(id, _form.status);
+          }
+          allDone = !wasAllDone && PhasesRules.allCountedDone(_phases());
+          return SaveOutcome.saved;
+        },
+        onDone: () {
+          router.pop();
+          if (allDone) widget.onAllDone?.call();
+        },
+      );
     } catch (_) {
       if (!mounted) return;
-      setState(() => _saving = false);
       SnackbarService.showError(context, PhasesCopy.couldNotSave);
     }
   }
@@ -153,9 +163,11 @@ class _PhaseFormScreenState extends ConsumerState<PhaseFormScreen> {
     ref.watch(isOnlineProvider);
     final phases =
         ref.watch(projectPhasesProvider(widget.projectId)).value ?? const [];
-    final existing = widget.existingPhase ??
+    final existing =
+        widget.existingPhase ??
         phases.where((p) => p.id == widget.phaseId).firstOrNull;
-    final figures = ref.watch(phaseBudgetProvider(widget.projectId)).value ??
+    final figures =
+        ref.watch(phaseBudgetProvider(widget.projectId)).value ??
         PhaseBudgetFigures.empty;
     final a = context.aurora;
 
@@ -168,13 +180,16 @@ class _PhaseFormScreenState extends ConsumerState<PhaseFormScreen> {
             children: [
               PhaseFormHeader(
                 title: _editing ? PhasesCopy.editTitle : PhasesCopy.newTitle,
-                saving: _saving,
+                status: _status,
                 onCancel: () => context.pop(),
-                onSave: _form.canSave && !_saving ? () => _save(existing) : null,
+                onSave: _form.canSave && _status != SaveStatus.saving
+                    ? () => _save(existing)
+                    : null,
               ),
               Expanded(
                 child: SingleChildScrollView(
-                  keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+                  keyboardDismissBehavior:
+                      ScrollViewKeyboardDismissBehavior.onDrag,
                   child: Align(
                     alignment: Alignment.topCenter,
                     child: ConstrainedBox(
@@ -190,9 +205,13 @@ class _PhaseFormScreenState extends ConsumerState<PhaseFormScreen> {
                           form: _form,
                           phases: phases,
                           existing: existing,
-                          spent: existing == null ? 0 : figures.spentFor(existing.id),
+                          spent: existing == null
+                              ? 0
+                              : figures.spentFor(existing.id),
                           onPickDate: _pickDate,
-                          onDelete: existing == null ? null : () => _delete(existing),
+                          onDelete: existing == null
+                              ? null
+                              : () => _delete(existing),
                         ),
                       ),
                     ),
@@ -229,7 +248,8 @@ class _FormBody extends StatelessWidget {
     final a = context.aurora;
     final loc = MaterialLocalizations.of(context);
     String? fmt(DateTime? d) => d == null ? null : loc.formatShortDate(d);
-    final stack = MediaQuery.textScalerOf(context).scale(1) >
+    final stack =
+        MediaQuery.textScalerOf(context).scale(1) >
         AuroraPhaseSizes.stackTextScale;
     final help = PhasesRules.scheduleHelp(
       phases: phases,
@@ -291,7 +311,9 @@ class _FormBody extends StatelessWidget {
               Text(
                 help.text,
                 style: AuroraType.helper.copyWith(
-                  fontWeight: help.tone == PhaseTone.quiet ? null : FontWeight.w600,
+                  fontWeight: help.tone == PhaseTone.quiet
+                      ? null
+                      : FontWeight.w600,
                   color: help.tone == PhaseTone.quiet
                       ? AuroraColors.inkHelper
                       : help.tone.text,
@@ -318,7 +340,9 @@ class _FormBody extends StatelessWidget {
           children: [
             PhaseStatusPicker(
               selected: form.status,
-              allowed: ProjectStatusService.allowedPhaseStatuses(form.originalStatus),
+              allowed: ProjectStatusService.allowedPhaseStatuses(
+                form.originalStatus,
+              ),
               onPick: form.setStatus,
             ),
             if (statusHelp != null) Text(statusHelp, style: AuroraType.helper),
@@ -331,11 +355,15 @@ class _FormBody extends StatelessWidget {
             semanticLabel: PhasesCopy.deleteThis,
             enforceTouchTarget: true,
             child: Padding(
-              padding: EdgeInsets.symmetric(horizontal: a.of(AuroraSpacing.space7)),
+              padding: EdgeInsets.symmetric(
+                horizontal: a.of(AuroraSpacing.space7),
+              ),
               child: Text(
                 PhasesCopy.deleteThis,
                 textAlign: TextAlign.center,
-                style: AuroraType.buttonSm.copyWith(color: AuroraColors.coralDeep),
+                style: AuroraType.buttonSm.copyWith(
+                  color: AuroraColors.coralDeep,
+                ),
               ),
             ),
           ),

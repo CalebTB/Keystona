@@ -78,6 +78,10 @@ class AuroraCard extends StatelessWidget {
     );
 
     if (onTap == null && onLongPress == null) return inner;
-    return AuroraPressable(onTap: onTap, onLongPress: onLongPress, child: inner);
+    return AuroraPressable(
+      onTap: onTap,
+      onLongPress: onLongPress,
+      child: inner,
+    );
   }
 }

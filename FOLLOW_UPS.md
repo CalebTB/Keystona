@@ -261,6 +261,18 @@ Ships at launch, Premium (Caleb, 2026-11-18). Migrations `20261119120000-120200`
 - [ ] **Android has no address search.** It keeps the typed "street, city, ST 12345" fallback (`ParsedAddressSource`, with a hint under the field). Add a source (e.g. Google Places) when Android ships.
 - [ ] **Year built and square feet from public records** (kit OnbProperty, motion C11 "county records" tag): Apple Maps does not provide them. Needs a property-data provider; until then both fields are typed.
 
+## Motion P2 (arch + saving), built 2026-11-20
+
+- [ ] **Shake (A6) is built but not wired.** `AuroraShake` works, but every migrated form disables Save while invalid, so there's no tap-while-invalid moment to shake on. Decide per form whether Save stays tappable when invalid (the TrValidate board shows it tappable), then wrap the first bad field. The appliance form's `validate()` guard is the first candidate.
+- [ ] **Document upload Save is status-only.** `upload_header` shows `SaveStatus` mapped from `state.isSaving`, but the provider's `_onSaved` listener pops at once, so "Saved" never plays before leaving. Route it through `runSave` in P4, when the upload flow is reworked (D5).
+- [ ] **Nothing returns `SaveOutcome.queued` yet.** "Done · will sync" is built and tested, but the only durable queue is Home's Mark done, which isn't a `SaveButton`. Wire it in P5 (D9 extends the queue).
+- [ ] **Emergency deep links on a cold start.** `LaunchGate` skips the arch only when `defaultRouteName` or the router's initial path is `/emergency/**`. A link go_router resolves later would still play A2 over Emergency (R6). Check with a real notification or URL in P11.
+- [ ] **Small things:** in a narrow pill, "Done · will sync" and "Saved" scale down to fit (not ideal in 36 pt sheet headers; consider a wider min width). The in-button arch holds still after it builds; it doesn't float like A3. Check the launch → A1/A2 hand-off on a device and the app-switcher arch, including Face ID prompts.
+- [ ] **Pink frame before launch on the simulator.** On a fresh simulator install, the first ~1 s shows a hotter pink (#FD0B5D) than the app's coral (#FF3B62). It stays the same even when the launch screen is set to blue and after removing the legacy `LaunchImage` asset, so it doesn't come from `LaunchScreen.storyboard` (which now uses the sRGB named colour `LaunchBackground`). Small fix for later (Caleb: non-issue for now); check whether it happens on a real iPhone.
+- [x] **Launch screen is plain coral** (Caleb, 2026-11-20): no logo before A1 builds. A2 fades the arch in over 120 ms first. The splash screen is gone: cold starts land on Welcome under the arch, and `/splash` redirects there.
+- [x] **App-switcher cover arch** (from P0): the cover now shows the `LaunchArch` image on coral.
+- [x] **Hooks** (from P0): `runSave` calls `consumeFailure(DevFailure.save)`; the launch gate reads `first_launch_arch_seen`. `shakeOffsets` was corrected to TrValidate's order (0, −8, 8, −6, 6, −2, 0).
+
 ## Motion P1 (navigation), built 2026-11-20 — for P11
 
 - [ ] **Sheet drag release uses Flutter's spring.** `AuroraSheetRoute` settles a released drag with `AnimationController.fling` (velocity-seeded, Flutter's own spring) and a short snap-back with a timed `forward()`. Wire `AuroraMotion.spring` there (spec O4).

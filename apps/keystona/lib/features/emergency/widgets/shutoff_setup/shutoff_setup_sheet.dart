@@ -10,7 +10,6 @@ import '../../../../core/widgets/snackbar_service.dart';
 import '../../models/breaker_entry.dart';
 import '../../models/shutoff_detail.dart';
 import '../../models/shutoff_photo.dart';
-import '../../models/utility_shutoff.dart';
 import '../../presenters/shutoff_form_values.dart';
 import '../../presenters/shutoff_photo_draft.dart';
 import '../../providers/emergency_hub_provider.dart';
@@ -27,6 +26,7 @@ import 'shutoff_company_fields.dart';
 import 'shutoff_electric_fields.dart';
 import 'shutoff_photo_actions.dart';
 import 'shutoff_photos_field.dart';
+import '../../../../core/widgets/aurora/save_flow.dart';
 
 /// ShutoffSetup (kit 2.9): the sheet that sets up, or edits, the water, gas or
 /// electrical shutoff. Save is grey until WHERE IS IT is filled.
@@ -88,6 +88,7 @@ class _ShutoffSetupSheetState extends ConsumerState<ShutoffSetupSheet> {
       )
       .toList();
   bool _saving = false;
+  SaveStatus _status = SaveStatus.idle;
 
   bool get _electrical => widget.utilityType == 'electrical';
   bool get _editing => widget.detail?.shutoff.isComplete ?? false;
@@ -143,25 +144,43 @@ class _ShutoffSetupSheetState extends ConsumerState<ShutoffSetupSheet> {
   Future<void> _save() async {
     final values = _values;
     if (!values.isValid || _saving) return;
-    setState(() => _saving = true);
     final actions = ref.read(shutoffActionsProvider);
-    final ShutoffSaveResult<UtilityShutoff> result;
+    final sheetNavigator = Navigator.of(context);
+    var photoFailures = 0;
     try {
-      result = await actions.saveSetup(values: values, photos: _photos);
+      await runSave(
+        context,
+        onStatus: (s) {
+          if (mounted) {
+            setState(() {
+              _status = s;
+              _saving = s == SaveStatus.saving;
+            });
+          }
+        },
+        save: () async {
+          final result = await actions.saveSetup(
+            values: values,
+            photos: _photos,
+          );
+          photoFailures = result.photoFailures;
+          return SaveOutcome.saved;
+        },
+        onDone: () {
+          if (!mounted) return;
+          ref
+            ..invalidate(emergencyHubProvider)
+            ..invalidate(shutoffDetailProvider(widget.utilityType));
+          if (photoFailures > 0) {
+            SnackbarService.showWarning(context, ShutoffCopy.photoFailed);
+          }
+          sheetNavigator.pop();
+        },
+      );
     } catch (_) {
       if (!mounted) return;
-      setState(() => _saving = false);
       SnackbarService.showError(context, ShutoffCopy.savedFailed);
-      return;
     }
-    if (!mounted) return;
-    ref
-      ..invalidate(emergencyHubProvider)
-      ..invalidate(shutoffDetailProvider(widget.utilityType));
-    if (result.photoFailures > 0) {
-      SnackbarService.showWarning(context, ShutoffCopy.photoFailed);
-    }
-    Navigator.of(context).pop();
   }
 
   @override
@@ -173,6 +192,7 @@ class _ShutoffSetupSheetState extends ConsumerState<ShutoffSetupSheet> {
       actionLabel: _editing ? ShutoffCopy.save : ShutoffCopy.markReady,
       onAction: _values.isValid ? _save : null,
       busy: _saving,
+      status: _status,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

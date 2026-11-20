@@ -7,6 +7,8 @@ import '../../../../core/theme/aurora_scale.dart';
 import '../../../../core/theme/aurora_sizes.dart';
 import '../../../../core/theme/aurora_spacing.dart';
 import '../../../../core/theme/aurora_typography.dart';
+import '../../../../core/theme/aurora_arch.dart';
+import '../../../../core/widgets/aurora/aurora_loader.dart';
 
 /// The status line under the frame: what to do, "reading", or what was found
 /// (lime).
@@ -40,12 +42,9 @@ class ScanHintPill extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             if (busy) ...[
-              SizedBox.square(
-                dimension: a.of(AuroraSizes.spinner),
-                child: const CircularProgressIndicator(
-                  strokeWidth: AuroraBorders.spinnerStroke,
-                  valueColor: AlwaysStoppedAnimation(AuroraColors.paper),
-                ),
+              const AuroraLoader(
+                size: AuroraSizes.spinner,
+                tone: ArchTone.white,
               ),
               SizedBox(width: a.of(AuroraSpacing.space3)),
             ],

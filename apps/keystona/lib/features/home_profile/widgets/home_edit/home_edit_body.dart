@@ -21,6 +21,7 @@ import 'kind_of_home_grid.dart';
 import 'month_year_sheet.dart';
 import 'purchase_section.dart';
 import 'size_age_section.dart';
+import '../../../../core/widgets/aurora/save_flow.dart';
 
 /// Picks a cover photo; null when the person cancels.
 typedef CoverPhotoPicker = Future<File?> Function(BuildContext context);
@@ -54,7 +55,7 @@ class HomeEditBody extends StatefulWidget {
 
 class _HomeEditBodyState extends State<HomeEditBody> {
   late final HomeEditForm _form = HomeEditForm(widget.overview.property);
-  bool _saving = false;
+  SaveStatus _status = SaveStatus.idle;
 
   @override
   void dispose() {
@@ -63,18 +64,23 @@ class _HomeEditBodyState extends State<HomeEditBody> {
   }
 
   Future<void> _save() async {
-    if (_saving || !_form.canSave) return;
-    setState(() => _saving = true);
+    if (_status == SaveStatus.saving || !_form.canSave) return;
     try {
-      await widget.onSave(_form.toEdits());
+      await runSave(
+        context,
+        onStatus: (s) {
+          if (mounted) setState(() => _status = s);
+        },
+        save: () async {
+          await widget.onSave(_form.toEdits());
+          return SaveOutcome.saved;
+        },
+        onDone: widget.onSaved,
+      );
     } catch (_) {
       if (!mounted) return;
-      setState(() => _saving = false);
       widget.onSaveFailed();
-      return;
     }
-    if (!mounted) return;
-    widget.onSaved();
   }
 
   Future<void> _pickPhoto() async {
@@ -117,8 +123,8 @@ class _HomeEditBodyState extends State<HomeEditBody> {
               listenable: _form,
               builder: (context, _) => EditTopBar(
                 onCancel: widget.onCancel,
-                onSave: _form.canSave && !_saving ? _save : null,
-                saving: _saving,
+                onSave: _form.canSave && _status != SaveStatus.saving ? _save : null,
+                status: _status,
               ),
             ),
             Expanded(

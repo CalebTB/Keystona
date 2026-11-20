@@ -21,7 +21,7 @@ class ProjdocSheetFrame extends StatelessWidget {
     required this.child,
     this.saveLabel,
     this.onSave,
-    this.saving = false,
+    this.status = SaveStatus.idle,
     this.onRefresh,
   });
 
@@ -32,7 +32,7 @@ class ProjdocSheetFrame extends StatelessWidget {
   /// Null hides the Save pill (a pick-only sheet).
   final String? saveLabel;
   final VoidCallback? onSave;
-  final bool saving;
+  final SaveStatus status;
   final Widget child;
 
   /// Pull-to-refresh on the body (the Link documents screen).
@@ -95,7 +95,7 @@ class ProjdocSheetFrame extends StatelessWidget {
                         : SaveButton(
                             label: saveLabel!,
                             onPressed: onSave,
-                            loading: saving,
+                            status: status,
                             compact: true,
                           ),
                   ),

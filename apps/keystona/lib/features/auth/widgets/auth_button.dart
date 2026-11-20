@@ -8,6 +8,8 @@ import '../../../core/theme/aurora_scale.dart';
 import '../../../core/theme/aurora_sizes.dart';
 import '../../../core/theme/aurora_spacing.dart';
 import '../../../core/widgets/aurora/aurora_pressable.dart';
+import '../../../core/widgets/aurora/button_arch.dart';
+import '../../../core/widgets/aurora/save_flow.dart';
 
 /// Look of an [AuthButton].
 enum AuthButtonStyle {
@@ -73,19 +75,13 @@ class AuthButton extends StatelessWidget {
     }
     final dim = disabledLook && style != AuthButtonStyle.primary;
 
-    final Widget content = loading
-        ? SizedBox.square(
-            dimension: a.of(AuroraSizes.spinner),
-            child: CircularProgressIndicator(
-              strokeWidth: AuroraBorders.spinnerStroke,
-              valueColor: AlwaysStoppedAnimation<Color>(foreground),
-            ),
-          )
-        : Text(
-            label,
-            textAlign: TextAlign.center,
-            style: AuroraAuthType.button.copyWith(color: foreground),
-          );
+    final content = PillContent(
+      label: label,
+      textStyle: AuroraAuthType.button,
+      foreground: foreground,
+      padding: a.symmetric(horizontal: AuroraSpacing.pillH),
+      status: loading ? SaveStatus.saving : SaveStatus.idle,
+    );
 
     return AuroraPressable(
       onTap: enabled ? onPressed : null,
@@ -96,7 +92,7 @@ class AuthButton extends StatelessWidget {
           constraints: BoxConstraints(
             minHeight: a.minControl(AuroraAuthSizes.buttonHeight),
           ),
-          padding: a.symmetric(horizontal: AuroraSpacing.pillH),
+          clipBehavior: Clip.antiAlias,
           decoration: BoxDecoration(
             color: fill,
             borderRadius: AuroraRadius.lg,
@@ -109,7 +105,7 @@ class AuthButton extends StatelessWidget {
                         : AuroraBorders.regular,
                   ),
           ),
-          child: Center(widthFactor: 1, heightFactor: 1, child: content),
+          child: content,
         ),
       ),
     );

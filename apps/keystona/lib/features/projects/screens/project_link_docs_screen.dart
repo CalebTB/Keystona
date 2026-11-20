@@ -170,7 +170,7 @@ class _ProjectLinkDocsScreenState extends ConsumerState<ProjectLinkDocsScreen> {
           onCancel: _close,
           saveLabel: ProjectDocumentsCopy.done,
           onSave: _busy || all == null ? null : () => _done(all),
-          saving: _busy,
+          status: _busy ? SaveStatus.saving : SaveStatus.idle,
           onRefresh: () async {
             ref.invalidate(projdocCandidatesProvider(_pid));
             await ref.read(projdocCandidatesProvider(_pid).future);

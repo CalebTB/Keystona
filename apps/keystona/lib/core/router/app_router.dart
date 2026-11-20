@@ -9,7 +9,6 @@ import '../../features/auth/screens/check_email_screen.dart';
 import '../../features/auth/screens/forgot_password_screen.dart';
 import '../../features/auth/screens/login_screen.dart';
 import '../../features/auth/screens/signup_screen.dart';
-import '../../features/auth/screens/splash_screen.dart';
 import '../../features/documents/models/document_renewal.dart';
 import '../../features/documents/screens/document_categories_screen.dart';
 import '../../features/documents/screens/document_detail_screen.dart';
@@ -480,9 +479,10 @@ final routerProvider = Provider<GoRouter>((ref) {
     // and otherwise falls back to the path segment — hence the explicit names
     // on routes whose segment ('create', 'add', 'tasks', 'edit') repeats.
     observers: [SentryNavigatorObserver()],
-    // Cold start shows the splash; signed-in users are redirected off it
-    // (it is an auth-only route) and land on Home.
-    initialLocation: AppRoutes.splash,
+    // Cold start lands on Welcome under the launch arch (A1/A2), which
+    // replaced the splash; signed-in users are redirected off it (it is an
+    // auth-only route) and land on Home.
+    initialLocation: AppRoutes.welcome,
     debugLogDiagnostics: false,
 
     redirect: (_, state) {
@@ -521,8 +521,10 @@ final routerProvider = Provider<GoRouter>((ref) {
             _buildPage(state, const ForgotPasswordScreen()),
       ),
       GoRoute(
+        // The launch arch replaced the splash screen (Caleb, 2026-11-20);
+        // an old link to it lands on Welcome.
         path: AppRoutes.splash,
-        pageBuilder: (_, state) => _buildPage(state, const SplashScreen()),
+        redirect: (_, _) => AppRoutes.welcome,
       ),
       GoRoute(
         path: AppRoutes.welcome,

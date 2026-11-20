@@ -1,12 +1,18 @@
 import 'package:flutter/material.dart';
 
 import '../../theme/aurora_colors.dart';
+import 'save_copy.dart';
 import '../../theme/aurora_radius.dart';
 import '../../theme/aurora_scale.dart';
 import '../../theme/aurora_sizes.dart';
 import '../../theme/aurora_spacing.dart';
 import '../../theme/aurora_typography.dart';
+import '../../motion/emergency_motion_scope.dart';
 import 'aurora_pressable.dart';
+import 'button_arch.dart';
+import 'save_flow.dart';
+
+export 'save_flow.dart' show SaveStatus, SaveOutcome, runSave;
 
 /// Fill of a [PrimaryButton].
 enum AuroraButtonTone {
@@ -29,6 +35,8 @@ class _Pill extends StatelessWidget {
     required this.minHeight,
     required this.horizontalPadding,
     this.loading = false,
+    this.status = SaveStatus.idle,
+    this.animated = false,
     this.expand = false,
     this.borderColor,
     this.enforceTouchTarget = false,
@@ -37,6 +45,10 @@ class _Pill extends StatelessWidget {
   final String label;
   final VoidCallback? onPressed;
   final bool loading;
+  final SaveStatus status;
+
+  /// Uses [PillContent] (in-button arch, Save animation) for the inside.
+  final bool animated;
   final bool expand;
   final Color fill;
   final Color foreground;
@@ -49,40 +61,67 @@ class _Pill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final a = context.aurora;
-    final enabled = onPressed != null && !loading;
-    // A loading button keeps its colors; only a button with no action looks
+    // A failed save hands the button straight back so the user can retry.
+    final busy = loading ||
+        status == SaveStatus.saving ||
+        status == SaveStatus.saved ||
+        status == SaveStatus.savedQueued;
+    // R6: Emergency screens never animate and never show the arch, so the
+    // button hard-cuts between its label and the result text there.
+    final emergency = EmergencyMotionScope.isInside(context);
+    final enabled = onPressed != null && !busy;
+    // A busy button keeps its colors; only a button with no action looks
     // disabled (ink 8% fill, 35% text).
-    final showDisabled = onPressed == null && !loading;
+    final showDisabled = onPressed == null && !busy;
     final bg = showDisabled ? AuroraColors.inkDisabledFill : fill;
     final fg = showDisabled ? AuroraColors.inkPlaceholder : foreground;
+    final padding = a.symmetric(horizontal: horizontalPadding);
 
-    final Widget content = loading
-        ? SizedBox.square(
-            dimension: a.of(AuroraSizes.spinner),
-            child: CircularProgressIndicator(
-              strokeWidth: AuroraBorders.spinnerStroke,
-              valueColor: AlwaysStoppedAnimation<Color>(fg),
-            ),
+    final Widget content = animated && !emergency
+        ? PillContent(
+            label: label,
+            textStyle: textStyle,
+            foreground: fg,
+            padding: padding,
+            status: loading && status == SaveStatus.idle
+                ? SaveStatus.saving
+                : status,
           )
-        : Text(
-            label,
-            textAlign: TextAlign.center,
-            style: textStyle.copyWith(color: fg),
+        : Padding(
+            padding: padding,
+            child: Center(
+              widthFactor: 1,
+              heightFactor: 1,
+              child: Text(
+                switch (status) {
+                  SaveStatus.saved => SaveCopy.saved,
+                  SaveStatus.savedQueued => SaveCopy.savedQueued,
+                  _ => label,
+                },
+                textAlign: TextAlign.center,
+                style: textStyle.copyWith(color: fg),
+              ),
+            ),
           );
 
     return AuroraPressable(
       onTap: enabled ? onPressed : null,
-      semanticLabel: label,
+      semanticLabel: switch (status) {
+        SaveStatus.saved => SaveCopy.saved,
+        SaveStatus.savedQueued => SaveCopy.savedQueued,
+        _ => label,
+      },
       enforceTouchTarget: enforceTouchTarget,
       child: Container(
         constraints: BoxConstraints(
           // A pill with its own 44 pt tap-target wrapper may be drawn smaller
           // (36 pt sheet Save); text growth still expands it.
-          minHeight:
-              enforceTouchTarget ? a.of(minHeight) : a.minControl(minHeight),
+          minHeight: enforceTouchTarget
+              ? a.of(minHeight)
+              : a.minControl(minHeight),
           minWidth: expand ? double.infinity : 0,
         ),
-        padding: a.symmetric(horizontal: horizontalPadding),
+        clipBehavior: Clip.antiAlias,
         decoration: BoxDecoration(
           color: bg,
           borderRadius: AuroraRadius.full,
@@ -95,7 +134,7 @@ class _Pill extends StatelessWidget {
                   width: AuroraBorders.emphasis,
                 ),
         ),
-        child: Center(widthFactor: 1, heightFactor: 1, child: content),
+        child: content,
       ),
     );
   }
@@ -134,14 +173,14 @@ class PrimaryButton extends StatelessWidget {
       label: label,
       onPressed: onPressed,
       loading: loading,
+      animated: true,
       expand: expand,
       fill: tone == AuroraButtonTone.coral
           ? AuroraColors.coral
           : AuroraColors.cobalt,
       foreground: AuroraColors.paper,
       textStyle: AuroraType.button,
-      minHeight:
-          large ? AuroraSizes.buttonHeightLg : AuroraSizes.buttonHeight,
+      minHeight: large ? AuroraSizes.buttonHeightLg : AuroraSizes.buttonHeight,
       horizontalPadding: AuroraSpacing.pillH,
     );
   }
@@ -185,13 +224,21 @@ class SaveButton extends StatelessWidget {
     required this.label,
     required this.onPressed,
     this.loading = false,
+    this.status = SaveStatus.idle,
     this.expand = false,
     this.compact = false,
   });
 
   final String label;
   final VoidCallback? onPressed;
+
+  /// Legacy flag: same as [SaveStatus.saving]. Prefer [status].
   final bool loading;
+
+  /// Drives A4/A5 (saving arch, "Saved", "Done · will sync"). Set it from
+  /// [runSave]'s `onStatus`.
+  final SaveStatus status;
+
   final bool expand;
 
   /// 36 pt header pill (14/600) instead of the 46 pt button.
@@ -203,14 +250,18 @@ class SaveButton extends StatelessWidget {
       label: label,
       onPressed: onPressed,
       loading: loading,
+      status: status,
+      animated: true,
       expand: expand,
       fill: AuroraColors.cobalt,
       foreground: AuroraColors.paper,
       textStyle: compact ? AuroraType.buttonSm : AuroraType.button,
-      minHeight:
-          compact ? AuroraSizes.buttonHeightSm : AuroraSizes.buttonHeight,
-      horizontalPadding:
-          compact ? AuroraSpacing.pillHCompact : AuroraSpacing.pillH,
+      minHeight: compact
+          ? AuroraSizes.buttonHeightSm
+          : AuroraSizes.buttonHeight,
+      horizontalPadding: compact
+          ? AuroraSpacing.pillHCompact
+          : AuroraSpacing.pillH,
       enforceTouchTarget: compact,
     );
   }
@@ -218,11 +269,7 @@ class SaveButton extends StatelessWidget {
 
 /// Text-only action in cobalt — inline secondary action ("View all", "Edit").
 class GhostButton extends StatelessWidget {
-  const GhostButton({
-    super.key,
-    required this.label,
-    required this.onPressed,
-  });
+  const GhostButton({super.key, required this.label, required this.onPressed});
 
   final String label;
   final VoidCallback? onPressed;

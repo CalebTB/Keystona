@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -41,6 +42,7 @@ import '../widgets/appliance_form/appliance_scan_banner.dart';
 import '../widgets/appliance_form/appliance_specs_section.dart';
 import '../widgets/item/item_page.dart';
 import '../widgets/item/item_top_bar.dart';
+import '../../../core/widgets/aurora/save_flow.dart';
 
 /// Add an appliance (kit: AddAppliance), and the same form to edit one.
 ///
@@ -77,7 +79,7 @@ class _ApplianceFormScreenState extends ConsumerState<ApplianceFormScreen> {
   String? _type;
   bool _energyStar = false;
   final List<FormPhoto> _photos = [];
-  bool _saving = false;
+  SaveStatus _saveStatus = SaveStatus.idle;
 
   /// What the scan read, by field; a field wears the "from scan" edge while
   /// it still holds this.
@@ -332,42 +334,58 @@ class _ApplianceFormScreenState extends ConsumerState<ApplianceFormScreen> {
   // ─── Save ─────────────────────────────────────────────────────────────────
 
   Future<void> _save() async {
-    if (_saving) return;
+    if (_saveStatus == SaveStatus.saving) return;
     if (!(_formKey.currentState?.validate() ?? false)) return;
     final data = _data();
     if (!data.canSave) return;
-    setState(() => _saving = true);
     final notifier = ref.read(appliancesProvider.notifier);
+    final existing = _existing;
+    String? createdId;
     try {
-      final existing = _existing;
-      if (existing != null) {
-        await notifier.updateAppliance(
-          existing.id,
-          data.toFields(existing: existing),
-        );
-        if (!mounted) return;
-        SnackbarService.showSuccess(context, ApplianceCopy.updated);
-        context.pop();
-        return;
-      }
-      final life =
-          widget.prefill?.result.estimatedLifespanYears ??
-          ApplianceLifespanDefaults.years(data.name, data.category);
-      final id = await notifier.addAppliance(
-        data.toFields(defaultLifespanYears: life),
-      );
-      await _uploadPhotos(id);
-      if (!mounted) return;
-      if (widget.prefill != null) await _offerTasks(id, data);
-      if (!mounted) return;
-      context.pushReplacement(
-        AppRoutes.homeApplianceDetail.replaceFirst(':applianceId', id),
+      await runSave(
+        context,
+        onStatus: (s) {
+          if (mounted) setState(() => _saveStatus = s);
+        },
+        save: () async {
+          if (existing != null) {
+            await notifier.updateAppliance(
+              existing.id,
+              data.toFields(existing: existing),
+            );
+            return SaveOutcome.saved;
+          }
+          final life =
+              widget.prefill?.result.estimatedLifespanYears ??
+              ApplianceLifespanDefaults.years(data.name, data.category);
+          createdId = await notifier.addAppliance(
+            data.toFields(defaultLifespanYears: life),
+          );
+          await _uploadPhotos(createdId!);
+          return SaveOutcome.saved;
+        },
+        onDone: () => unawaited(_finishSave(existing != null, createdId, data)),
       );
     } catch (_) {
       if (!mounted) return;
-      setState(() => _saving = false);
       SnackbarService.showError(context, ApplianceCopy.saveError);
     }
+  }
+
+  Future<void> _finishSave(bool edited, String? id, ApplianceFormData data) async {
+    if (!mounted) return;
+    if (edited || id == null) {
+      SnackbarService.showSuccess(context, ApplianceCopy.updated);
+      // This now runs after "Saved", outside runSave's try, so guard the pop
+      // rather than throw when there is nothing beneath.
+      if (context.canPop()) context.pop();
+      return;
+    }
+    if (widget.prefill != null) await _offerTasks(id, data);
+    if (!mounted) return;
+    context.pushReplacement(
+      AppRoutes.homeApplianceDetail.replaceFirst(':applianceId', id),
+    );
   }
 
   /// The photos are secondary: a failed one never blocks the save.
@@ -564,7 +582,7 @@ class _ApplianceFormScreenState extends ConsumerState<ApplianceFormScreen> {
                   : ApplianceCopy.save,
               onCancel: _back,
               onSave: _data().canSave ? _save : null,
-              saving: _saving,
+              status: _saveStatus,
               onDelete: _isEditing ? _delete : null,
             ),
           ],

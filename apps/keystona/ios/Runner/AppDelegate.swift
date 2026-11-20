@@ -80,7 +80,8 @@ import UIKit
   override func applicationWillResignActive(_ application: UIApplication) {
     super.applicationWillResignActive(application)
     guard privacyCover == nil, let window = self.window else { return }
-    // AuroraColors.coral, #FF3B62. Plain for now: the arch is added in P2.
+    // AuroraColors.coral, #FF3B62, with the same arch image as the launch
+    // screen (A2's first frame), centred.
     let cover = UIView(frame: window.bounds)
     cover.autoresizingMask = [.flexibleWidth, .flexibleHeight]
     cover.backgroundColor = UIColor(
@@ -90,6 +91,16 @@ import UIKit
       alpha: 1
     )
     cover.isUserInteractionEnabled = false
+    if let image = UIImage(named: "LaunchArch") {
+      let mark = UIImageView(image: image)
+      mark.contentMode = .center
+      mark.translatesAutoresizingMaskIntoConstraints = false
+      cover.addSubview(mark)
+      NSLayoutConstraint.activate([
+        mark.centerXAnchor.constraint(equalTo: cover.centerXAnchor),
+        mark.centerYAnchor.constraint(equalTo: cover.centerYAnchor),
+      ])
+    }
     window.addSubview(cover)
     privacyCover = cover
   }

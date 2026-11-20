@@ -15,6 +15,7 @@ import '../notes_copy.dart';
 import 'projdoc_sheet.dart';
 import 'projdoc_sheet_frame.dart';
 import 'projdoc_text_action.dart';
+import '../../../core/widgets/aurora/aurora_button.dart';
 
 /// A thing a note can point at: an id and the name shown for it.
 class NoteOption {
@@ -85,6 +86,7 @@ class _BodyState extends State<_Body> {
   late String? _documentId = widget.note.documentId;
   late bool _pinned = widget.note.isPinned;
   bool _busy = false;
+  SaveStatus _status = SaveStatus.idle;
 
   @override
   void dispose() {
@@ -93,7 +95,8 @@ class _BodyState extends State<_Body> {
     super.dispose();
   }
 
-  bool get _valid => _content.text.trim().isNotEmpty && !_busy;
+  bool get _valid =>
+      _content.text.trim().isNotEmpty && !_busy && _status != SaveStatus.saving;
 
   Future<void> _run(Future<bool> Function() action) async {
     setState(() => _busy = true);
@@ -106,18 +109,33 @@ class _BodyState extends State<_Body> {
     }
   }
 
-  void _save() => _run(() {
-        final title = _title.text.trim();
-        return widget.onSave({
-          'title': title.isEmpty ? null : title,
-          'content': _content.text.trim(),
-          'note_kind': _kind,
-          'phase_id': _phaseId,
-          'contact_id': _contactId,
-          'document_id': _documentId,
-          'is_pinned': _pinned,
-        });
-      });
+  Future<void> _save() async {
+    try {
+      await runSave(
+        context,
+        onStatus: (s) {
+          if (mounted) setState(() => _status = s);
+        },
+        save: () async {
+          final title = _title.text.trim();
+          final saved = await widget.onSave({
+            'title': title.isEmpty ? null : title,
+            'content': _content.text.trim(),
+            'note_kind': _kind,
+            'phase_id': _phaseId,
+            'contact_id': _contactId,
+            'document_id': _documentId,
+            'is_pinned': _pinned,
+          });
+          if (!saved) throw StateError('save rejected');
+          return SaveOutcome.saved;
+        },
+        onDone: widget.onClose,
+      );
+    } catch (_) {
+      // The owner already showed its error.
+    }
+  }
 
   Future<String?> _choose(String title, List<NoteOption> options) async {
     final index = await AuroraSheet.actionSheet(
@@ -169,7 +187,7 @@ class _BodyState extends State<_Body> {
       onCancel: widget.onClose,
       saveLabel: NotesCopy.save,
       onSave: _valid ? _save : null,
-      saving: _busy,
+      status: _status,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

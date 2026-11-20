@@ -11,6 +11,7 @@ import 'projdoc_sheet.dart';
 import 'projdoc_sheet_frame.dart';
 import 'projdoc_text_action.dart';
 import '../../../core/theme/aurora_colors.dart';
+import '../../../core/widgets/aurora/aurora_button.dart';
 
 /// What the payment sheet collected.
 class PaymentValues {
@@ -84,6 +85,7 @@ class _PaymentBodyState extends State<_PaymentBody> {
   late DateTime? _due = widget.existing?.dueOn;
   late DateTime? _paid = widget.existing?.paidOn;
   bool _busy = false;
+  SaveStatus _status = SaveStatus.idle;
 
   @override
   void dispose() {
@@ -96,7 +98,10 @@ class _PaymentBodyState extends State<_PaymentBody> {
   double? get _parsed => ProjdocFormat.parseMoney(_amount.text);
 
   bool get _valid =>
-      _label.text.trim().isNotEmpty && (_parsed ?? 0) > 0 && !_busy;
+      _label.text.trim().isNotEmpty &&
+      (_parsed ?? 0) > 0 &&
+      !_busy &&
+      _status != SaveStatus.saving;
 
   Future<void> _run(Future<bool> Function() action) async {
     setState(() => _busy = true);
@@ -109,16 +114,33 @@ class _PaymentBodyState extends State<_PaymentBody> {
     }
   }
 
-  void _save() => _run(() {
-        final method = _method.text.trim();
-        return widget.onSave(PaymentValues(
-          label: _label.text.trim(),
-          amount: _parsed!,
-          dueOn: _due,
-          paidOn: _paid,
-          method: method.isEmpty ? null : method,
-        ));
-      });
+  Future<void> _save() async {
+    try {
+      await runSave(
+        context,
+        onStatus: (s) {
+          if (mounted) setState(() => _status = s);
+        },
+        save: () async {
+          final method = _method.text.trim();
+          final saved = await widget.onSave(
+            PaymentValues(
+              label: _label.text.trim(),
+              amount: _parsed!,
+              dueOn: _due,
+              paidOn: _paid,
+              method: method.isEmpty ? null : method,
+            ),
+          );
+          if (!saved) throw StateError('save rejected');
+          return SaveOutcome.saved;
+        },
+        onDone: widget.onClose,
+      );
+    } catch (_) {
+      // The owner already showed its error.
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -133,7 +155,7 @@ class _PaymentBodyState extends State<_PaymentBody> {
       onCancel: widget.onClose,
       saveLabel: ContractorsCopy.save,
       onSave: _valid ? _save : null,
-      saving: _busy,
+      status: _status,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

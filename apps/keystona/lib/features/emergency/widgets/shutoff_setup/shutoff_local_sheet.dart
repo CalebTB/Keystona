@@ -28,6 +28,7 @@ import 'emergency_sheet_frame.dart';
 import 'shutoff_local_fields.dart';
 import 'shutoff_photo_actions.dart';
 import 'shutoff_photos_field.dart';
+import '../../../../core/widgets/aurora/save_flow.dart';
 
 /// ShutoffLocal (kit 2.11): adds a local shutoff (one fixture's valve) to the
 /// water shutoff, or edits and deletes one.
@@ -80,6 +81,7 @@ class _ShutoffLocalSheetState extends ConsumerState<ShutoffLocalSheet> {
       ),
   ];
   bool _saving = false;
+  SaveStatus _status = SaveStatus.idle;
 
   static const _slotTypes = [ShutoffPhotoTypes.wide, ShutoffPhotoTypes.closeup];
   static const _slotLabels = [
@@ -126,28 +128,43 @@ class _ShutoffLocalSheetState extends ConsumerState<ShutoffLocalSheet> {
   Future<void> _save() async {
     final values = _values;
     if (!values.isValid || _saving) return;
-    setState(() => _saving = true);
     final actions = ref.read(shutoffActionsProvider);
-    final ShutoffSaveResult<ShutoffLocal> result;
+    final sheetNavigator = Navigator.of(context);
+    var photoFailures = 0;
     try {
-      result = await actions.saveLocal(
-        shutoffId: widget.detail.shutoff.id,
-        existing: widget.existing,
-        values: values,
-        photos: _photos,
+      await runSave(
+        context,
+        onStatus: (s) {
+          if (mounted) {
+            setState(() {
+              _status = s;
+              _saving = s == SaveStatus.saving;
+            });
+          }
+        },
+        save: () async {
+          final result = await actions.saveLocal(
+            shutoffId: widget.detail.shutoff.id,
+            existing: widget.existing,
+            values: values,
+            photos: _photos,
+          );
+          photoFailures = result.photoFailures;
+          return SaveOutcome.saved;
+        },
+        onDone: () {
+          if (!mounted) return;
+          _refresh();
+          if (photoFailures > 0) {
+            SnackbarService.showWarning(context, ShutoffCopy.photoFailed);
+          }
+          sheetNavigator.pop();
+        },
       );
     } catch (_) {
       if (!mounted) return;
-      setState(() => _saving = false);
       SnackbarService.showError(context, ShutoffCopy.savedFailed);
-      return;
     }
-    if (!mounted) return;
-    _refresh();
-    if (result.photoFailures > 0) {
-      SnackbarService.showWarning(context, ShutoffCopy.photoFailed);
-    }
-    Navigator.of(context).pop();
   }
 
   Future<void> _delete() async {
@@ -187,6 +204,7 @@ class _ShutoffLocalSheetState extends ConsumerState<ShutoffLocalSheet> {
       actionLabel: ShutoffCopy.save,
       onAction: _values.isValid ? _save : null,
       busy: _saving,
+      status: _status,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

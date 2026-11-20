@@ -27,6 +27,7 @@ class EmergencySheetFrame extends StatelessWidget {
     required this.onAction,
     required this.child,
     this.busy = false,
+    this.status = SaveStatus.idle,
   });
 
   final String title;
@@ -35,6 +36,7 @@ class EmergencySheetFrame extends StatelessWidget {
   /// Null keeps the action grey and inert.
   final VoidCallback? onAction;
   final bool busy;
+  final SaveStatus status;
   final Widget child;
 
   /// Shows [builder] in a tall sheet that rises above the keyboard.
@@ -88,6 +90,7 @@ class EmergencySheetFrame extends StatelessWidget {
             actionLabel: actionLabel,
             onAction: onAction,
             busy: busy,
+            status: status,
           ),
         ),
         const Divider(
@@ -118,12 +121,14 @@ class _Header extends StatelessWidget {
     required this.actionLabel,
     required this.onAction,
     required this.busy,
+    required this.status,
   });
 
   final String title;
   final String actionLabel;
   final VoidCallback? onAction;
   final bool busy;
+  final SaveStatus status;
 
   @override
   Widget build(BuildContext context) {
@@ -168,7 +173,7 @@ class _Header extends StatelessWidget {
               child: SaveButton(
                 label: actionLabel,
                 onPressed: onAction,
-                loading: busy,
+                status: busy && status == SaveStatus.idle ? SaveStatus.saving : status,
                 compact: true,
               ),
             ),

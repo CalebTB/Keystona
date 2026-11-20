@@ -65,6 +65,7 @@ class _EditMetadataSheetState extends ConsumerState<EditMetadataSheet> {
   late List<String> _tags;
   DateTime? _expiration;
   bool _saving = false;
+  SaveStatus _status = SaveStatus.idle;
 
   @override
   void initState() {
@@ -140,14 +141,25 @@ class _EditMetadataSheetState extends ConsumerState<EditMetadataSheet> {
       expirationDate: _expiration,
       notes: notes.isEmpty ? null : notes,
     );
-    setState(() => _saving = true);
     try {
-      await widget.onSave(edit);
-      if (!mounted) return;
-      Navigator.of(context).pop(true);
+      await runSave(
+        context,
+        onStatus: (s) {
+          if (mounted) {
+            setState(() {
+              _status = s;
+              _saving = s == SaveStatus.saving;
+            });
+          }
+        },
+        save: () async {
+          await widget.onSave(edit);
+          return SaveOutcome.saved;
+        },
+        onDone: () => Navigator.of(context).pop(true),
+      );
     } catch (_) {
       if (!mounted) return;
-      setState(() => _saving = false);
       SnackbarService.showError(context, "Couldn't save changes. Try again.");
     }
   }
@@ -211,7 +223,7 @@ class _EditMetadataSheetState extends ConsumerState<EditMetadataSheet> {
             SaveButton(
               label: 'Save',
               expand: true,
-              loading: _saving,
+              status: _status,
               onPressed: _saving ? null : _save,
             ),
           ],

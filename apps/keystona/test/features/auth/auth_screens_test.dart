@@ -7,7 +7,6 @@ import 'package:keystona/features/auth/screens/check_email_screen.dart';
 import 'package:keystona/features/auth/screens/forgot_password_screen.dart';
 import 'package:keystona/features/auth/screens/login_screen.dart';
 import 'package:keystona/features/auth/screens/signup_screen.dart';
-import 'package:keystona/features/auth/screens/splash_screen.dart';
 import 'package:keystona/features/onboarding/screens/welcome_screen.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -36,26 +35,6 @@ void main() {
       expect(PasswordRules.of('abcdefgh').mixedCase, isFalse);
       expect(PasswordRules.of('Abcdefgh').number, isFalse);
       expect(PasswordRules.of('Abcdefg1').allMet, isTrue);
-    });
-  });
-
-  group('SplashScreen', () {
-    testWidgets('shows the brand and moves to welcome after the hold', (
-      tester,
-    ) async {
-      await tester.pumpWidget(routerApp(const SplashScreen(), auth));
-      expect(find.text(AuthCopy.appName), findsOneWidget);
-      expect(find.text(AuthCopy.tagline), findsOneWidget);
-      await tester.pump(const Duration(seconds: 3));
-      await tester.pumpAndSettle();
-      expect(find.textContaining('route:/welcome'), findsOneWidget);
-    });
-
-    testWidgets('tap skips the wait', (tester) async {
-      await tester.pumpWidget(routerApp(const SplashScreen(), auth));
-      await tester.tap(find.bySemanticsLabel(AuthCopy.continueLabel));
-      await tester.pumpAndSettle();
-      expect(find.textContaining('route:/welcome'), findsOneWidget);
     });
   });
 

@@ -11,6 +11,7 @@ import '../../../core/widgets/aurora/aurora_sheet.dart';
 import '../../../core/widgets/error_view.dart';
 import '../insurance_copy.dart';
 import '../providers/insurance_documents_provider.dart';
+import '../../../core/widgets/aurora/aurora_loader.dart';
 
 /// Opens the PDF picker and returns the chosen document, or null on cancel.
 Future<({String id, String name})?> showDocumentLinkPicker(
@@ -31,7 +32,7 @@ class _PdfList extends ConsumerWidget {
     final a = context.aurora;
     final docs = ref.watch(linkablePdfsProvider);
     return docs.when(
-      loading: () => const Center(child: CircularProgressIndicator()),
+      loading: () => const Center(child: AuroraLoader()),
       error: (_, _) => ErrorView(
         message: InsuranceCopy.pdfPickerError,
         onRetry: () => ref.invalidate(linkablePdfsProvider),

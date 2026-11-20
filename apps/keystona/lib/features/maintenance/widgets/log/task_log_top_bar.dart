@@ -16,14 +16,14 @@ class TaskLogTopBar extends StatelessWidget {
     super.key,
     required this.onCancel,
     required this.onSave,
-    this.saving = false,
+    this.status = SaveStatus.idle,
   });
 
   final VoidCallback onCancel;
 
   /// Null disables Save (the date is not valid yet).
   final VoidCallback? onSave;
-  final bool saving;
+  final SaveStatus status;
 
   @override
   Widget build(BuildContext context) {
@@ -51,7 +51,7 @@ class TaskLogTopBar extends StatelessWidget {
                 child: Align(
                   alignment: AlignmentDirectional.centerStart,
                   child: AuroraPressable(
-                    onTap: saving ? null : onCancel,
+                    onTap: status == SaveStatus.saving ? null : onCancel,
                     semanticLabel: 'Cancel',
                     enforceTouchTarget: true,
                     child: Text('Cancel', style: AuroraType.cancel),
@@ -85,7 +85,7 @@ class TaskLogTopBar extends StatelessWidget {
                   child: SaveButton(
                     label: 'Save',
                     compact: true,
-                    loading: saving,
+                    status: status,
                     onPressed: onSave,
                   ),
                 ),

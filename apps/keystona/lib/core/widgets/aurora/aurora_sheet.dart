@@ -180,10 +180,8 @@ abstract final class AuroraSheet {
   /// Tablets centre the sheet rather than stretching full-width.
   static BoxConstraints? _constraints(BuildContext context) =>
       AuroraBreakpoints.isTablet(context)
-          ? const BoxConstraints(
-              maxWidth: AuroraBreakpoints.tabletSheetMaxWidth,
-            )
-          : null;
+      ? const BoxConstraints(maxWidth: AuroraBreakpoints.tabletSheetMaxWidth)
+      : null;
 }
 
 /// 0.5 pt ink 12% divider.
@@ -277,11 +275,7 @@ class _DragHandle extends StatelessWidget {
 /// keep room; the two sides share the rest equally, which keeps the title
 /// centered.
 class _TitleRow extends StatelessWidget {
-  const _TitleRow({
-    required this.title,
-    this.confirmLabel,
-    this.onConfirm,
-  });
+  const _TitleRow({required this.title, this.confirmLabel, this.onConfirm});
 
   final String title;
   final String? confirmLabel;
@@ -303,9 +297,7 @@ class _TitleRow extends StatelessWidget {
             Expanded(
               child: Align(
                 alignment: AlignmentDirectional.centerStart,
-                child: _CancelButton(
-                  onTap: () => Navigator.of(context).pop(),
-                ),
+                child: _CancelButton(onTap: () => Navigator.of(context).pop()),
               ),
             ),
             ConstrainedBox(
@@ -313,7 +305,9 @@ class _TitleRow extends StatelessWidget {
                 maxWidth: constraints.maxWidth * AuroraSizes.sheetTitleFraction,
               ),
               child: Padding(
-                padding: EdgeInsets.symmetric(horizontal: a.of(AuroraSpacing.space3)),
+                padding: EdgeInsets.symmetric(
+                  horizontal: a.of(AuroraSpacing.space3),
+                ),
                 child: Text(
                   title,
                   style: AuroraType.sheetTitle,

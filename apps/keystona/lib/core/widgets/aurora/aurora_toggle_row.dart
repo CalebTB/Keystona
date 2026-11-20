@@ -90,7 +90,9 @@ class AuroraToggleRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final a = context.aurora;
     return Container(
-      constraints: BoxConstraints(minHeight: a.minControl(AuroraSizes.minTouch)),
+      constraints: BoxConstraints(
+        minHeight: a.minControl(AuroraSizes.minTouch),
+      ),
       padding: a.symmetric(
         horizontal: AuroraSpacing.space6,
         vertical: AuroraSpacing.space5,
@@ -119,7 +121,11 @@ class AuroraToggleRow extends StatelessWidget {
             ),
           ),
           SizedBox(width: a.of(AuroraSpacing.space5)),
-          AuroraSwitch(value: value, onChanged: onChanged, semanticLabel: label),
+          AuroraSwitch(
+            value: value,
+            onChanged: onChanged,
+            semanticLabel: label,
+          ),
         ],
       ),
     );

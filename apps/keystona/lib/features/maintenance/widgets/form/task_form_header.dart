@@ -16,7 +16,7 @@ class TaskFormHeader extends StatelessWidget {
     required this.title,
     required this.onCancel,
     required this.onSave,
-    required this.saving,
+    required this.status,
   });
 
   final String title;
@@ -24,7 +24,7 @@ class TaskFormHeader extends StatelessWidget {
 
   /// Null while the form is not ready: Save looks disabled.
   final VoidCallback? onSave;
-  final bool saving;
+  final SaveStatus status;
 
   @override
   Widget build(BuildContext context) {
@@ -82,7 +82,7 @@ class TaskFormHeader extends StatelessWidget {
                 child: SaveButton(
                   label: TaskFormCopy.save,
                   compact: true,
-                  loading: saving,
+                  status: status,
                   onPressed: onSave,
                 ),
               ),

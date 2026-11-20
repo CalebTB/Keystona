@@ -10,6 +10,7 @@ import '../../../../core/theme/aurora_typography.dart';
 import '../../../../core/widgets/aurora/aurora_pressable.dart';
 import '../../settings_copy.dart';
 import 'export_premium_pill.dart';
+import '../../../../core/widgets/aurora/aurora_loader.dart';
 
 /// Which "More exports" row is working.
 enum MoreExport { documents, tasks }
@@ -98,7 +99,7 @@ class _ExportRow extends StatelessWidget {
     final Widget trailing = locked
         ? const ExportPremiumPill()
         : working
-        ? const CupertinoActivityIndicator()
+        ? const AuroraLoader(size: AuroraSizes.spinner)
         : Icon(
             CupertinoIcons.chevron_right,
             size: a.of(AuroraIconSizes.sm),

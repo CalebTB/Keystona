@@ -1,5 +1,10 @@
 import 'package:flutter/cupertino.dart';
 
+import '../../../core/motion/launch/launch_frame.dart';
+import '../../../core/motion/launch/launch_gate.dart';
+import '../../../core/motion/arch/arch_painter.dart';
+import '../../../core/motion/motion_flags.dart';
+import '../../../core/theme/aurora_arch.dart';
 import '../../../core/theme/aurora_colors.dart';
 import '../../../core/theme/aurora_dev.dart';
 import '../../../core/theme/aurora_motion.dart';
@@ -31,6 +36,14 @@ class MotionDemos extends StatelessWidget {
         _Tile(label: 'Pulse: Home, Docs', child: _PulseDemo()),
         _Tile(label: 'Chevron and expand', child: _ExpandDemo()),
         _Tile(label: 'Completion (C1 replaces)', child: _CompletionDemo()),
+        _Tile(
+          label: 'A1 first launch (tap to replay)',
+          child: _LaunchDemo(LaunchKind.firstLaunch),
+        ),
+        _Tile(
+          label: 'A2 every open (tap to replay)',
+          child: _LaunchDemo(LaunchKind.everyDay),
+        ),
       ],
     );
   }
@@ -203,6 +216,42 @@ class _CompletionDemoState extends State<_CompletionDemo> {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// Plays A1 or A2 full screen over a paper page; the Reduce Motion switch on
+/// this screen picks the Reduce Motion path.
+class _LaunchDemo extends StatelessWidget {
+  const _LaunchDemo(this.kind);
+
+  final LaunchKind kind;
+
+  @override
+  Widget build(BuildContext context) {
+    final a = context.aurora;
+    final side = a.of(AuroraDevSizes.demoTileHeight);
+    return AuroraPressable(
+      semanticLabel: 'Replay launch animation',
+      onTap: () {
+        final navigator = Navigator.of(context, rootNavigator: true);
+        final reduce = !AuroraMotion.of(context).animates(MotionGroup.arch);
+        navigator.push(
+          PageRouteBuilder<void>(
+            opaque: false,
+            transitionDuration: Duration.zero,
+            reverseTransitionDuration: Duration.zero,
+            pageBuilder: (_, _, _) => LaunchPlayer(
+              kind: kind,
+              reduce: reduce,
+              wordmark: 'Keystona',
+              tagline: 'THE FULL RECORD OF YOUR HOME',
+              onDone: navigator.pop,
+            ),
+          ),
+        );
+      },
+      child: ArchMark(size: side, tone: ArchTone.paper),
     );
   }
 }

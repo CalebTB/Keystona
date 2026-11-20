@@ -4,7 +4,6 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/router/app_router.dart';
 import '../../../core/theme/aurora_auth.dart';
-import '../../../core/theme/aurora_colors.dart';
 import '../../../core/theme/aurora_scale.dart';
 import '../../../core/theme/aurora_spacing.dart';
 import '../../auth/auth_copy.dart';
@@ -12,7 +11,8 @@ import '../../auth/widgets/auth_button.dart';
 import '../../auth/providers/auth_provider.dart';
 import '../../auth/widgets/auth_grid.dart';
 import '../../auth/widgets/auth_links.dart';
-import '../../auth/widgets/auth_logo.dart';
+import '../../../core/motion/arch/arch_painter.dart';
+import '../../../core/theme/aurora_arch.dart';
 import '../../auth/widgets/auth_navigation.dart';
 import '../../auth/widgets/auth_page.dart';
 import '../../auth/widgets/social_auth_buttons.dart';
@@ -34,10 +34,9 @@ class WelcomeScreen extends ConsumerWidget {
         AuthGap(AuroraAuthSizes.welcomeTop),
         Row(
           children: [
-            AuthLogoMark(
+            ArchMark(
               size: a.of(AuroraAuthSizes.wordmarkGlyph),
-              bodyColor: AuroraColors.coral,
-              barColor: AuroraColors.paper,
+              tone: ArchTone.paper,
             ),
             SizedBox(width: a.of(AuroraSpacing.space3)),
             Flexible(

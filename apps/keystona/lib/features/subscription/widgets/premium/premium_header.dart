@@ -5,7 +5,8 @@ import '../../../../core/theme/aurora_scale.dart';
 import '../../../../core/theme/aurora_spacing.dart';
 import '../../../../core/theme/aurora_subscription.dart';
 import '../../../../core/widgets/aurora/aurora_chip.dart';
-import '../../../auth/widgets/auth_logo.dart';
+import '../../../../core/motion/arch/arch_painter.dart';
+import '../../../../core/theme/aurora_arch.dart';
 import '../../subscription_copy.dart';
 
 /// Logo row, the headline and the one-line promise.
@@ -24,10 +25,9 @@ class PremiumHeader extends StatelessWidget {
           spacing: a.of(AuroraSpacing.space3),
           runSpacing: a.of(AuroraSpacing.space1),
           children: [
-            AuthLogoMark(
+            ArchMark(
               size: a.of(AuroraSubSizes.logo),
-              bodyColor: AuroraColors.coral,
-              barColor: AuroraColors.paper,
+              tone: ArchTone.paper,
             ),
             Text('Keystona', style: AuroraSubType.wordmark),
             const StatusChip(

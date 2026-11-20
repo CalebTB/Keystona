@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:keystona/core/theme/aurora_motion.dart';
 import 'package:keystona/features/subscription/models/free_limits.dart';
 import 'package:keystona/core/widgets/aurora/aurora_button.dart';
 import 'package:keystona/core/widgets/aurora/aurora_toggle_row.dart';
@@ -84,7 +85,8 @@ void main() {
     // Not pumpAndSettle: the test's onClose leaves the form on screen, still
     // showing its saving state (an endless spinner).
     await t.pump();
-    await t.pump(const Duration(milliseconds: 100));
+    // onClose runs after "Saved" has played (B8).
+    await t.pump(AuroraMotion.saveHold + const Duration(milliseconds: 100));
     final saved = repo.contacts.single;
     expect(saved.companyName, 'Ridgeline Electric');
     expect(saved.name, 'Ann');

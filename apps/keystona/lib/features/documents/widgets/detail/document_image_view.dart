@@ -4,9 +4,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:photo_view/photo_view.dart';
 
 import '../../../../core/theme/aurora_colors.dart';
-import '../../../../core/theme/aurora_sizes.dart';
 import '../../providers/document_repositories_provider.dart';
 import 'document_viewer_message.dart';
+import '../../../../core/theme/aurora_arch.dart';
+import '../../../../core/widgets/aurora/aurora_loader.dart';
 
 /// Pinch-to-zoom image from the private bucket, on the ink media ground.
 class DocumentImageView extends ConsumerStatefulWidget {
@@ -37,10 +38,7 @@ class _DocumentImageViewState extends ConsumerState<DocumentImageView> {
       builder: (context, snapshot) {
         if (snapshot.connectionState != ConnectionState.done) {
           return const Center(
-            child: CircularProgressIndicator(
-              strokeWidth: AuroraBorders.spinnerStroke,
-              color: AuroraColors.paper,
-            ),
+            child: AuroraLoader(tone: ArchTone.ink),
           );
         }
         final url = snapshot.data;

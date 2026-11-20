@@ -12,6 +12,7 @@ import '../presenters/projdoc_format.dart';
 import 'projdoc_date_field.dart';
 import 'projdoc_sheet.dart';
 import 'projdoc_sheet_frame.dart';
+import '../../../core/widgets/aurora/aurora_button.dart';
 
 /// Saves the columns (snake_case) the sheet collected. Returns false after
 /// showing its own error, which keeps the sheet open.
@@ -64,12 +65,13 @@ class _EditBodyState extends State<_EditBody> {
   late final _days = TextEditingController(text: widget.contractor.siteDays);
   late final _hours = TextEditingController(text: widget.contractor.siteHours);
   late final _notes = TextEditingController(text: widget.contractor.siteNotes);
-  late final _review =
-      TextEditingController(text: widget.contractor.reviewNotes);
+  late final _review = TextEditingController(
+    text: widget.contractor.reviewNotes,
+  );
   late String? _phaseId = widget.contractor.phaseId;
   late DateTime? _insurance = widget.contractor.insuranceExpiresOn;
   late DateTime? _license = widget.contractor.licenseCheckedOn;
-  bool _saving = false;
+  SaveStatus _status = SaveStatus.idle;
 
   @override
   void dispose() {
@@ -108,24 +110,32 @@ class _EditBodyState extends State<_EditBody> {
   }
 
   Future<void> _save() async {
-    setState(() => _saving = true);
-    final saved = await widget.onSave({
-      'role': _text(_role),
-      'phase_id': _phaseId,
-      'contract_amount': ProjdocFormat.parseMoney(_amount.text),
-      'found_via': _text(_found),
-      'site_days': _text(_days),
-      'site_hours': _text(_hours),
-      'site_notes': _text(_notes),
-      'insurance_expires_on': _insurance,
-      'license_checked_on': _license,
-      'review_notes': _text(_review),
-    });
-    if (!mounted) return;
-    if (saved) {
-      widget.onClose();
-    } else {
-      setState(() => _saving = false);
+    try {
+      await runSave(
+        context,
+        onStatus: (s) {
+          if (mounted) setState(() => _status = s);
+        },
+        save: () async {
+          final saved = await widget.onSave({
+            'role': _text(_role),
+            'phase_id': _phaseId,
+            'contract_amount': ProjdocFormat.parseMoney(_amount.text),
+            'found_via': _text(_found),
+            'site_days': _text(_days),
+            'site_hours': _text(_hours),
+            'site_notes': _text(_notes),
+            'insurance_expires_on': _insurance,
+            'license_checked_on': _license,
+            'review_notes': _text(_review),
+          });
+          if (!saved) throw StateError('save rejected');
+          return SaveOutcome.saved;
+        },
+        onDone: widget.onClose,
+      );
+    } catch (_) {
+      // The owner already showed its error.
     }
   }
 
@@ -137,8 +147,8 @@ class _EditBodyState extends State<_EditBody> {
       cancelLabel: ContractorsCopy.cancel,
       onCancel: widget.onClose,
       saveLabel: ContractorsCopy.save,
-      onSave: _saving ? null : _save,
-      saving: _saving,
+      onSave: _status == SaveStatus.saving ? null : _save,
+      status: _status,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

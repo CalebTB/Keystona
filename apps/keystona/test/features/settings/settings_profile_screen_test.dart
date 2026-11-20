@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:keystona/core/theme/aurora_motion.dart';
 import 'package:keystona/core/theme/aurora_sizes.dart';
 import 'package:keystona/core/widgets/aurora/aurora_button.dart';
 import 'package:keystona/features/settings/providers/settings_identity_provider.dart';
@@ -141,6 +142,7 @@ void main() {
     repo.gate.complete();
     await tester.pump();
     await tester.pump();
+    await tester.pump(AuroraMotion.saveHold);
     expect(repo.names, ['Caleb B']);
     expect(containerOf(tester).read(profileNameProvider), 'Caleb B');
     expect(find.text('Profile saved'), findsOneWidget);

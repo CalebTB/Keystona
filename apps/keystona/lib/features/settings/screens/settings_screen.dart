@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/theme/aurora_colors.dart';
 import '../../../core/theme/aurora_scale.dart';
+import '../../../core/theme/aurora_sizes.dart';
 import '../../../core/theme/aurora_spacing.dart';
 import '../../../core/widgets/snackbar_service.dart';
 import '../../../services/providers/service_providers.dart';
@@ -30,6 +31,7 @@ import '../widgets/hub/settings_page_header.dart';
 import '../widgets/hub/settings_pill.dart';
 import '../widgets/hub/settings_row.dart';
 import '../widgets/hub/settings_section.dart';
+import '../../../core/widgets/aurora/aurora_loader.dart';
 
 /// Settings tab (kit: SettingsHub): account card, Premium card for free users,
 /// and the Home, App, Subscription, Data and Support groups.
@@ -149,7 +151,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 icon: CupertinoIcons.arrow_2_circlepath,
                 title: SettingsCopy.rowRestore,
                 trailing: _restoring
-                    ? const CupertinoActivityIndicator()
+                    ? const AuroraLoader(size: AuroraSizes.spinner)
                     : null,
                 onTap: _restore,
               ),

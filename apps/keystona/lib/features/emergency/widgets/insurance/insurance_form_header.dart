@@ -17,7 +17,7 @@ class InsuranceFormHeader extends StatelessWidget {
     required this.title,
     required this.onCancel,
     required this.onSave,
-    this.saving = false,
+    this.status = SaveStatus.idle,
   });
 
   final String title;
@@ -25,7 +25,7 @@ class InsuranceFormHeader extends StatelessWidget {
 
   /// Null disables Save.
   final VoidCallback? onSave;
-  final bool saving;
+  final SaveStatus status;
 
   @override
   Widget build(BuildContext context) {
@@ -86,7 +86,7 @@ class InsuranceFormHeader extends StatelessWidget {
                   child: SaveButton(
                     label: InsuranceCopy.save,
                     onPressed: onSave,
-                    loading: saving,
+                    status: status,
                     compact: true,
                   ),
                 ),

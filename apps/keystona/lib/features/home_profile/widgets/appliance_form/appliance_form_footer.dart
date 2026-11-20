@@ -16,7 +16,7 @@ class ApplianceFormFooter extends StatelessWidget {
     required this.saveLabel,
     required this.onCancel,
     required this.onSave,
-    required this.saving,
+    required this.status,
     this.onDelete,
   });
 
@@ -25,7 +25,7 @@ class ApplianceFormFooter extends StatelessWidget {
 
   /// Null while there is no name yet.
   final VoidCallback? onSave;
-  final bool saving;
+  final SaveStatus status;
   final VoidCallback? onDelete;
 
   @override
@@ -39,7 +39,7 @@ class ApplianceFormFooter extends StatelessWidget {
             Flexible(
               child: SecondaryButton(
                 label: ApplianceCopy.cancel,
-                onPressed: saving ? null : onCancel,
+                onPressed: status == SaveStatus.saving ? null : onCancel,
               ),
             ),
             SizedBox(width: a.of(AuroraSpacing.space5)),
@@ -47,7 +47,7 @@ class ApplianceFormFooter extends StatelessWidget {
               child: SaveButton(
                 label: saveLabel,
                 onPressed: onSave,
-                loading: saving,
+                status: status,
                 expand: true,
               ),
             ),
@@ -62,7 +62,7 @@ class ApplianceFormFooter extends StatelessWidget {
         if (onDelete != null) ...[
           SizedBox(height: a.of(AuroraSpacing.space5)),
           AuroraPressable(
-            onTap: saving ? null : onDelete,
+            onTap: status == SaveStatus.saving ? null : onDelete,
             semanticLabel: ApplianceCopy.delete,
             enforceTouchTarget: true,
             child: Center(

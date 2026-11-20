@@ -19,7 +19,7 @@ class ContactFormHeader extends StatelessWidget {
     required this.onCancel,
     required this.onSave,
     required this.showGrabber,
-    this.saving = false,
+    this.status = SaveStatus.idle,
   });
 
   final String title;
@@ -28,7 +28,7 @@ class ContactFormHeader extends StatelessWidget {
   /// Null keeps Save disabled.
   final VoidCallback? onSave;
   final bool showGrabber;
-  final bool saving;
+  final SaveStatus status;
 
   @override
   Widget build(BuildContext context) {
@@ -93,7 +93,7 @@ class ContactFormHeader extends StatelessWidget {
                     child: SaveButton(
                       label: ContactsCopy.save,
                       compact: true,
-                      loading: saving,
+                      status: status,
                       onPressed: onSave,
                     ),
                   ),

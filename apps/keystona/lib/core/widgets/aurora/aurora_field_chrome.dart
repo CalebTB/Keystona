@@ -42,7 +42,11 @@ class AuroraFieldLabel extends StatelessWidget {
 }
 
 class AuroraFieldHelper extends StatelessWidget {
-  const AuroraFieldHelper({super.key, required this.text, this.isError = false});
+  const AuroraFieldHelper({
+    super.key,
+    required this.text,
+    this.isError = false,
+  });
 
   final String text;
   final bool isError;
@@ -81,17 +85,21 @@ class AuroraFieldBox extends StatelessWidget {
     final Color border = error
         ? AuroraColors.coral
         : active
-            ? AuroraColors.cobalt
-            : AuroraColors.inkInputBorder;
+        ? AuroraColors.cobalt
+        : AuroraColors.inkInputBorder;
     return Container(
-      constraints: BoxConstraints(minHeight: a.minControl(AuroraSizes.inputHeight)),
+      constraints: BoxConstraints(
+        minHeight: a.minControl(AuroraSizes.inputHeight),
+      ),
       padding: padding ?? a.symmetric(horizontal: AuroraSpacing.space6),
       decoration: BoxDecoration(
         color: AuroraColors.paper,
         borderRadius: AuroraRadius.md,
         border: Border.all(
           color: border,
-          width: active || error ? AuroraBorders.emphasis : AuroraBorders.regular,
+          width: active || error
+              ? AuroraBorders.emphasis
+              : AuroraBorders.regular,
         ),
       ),
       child: child,

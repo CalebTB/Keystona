@@ -33,6 +33,7 @@ import 'project_form_link.dart';
 import 'project_form_phases.dart';
 import 'project_form_photo_row.dart';
 import 'project_link_sheet.dart';
+import '../../../core/widgets/aurora/aurora_button.dart';
 
 /// The New project / Edit project form: header, fields and the save flow.
 ///
@@ -59,7 +60,7 @@ class _ProjectFormBodyState extends ConsumerState<ProjectFormBody> {
   late final _budget = TextEditingController(text: _v.budgetText);
   File? _cover;
   File? _before;
-  bool _saving = false;
+  SaveStatus _status = SaveStatus.idle;
 
   bool get _editing => widget.existing != null;
 
@@ -111,7 +112,7 @@ class _ProjectFormBodyState extends ConsumerState<ProjectFormBody> {
   }
 
   Future<void> _save() async {
-    if (_saving || !_v.canSave) return;
+    if (_status == SaveStatus.saving || !_v.canSave) return;
     if (!(ref.read(isOnlineProvider).value ?? true)) {
       SnackbarService.showWarning(context, ProjectsCopy.needsConnection);
       return;
@@ -119,39 +120,55 @@ class _ProjectFormBodyState extends ConsumerState<ProjectFormBody> {
     // Everything needed after the awaits is read first: the screen may close.
     final actions = ref.read(projectActionsProvider);
     final photos = ref.read(projectPhotosRepositoryProvider);
-    setState(() => _saving = true);
+    String? createdId;
     try {
-      if (_editing) {
-        await actions.update(widget.existing!.id, _v.toUpdate());
-        if (mounted) _leave();
-        return;
-      }
-      final project = await actions.create(
-        name: _v.name.trim(),
-        projectType: _v.typeToSave,
-        projectKind: _v.kind,
-        workType: _v.who,
-        plannedStartDate: _v.start,
-        plannedEndDate: _v.end,
-        estimatedBudget: _v.budget,
-        cushionPercent: _v.effectiveCushion,
-        systemId: _v.systemId,
-        applianceId: _v.applianceId,
-        phases: _v.phaseDrafts,
+      await runSave(
+        context,
+        onStatus: (s) {
+          if (mounted) setState(() => _status = s);
+        },
+        save: () async {
+          if (_editing) {
+            await actions.update(widget.existing!.id, _v.toUpdate());
+            return SaveOutcome.saved;
+          }
+          final project = await actions.create(
+            name: _v.name.trim(),
+            projectType: _v.typeToSave,
+            projectKind: _v.kind,
+            workType: _v.who,
+            plannedStartDate: _v.start,
+            plannedEndDate: _v.end,
+            estimatedBudget: _v.budget,
+            cushionPercent: _v.effectiveCushion,
+            systemId: _v.systemId,
+            applianceId: _v.applianceId,
+            phases: _v.phaseDrafts,
+          );
+          final uploaded = await _uploadPhotos(project.id, photos, actions);
+          if (mounted && !uploaded) {
+            SnackbarService.showWarning(
+              context,
+              ProjectsCopy.photoUploadFailed,
+            );
+          }
+          createdId = project.id;
+          return SaveOutcome.saved;
+        },
+        onDone: () {
+          final id = createdId;
+          if (id == null) {
+            _leave();
+          } else {
+            context.pushReplacement(ProjectRoutes.detail(id));
+          }
+        },
       );
-      final uploaded = await _uploadPhotos(project.id, photos, actions);
-      if (!mounted) return;
-      if (!uploaded) {
-        SnackbarService.showWarning(context, ProjectsCopy.photoUploadFailed);
-      }
-      context.pushReplacement(ProjectRoutes.detail(project.id));
     } on ProjectLimitReachedException {
       if (!mounted) return;
-      setState(() => _saving = false);
       await UpgradeSheet.show(context, config: ProjectsCopy.limitSheet);
     } catch (_) {
       if (!mounted) return;
-      setState(() => _saving = false);
       SnackbarService.showError(context, ProjectsCopy.saveFailed);
     }
   }
@@ -226,8 +243,8 @@ class _ProjectFormBodyState extends ConsumerState<ProjectFormBody> {
                   ? ProjectsCopy.formTitleEdit
                   : ProjectsCopy.formTitleNew,
               onCancel: _leave,
-              onSave: _v.canSave && !_saving ? _save : null,
-              saving: _saving,
+              onSave: _v.canSave && _status != SaveStatus.saving ? _save : null,
+              status: _status,
             ),
             Expanded(
               child: SingleChildScrollView(

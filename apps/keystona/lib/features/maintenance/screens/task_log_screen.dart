@@ -34,6 +34,7 @@ import '../widgets/log/task_log_who_section.dart';
 import '../widgets/log/task_pro_picker_body.dart';
 import '../widgets/log/task_receipt_picker_body.dart';
 import '../widgets/shared/task_parent_icon.dart';
+import '../../../core/widgets/aurora/save_flow.dart';
 
 /// "Log the details": date, time, who, cost, receipt, photos, what they found
 /// and notes for a finished task.
@@ -58,7 +59,7 @@ class _TaskLogScreenState extends ConsumerState<TaskLogScreen> {
 
   TaskLogFormState? _form;
   TaskDetail? _detail;
-  bool _saving = false;
+  SaveStatus _status = SaveStatus.idle;
 
   @override
   void initState() {
@@ -79,20 +80,27 @@ class _TaskLogScreenState extends ConsumerState<TaskLogScreen> {
 
   Future<void> _save() async {
     final form = _form;
-    if (form == null || !form.canSave || _saving) return;
+    if (form == null || !form.canSave || _status == SaveStatus.saving) return;
     final notifier = ref.read(taskDetailProvider(widget.taskId).notifier);
-    setState(() => _saving = true);
-    final CompletionReceipt receipt;
+    CompletionReceipt? receipt;
     try {
-      receipt = await notifier.logCompletion(form.buildDraft());
+      await runSave(
+        context,
+        onStatus: (s) {
+          if (mounted) setState(() => _status = s);
+        },
+        save: () async {
+          receipt = await notifier.logCompletion(form.buildDraft());
+          return SaveOutcome.saved;
+        },
+        onDone: () {
+          if (mounted) context.pop(receipt);
+        },
+      );
     } catch (_) {
       if (!mounted) return;
-      setState(() => _saving = false);
       SnackbarService.showError(context, "Couldn't save the log. Try again.");
-      return;
     }
-    if (!mounted) return;
-    context.pop(receipt);
   }
 
   Future<void> _addPhoto() async {
@@ -155,7 +163,7 @@ class _TaskLogScreenState extends ConsumerState<TaskLogScreen> {
                     TaskLogTopBar(
                       onCancel: () => context.pop(),
                       onSave: form.canSave ? _save : null,
-                      saving: _saving,
+                      status: _status,
                     ),
                     Expanded(child: _scroll(_formBody(detail, form))),
                   ],

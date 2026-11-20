@@ -41,6 +41,7 @@ class InsuranceFormScreen extends ConsumerStatefulWidget {
 class _InsuranceFormScreenState extends ConsumerState<InsuranceFormScreen> {
   late final InsuranceFormController _form;
   bool _saving = false;
+  SaveStatus _status = SaveStatus.idle;
   bool _presetRead = false;
 
   bool get _editing => widget.existingPolicy != null;
@@ -81,29 +82,37 @@ class _InsuranceFormScreenState extends ConsumerState<InsuranceFormScreen> {
   Future<void> _save() async {
     if (_saving || !_form.isReady) return;
     if (!InsuranceActions.canWrite(context, ref)) return;
-    setState(() => _saving = true);
     final notifier = ref.read(insurancePoliciesProvider.notifier);
     final data = _form.toColumns();
     try {
-      final policy = widget.existingPolicy;
-      if (policy == null) {
-        await notifier.addPolicy(data);
-      } else {
-        await notifier.savePolicy(policy.id, data);
-      }
+      await runSave(
+        context,
+        onStatus: (s) {
+          if (mounted) {
+            setState(() {
+              _status = s;
+              _saving = s == SaveStatus.saving;
+            });
+          }
+        },
+        save: () async {
+          final policy = widget.existingPolicy;
+          if (policy == null) {
+            await notifier.addPolicy(data);
+          } else {
+            await notifier.savePolicy(policy.id, data);
+          }
+          return SaveOutcome.saved;
+        },
+        onDone: _close,
+      );
     } on OfflineWriteException {
       if (mounted) InsuranceActions.showNeedsConnection(context);
-      if (mounted) setState(() => _saving = false);
-      return;
     } catch (_) {
       if (mounted) {
         SnackbarService.showError(context, InsuranceCopy.saveFailed);
-        setState(() => _saving = false);
       }
-      return;
     }
-    if (!mounted) return;
-    _close();
   }
 
   Future<void> _scan() async {
@@ -150,7 +159,7 @@ class _InsuranceFormScreenState extends ConsumerState<InsuranceFormScreen> {
                         : InsuranceCopy.addTitle,
                     onCancel: _close,
                     onSave: _form.isReady && !_saving ? _save : null,
-                    saving: _saving,
+                    status: _status,
                   ),
                 ),
                 Expanded(
