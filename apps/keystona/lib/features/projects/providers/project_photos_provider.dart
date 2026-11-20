@@ -2,8 +2,11 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../models/project_photo.dart';
 import '../services/photo_capture_service.dart';
+import '../repositories/project_photos_repository.dart';
+import 'photo_context_provider.dart';
 import 'photo_pairs_provider.dart';
 import 'project_photos_repository_provider.dart';
+import 'projects_repository_provider.dart';
 
 part 'project_photos_provider.g.dart';
 
@@ -33,7 +36,9 @@ class ProjectPhotosNotifier extends _$ProjectPhotosNotifier {
     required String photoType,
     String? phaseId,
   }) async {
-    final saved = await ref.read(projectPhotosRepositoryProvider).uploadPhoto(
+    final saved = await ref
+        .read(projectPhotosRepositoryProvider)
+        .uploadPhoto(
           projectId,
           bytes: photo.bytes,
           thumbnailBytes: photo.thumbnail,
@@ -49,15 +54,17 @@ class ProjectPhotosNotifier extends _$ProjectPhotosNotifier {
   /// Sets or clears the caption.
   Future<void> setCaption(String photoId, String? caption) async {
     final before = _current;
-    final clean = (caption == null || caption.trim().isEmpty) ? null : caption.trim();
+    final clean = (caption == null || caption.trim().isEmpty)
+        ? null
+        : caption.trim();
     state = AsyncData([
       for (final p in before)
         if (p.id == photoId) p.copyWith(caption: clean) else p,
     ]);
     try {
-      await ref
-          .read(projectPhotosRepositoryProvider)
-          .updatePhoto(photoId, {'caption': clean});
+      await ref.read(projectPhotosRepositoryProvider).updatePhoto(photoId, {
+        'caption': clean,
+      });
     } catch (_) {
       state = AsyncData(before);
       rethrow;
@@ -65,29 +72,50 @@ class ProjectPhotosNotifier extends _$ProjectPhotosNotifier {
   }
 
   /// Removes the photo row (Undo = [restore]). Files stay until [purge].
-  Future<void> remove(ProjectPhoto photo) async {
+  Future<DeletedPhoto> remove(ProjectPhoto photo) async {
     final before = _current;
     state = AsyncData([
       for (final p in before)
         if (p.id != photo.id) p,
     ]);
+    final DeletedPhoto deleted;
     try {
-      await ref.read(projectPhotosRepositoryProvider).deletePhoto(photo.id);
+      deleted = await ref
+          .read(projectPhotosRepositoryProvider)
+          .deletePhoto(photo);
     } catch (_) {
       state = AsyncData(before);
       rethrow;
     }
     ref.invalidate(projectPairsProvider(projectId));
+    await _clearCoverIf(photo);
+    return deleted;
+  }
+
+  /// A deleted photo must not stay the project's cover (the path would
+  /// point at a file that is about to go).
+  Future<void> _clearCoverIf(ProjectPhoto photo) async {
+    try {
+      final projects = ref.read(projectsRepositoryProvider);
+      final project = await projects.getProject(projectId);
+      if (project?.coverPhotoPath != photo.storagePath) return;
+      await projects.setCoverPhoto(projectId, null);
+      ref.invalidate(photoProjectProvider(projectId));
+    } catch (_) {
+      // note: a stale cover path only shows an empty cover; not worth failing the delete
+    }
   }
 
   /// Undo of [remove].
-  Future<void> restore(ProjectPhoto photo) async {
+  Future<void> restore(DeletedPhoto deleted) async {
     try {
       await future;
     } catch (_) {
       // a failed list load must not block the undo
     }
-    final back = await ref.read(projectPhotosRepositoryProvider).restorePhoto(photo);
+    final back = await ref
+        .read(projectPhotosRepositoryProvider)
+        .restorePhoto(deleted);
     _sorted([..._current, back]);
     ref.invalidate(projectPairsProvider(projectId));
   }

@@ -37,6 +37,7 @@ abstract interface class TaskFormRepository {
     TaskDraft draft, {
     required String category,
     required DateTime today,
+    TaskOrigin? currentOrigin,
   });
 }
 
@@ -160,10 +161,18 @@ class SupabaseTaskFormRepository implements TaskFormRepository {
     TaskDraft draft, {
     required String category,
     required DateTime today,
+    TaskOrigin? currentOrigin,
   }) async {
     await _client
         .from('maintenance_tasks')
-        .update(draft.toFields(today: today, category: category, editing: true))
+        .update(
+          draft.toFields(
+            today: today,
+            category: category,
+            editing: true,
+            currentOrigin: currentOrigin,
+          ),
+        )
         .eq('id', taskId);
   }
 }

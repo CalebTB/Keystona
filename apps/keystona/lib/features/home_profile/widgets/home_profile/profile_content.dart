@@ -54,7 +54,10 @@ class ProfileContent extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: a.of(AuroraSpacing.space9),
       children: [
-        ProfileCover(photoUrl: overview.exteriorPhotoSignedUrl),
+        ProfileCover(
+          photoUrl: overview.exteriorPhotoSignedUrl,
+          cacheKey: overview.property.exteriorPhotoPath,
+        ),
         ProfileHeader(
           eyebrow: HomeProfileCopy.eyebrow(property),
           address: property.addressLine1,

@@ -17,6 +17,8 @@ class ProjectDonePair extends StatelessWidget {
     super.key,
     required this.beforeUrl,
     required this.afterUrl,
+    this.beforeKey,
+    this.afterKey,
     required this.beforeLabel,
     required this.afterLabel,
     required this.onTap,
@@ -24,6 +26,10 @@ class ProjectDonePair extends StatelessWidget {
 
   final String? beforeUrl;
   final String? afterUrl;
+
+  /// Storage paths: stable cache keys while the signed URLs change.
+  final String? beforeKey;
+  final String? afterKey;
 
   /// "BEFORE · DAY 1".
   final String beforeLabel;
@@ -47,6 +53,7 @@ class ProjectDonePair extends StatelessWidget {
                 Expanded(
                   child: _Half(
                     url: beforeUrl,
+                    cacheKey: beforeKey,
                     pill: _Pill(label: beforeLabel, after: false),
                   ),
                 ),
@@ -54,6 +61,7 @@ class ProjectDonePair extends StatelessWidget {
                 Expanded(
                   child: _Half(
                     url: afterUrl,
+                    cacheKey: afterKey,
                     pill: _Pill(label: afterLabel, after: true),
                   ),
                 ),
@@ -85,9 +93,10 @@ class ProjectDonePair extends StatelessWidget {
 }
 
 class _Half extends StatelessWidget {
-  const _Half({required this.url, required this.pill});
+  const _Half({required this.url, required this.pill, this.cacheKey});
 
   final String? url;
+  final String? cacheKey;
   final Widget pill;
 
   @override
@@ -99,6 +108,7 @@ class _Half extends StatelessWidget {
         cell: a.of(AuroraProjectSizes.coverGridCell),
         radius: BorderRadius.zero,
         imageUrl: url,
+        cacheKey: cacheKey,
         child: Align(
           alignment: Alignment.topLeft,
           child: Padding(padding: a.all(AuroraSpacing.space3), child: pill),

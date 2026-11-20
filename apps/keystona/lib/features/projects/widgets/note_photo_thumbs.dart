@@ -41,6 +41,7 @@ class NotePhotoThumbs extends StatelessWidget {
                   ? const ColoredBox(color: AuroraColors.inkDisabledFill)
                   : CachedNetworkImage(
                       imageUrl: _url(p)!,
+                      cacheKey: p.thumbnailPath ?? p.storagePath,
                       fit: BoxFit.cover,
                       placeholder: (_, _) =>
                           const ColoredBox(color: AuroraColors.inkDisabledFill),

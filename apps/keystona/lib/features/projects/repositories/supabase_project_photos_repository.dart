@@ -28,8 +28,9 @@ class SupabaseProjectPhotosRepository implements ProjectPhotosRepository {
         .order('taken_at', ascending: false, nullsFirst: false)
         .order('created_at', ascending: false);
     final rows = await (limit == null ? ordered : ordered.limit(limit));
-    final photos =
-        ProjectsContext.rows(rows).map(ProjectPhoto.fromJson).toList();
+    final photos = ProjectsContext.rows(
+      rows,
+    ).map(ProjectPhoto.fromJson).toList();
     return _withUrls(photos);
   }
 
@@ -98,30 +99,40 @@ class SupabaseProjectPhotosRepository implements ProjectPhotosRepository {
     final base = const Uuid().v4();
     final folder = '$userId/$propertyId/$projectId';
     final path = '$folder/$base.$ext';
-    final thumbPath = thumbnailBytes == null ? null : '$folder/thumb_$base.$ext';
+    final thumbPath = thumbnailBytes == null
+        ? null
+        : '$folder/thumb_$base.$ext';
 
     final storage = _ctx.client.storage.from(bucket);
-    await storage.uploadBinary(path, bytes,
-        fileOptions: FileOptions(contentType: contentType));
+    await storage.uploadBinary(
+      path,
+      bytes,
+      fileOptions: FileOptions(contentType: contentType),
+    );
     try {
       if (thumbPath != null) {
-        await storage.uploadBinary(thumbPath, thumbnailBytes!,
-            fileOptions: FileOptions(contentType: contentType));
+        await storage.uploadBinary(
+          thumbPath,
+          thumbnailBytes!,
+          fileOptions: FileOptions(contentType: contentType),
+        );
       }
       final row = await _ctx.client
           .from('project_photos')
-          .insert(normalizeWrite({
-            'project_id': projectId,
-            'user_id': userId,
-            'storage_path': path,
-            'thumbnail_path': thumbPath,
-            'photo_type': photoType,
-            'phase_id': phaseId,
-            'room_tag': roomTag,
-            'caption': caption,
-            'taken_at': takenAt ?? DateTime.now(),
-            'note_id': noteId,
-          }))
+          .insert(
+            normalizeWrite({
+              'project_id': projectId,
+              'user_id': userId,
+              'storage_path': path,
+              'thumbnail_path': thumbPath,
+              'photo_type': photoType,
+              'phase_id': phaseId,
+              'room_tag': roomTag,
+              'caption': caption,
+              'taken_at': takenAt ?? DateTime.now(),
+              'note_id': noteId,
+            }),
+          )
           .select(ProjectsColumns.photo)
           .single();
       return (await _withUrls([ProjectPhoto.fromJson(row)])).first;
@@ -131,7 +142,13 @@ class SupabaseProjectPhotosRepository implements ProjectPhotosRepository {
     }
   }
 
-  static const _protected = {'id', 'user_id', 'project_id', 'storage_path', 'thumbnail_path'};
+  static const _protected = {
+    'id',
+    'user_id',
+    'project_id',
+    'storage_path',
+    'thumbnail_path',
+  };
 
   @override
   Future<ProjectPhoto> updatePhoto(
@@ -140,10 +157,12 @@ class SupabaseProjectPhotosRepository implements ProjectPhotosRepository {
   ) async {
     final row = await _ctx.client
         .from('project_photos')
-        .update(normalizeWrite({
-          for (final e in data.entries)
-            if (!_protected.contains(e.key)) e.key: e.value,
-        }))
+        .update(
+          normalizeWrite({
+            for (final e in data.entries)
+              if (!_protected.contains(e.key)) e.key: e.value,
+          }),
+        )
         .eq('id', photoId)
         .select(ProjectsColumns.photo)
         .single();
@@ -151,29 +170,76 @@ class SupabaseProjectPhotosRepository implements ProjectPhotosRepository {
   }
 
   @override
-  Future<void> deletePhoto(String photoId) async {
-    await _ctx.client.from('project_photos').delete().eq('id', photoId);
+  Future<DeletedPhoto> deletePhoto(ProjectPhoto photo) async {
+    // Read what the delete will take with it BEFORE deleting: the pair rows
+    // that reference the photo (before: cascades, after: set to null) and
+    // the photo's sort_order.
+    final pairRows = await _ctx.client
+        .from('project_photo_pairs')
+        .select(ProjectsColumns.pair)
+        .or('before_photo_id.eq.${photo.id},after_photo_id.eq.${photo.id}');
+    final photoRow = await _ctx.client
+        .from('project_photos')
+        .select('sort_order')
+        .eq('id', photo.id)
+        .maybeSingle();
+    final pairs = ProjectsContext.rows(
+      pairRows,
+    ).map(PhotoPair.fromJson).toList();
+    final sortOrder = (photoRow?['sort_order'] as num?)?.toInt() ?? 0;
+    await _ctx.client.from('project_photos').delete().eq('id', photo.id);
+    return DeletedPhoto(photo: photo, sortOrder: sortOrder, pairs: pairs);
   }
 
   @override
-  Future<ProjectPhoto> restorePhoto(ProjectPhoto photo) async {
+  Future<ProjectPhoto> restorePhoto(DeletedPhoto deleted) async {
+    final photo = deleted.photo;
     final row = await _ctx.client
         .from('project_photos')
-        .insert(normalizeWrite({
-          'id': photo.id,
-          'project_id': photo.projectId,
-          'user_id': _ctx.userId(),
-          'storage_path': photo.storagePath,
-          'thumbnail_path': photo.thumbnailPath,
-          'photo_type': photo.photoType,
-          'phase_id': photo.phaseId,
-          'room_tag': photo.roomTag,
-          'caption': photo.caption,
-          'taken_at': photo.takenAt,
-          'note_id': photo.noteId,
-        }))
+        .insert(
+          normalizeWrite({
+            'id': photo.id,
+            'project_id': photo.projectId,
+            'user_id': _ctx.userId(),
+            'storage_path': photo.storagePath,
+            'thumbnail_path': photo.thumbnailPath,
+            'photo_type': photo.photoType,
+            'phase_id': photo.phaseId,
+            'room_tag': photo.roomTag,
+            'caption': photo.caption,
+            'taken_at': photo.takenAt,
+            'note_id': photo.noteId,
+            'pair_id': photo.pairId,
+            'sort_order': deleted.sortOrder,
+          }),
+        )
         .select(ProjectsColumns.photo)
         .single();
+    // The photo must exist before pairs can point at it again.
+    for (final pair in deleted.pairs) {
+      if (pair.beforePhotoId == photo.id) {
+        // Cascaded away with the photo: re-create the same row.
+        await _ctx.client
+            .from('project_photo_pairs')
+            .insert(
+              normalizeWrite({
+                'id': pair.id,
+                'project_id': pair.projectId,
+                'user_id': _ctx.userId(),
+                'before_photo_id': pair.beforePhotoId,
+                'after_photo_id': pair.afterPhotoId,
+                'name': pair.name,
+                'created_at': pair.createdAt,
+              }),
+            );
+      } else {
+        // The photo was the after: the pair survived with a null after.
+        await _ctx.client
+            .from('project_photo_pairs')
+            .update({'after_photo_id': photo.id})
+            .eq('id', pair.id);
+      }
+    }
     return (await _withUrls([ProjectPhoto.fromJson(row)])).first;
   }
 
@@ -198,7 +264,8 @@ class SupabaseProjectPhotosRepository implements ProjectPhotosRepository {
         .not('note_id', 'is', null)
         .order('created_at', ascending: true);
     final photos = await _withUrls(
-        ProjectsContext.rows(rows).map(ProjectPhoto.fromJson).toList());
+      ProjectsContext.rows(rows).map(ProjectPhoto.fromJson).toList(),
+    );
     final byNote = <String, List<ProjectPhoto>>{};
     for (final p in photos) {
       byNote.putIfAbsent(p.noteId!, () => []).add(p);
@@ -221,7 +288,8 @@ class SupabaseProjectPhotosRepository implements ProjectPhotosRepository {
   Future<void> _tag(String photoId, String type) async {
     await _ctx.client
         .from('project_photos')
-        .update({'photo_type': type}).eq('id', photoId);
+        .update({'photo_type': type})
+        .eq('id', photoId);
   }
 
   @override

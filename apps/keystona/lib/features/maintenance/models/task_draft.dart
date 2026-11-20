@@ -244,11 +244,16 @@ class TaskDraft {
 
   /// Columns written on create and on edit. [category] is the item's category
   /// on create and the task's own on edit.
+  ///
+  /// On edit, [currentOrigin] is the task's saved `task_origin`; it decides
+  /// whether the origin follows the recurrence (see [originOnEdit]).
   Map<String, dynamic> toFields({
     required DateTime today,
     required String category,
     required bool editing,
+    TaskOrigin? currentOrigin,
   }) {
+    final editedOrigin = editing ? originOnEdit(currentOrigin) : null;
     final item = link!;
     final trimmedNotes = notes.trim();
     return {
@@ -268,6 +273,21 @@ class TaskDraft {
           ? item.id
           : null,
       if (!editing || remindTouched) 'reminder_days_before': remindDays,
+      if (editedOrigin != null) 'task_origin': editedOrigin.value,
+    };
+  }
+
+  /// The origin to save when editing a task that is [current]. The origin
+  /// follows the recurrence ([origin]) unless the task is a system one
+  /// (generated, seasonal, climate): those keep theirs, except that a task
+  /// that no longer repeats becomes one-time. Null = leave the column alone.
+  TaskOrigin? originOnEdit(TaskOrigin? current) {
+    if (frequency == TaskFrequency.once) {
+      return current == TaskOrigin.oneTime ? null : TaskOrigin.oneTime;
+    }
+    return switch (current) {
+      null || TaskOrigin.oneTime => TaskOrigin.custom,
+      _ => null,
     };
   }
 

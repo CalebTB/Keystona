@@ -67,7 +67,7 @@ class DocumentPreviewCard extends ConsumerWidget {
                   right: 0,
                   child: FractionallySizedBox(
                     widthFactor: AuroraDocsCSizes.previewPaperWidthFactor,
-                    child: _Paper(thumbnailUrl: thumbnail),
+                    child: _Paper(thumbnailUrl: thumbnail, cacheKey: path),
                   ),
                 ),
                 Positioned(
@@ -123,9 +123,12 @@ class _GridPainter extends CustomPainter {
 }
 
 class _Paper extends StatelessWidget {
-  const _Paper({required this.thumbnailUrl});
+  const _Paper({required this.thumbnailUrl, this.cacheKey});
 
   final String? thumbnailUrl;
+
+  /// The thumbnail's storage path: stable while the signed URL changes.
+  final String? cacheKey;
 
   /// Widths of the placeholder text lines, as fractions of the page width.
   /// Title lines are darker; the rest are body text.
@@ -165,6 +168,7 @@ class _Paper extends StatelessWidget {
         child: url != null
             ? CachedNetworkImage(
                 imageUrl: url,
+                cacheKey: cacheKey,
                 fit: BoxFit.cover,
                 alignment: Alignment.topCenter,
                 errorWidget: (_, _, _) => const SizedBox.shrink(),

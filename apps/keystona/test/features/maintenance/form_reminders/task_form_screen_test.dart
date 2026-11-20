@@ -330,6 +330,7 @@ void main() {
       final saved = repo.updated.single;
       expect(saved.id, 't-1');
       expect(saved.category, 'hvac');
+      expect(saved.currentOrigin, savedTask().taskOrigin);
       expect(saved.draft.name, 'Replace the filter');
       expect(saved.draft.remindTouched, isFalse);
       expect(find.byType(TaskFormScreen), findsNothing);

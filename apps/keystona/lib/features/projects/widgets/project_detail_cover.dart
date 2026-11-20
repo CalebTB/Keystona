@@ -17,9 +17,11 @@ class ProjectDetailCover extends StatelessWidget {
     super.key,
     required this.onAddPhoto,
     this.imageUrl,
+    this.cacheKey,
   });
 
   final String? imageUrl;
+  final String? cacheKey;
   final VoidCallback onAddPhoto;
 
   @override
@@ -35,6 +37,7 @@ class ProjectDetailCover extends StatelessWidget {
           cell: a.of(AuroraProjectSizes.coverGridCell),
           radius: AuroraRadius.xl,
           imageUrl: imageUrl,
+          cacheKey: cacheKey,
           borderColor: AuroraColors.inkBorder,
           child: Align(
             alignment: Alignment.bottomRight,

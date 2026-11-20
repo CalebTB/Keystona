@@ -10,15 +10,20 @@ import 'item_photo_image.dart';
 /// One photo full screen on a dark ground, pinch to zoom, with a close
 /// button. Open it with [show].
 class ItemPhotoFullScreen extends StatelessWidget {
-  const ItemPhotoFullScreen({super.key, required this.url});
+  const ItemPhotoFullScreen({super.key, required this.url, this.cacheKey});
 
   final String url;
+  final String? cacheKey;
 
-  static Future<void> show(BuildContext context, String url) {
+  static Future<void> show(
+    BuildContext context,
+    String url, {
+    String? cacheKey,
+  }) {
     return Navigator.of(context).push(
       MaterialPageRoute<void>(
         fullscreenDialog: true,
-        builder: (_) => ItemPhotoFullScreen(url: url),
+        builder: (_) => ItemPhotoFullScreen(url: url, cacheKey: cacheKey),
       ),
     );
   }
@@ -31,7 +36,13 @@ class ItemPhotoFullScreen extends StatelessWidget {
       body: Stack(
         fit: StackFit.expand,
         children: [
-          InteractiveViewer(child: ItemPhotoImage(url: url, fit: BoxFit.contain)),
+          InteractiveViewer(
+            child: ItemPhotoImage(
+              url: url,
+              cacheKey: cacheKey,
+              fit: BoxFit.contain,
+            ),
+          ),
           SafeArea(
             child: Align(
               alignment: Alignment.topRight,

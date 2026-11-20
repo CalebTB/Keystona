@@ -40,6 +40,7 @@ class SupabaseSystemPhotosRepository implements SystemPhotosRepository {
     return SystemPhotoSummary(
       count: rows.length,
       heroUrl: url,
+      heroPath: hero['file_path'] as String?,
       heroType: hero['photo_type'] as String?,
     );
   }

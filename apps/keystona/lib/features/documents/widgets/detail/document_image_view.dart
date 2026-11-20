@@ -51,7 +51,10 @@ class _DocumentImageViewState extends ConsumerState<DocumentImageView> {
           );
         }
         return PhotoView(
-          imageProvider: CachedNetworkImageProvider(url),
+          imageProvider: CachedNetworkImageProvider(
+            url,
+            cacheKey: widget.filePath,
+          ),
           minScale: PhotoViewComputedScale.contained,
           maxScale: PhotoViewComputedScale.covered * DocumentImageView.maxZoom,
           backgroundDecoration: const BoxDecoration(color: AuroraColors.ink),

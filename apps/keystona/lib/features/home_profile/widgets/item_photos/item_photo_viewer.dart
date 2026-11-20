@@ -19,6 +19,7 @@ class ItemPhotoViewer extends StatelessWidget {
     super.key,
     required this.tag,
     required this.url,
+    this.cacheKey,
     required this.onExpand,
     required this.onStep,
     required this.onLongPress,
@@ -26,6 +27,7 @@ class ItemPhotoViewer extends StatelessWidget {
 
   final String tag;
   final String? url;
+  final String? cacheKey;
   final VoidCallback onExpand;
 
   /// Called with 1 (next) or -1 (previous).
@@ -48,7 +50,9 @@ class ItemPhotoViewer extends StatelessWidget {
           ItemPhotoTile(
             tag: tag,
             aspectRatio: AuroraHomeCSizes.viewerAspect,
-            image: url == null ? null : ItemPhotoImage(url: url!),
+            image: url == null
+                ? null
+                : ItemPhotoImage(url: url!, cacheKey: cacheKey),
           ),
           Positioned(
             right: inset,

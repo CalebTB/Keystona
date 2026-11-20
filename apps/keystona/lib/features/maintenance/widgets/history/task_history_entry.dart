@@ -83,7 +83,7 @@ class TaskHistoryEntryView extends StatelessWidget {
               runSpacing: a.of(AuroraSpacing.space3),
               children: [
                 for (final p in entry.photos)
-                  _Thumb(url: p.url, label: p.kind?.value),
+                  _Thumb(url: p.url, cacheKey: p.path, label: p.kind?.value),
               ],
             ),
           ],
@@ -121,9 +121,12 @@ class TaskHistoryEntryView extends StatelessWidget {
 }
 
 class _Thumb extends StatelessWidget {
-  const _Thumb({required this.url, this.label});
+  const _Thumb({required this.url, required this.cacheKey, this.label});
 
   final String? url;
+
+  /// The storage path: stable while the signed URL changes.
+  final String cacheKey;
   final String? label;
 
   @override
@@ -145,6 +148,7 @@ class _Thumb extends StatelessWidget {
               ? placeholder
               : CachedNetworkImage(
                   imageUrl: url!,
+                  cacheKey: cacheKey,
                   fit: BoxFit.cover,
                   placeholder: (_, _) => placeholder,
                   errorWidget: (_, _, _) => placeholder,

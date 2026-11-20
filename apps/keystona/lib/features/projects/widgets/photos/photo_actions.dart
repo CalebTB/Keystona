@@ -70,10 +70,14 @@ abstract final class PhotoActions {
       final saved = await c
           .read(projectPhotosProvider(projectId).notifier)
           .add(shot, photoType: photoType, phaseId: phaseId);
-      if (context.mounted) SnackbarService.showSuccess(context, PhotosCopy.photoAdded);
+      if (context.mounted) {
+        SnackbarService.showSuccess(context, PhotosCopy.photoAdded);
+      }
       return saved;
     } catch (_) {
-      if (context.mounted) SnackbarService.showError(context, PhotosCopy.uploadFailed);
+      if (context.mounted) {
+        SnackbarService.showError(context, PhotosCopy.uploadFailed);
+      }
       return null;
     }
   }
@@ -100,7 +104,10 @@ abstract final class PhotoActions {
   }
 
   /// Add-photo sheet (type + source), then upload.
-  static Future<ProjectPhoto?> add(BuildContext context, String projectId) async {
+  static Future<ProjectPhoto?> add(
+    BuildContext context,
+    String projectId,
+  ) async {
     if (!ensureOnline(context)) return null;
     final choice = await showPhotoUploadTypeSheet(context);
     if (choice == null || !context.mounted) return null;
@@ -127,9 +134,13 @@ abstract final class PhotoActions {
     final text = await showPhotoCaptionSheet(context, initial: photo.caption);
     if (text == null || !context.mounted) return;
     try {
-      await c.read(projectPhotosProvider(projectId).notifier).setCaption(photo.id, text);
+      await c
+          .read(projectPhotosProvider(projectId).notifier)
+          .setCaption(photo.id, text);
     } catch (_) {
-      if (context.mounted) SnackbarService.showError(context, PhotosCopy.saveFailed);
+      if (context.mounted) {
+        SnackbarService.showError(context, PhotosCopy.saveFailed);
+      }
     }
   }
 
@@ -143,10 +154,13 @@ abstract final class PhotoActions {
     final c = ProviderScope.containerOf(context, listen: false);
     final notifier = c.read(projectPhotosProvider(projectId).notifier);
     final repo = c.read(projectPhotosRepositoryProvider);
+    final DeletedPhoto deleted;
     try {
-      await notifier.remove(photo);
+      deleted = await notifier.remove(photo);
     } catch (_) {
-      if (context.mounted) SnackbarService.showError(context, PhotosCopy.saveFailed);
+      if (context.mounted) {
+        SnackbarService.showError(context, PhotosCopy.saveFailed);
+      }
       return false;
     }
     var undone = false;
@@ -161,7 +175,9 @@ abstract final class PhotoActions {
         onUndo: () async {
           undone = true;
           try {
-            await c.read(projectPhotosProvider(projectId).notifier).restore(photo);
+            await c
+                .read(projectPhotosProvider(projectId).notifier)
+                .restore(deleted);
           } catch (_) {
             // the row is gone for good; the files go with the timer's twin
             undone = false;
@@ -173,7 +189,10 @@ abstract final class PhotoActions {
     return true;
   }
 
-  static Future<void> _purge(ProjectPhotosRepository repo, ProjectPhoto photo) async {
+  static Future<void> _purge(
+    ProjectPhotosRepository repo,
+    ProjectPhoto photo,
+  ) async {
     try {
       await repo.purgePhotoFiles(photo);
     } catch (_) {
@@ -191,14 +210,18 @@ abstract final class PhotoActions {
     if (!ensureOnline(context)) return false;
     final c = ProviderScope.containerOf(context, listen: false);
     try {
-      await c.read(projectsRepositoryProvider).setCoverPhoto(projectId, clear ? null : photo.storagePath);
+      await c
+          .read(projectsRepositoryProvider)
+          .setCoverPhoto(projectId, clear ? null : photo.storagePath);
       c.invalidate(photoProjectProvider(projectId));
       if (context.mounted && !clear) {
         SnackbarService.showSuccess(context, PhotosCopy.coverSet);
       }
       return true;
     } catch (_) {
-      if (context.mounted) SnackbarService.showError(context, PhotosCopy.saveFailed);
+      if (context.mounted) {
+        SnackbarService.showError(context, PhotosCopy.saveFailed);
+      }
       return false;
     }
   }

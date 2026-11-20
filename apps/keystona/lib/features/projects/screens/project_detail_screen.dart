@@ -250,6 +250,7 @@ class _Body extends StatelessWidget {
         gap,
         ProjectDetailCover(
           imageUrl: data.coverUrl,
+          cacheKey: data.project.coverPhotoPath,
           onAddPhoto: () => context.push(ProjectRoutes.photos(data.project.id)),
         ),
         if (view.hasSummary) ...[gap, ProjectSummaryCard(view: view)],

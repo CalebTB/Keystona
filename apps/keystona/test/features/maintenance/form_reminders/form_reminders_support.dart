@@ -100,11 +100,12 @@ class SavedCreate {
 }
 
 class SavedUpdate {
-  SavedUpdate(this.id, this.draft, this.category);
+  SavedUpdate(this.id, this.draft, this.category, [this.currentOrigin]);
 
   final String id;
   final TaskDraft draft;
   final String category;
+  final TaskOrigin? currentOrigin;
 }
 
 class FakeTaskFormRepository implements TaskFormRepository {
@@ -155,10 +156,11 @@ class FakeTaskFormRepository implements TaskFormRepository {
     TaskDraft draft, {
     required String category,
     required DateTime today,
+    TaskOrigin? currentOrigin,
   }) async {
     final e = saveError;
     if (e != null) throw e;
-    updated.add(SavedUpdate(taskId, draft, category));
+    updated.add(SavedUpdate(taskId, draft, category, currentOrigin));
   }
 }
 

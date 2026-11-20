@@ -1045,24 +1045,46 @@ class FakeProjectPhotosRepository extends _FakeBase
   }
 
   @override
-  Future<void> deletePhoto(String photoId) async {
+  Future<DeletedPhoto> deletePhoto(ProjectPhoto photo) async {
     _check();
-    photos.removeWhere((p) => p.id == photoId);
-    pairs.removeWhere((p) => p.beforePhotoId == photoId);
+    final deleted = DeletedPhoto(
+      photo: photo,
+      sortOrder: 3,
+      pairs: [
+        for (final p in pairs)
+          if (p.beforePhotoId == photo.id || p.afterPhotoId == photo.id) p,
+      ],
+    );
+    photos.removeWhere((p) => p.id == photo.id);
+    pairs.removeWhere((p) => p.beforePhotoId == photo.id);
     for (var i = 0; i < pairs.length; i++) {
-      if (pairs[i].afterPhotoId == photoId) {
+      if (pairs[i].afterPhotoId == photo.id) {
         pairs[i] = PhotoPair.fromJson({
           ...pairs[i].toJson(),
           'after_photo_id': null,
         });
       }
     }
+    return deleted;
   }
 
+  /// `sort_order` of the last restored photo.
+  int? restoredSortOrder;
+
   @override
-  Future<ProjectPhoto> restorePhoto(ProjectPhoto photo) async {
+  Future<ProjectPhoto> restorePhoto(DeletedPhoto deleted) async {
     _check();
+    final photo = deleted.photo;
     photos.add(photo);
+    restoredSortOrder = deleted.sortOrder;
+    for (final pair in deleted.pairs) {
+      final i = pairs.indexWhere((p) => p.id == pair.id);
+      if (i < 0) {
+        pairs.add(pair);
+      } else {
+        pairs[i] = pairs[i].copyWith(afterPhotoId: photo.id);
+      }
+    }
     return _signed(photo);
   }
 

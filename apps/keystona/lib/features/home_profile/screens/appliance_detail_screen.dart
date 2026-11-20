@@ -292,7 +292,9 @@ class _Body extends ConsumerWidget {
           ),
           subtitle: model.isEmpty ? null : model,
           photoTag: ApplianceCopy.unitTag,
-          photoImage: heroUrl == null ? null : ItemPhotoImage(url: heroUrl),
+          photoImage: heroUrl == null
+              ? null
+              : ItemPhotoImage(url: heroUrl, cacheKey: heroPhoto?.filePath),
           photoBadge: (photos?.count ?? 0) == 0
               ? ApplianceCopy.addPhotoBadge
               : ApplianceCopy.photoBadge(photos!.count),

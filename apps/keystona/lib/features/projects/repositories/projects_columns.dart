@@ -55,7 +55,7 @@ abstract final class ProjectsColumns {
 
   static const documentLink =
       'id, project_id, document_id, link_type, linked_by, contact_id, '
-      'created_at, documents(name, created_at, document_types(name))';
+      'created_at, documents!inner(name, created_at, document_types(name))';
 
   static const step =
       'id, project_id, phase_id, user_id, title, kind, due_date, done_at, '

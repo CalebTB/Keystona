@@ -142,6 +142,8 @@ class _HomeEditBodyState extends State<HomeEditBody> {
                           _Photo(
                             form: _form,
                             photoUrl: widget.overview.exteriorPhotoSignedUrl,
+                            cacheKey:
+                                widget.overview.property.exteriorPhotoPath,
                             onPick: _pickPhoto,
                           ),
                           AddressSection(form: _form),
@@ -170,11 +172,13 @@ class _Photo extends StatelessWidget {
   const _Photo({
     required this.form,
     required this.photoUrl,
+    required this.cacheKey,
     required this.onPick,
   });
 
   final HomeEditForm form;
   final String? photoUrl;
+  final String? cacheKey;
   final VoidCallback onPick;
 
   @override
@@ -189,6 +193,7 @@ class _Photo extends StatelessWidget {
           listenable: form,
           builder: (context, _) => EditPhotoRow(
             photoUrl: photoUrl,
+            cacheKey: cacheKey,
             localPhoto: form.photo,
             onPick: onPick,
           ),

@@ -53,9 +53,16 @@ class SupabasePropertyRepository implements PropertyRepository {
   @override
   Future<void> save(String propertyId, PropertyEdits edits) async {
     String? photoPath;
+    String? oldPath;
     final photo = edits.newPhoto;
     final user = _client.auth.currentUser;
     if (photo != null && user != null) {
+      final current = await _client
+          .from('properties')
+          .select('exterior_photo_path')
+          .eq('id', propertyId)
+          .maybeSingle();
+      oldPath = current?['exterior_photo_path'] as String?;
       final extension = photo.path.split('.').last;
       photoPath = '${user.id}/${const Uuid().v4()}.$extension';
       await _client.storage.from(_bucket).upload(photoPath, photo);
@@ -64,5 +71,13 @@ class SupabasePropertyRepository implements PropertyRepository {
         .from('properties')
         .update(edits.toColumns(photoPath: photoPath))
         .eq('id', propertyId);
+    // The new photo is saved: the replaced object has no row any more.
+    if (photoPath != null && oldPath != null && oldPath != photoPath) {
+      try {
+        await _client.storage.from(_bucket).remove([oldPath]);
+      } catch (_) {
+        // note: an orphaned file is harmless; the save already succeeded
+      }
+    }
   }
 }

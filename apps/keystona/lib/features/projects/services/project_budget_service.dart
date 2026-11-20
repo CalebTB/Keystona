@@ -335,21 +335,26 @@ abstract final class ProjectBudgetService {
   // ── Paperwork ────────────────────────────────────────────────────────────
 
   /// Purchases without a receipt. Lines on a trip are reported once per trip
-  /// (the receipt belongs to the trip).
+  /// (the receipt belongs to the trip). A receipt whose document was deleted
+  /// counts as missing: pass [liveDocumentIds] (every referenced document
+  /// that still exists); null trusts every id.
   static List<MissingPaperwork> missingReceipts(
     List<ProjectBudgetItem> items,
-    List<ProjectTrip> trips,
-  ) {
+    List<ProjectTrip> trips, {
+    Set<String>? liveDocumentIds,
+  }) {
+    bool has(String? id) =>
+        id != null && (liveDocumentIds == null || liveDocumentIds.contains(id));
     final tripById = {for (final t in trips) t.id: t};
     final seenTrips = <String>{};
     final missing = <MissingPaperwork>[];
     final sorted = [...items]..sort((a, b) => b.date.compareTo(a.date));
     for (final i in sorted) {
       if (i.isReturn || toCents(i.amount) <= 0) continue;
-      if (i.receiptDocumentId != null) continue;
+      if (has(i.receiptDocumentId)) continue;
       final trip = i.tripId == null ? null : tripById[i.tripId];
       if (trip != null) {
-        if (trip.receiptDocumentId != null) continue;
+        if (has(trip.receiptDocumentId)) continue;
         if (!seenTrips.add(trip.id)) continue;
         missing.add(MissingPaperwork(
           kind: 'receipt',

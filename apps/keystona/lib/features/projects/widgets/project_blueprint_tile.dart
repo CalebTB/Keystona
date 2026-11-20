@@ -15,6 +15,7 @@ class ProjectBlueprintTile extends StatelessWidget {
     required this.cell,
     required this.radius,
     this.imageUrl,
+    this.cacheKey,
     this.borderColor = AuroraProjectColors.thumbBorder,
     this.child,
   });
@@ -23,6 +24,9 @@ class ProjectBlueprintTile extends StatelessWidget {
   final double cell;
   final BorderRadius radius;
   final String? imageUrl;
+
+  /// The photo's storage path: stable while the signed URL changes.
+  final String? cacheKey;
   final Color borderColor;
   final Widget? child;
 
@@ -45,6 +49,7 @@ class ProjectBlueprintTile extends StatelessWidget {
             else
               CachedNetworkImage(
                 imageUrl: url,
+                cacheKey: cacheKey,
                 fit: BoxFit.cover,
                 placeholder: (_, _) => CustomPaint(painter: _GridPainter(cell)),
                 errorWidget: (_, _, _) =>

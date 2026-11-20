@@ -221,6 +221,64 @@ void main() {
     });
   });
 
+  group('task_origin on edit', () {
+    Map<String, dynamic> edit(TaskDraft d, TaskOrigin? current) => d.toFields(
+      today: kToday,
+      category: 'hvac',
+      editing: true,
+      currentOrigin: current,
+    );
+
+    final once = TaskDraft.fromTask(
+      savedTask(),
+      link: furnace,
+    ).copyWith(frequency: TaskFrequency.once);
+    final repeating = once.copyWith(frequency: TaskFrequency.yearly);
+
+    test('one-time switched to recurring becomes custom', () {
+      expect(edit(repeating, TaskOrigin.oneTime)['task_origin'], 'custom');
+    });
+
+    test(
+      'recurring switched to one-time becomes one_time, even a system task',
+      () {
+        expect(edit(once, TaskOrigin.custom)['task_origin'], 'one_time');
+        expect(
+          edit(once, TaskOrigin.systemGenerated)['task_origin'],
+          'one_time',
+        );
+      },
+    );
+
+    test('system origins are kept while the task still repeats', () {
+      for (final o in [
+        TaskOrigin.systemGenerated,
+        TaskOrigin.seasonal,
+        TaskOrigin.climateTriggered,
+        TaskOrigin.custom,
+      ]) {
+        expect(
+          edit(repeating, o).containsKey('task_origin'),
+          isFalse,
+          reason: '$o',
+        );
+      }
+    });
+
+    test('unchanged one-time stays untouched; create path unaffected', () {
+      expect(
+        edit(once, TaskOrigin.oneTime).containsKey('task_origin'),
+        isFalse,
+      );
+      final created = repeating.toFields(
+        today: kToday,
+        category: 'hvac',
+        editing: false,
+      );
+      expect(created.containsKey('task_origin'), isFalse);
+    });
+  });
+
   group('edit mode seed', () {
     test('fills every field from the saved task', () {
       final d = TaskDraft.fromTask(savedTask(), link: furnace);

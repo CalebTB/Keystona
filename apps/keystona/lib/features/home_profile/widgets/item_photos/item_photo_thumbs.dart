@@ -45,7 +45,10 @@ class ItemPhotoThumbs extends StatelessWidget {
             onTap: () => onSelect(i),
             image: photos.urlOf(photos.photos[i]) == null
                 ? null
-                : ItemPhotoImage(url: photos.urlOf(photos.photos[i])!),
+                : ItemPhotoImage(
+                    url: photos.urlOf(photos.photos[i])!,
+                    cacheKey: photos.photos[i].filePath,
+                  ),
           ),
       ],
     );

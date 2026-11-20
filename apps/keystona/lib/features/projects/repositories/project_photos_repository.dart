@@ -10,6 +10,24 @@ import '../models/project_photo.dart';
 /// paths). Photos, pairs are HARD deleted; Undo = re-insert. Deleting a photo
 /// is two steps so Undo works: [deletePhoto] removes the row only, and
 /// [purgePhotoFiles] removes the files after the Undo window.
+/// What a photo delete took with it, so Undo can put everything back: the
+/// photo row (with its `pair_id`), its `sort_order`, and every before / after
+/// pair that referenced it (`before_photo_id` cascades, `after_photo_id`
+/// is set to null).
+class DeletedPhoto {
+  const DeletedPhoto({
+    required this.photo,
+    this.sortOrder = 0,
+    this.pairs = const [],
+  });
+
+  final ProjectPhoto photo;
+  final int sortOrder;
+
+  /// The pair rows as they were before the delete.
+  final List<PhotoPair> pairs;
+}
+
 abstract interface class ProjectPhotosRepository {
   /// Photos newest first (taken_at, else created), each with a signed URL for
   /// the original and the thumbnail, all signed in ONE batch call. [limit]
@@ -43,11 +61,12 @@ abstract interface class ProjectPhotosRepository {
 
   /// Removes the photo's row (pairs that used it change as the DB defines:
   /// a pair loses its after, a pair of the before is deleted). The files stay
-  /// until [purgePhotoFiles].
-  Future<void> deletePhoto(String photoId);
+  /// until [purgePhotoFiles]. Returns what Undo needs ([restorePhoto]).
+  Future<DeletedPhoto> deletePhoto(ProjectPhoto photo);
 
-  /// Undo of [deletePhoto]: re-inserts the row (same id and paths).
-  Future<ProjectPhoto> restorePhoto(ProjectPhoto photo);
+  /// Undo of [deletePhoto]: re-inserts the row (same id, paths, `pair_id`,
+  /// `sort_order`) and re-creates the pairs that referenced it.
+  Future<ProjectPhoto> restorePhoto(DeletedPhoto deleted);
 
   /// Removes the original and thumbnail files from storage.
   Future<void> purgePhotoFiles(ProjectPhoto photo);

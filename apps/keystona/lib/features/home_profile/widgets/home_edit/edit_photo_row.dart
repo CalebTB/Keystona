@@ -22,10 +22,14 @@ class EditPhotoRow extends StatelessWidget {
     super.key,
     required this.onPick,
     this.photoUrl,
+    this.cacheKey,
     this.localPhoto,
   });
 
   final String? photoUrl;
+
+  /// The photo's storage path: stable while the signed URL changes.
+  final String? cacheKey;
   final File? localPhoto;
   final VoidCallback onPick;
 
@@ -40,6 +44,7 @@ class EditPhotoRow extends StatelessWidget {
         : url != null
         ? CachedNetworkImage(
             imageUrl: url,
+            cacheKey: cacheKey,
             fit: BoxFit.cover,
             errorWidget: (_, _, _) => const SizedBox.shrink(),
           )

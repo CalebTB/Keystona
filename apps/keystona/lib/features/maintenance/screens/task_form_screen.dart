@@ -152,6 +152,7 @@ class _TaskFormScreenState extends ConsumerState<TaskFormScreen> {
           draft,
           category: existing?.category ?? draft.link!.category,
           today: _today,
+          currentOrigin: existing?.taskOrigin,
         );
         container.invalidate(taskDetailProvider(id));
       } else {

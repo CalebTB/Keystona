@@ -253,6 +253,8 @@ class _Pair extends StatelessWidget {
     return ProjectDonePair(
       beforeUrl: pair.before.signedUrl,
       afterUrl: pair.after.signedUrl,
+      beforeKey: pair.before.storagePath,
+      afterKey: pair.after.storagePath,
       beforeLabel: _label('BEFORE', pair.before, start),
       afterLabel: _label('AFTER', pair.after, start),
       onTap: () => context.push(

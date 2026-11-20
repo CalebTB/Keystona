@@ -132,17 +132,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             ],
           ),
           gap,
-          SettingsSection(
-            title: SettingsCopy.sectionApp,
-            rows: [
-              SettingsRow(
-                icon: CupertinoIcons.bell,
-                title: SettingsCopy.rowNotifications,
-                onTap: () => context.push(AppRoutes.settingsNotifications),
-              ),
-            ],
-          ),
-          gap,
+          // note: the Notifications row (AppRoutes.settingsNotifications) is
+          // hidden until Sprint 8 adds a preferences table; its toggles are
+          // not saved yet. The screen and route stay.
           SettingsSection(
             title: SettingsCopy.sectionSubscription,
             rows: [

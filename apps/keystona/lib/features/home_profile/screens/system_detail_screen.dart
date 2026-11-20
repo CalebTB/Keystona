@@ -184,6 +184,7 @@ class _SystemDetailScreenState extends ConsumerState<SystemDetailScreen> {
                 ? null
                 : CachedNetworkImage(
                     imageUrl: detail.photos.heroUrl!,
+                    cacheKey: detail.photos.heroPath,
                     fit: BoxFit.cover,
                     errorWidget: (_, _, _) => const SizedBox.shrink(),
                   ),

@@ -231,8 +231,15 @@ class _ItemPhotosScreenState extends ConsumerState<ItemPhotosScreen> {
           ItemPhotoViewer(
             tag: type.tag,
             url: url,
+            cacheKey: photo.filePath,
             onExpand: () {
-              if (url != null) ItemPhotoFullScreen.show(context, url);
+              if (url != null) {
+                ItemPhotoFullScreen.show(
+                  context,
+                  url,
+                  cacheKey: photo.filePath,
+                );
+              }
             },
             onStep: (d) =>
                 setState(() => _selected = (index + d) % data.count),
