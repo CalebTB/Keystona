@@ -8,6 +8,7 @@ import '../../subscription/providers/subscription_provider.dart';
 import '../models/document.dart';
 import '../models/document_quota.dart';
 import '../repositories/document_quota_repository.dart';
+import 'ocr_function_client.dart';
 import 'upload_files.dart';
 
 /// Everything the vault needs to store one new document.
@@ -124,9 +125,20 @@ class SupabaseDocumentUploadRepository implements DocumentUploadRepository {
       fileSizeBytes: await uploadFile.length(),
     );
     // The server's free-limit trigger (KL001) becomes a DocumentLimitException.
-    final response = await FreeLimits.mapServerLimit(
-      () => client.from('documents').insert(row).select(_columns).single(),
-    );
+    final Map<String, dynamic> response;
+    try {
+      response = await FreeLimits.mapServerLimit(
+        () => client.from('documents').insert(row).select(_columns).single(),
+      );
+    } catch (_) {
+      // No row points at the file: remove it so it is not left behind.
+      try {
+        await client.storage.from(_bucket).remove([path]);
+      } catch (_) {
+        // note: an orphaned file is harmless; the original error matters more
+      }
+      rethrow;
+    }
 
     // 6. OCR is secondary: never block the save on it.
     _requestOcr(response['id'] as String);
@@ -173,13 +185,6 @@ class SupabaseDocumentUploadRepository implements DocumentUploadRepository {
   static String _dateOnly(DateTime date) =>
       date.toIso8601String().split('T').first;
 
-  void _requestOcr(String documentId) {
-    try {
-      SupabaseService.client.functions
-          .invoke('process-document-ocr', body: {'document_id': documentId})
-          .ignore();
-    } catch (_) {
-      // Non-fatal: the document is saved either way.
-    }
-  }
+  void _requestOcr(String documentId) =>
+      requestStoredDocumentOcr(SupabaseService.client, documentId);
 }

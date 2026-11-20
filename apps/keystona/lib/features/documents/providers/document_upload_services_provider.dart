@@ -1,9 +1,12 @@
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../services/document_ocr_service.dart';
+import '../../../services/supabase_service.dart';
 import '../services/document_scanner.dart';
 import '../services/document_upload_repository.dart';
 import '../services/image_picker_document_scanner.dart';
+import '../services/ocr_function_client.dart';
+import '../services/ocr_item_lookup.dart';
 import '../services/scan_document_builder.dart';
 
 part 'document_upload_services_provider.g.dart';
@@ -19,8 +22,10 @@ ScanDocumentBuilder scanDocumentBuilder(Ref ref) => const ScanDocumentBuilder();
 
 /// Reads scanned pages. Override in tests.
 @Riverpod(keepAlive: true)
-DocumentOcrService documentOcrService(Ref ref) =>
-    const RemoteDocumentOcrService();
+DocumentOcrService documentOcrService(Ref ref) => RemoteDocumentOcrService(
+  client: SupabaseOcrFunctionClient(SupabaseService.client),
+  lookup: SupabaseOcrItemLookup(SupabaseService.client),
+);
 
 /// Stores a new document. Override in tests so nothing reaches Supabase.
 @Riverpod(keepAlive: true)

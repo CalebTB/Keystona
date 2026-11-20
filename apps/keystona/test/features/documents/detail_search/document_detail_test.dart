@@ -119,6 +119,27 @@ void main() {
     expect(find.text('Delete document'), findsOneWidget);
   });
 
+  for (final status in ['pending', 'processing', 'failed']) {
+    testWidgets('no Smart Scan tag while reading is $status', (tester) async {
+      await openScreen(
+        tester,
+        _screen(),
+        detailOverrides(
+          documents: DocumentsStore(
+            fixtureDocument(
+              ocrStatus: status,
+              metadata: const {'serial': '2103A47719'},
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      expect(find.text('WHAT IT SAYS'), findsOneWidget);
+      expect(find.text('READ BY SMART SCAN'), findsNothing);
+    });
+  }
+
   testWidgets('hides coverage and facts when the document has neither', (
     tester,
   ) async {

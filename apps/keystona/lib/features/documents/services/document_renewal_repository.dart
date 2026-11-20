@@ -9,6 +9,7 @@ import '../models/document_tags.dart';
 import '../models/document_upload_state.dart';
 import '../models/renewal_source.dart';
 import 'document_renewer.dart';
+import 'ocr_function_client.dart';
 import 'upload_files.dart';
 
 /// Reads the document being renewed and renews it in place.
@@ -104,7 +105,6 @@ class _SupabaseRenewalStore implements DocumentRenewalStore {
   const _SupabaseRenewalStore();
 
   static const String _bucket = 'documents';
-  static const String _ocrFunction = 'process-document-ocr';
 
   @override
   Future<({String filePath, String? thumbnailPath})> currentFiles(
@@ -143,13 +143,6 @@ class _SupabaseRenewalStore implements DocumentRenewalStore {
       SupabaseService.client.storage.from(_bucket).remove(paths);
 
   @override
-  void requestOcr(String documentId) {
-    try {
-      SupabaseService.client.functions
-          .invoke(_ocrFunction, body: {'document_id': documentId})
-          .ignore();
-    } catch (_) {
-      // Non-fatal: the document is renewed either way.
-    }
-  }
+  void requestOcr(String documentId) =>
+      requestStoredDocumentOcr(SupabaseService.client, documentId);
 }
