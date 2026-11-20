@@ -64,6 +64,14 @@ dependencies:
   uuid: ^4.4.0
   freezed_annotation: ^3.1.0
   json_annotation: ^4.9.0
+  pdf: ^3.12.0
+  printing: ^5.14.3
+  qr_flutter: ^4.1.0
+  archive: ^4.0.9
+  # Held below 4.11: image 4.11 calls ZLibDecoder.decodeLazy, which only
+  # exists in archive >= 4.0.10, and pdf 3.12 caps archive at 4.0.9. Newer
+  # pdf/printing need Dart 3.12. Lift both when the SDK moves up.
+  image: '>=4.4.0 <4.5.0'
 
 dev_dependencies:
   flutter_test:

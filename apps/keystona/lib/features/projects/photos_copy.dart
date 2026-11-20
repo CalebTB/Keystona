@@ -37,7 +37,7 @@ abstract final class PhotosCopy {
   static const pairDeleted = 'Pair deleted.';
   static const pairSaved = 'Pair saved.';
   static const coverSet = 'Project cover updated.';
-  static const shareSoon = 'Sharing a pair is coming soon.';
+  static const shareFailed = 'We couldn\'t make the photo. Try again.'; // (invented)
   static const undoFailed = 'We couldn\'t bring it back.';
 
   // Add sheet (INVENTED)

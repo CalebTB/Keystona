@@ -164,7 +164,6 @@ abstract final class ProjectsCopy {
 
   // ── Finished ──────────────────────────────────────────────────────────────
   static const share = 'Share';
-  static const shareSoon = 'Sharing is coming soon'; // (invented)
   static const bannerBody = 'Saved to your home’s record and History Report.';
   static const photosTab = 'Photos';
   static const plannedLabel = 'PHASES';

@@ -30,6 +30,8 @@ import '../widgets/project_done_workers.dart';
 import '../widgets/project_next_time_sheet.dart';
 import '../widgets/project_segmented_control.dart';
 import '../widgets/project_top_bar.dart';
+import '../widgets/share/project_share_args.dart';
+import '../widgets/share/project_share_sheet.dart';
 import 'project_detail_screen.dart';
 
 /// A finished project: the win, the before / after, what it cost and who
@@ -146,9 +148,9 @@ class _ProjectDoneScreenState extends ConsumerState<ProjectDoneScreen> {
                                   ProjectBarAction(
                                     label: ProjectsCopy.share,
                                     icon: Icons.ios_share_rounded,
-                                    onTap: () => SnackbarService.showInfo(
+                                    onTap: () => ProjectShareSheet.show(
                                       context,
-                                      ProjectsCopy.shareSoon,
+                                      ProjectShareArgs.of(data),
                                     ),
                                   ),
                                   ProjectBarAction(

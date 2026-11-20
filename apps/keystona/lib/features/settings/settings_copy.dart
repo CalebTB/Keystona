@@ -174,9 +174,6 @@ abstract final class SettingsDataCopy {
   /// Invented: the Premium button on the report card (the kit draws only free).
   static const String openReport = 'Build my report';
 
-  /// Invented: Sprint 9 builds the report.
-  static const String reportSoon = 'The Home History Report is coming soon.';
-
   static const String exportAllDocs = 'All documents';
   static String exportAllDocsMeta(int files, String size) =>
       'ZIP · $files ${files == 1 ? 'FILE' : 'FILES'} · ${size.toUpperCase()}';

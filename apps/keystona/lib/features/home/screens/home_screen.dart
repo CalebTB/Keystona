@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/cupertino.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -7,6 +9,7 @@ import '../../../core/theme/aurora_colors.dart';
 import '../../../core/theme/aurora_home_tab_a.dart';
 import '../../../core/theme/aurora_scale.dart';
 import '../../../core/theme/aurora_spacing.dart';
+import '../../report/providers/report_services_provider.dart';
 import '../models/home_snapshot.dart';
 import '../providers/home_provider.dart';
 import '../providers/home_session_provider.dart';
@@ -51,6 +54,18 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     if (_openRecorded) return;
     _openRecorded = true;
     ref.read(homeProvider.notifier).markAppOpened();
+    _refreshReport(ref.read(homeProvider).value?.propertyId);
+  }
+
+  /// "Stays up to date" report: at most one check per app open (the refresher
+  /// also throttles to 6 h and skips when no report was ever published, so
+  /// free users make no call). Never blocks or throws into the UI.
+  void _refreshReport(String? propertyId) {
+    if (propertyId == null) return;
+    final refresher = ref.read(reportRefresherProvider);
+    unawaited(
+      refresher.maybeRefresh(propertyId).then<void>((_) {}, onError: (_) {}),
+    );
   }
 
   @override

@@ -9,12 +9,30 @@ import 'package:keystona/features/home/providers/home_task_completer_provider.da
 import 'package:keystona/features/home/providers/home_user_provider.dart';
 import 'package:keystona/features/home/screens/home_screen.dart';
 import 'package:keystona/features/maintenance/models/task_log_draft.dart';
+import 'package:keystona/features/report/providers/report_services_provider.dart';
+import 'package:keystona/features/report/services/report_refresher.dart';
 import 'package:keystona/services/providers/service_providers.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../support/fake_home_repository.dart';
 import '../../support/home_fixtures.dart';
 import '../../support/responsive_harness.dart';
+
+class _FakeRefresher implements ReportRefresher {
+  _FakeRefresher({this.throws = false});
+  final bool throws;
+  final List<String> calls = [];
+
+  @override
+  Future<RefreshOutcome> maybeRefresh(String propertyId) async {
+    calls.add(propertyId);
+    if (throws) throw StateError('offline');
+    return RefreshOutcome.skipped;
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
 
 class _FakeCompleter implements HomeTaskCompleter {
   _FakeCompleter(this.repo) : _original = repo.snapshot;
@@ -61,6 +79,8 @@ class _Harness {
   final FakeHomeRepository repo;
   late final _FakeCompleter completer = _FakeCompleter(repo);
   final bool online;
+  final refresher = _FakeRefresher();
+  _FakeRefresher? override;
   late SharedPreferences prefs;
 
   Future<void> init() async {
@@ -76,6 +96,7 @@ class _Harness {
       homeLocalStoreProvider.overrideWith(
         (ref) async => HomeLocalStore(prefs, 'user-a'),
       ),
+      reportRefresherProvider.overrideWithValue(override ?? refresher),
       isOnlineProvider.overrideWith((ref) => Stream.value(online)),
     ],
     child: app,
@@ -118,6 +139,24 @@ void main() {
       }
     }
   }
+
+  group('report refresh', () {
+    testWidgets('runs once per open with the property id', (tester) async {
+      final h = _Harness(HomeFixtures.healthy());
+      await h.init();
+      await h.pump(tester);
+      expect(h.refresher.calls, ['property-1']);
+    });
+
+    testWidgets('a failure never reaches the UI', (tester) async {
+      final h = _Harness(HomeFixtures.healthy());
+      h.override = _FakeRefresher(throws: true);
+      await h.init();
+      await h.pump(tester);
+      expect(h.override!.calls, ['property-1']);
+      expect(tester.takeException(), isNull);
+    });
+  });
 
   group('positions (390x844)', () {
     testWidgets('Mark done is left of Not now, which hugs the card edge', (

@@ -1,11 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:keystona/features/projects/models/project_budget_item.dart';
+import 'package:keystona/features/projects/project_share_copy.dart';
 import 'package:keystona/features/projects/projects_copy.dart';
 import 'package:keystona/features/projects/screens/project_detail_screen.dart';
 import 'package:keystona/features/projects/screens/project_done_screen.dart';
+import 'package:keystona/features/report/providers/report_providers.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../support/fake_report_repository.dart';
 import '../../support/responsive_harness.dart';
 import 'projects_shell_harness.dart';
 
@@ -49,12 +52,22 @@ ProjectsTestRepos _repos({double spent = 2240, String? nextTime}) {
   return repos;
 }
 
+/// The Share sheet reads the report repository; the fake keeps it off
+/// Supabase. Overrides must share the projects scope: providers that are not
+/// overridden in a nested scope resolve against the root.
+Widget Function(Widget) _scope(ProjectsTestRepos repos) => projectsScope(
+  repos,
+  extraOverrides: [
+    reportRepositoryProvider.overrideWithValue(FakeReportRepository()),
+  ],
+);
+
 Future<void> _open(WidgetTester tester, ProjectsTestRepos repos) async {
   await pumpScreen(
     tester,
     () => const ProjectDoneScreen(projectId: 'guest'),
     viewport: kViewports[1],
-    wrap: projectsScope(repos),
+    wrap: _scope(repos),
   );
   await tester.pumpAndSettle();
 }
@@ -65,7 +78,7 @@ void main() {
   testShellResponsive(
     'finished project',
     () => const ProjectDoneScreen(projectId: 'guest'),
-    wrap: projectsScope(_repos(nextTime: 'Order 15% extra tile.')),
+    wrap: _scope(_repos(nextTime: 'Order 15% extra tile.')),
   );
 
   testWidgets('the banner, eyebrow and stats', (t) async {
@@ -84,13 +97,14 @@ void main() {
     expect(find.text('Done — \$300 over budget'), findsOneWidget);
   });
 
-  testWidgets('Share is a stub snackbar, at the right edge', (t) async {
+  testWidgets('Share opens the ProjectShare sheet, at the right edge', (t) async {
     await _open(t, _repos());
     final share = t.getTopRight(find.text(ProjectsCopy.share));
     expect(share.dx, greaterThan(kViewports[1].size.width * 0.6));
     await t.tap(find.text(ProjectsCopy.share));
     await t.pumpAndSettle();
-    expect(find.text(ProjectsCopy.shareSoon), findsOneWidget);
+    expect(find.text(ProjectShareCopy.title), findsOneWidget);
+    expect(find.text(ProjectShareCopy.pageTitle), findsOneWidget);
   });
 
   testWidgets('next time: empty prompt, then a saved note', (t) async {

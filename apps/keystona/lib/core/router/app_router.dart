@@ -41,6 +41,8 @@ import '../../features/home_profile/screens/appliance_detail_screen.dart';
 import '../../features/home_profile/screens/appliance_form_screen.dart';
 import '../../features/home_profile/screens/appliances_screen.dart';
 import '../../features/home/screens/home_screen.dart';
+import '../../features/report/screens/report_builder_screen.dart';
+import '../../features/report/screens/report_preview_screen.dart';
 import '../../features/home_profile/screens/item_photos_screen.dart';
 import '../../features/home_profile/screens/item_reminders_screen.dart';
 import '../../features/home_profile/screens/item_tasks_screen.dart';
@@ -132,6 +134,8 @@ abstract final class AppRoutes {
   static const homeLifespan = '/home/lifespan';
   static const homeReminders = '/home/reminders';
   static const homeProfile = '/home/profile';
+  static const reportBuilder = '/home/report';
+  static const reportPreview = '/home/report/preview';
   static const homeScan = '/home/scan';
 
   /// Notifications list behind the Home bell. Stub until Sprint 8.
@@ -150,8 +154,7 @@ abstract final class AppRoutes {
   static const emergencyInsuranceEdit = '/emergency/insurance/edit/:policyId';
   // Sprint 4 additions (GoRoute entries are added by the integrator; static
   // segments such as `.../local/add` and `/contacts/add` must precede params).
-  static const emergencyShutoffLocalAdd =
-      '/emergency/shutoffs/:type/local/add';
+  static const emergencyShutoffLocalAdd = '/emergency/shutoffs/:type/local/add';
   static const emergencyShutoffEdit = '/emergency/shutoffs/:type/edit';
   static const emergencyContactDetail = '/emergency/contacts/:contactId';
   static const emergencyContactEdit = '/emergency/contacts/:contactId/edit';
@@ -188,8 +191,7 @@ abstract final class AppRoutes {
   static const projectPhaseEdit = '/projects/:projectId/phases/:phaseId/edit';
   static const projectBudget = '/projects/:projectId/budget';
   static const projectBudgetCreate = '/projects/:projectId/budget/create';
-  static const projectBudgetEdit =
-      '/projects/:projectId/budget/:itemId/edit';
+  static const projectBudgetEdit = '/projects/:projectId/budget/:itemId/edit';
   static const projectPhotos = '/projects/:projectId/photos';
   static const projectNotes = '/projects/:projectId/notes';
   static const projectNotesCreate = '/projects/:projectId/notes/create';
@@ -277,12 +279,11 @@ CupertinoPage<void> _buildPage(
   GoRouterState state,
   Widget child, {
   bool fullscreenDialog = false,
-}) =>
-    CupertinoPage<void>(
-      key: state.pageKey,
-      child: child,
-      fullscreenDialog: fullscreenDialog,
-    );
+}) => CupertinoPage<void>(
+  key: state.pageKey,
+  child: child,
+  fullscreenDialog: fullscreenDialog,
+);
 
 /// The Add / Edit appliance screen for a route's `extra` (an appliance to edit,
 /// a scan to prefill from, a suggestion chip, or nothing).
@@ -334,10 +335,7 @@ final routerProvider = Provider<GoRouter>((ref) {
 
     routes: [
       // ── Root redirect ────────────────────────────────────────────────────
-      GoRoute(
-        path: '/',
-        redirect: (_, _) => AppRoutes.home,
-      ),
+      GoRoute(path: '/', redirect: (_, _) => AppRoutes.home),
 
       // ── Auth routes (no shell) ───────────────────────────────────────────
       GoRoute(
@@ -350,7 +348,8 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: AppRoutes.forgotPassword,
-        pageBuilder: (_, state) => _buildPage(state, const ForgotPasswordScreen()),
+        pageBuilder: (_, state) =>
+            _buildPage(state, const ForgotPasswordScreen()),
       ),
       GoRoute(
         path: AppRoutes.splash,
@@ -378,8 +377,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.onboardingResume,
         redirect: (_, _) async {
-          final progress =
-              await ref.read(onboardingProgressProvider.future);
+          final progress = await ref.read(onboardingProgressProvider.future);
           return switch (progress.stage) {
             OnbStage.persona => AppRoutes.onboardingPersona,
             OnbStage.property => AppRoutes.onboardingProperty,
@@ -390,8 +388,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: AppRoutes.onboardingPersona,
-        pageBuilder: (_, state) =>
-            _buildPage(state, const OnbPersonaScreen()),
+        pageBuilder: (_, state) => _buildPage(state, const OnbPersonaScreen()),
       ),
       GoRoute(
         path: AppRoutes.onboardingChecklist,
@@ -407,7 +404,8 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: AppRoutes.onboardingProperty,
-        pageBuilder: (_, state) => _buildPage(state, const PropertySetupScreen()),
+        pageBuilder: (_, state) =>
+            _buildPage(state, const PropertySetupScreen()),
       ),
       GoRoute(
         path: AppRoutes.onboardingTrial,
@@ -508,8 +506,7 @@ final routerProvider = Provider<GoRouter>((ref) {
                         pageBuilder: (_, state) => _buildPage(
                           state,
                           ApplianceDetailScreen(
-                            applianceId:
-                                state.pathParameters['applianceId']!,
+                            applianceId: state.pathParameters['applianceId']!,
                           ),
                         ),
                         routes: [
@@ -556,10 +553,28 @@ final routerProvider = Provider<GoRouter>((ref) {
                   GoRoute(
                     path: 'profile',
                     name: 'home-profile',
+                    pageBuilder: (_, state) =>
+                        _buildPage(state, const HomeProfileScreen()),
+                  ),
+                  GoRoute(
+                    path: 'report',
+                    name: 'report-builder',
                     pageBuilder: (_, state) => _buildPage(
                       state,
-                      const HomeProfileScreen(),
+                      ReportBuilderScreen(
+                        preselectProjectId: state.extra is String
+                            ? state.extra! as String
+                            : null,
+                      ),
                     ),
+                    routes: [
+                      GoRoute(
+                        path: 'preview',
+                        name: 'report-preview',
+                        pageBuilder: (_, state) =>
+                            _buildPage(state, const ReportPreviewScreen()),
+                      ),
+                    ],
                   ),
                   GoRoute(
                     path: 'scan',
@@ -645,8 +660,7 @@ final routerProvider = Provider<GoRouter>((ref) {
                         pageBuilder: (_, state) => _buildPage(
                           state,
                           ContactFormScreen(
-                            existingContact:
-                                state.extra as EmergencyContact?,
+                            existingContact: state.extra as EmergencyContact?,
                           ),
                           fullscreenDialog: true,
                         ),
@@ -723,25 +737,22 @@ final routerProvider = Provider<GoRouter>((ref) {
                     pageBuilder: (_, state) => _buildPage(
                       state,
                       DocumentUploadScreen(
-                        renewDocumentId:
-                            state.uri.queryParameters[DocumentRenewal.queryParam],
+                        renewDocumentId: state
+                            .uri
+                            .queryParameters[DocumentRenewal.queryParam],
                       ),
                       fullscreenDialog: true,
                     ),
                   ),
                   GoRoute(
                     path: 'search',
-                    pageBuilder: (_, state) => _buildPage(
-                      state,
-                      const DocumentSearchScreen(),
-                    ),
+                    pageBuilder: (_, state) =>
+                        _buildPage(state, const DocumentSearchScreen()),
                   ),
                   GoRoute(
                     path: 'expiring',
-                    pageBuilder: (_, state) => _buildPage(
-                      state,
-                      const DocumentsExpiringScreen(),
-                    ),
+                    pageBuilder: (_, state) =>
+                        _buildPage(state, const DocumentsExpiringScreen()),
                   ),
                   GoRoute(
                     path: 'categories',
@@ -806,9 +817,7 @@ final routerProvider = Provider<GoRouter>((ref) {
                     path: 'complete/:taskId',
                     pageBuilder: (_, state) => _buildPage(
                       state,
-                      TaskLogScreen(
-                        taskId: state.pathParameters['taskId']!,
-                      ),
+                      TaskLogScreen(taskId: state.pathParameters['taskId']!),
                       fullscreenDialog: true,
                     ),
                   ),
@@ -816,9 +825,7 @@ final routerProvider = Provider<GoRouter>((ref) {
                     path: ':taskId',
                     pageBuilder: (_, state) => _buildPage(
                       state,
-                      TaskDetailScreen(
-                        taskId: state.pathParameters['taskId']!,
-                      ),
+                      TaskDetailScreen(taskId: state.pathParameters['taskId']!),
                     ),
                     routes: [
                       GoRoute(
@@ -1097,17 +1104,13 @@ final routerProvider = Provider<GoRouter>((ref) {
                 routes: [
                   GoRoute(
                     path: 'profile',
-                    pageBuilder: (_, state) => _buildPage(
-                      state,
-                      const SettingsProfileScreen(),
-                    ),
+                    pageBuilder: (_, state) =>
+                        _buildPage(state, const SettingsProfileScreen()),
                   ),
                   GoRoute(
                     path: 'notifications',
-                    pageBuilder: (_, state) => _buildPage(
-                      state,
-                      const SettingsNotificationsScreen(),
-                    ),
+                    pageBuilder: (_, state) =>
+                        _buildPage(state, const SettingsNotificationsScreen()),
                   ),
                   GoRoute(
                     path: 'subscription',
@@ -1128,10 +1131,8 @@ final routerProvider = Provider<GoRouter>((ref) {
                   ),
                   GoRoute(
                     path: 'household',
-                    pageBuilder: (_, state) => _buildPage(
-                      state,
-                      const SettingsHouseholdScreen(),
-                    ),
+                    pageBuilder: (_, state) =>
+                        _buildPage(state, const SettingsHouseholdScreen()),
                   ),
                   GoRoute(
                     path: 'reminders',
@@ -1140,10 +1141,8 @@ final routerProvider = Provider<GoRouter>((ref) {
                   ),
                   GoRoute(
                     path: 'export',
-                    pageBuilder: (_, state) => _buildPage(
-                      state,
-                      const SettingsExportScreen(),
-                    ),
+                    pageBuilder: (_, state) =>
+                        _buildPage(state, const SettingsExportScreen()),
                   ),
                 ],
               ),

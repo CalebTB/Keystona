@@ -11,12 +11,14 @@ import '../../../core/widgets/error_view.dart';
 import '../../../core/widgets/loading_skeleton_card.dart';
 import '../../../core/widgets/snackbar_service.dart';
 import '../models/photo_pair.dart';
+import '../models/project_photo.dart';
 import '../../../services/providers/service_providers.dart';
 import '../photo_paths.dart';
 import '../photos_copy.dart';
 import '../providers/photo_context_provider.dart';
 import '../providers/photo_pairs_provider.dart';
 import '../providers/project_photos_provider.dart';
+import '../providers/project_share_providers.dart';
 import '../services/photo_grouping_service.dart';
 import '../widgets/photos/pair_compare_actions.dart';
 import '../widgets/photos/pair_compare_info.dart';
@@ -71,6 +73,24 @@ class _PhotoComparisonScreenState extends ConsumerState<PhotoComparisonScreen> {
     if (_position < AuroraPhotosSizes.hintLow) return PhotosCopy.allAfter;
     if (_position > AuroraPhotosSizes.hintHigh) return PhotosCopy.allBefore;
     return PhotosCopy.dragToCompare;
+  }
+
+  Future<void> _share(PairRow row, ProjectPhoto after) async {
+    if (!PhotoActions.ensureOnline(context)) return;
+    final sharer = ref.read(projectPairSharerProvider);
+    var shared = false;
+    try {
+      shared = await sharer.share(
+        projectId: _id,
+        beforePath: row.before.storagePath,
+        afterPath: after.storagePath,
+      );
+    } catch (_) {
+      // note: one message covers every failure
+    }
+    if (!shared && mounted) {
+      SnackbarService.showError(context, PhotosCopy.shareFailed);
+    }
   }
 
   Future<void> _more(PairRow row) async {
@@ -229,7 +249,7 @@ class _PhotoComparisonScreenState extends ConsumerState<PhotoComparisonScreen> {
                 SizedBox(height: a.of(AuroraSpacing.space6)),
                 PairCompareActions(
                   isCover: isCover,
-                  onShare: () => SnackbarService.showInfo(context, PhotosCopy.shareSoon),
+                  onShare: () => _share(row, after),
                   onCover: () => PhotoActions.setCover(context, _id, after, clear: isCover),
                 ),
               ],

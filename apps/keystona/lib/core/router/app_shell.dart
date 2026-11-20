@@ -158,8 +158,9 @@ class _TabCell extends StatelessWidget {
                         softWrap: false,
                         style: AuroraType.tabLabel.copyWith(
                           color: color,
-                          fontWeight:
-                              active ? FontWeight.w700 : FontWeight.w600,
+                          fontWeight: active
+                              ? FontWeight.w700
+                              : FontWeight.w600,
                         ),
                       ),
                     ),

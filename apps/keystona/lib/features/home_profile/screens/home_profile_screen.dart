@@ -12,6 +12,7 @@ import '../models/home_profile_overview.dart';
 import '../models/item_ref.dart';
 import '../providers/home_profile_provider.dart';
 import '../widgets/home_common/home_page_frame.dart';
+import '../widgets/home_profile/history_report_card.dart';
 import '../widgets/home_profile/profile_actions.dart';
 import '../widgets/home_profile/profile_content.dart';
 import '../widgets/home_profile/profile_skeleton.dart';
@@ -25,9 +26,11 @@ import '../../../core/theme/aurora_spacing.dart';
 /// five years of replacements and the property details. Route:
 /// `/home/profile`.
 ///
+/// Ends with the Home History Report card (Premium opens the builder, free
+/// users the paywall).
+///
 /// Left out for want of a data source: the Records and Emergency scores, the
-/// "up N since Sep" trend, the project card, "Recently", and the Home History
-/// Report card.
+/// "up N since Sep" trend, the project card and "Recently".
 class HomeProfileScreen extends ConsumerWidget {
   const HomeProfileScreen({super.key});
 
@@ -129,6 +132,7 @@ class _Loaded extends ConsumerWidget {
         );
       }),
     );
+    final premium = ref.watch(isPremiumProvider);
     return HomePageFrame(
       onRefresh: onRefresh,
       child: Column(
@@ -146,7 +150,14 @@ class _Loaded extends ConsumerWidget {
             actions: actions,
             health: health,
             aroundMeta: aroundMeta,
-            premium: ref.watch(isPremiumProvider),
+            premium: premium,
+          ),
+          SizedBox(height: a.of(AuroraSpacing.space9)),
+          HistoryReportCard(
+            propertyId: overview.property.id,
+            onTap: () => context.push(
+              premium ? AppRoutes.reportBuilder : AppRoutes.settingsPremium,
+            ),
           ),
         ],
       ),

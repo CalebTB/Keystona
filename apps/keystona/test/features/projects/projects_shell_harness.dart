@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:keystona/features/projects/models/project.dart';
 import 'package:keystona/features/projects/models/project_overview.dart';
@@ -132,6 +133,7 @@ Widget Function(Widget) projectsScope(
   ProjectsTestRepos repos, {
   bool online = true,
   bool premium = false,
+  List<Override> extraOverrides = const [],
 }) =>
     (child) => ProviderScope(
           overrides: [
@@ -147,6 +149,7 @@ Widget Function(Widget) projectsScope(
                 .overrideWithValue(repos.documents),
             isOnlineProvider.overrideWith((ref) => Stream.value(online)),
             isPremiumProvider.overrideWithValue(premium),
+            ...extraOverrides,
           ],
           child: child,
         );

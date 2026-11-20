@@ -50,7 +50,7 @@ class _SettingsExportScreenState extends ConsumerState<SettingsExportScreen> {
   void _openPremium() => context.push(AppRoutes.settingsPremium);
 
   void _onReport(bool premium) => premium
-      ? SnackbarService.showInfo(context, SettingsDataCopy.reportSoon)
+      ? context.go(AppRoutes.reportBuilder)
       : _openPremium();
 
   Future<void> _request(ExportKind kind) async {
