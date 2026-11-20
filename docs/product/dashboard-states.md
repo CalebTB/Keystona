@@ -1,477 +1,223 @@
-# HomeTrack — Dashboard State Variations
+# Keystona: Home Tab States
 
-**Version:** 1.0  
-**Date:** February 23, 2026  
-**Status:** Active — Living Document  
-**Author:** Caleb (Founder & Product Owner)  
-**Cross-references:** Dashboard Spec, Health Score Algorithm, Empty States Catalog, Error Handling Guide
+The layouts the Home tab can take, how one is chosen, and what each shows. Section rules are in [Dashboard Spec](dashboard-spec.md).
 
----
+Last reviewed: 2026-11-19 (moved from keystona-project-files/HomeTrack_Dashboard_States.md)
 
-## 1. Overview
-
-The Home tab dashboard is not a single static layout — it adapts based on the user's data, engagement level, and home status. This document defines every meaningful state the dashboard can be in, what the user sees in each state, and the rules that govern transitions between states.
-
-### 1.1 Why This Document Exists
-
-A developer building the Home tab needs to know what happens when:
-- A brand new user opens the app for the first time
-- A power user has a perfect score with nothing to do
-- A neglectful user has 8 overdue tasks
-- A user returns after 2 months away
-- A user is offline
-
-Without this spec, the developer will guess — and guesses lead to inconsistent experiences.
-
-### 1.2 Design Principles
-
-- **The dashboard is visually stable.** The hero card background never changes color. The layout doesn't shift dramatically between states. The score number changes color, but the surrounding structure stays the same.
-- **Data speaks, chrome doesn't.** The dashboard conveys urgency through content (overdue counts, attention cards, urgent banners) not through visual alarm (no red backgrounds, no flashing elements).
-- **No seasonal theming.** Seasonal context is handled by the weather/seasonal meta tag and the Insights engine. The dashboard does not show seasonal banners, themed backgrounds, or quarterly promotions.
-- **No celebration for perfection.** A score of 100 is displayed normally. The reward for a perfect score is a clean, calm dashboard with nothing to act on.
+**Source of truth.** Each state is a kit screen in `design/screens/s06-home-tab/` (source in `design/source/`); copy and layout come from there. Selection logic is `HomeStateService.select` in `apps/keystona/lib/features/home/services/home_state_service.dart`. Where this document and the kit or code disagree, the kit and code win.
 
 ---
 
-## 2. State Definitions
+## 1. Principles
 
-The dashboard has 8 defined states. A user is always in exactly one primary state, though some states can overlap (e.g., a user can be in "Active — Healthy" and also be a returning user).
-
-| # | State | Condition | Frequency |
-|---|-------|-----------|-----------|
-| 1 | Day One — Pre-Onboarding | Property just created, setup checklist not started | Once per property |
-| 2 | Day One — Mid-Onboarding | Setup checklist partially completed | Temporary |
-| 3 | Post-Onboarding — Sparse Data | Checklist complete/dismissed but minimal data entered | Common in first weeks |
-| 4 | Active — Healthy | Score ≥71, 0 overdue items | Ideal steady state |
-| 5 | Active — Needs Attention | Score 40–70, 1+ overdue items | Common |
-| 6 | Active — At Risk | Score <40, multiple overdue items | Concerning |
-| 7 | Returning User | Last app open was 30+ days ago | Re-engagement |
-| 8 | Offline | No network connectivity | Situational |
+- **The hero never changes colour.** The coral Home Health card stays coral and the score number stays white in every state. Urgency comes from content: the overdue count, the overdue card, banners, the subtitle and the trend.
+- **Data speaks, chrome doesn't.** No tinted backgrounds, no flashing. Every status colour comes with words (`6 DAYS OVERDUE`, `RENEWS TOMORROW`, `1 AGING`).
+- **No seasonal theming.** The season shows only in the subtitle and the Insights panel.
+- **No celebration for perfection.** A score of 100 is a calm dashboard with nothing to act on.
 
 ---
 
-## 3. State Details
+## 2. States
 
-### 3.1 State 1: Day One — Pre-Onboarding
+Seven data states plus an offline overlay. Exactly one data state applies; offline is a flag on top of it.
 
-**Condition:** Property exists, onboarding setup checklist is visible, no steps completed.
+| # | State | Kit screen | Condition |
+|---|---|---|---|
+| 1 | Day one | `01-HomeEmptyPlain` | Setup guide not hidden, no systems or appliances, no documents, no complete shutoff |
+| 2 | Mid-setup | `02-HomeMidSetup` | Setup guide active, more than 2 steps left |
+| 3 | Sparse | `03-HomeSparse` | Setup guide active, 1 or 2 steps left |
+| 4 | Healthy (main) | `04-Tabbed` | None of the others; at most one overdue task, and a score above 70 if one is overdue |
+| 5 | Needs attention | `05-HomeNeedsAttention` | 2+ overdue tasks, or 1 overdue with a score of 70 or less |
+| 6 | At risk | `06-HomeAtRisk` | Score under 40 with at least one overdue task |
+| 7 | Returning | `07-HomeReturning` | Last app open more than 30 days ago, setup guide not active |
+| — | Offline (overlay) | `08-HomeOffline` | No connection; shows the cached snapshot of whichever state applies |
 
-**What the user sees:**
+"Setup guide active" means not hidden and at least one step left. A withheld score (first 30 days) never counts as at risk or needs attention by score; overdue counts still apply.
 
-| Section | State |
-|---------|-------|
-| Greeting | "Good morning, [Name]" / subtitle: "Let's set up your home" |
-| Health Score Hero | All rings at 0%. Center shows "—". Seasonal meta tag visible. Momentum shows "✓ 0/0 this month". |
-| Quick Actions | Visible and functional |
-| Setup Checklist Card | Prominent card with 4 steps, all unchecked. Replaces Insights, Urgent Banner, Coming Up, and Completed sections. |
-| Insights | Hidden (replaced by checklist) |
-| Urgent Banner | Hidden (replaced by checklist) |
-| Coming Up | Hidden (replaced by checklist) |
-| Completed | Hidden (replaced by checklist) |
+### 2.1 Selection order (first match wins)
 
-**Transition out:** User completes or skips any checklist step → State 2. User dismisses checklist entirely → State 3.
-
----
-
-### 3.2 State 2: Day One — Mid-Onboarding
-
-**Condition:** Setup checklist is visible with 1–3 steps completed/skipped, but not all steps done and checklist not dismissed.
-
-**What the user sees:**
-
-| Section | State |
-|---------|-------|
-| Greeting | "Good morning, [Name]" / subtitle: "Let's set up your home" (unchanged until checklist is done) |
-| Health Score Hero | Rings begin filling based on completed steps. Center still shows "—" (under 30 days). |
-| Quick Actions | Visible and functional |
-| Setup Checklist Card | Shows progress — completed steps have green checkmarks, skipped steps have gray indicators. Remaining steps are prominent. |
-| Insights | Hidden (replaced by checklist) |
-| Urgent Banner | Hidden (replaced by checklist) |
-| Coming Up | Hidden (replaced by checklist) |
-| Completed | Hidden (replaced by checklist) |
-
-**Ring behavior during onboarding:**
-- User adds systems → Maintenance ring may remain low (no tasks completed yet, but tasks are now generated)
-- User uploads a document → Documents ring jumps (e.g., 1/3 baseline = ~27%)
-- User sets up a shutoff → Emergency ring increases (e.g., 1 shutoff = ~20%)
-
-Rings animate from their previous value to the new value when the user returns to the dashboard after completing a step.
-
-**Transition out:** All 4 steps completed/skipped → checklist auto-collapses, State 3 or 4. User taps "Dismiss setup guide" → State 3.
+1. **Returning** if the setup guide is not active, a property exists, and `now - last_app_open > 30 days`.
+2. **Day one** if the guide is not hidden and nothing has been added (systems, appliances, documents, complete shutoffs all zero).
+3. **Mid-setup** or **Sparse** if the guide is active (more than 2 steps left = mid-setup).
+4. **At risk** if the score is shown, below 40, and at least one task is overdue.
+5. **Needs attention** if 2+ tasks are overdue, or the score is shown, 70 or less, and one task is overdue.
+6. **Healthy** otherwise.
 
 ---
 
-### 3.3 State 3: Post-Onboarding — Sparse Data
+## 3. State details
 
-**Condition:** Setup checklist is completed or dismissed, but the user has minimal data. Specifically: the user has completed onboarding but has fewer than 2 of the following: at least 1 system added, at least 1 document uploaded, at least 1 emergency shutoff documented.
+### 3.1 Day one (`HomeEmptyPlain`)
 
-This is the state where the user technically finished setup but didn't do much. The dashboard needs to gently encourage deeper engagement without nagging.
+- Header: "Welcome, Caleb." with the address as the subtitle.
+- No coral hero: a dashed empty score card ("Add your systems to get your score").
+- `GET SET UP` · "Three steps to your first score" · "About 6 minutes. Your reminders and what to do next fill in as you go." · progress bar `0 OF 3 DONE`.
+- Three steps: systems, one document, emergency shutoffs. A cobalt button names the next step ("Start with your systems").
+- No quick actions, no banners, no panel.
 
-**What the user sees:**
+### 3.2 Mid-setup (`HomeMidSetup`)
 
-| Section | State |
-|---------|-------|
-| Greeting | Normal time-based greeting / subtitle from priority hierarchy (likely generic: "Your home is looking good" or seasonal) |
-| Health Score Hero | Rings show whatever data exists. Center shows "—" (still within first 30 days). |
-| Quick Actions | Visible and functional |
-| Setup Checklist Card | **Still visible** alongside normal sections. Shows remaining incomplete steps with encouraging copy. Located between Quick Actions and any data-driven sections. |
-| Insights | Shown if any insight conditions are met (likely INS-004 "Emergency info incomplete" or INS-005 "Home maintenance paused") |
-| Urgent Banner | Hidden (nothing overdue yet for a new user) |
-| Coming Up | Shown if tasks exist (may have tasks if user added systems) |
-| Completed | Hidden (no completions yet) |
+- Subtitle "Let's set up your home".
+- Coral hero with the dash and `FIRST 30 DAYS`; pillar numbers show (`MAINT 0 · DOCS 0 · EMERG 20`); the "Your home" row reads "Your home · 2 systems" with `+ ADD MORE`.
+- `SET UP YOUR HOME`: the 4-step card ("1 of 4 done", `ABOUT 6 MIN LEFT`), then "Hide the setup guide".
+- Quick actions. No banners, no panel.
 
-**Key behavior:** The setup checklist card persists in this state, positioned between Quick Actions and the data-driven sections. It does NOT replace the data sections — it sits alongside them. This gives the user both the onboarding guidance and the real dashboard experience simultaneously.
+### 3.3 Sparse (`HomeSparse`)
 
-**Transition out:** User completes remaining setup steps → checklist disappears. User gains 2+ of the 3 data milestones → checklist disappears. Alternatively, if 30+ days have passed since property creation, the checklist auto-dismisses (stop nagging).
+- Subtitle from the normal hierarchy (often seasonal: "Fall prep season — 2 tasks on deck").
+- Hero with the dash and `DAY 19 OF 30`.
+- `FINISH SETTING UP` with "Hide": one row, "2 steps left · about 3 min", `NEXT · …`.
+- Quick actions and the panel. Coming up ends with "That's all for now. Scan your roof, AC and appliances and their upkeep shows up here too."; Done is empty ("Nothing done yet. Your first check-off shows up here.").
+
+### 3.4 Healthy (`Tabbed`)
+
+The main screen.
+
+- Normal greeting and subtitle.
+- Hero with the score and trend (`82 ↗ +4`).
+- If exactly one task is overdue: `DO THIS NEXT` card with Mark done / Not now and a "1 more · …" row.
+- Banners if any, quick actions, the panel (`Coming up · 5 | Insights · 3 | Done · 4`).
+
+On a clean day this is header, hero, quick actions and the panel.
+
+### 3.5 Needs attention (`HomeNeedsAttention`)
+
+- Subtitle "3 tasks need attention".
+- Hero with the score and a falling trend (`61 ↘ −9`).
+- `3 OVERDUE` card: the most overdue task large with Mark done / Snooze, up to 2 compact rows (`4 DAYS`), "Review all 3 overdue" (outline). Not dismissible; it disappears when the last overdue task is resolved.
+- Banners (for example insurance `RENEWS TOMORROW`), quick actions, the panel.
+
+### 3.6 At risk (`HomeAtRisk`)
+
+Same structure as Needs attention, with:
+
+- Subtitle in coral: "Your home needs attention — 8 tasks overdue".
+- `+ 5 MORE OVERDUE` under the compact rows.
+- **Quick wins** (4+ overdue, at least 3 with a time estimate): a lime-outline line, "Quick wins: the 3 shortest take 35 minutes together and get you back above 50." (the "back above 50" clause only when the score is under 50).
+- "Review all 8 overdue" becomes a solid coral button (the only solid coral button on Home).
+- Usually two banners (insurance and emergency info).
+
+The structure does not change at this level: no red background, no alarm UI.
+
+### 3.7 Returning (`HomeReturning`)
+
+- Greeting "Welcome back, Caleb."; subtitle "3 tasks came due while you were away".
+- `WHILE YOU WERE AWAY · OCT 4 → DEC 12` with a `NEW` key: up to 5 rows with lime dots (tasks that came due, warranties that ended, projects that finished). No overdue card.
+- Banners, a cobalt "Catch up on 3 tasks" button (opens Tasks), quick actions, the panel.
+- One session only: `profiles.last_app_open` is updated after the first render, and Catch up marks the list seen.
+
+### 3.8 Offline overlay (`HomeOffline`)
+
+- Top banner: "You're offline" with `EMERGENCY STILL WORKS · LAST SYNCED 2:14 PM` (white bar, amber rule, no tinted fill).
+- The cached snapshot of the current state.
+- Mark done still works: it is queued on the phone, the button turns lime with "Done · will sync", and it syncs on reconnect. The card notes `YOU CAN STILL CHECK THINGS OFF · THEY SYNC LATER`.
+- Scan and Add task are dimmed; tapping them shows a snackbar. Emergency stays live.
+- When the connection returns the banner goes away, the queue replays, and Home refreshes.
 
 ---
 
-### 3.4 State 4: Active — Healthy
+## 4. Section visibility
 
-**Condition:** Score ≥71 (green), 0 overdue items. This is the ideal steady state — the user is managing their home well.
+Y = shown, - = hidden, o = when there is data.
 
-**What the user sees:**
-
-| Section | State |
-|---------|-------|
-| Greeting | Normal time-based greeting / subtitle from priority hierarchy. With 0 overdue and no active project, likely seasonal or generic: "Your home is looking good" |
-| Health Score Hero | Rings filled to current values. Score number in **green**. Trend arrow shown (if past 30 days). |
-| Quick Actions | Visible |
-| Insights | Shown if any insight conditions are met (e.g., appliance nearing end of life, seasonal prep tasks) |
-| Needs Attention Card | **Not shown** (0 overdue items) |
-| Urgent Banner | Shown only if documents are expiring or emergency hub is incomplete. Otherwise hidden. |
-| Coming Up | Shows next 5 tasks due in 30 days. May be hidden if nothing is due. |
-| Completed | Shows tasks completed in last 7 days |
-
-**This is the calmest version of the dashboard.** Minimal urgency indicators. The user may see only Greeting → Hero → Quick Actions → Coming Up → Completed on a good day.
+| Section | Day one | Mid-setup | Sparse | Healthy | Needs attention | At risk | Returning | Offline |
+|---|---|---|---|---|---|---|---|---|
+| Header + bell | Y (Welcome) | Y | Y | Y | Y | Y (coral subtitle) | Y (Welcome back) | Y |
+| Offline banner | - | - | - | - | - | - | - | Y |
+| Hero | dashed empty card | coral, dash | coral, dash | coral, score | coral | coral | coral | coral (cached) |
+| Setup checklist (full) | Y (3 steps) | Y (4 steps) | - | - | - | - | - | - |
+| Setup one-liner | - | - | Y | - | - | - | - | - |
+| Do this next | - | - | - | o (1 overdue) | - | - | - | o |
+| Overdue card | - | - | - | - | Y | Y | - | o |
+| Quick wins | - | - | - | - | - | o | - | - |
+| While you were away + Catch up | - | - | - | - | - | - | Y | - |
+| Urgent banners (max 2) | - | - | - | o | o | o | o | o |
+| Quick actions | - | Y | Y | Y | Y | Y | Y | Y (Scan, Add task dimmed) |
+| Coming up / Insights / Done panel | - | - | Y | Y | Y | Y | Y | Y |
 
 ---
 
-### 3.5 State 5: Active — Needs Attention
+## 5. Hero rules across states
 
-**Condition:** 1+ overdue items exist. Score is typically 40–70 (amber) but could be any range — the trigger is overdue count, not score.
+**Never changes:** the coral background, the white score, ring positions (outer Maintenance, middle Documents, inner Emergency), the layout (eyebrow, score and trend, pillar line, "Your home" row).
 
-**What the user sees:**
+**Changes:**
 
-| Section | State |
-|---------|-------|
-| Greeting | Subtitle reflects overdue: "3 tasks need attention" (or "HVAC filter is 3 days overdue" if only 1) |
-| Health Score Hero | Rings reflect current scores. Score number in **amber** (40–70) or **red** (<40). |
-| Quick Actions | Visible |
-| Insights | Shown if conditions are met |
-| Needs Attention Card | **Visible** — persistent, not dismissible. Positioned between Insights and Coming Up. |
-| Urgent Banner | Also shown if additional urgent items exist (expiring docs, incomplete emergency). Auto-cycles as normal. |
-| Coming Up | Shows next 5 upcoming tasks (forward-looking only — overdue items are in the Needs Attention card) |
-| Completed | Shows recent completions |
+| Element | Rule |
+|---|---|
+| Score vs dash | Dash for the first 30 days (`FIRST 30 DAYS` to day 7, then `DAY n OF 30`); the number after |
+| Trend | Hidden while the score is withheld; then `↗ +n`, `↘ −n` or `→ 0` (change since 30 days ago) |
+| Ring fill | The three pillar scores |
+| Pillar line | `MAINT n · DOCS n · EMERG n` |
+| "Your home" row | Counts, `1 AGING` when items near end of life, `+ ADD MORE` during setup |
 
-**Needs Attention Card specification:**
+Dropped from the earlier spec: score colours by threshold (green/amber/red), the momentum and weather pills, per-pillar tone labels.
+
+---
+
+## 6. Overdue card and banners
+
+| | Overdue card / Do this next | Urgent banners |
+|---|---|---|
+| Shows | Overdue maintenance tasks only | Insurance ending or ended, emergency info missing, freeze (no weather source yet) |
+| Position | State block, above banners | Below the state block, above quick actions |
+| Dismissible | No; goes when the last overdue task is resolved | × hides for the session; returns on next open if still true |
+| Content | Most overdue task large, up to 2 rows, "+ N more", review button | One card each, up to 2 stacked, no auto-cycling |
+| Tap | Task detail; review button opens Tasks | The related screen (insurance list, Emergency Hub) |
+| Colour | Coral outline, coral day pills with words | Left border and dot: coral for act now (expired insurance, freeze), amber for soon (renewal, emergency info) |
+
+---
+
+## 7. Setup guide persistence
+
+| Rule | Behaviour |
+|---|---|
+| Appears | First Home load after the property is created |
+| Day one / mid-setup | Replaces the data sections |
+| Sparse (1 or 2 steps left) | Shrinks to the one-line card above quick actions and the panel |
+| All steps done | Disappears |
+| "Hide the setup guide" / "Hide" | Disappears for good (`profiles.setup_guide_hidden_at`) |
+| Later problem states | The guide does not come back |
+
+The earlier "auto-dismiss after 30 days" and "2 of 3 data milestones" rules are not implemented; the guide ends when its steps are done or the user hides it.
+
+---
+
+## 8. Transitions
 
 ```
-┌─────────────────────────────────────────┐
-│  ⚠ 3 tasks overdue                     │  ← Red left border, warning icon
-│                                         │
-│  HVAC filter change · 5 days overdue    │  ← Most urgent item shown
-│  Gutter cleaning · 3 days overdue       │  ← Second most urgent
-│  + 1 more                               │  ← Count of remaining
-│                                         │
-│          [ Review overdue tasks → ]     │  ← CTA: navigates to Tasks tab
-│                                         │     filtered to "Overdue" status
-└─────────────────────────────────────────┘
-```
-
-**Card display rules:**
-- **Red left border** with warning triangle icon
-- Shows up to **3 overdue items** inline, sorted by urgency score (same formula as Urgent Banner: `days_overdue × 2 + cost_impact / 100`)
-- If more than 3 overdue items, shows "+ X more" below the listed items
-- CTA button: "Review overdue tasks →" navigates to the Tasks tab filtered to show only overdue items
-- **Not dismissible.** The card is present every time the dashboard loads as long as overdue items exist.
-- **Tapping the card background** (not just the CTA) also navigates to the filtered overdue Tasks view
-- The card disappears immediately when the last overdue item is resolved
-
-**Relationship to Urgent Banner:** The Needs Attention card handles overdue tasks exclusively. The Urgent Banner handles other urgent items (expiring documents, incomplete emergency setup). Both can be visible simultaneously — the Needs Attention card appears above the Urgent Banner in the scroll order.
-
----
-
-### 3.6 State 6: Active — At Risk
-
-**Condition:** Score <40 (red). This typically means multiple overdue items, missing documents, and/or incomplete emergency setup.
-
-**What the user sees:**
-
-Identical layout to State 5 (Needs Attention), but with these differences:
-
-| Element | Change from State 5 |
-|---------|---------------------|
-| Score number | Displayed in **red** |
-| Greeting subtitle | More direct: "Your home needs attention — 8 tasks overdue" |
-| Needs Attention Card | Likely showing 3+ items with "+ X more" |
-| Insights | Likely multiple active insights (incomplete emergency, expired insurance, etc.) |
-| Urgent Banner | Likely cycling through multiple items |
-
-**The dashboard does NOT change its visual structure at this level.** No red backgrounds, no alarm UI. The urgency is communicated through the volume of content: more insight cards, a fuller Needs Attention card, more urgent banner items. The dashboard stays calm; the data signals the problem.
-
----
-
-### 3.7 State 7: Returning User (30+ Days Away)
-
-**Condition:** The user's last app open was 30+ days ago. This is detected by comparing the current timestamp to a stored `last_app_open` timestamp in the user profile.
-
-**What the user sees:**
-
-The dashboard is **structurally identical** to whatever state the user's data puts them in (likely State 5 or 6, since tasks have been piling up). The only special treatment is the **greeting subtitle**:
-
-| Overdue Count | Subtitle |
-|---------------|----------|
-| 0 tasks came due | "Welcome back! Your home is in good shape." |
-| 1–3 tasks | "Welcome back — 3 tasks came due while you were away" |
-| 4+ tasks | "Welcome back — [X] tasks need your attention" |
-
-**Rules:**
-- The "Welcome back" subtitle **replaces** the normal subtitle priority hierarchy for the first session only. On the next app open, the subtitle returns to normal priority (overdue → project → seasonal → generic).
-- The returning user state is a one-time overlay — it does not persist across sessions.
-- "While you were away" tasks are calculated as tasks whose due dates fall between the last app open and now.
-- The Needs Attention card, Urgent Banner, and all other sections behave normally based on current data.
-
-**Detection:**
-```
-is_returning_user = (NOW() - last_app_open) > 30 days
-tasks_due_while_away = COUNT(tasks WHERE due_date BETWEEN last_app_open AND NOW() AND status = 'overdue')
-```
-
-After the dashboard loads, `last_app_open` is updated to the current timestamp.
-
----
-
-### 3.8 State 8: Offline
-
-**Condition:** Device has no network connectivity when the app opens or loses connectivity during use.
-
-**What the user sees:**
-
-| Section | State |
-|---------|-------|
-| Offline Banner | Persistent amber banner at top: "You're offline — Emergency Hub is still available" |
-| Greeting | Shows cached data from last successful fetch |
-| Health Score Hero | Shows cached score and rings from last fetch. No "stale data" indicator — the score doesn't change that fast. |
-| Quick Actions | "Scan Doc" and "Add Task" are **disabled** (grayed out, tap shows snackbar: "Connect to internet to use this feature"). "Emergency" button is **active** (Emergency Hub works offline). |
-| All other sections | Show cached data from last fetch. Pull-to-refresh shows error snackbar: "No internet connection. Try again when connected." |
-
-**Transition:** When connectivity is restored, the offline banner disappears, disabled buttons re-enable, and a silent background refresh updates all dashboard data.
-
----
-
-## 4. Section Visibility Matrix
-
-This matrix shows which sections are visible in each state. ✓ = visible, ✗ = hidden, ● = conditional (depends on data).
-
-| Section | State 1 | State 2 | State 3 | State 4 | State 5 | State 6 | State 7 | State 8 |
-|---------|---------|---------|---------|---------|---------|---------|---------|---------|
-| Greeting | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
-| Health Score Hero | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
-| Quick Actions | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | Partial |
-| Setup Checklist | ✓ | ✓ | ✓ | ✗ | ✗ | ✗ | ✗ | ✗ |
-| Insights | ✗ | ✗ | ● | ● | ● | ● | ● | ● |
-| Needs Attention | ✗ | ✗ | ✗ | ✗ | ✓ | ✓ | ● | ● |
-| Urgent Banner | ✗ | ✗ | ✗ | ● | ● | ● | ● | ● |
-| Coming Up | ✗ | ✗ | ● | ● | ● | ● | ● | ● |
-| Completed | ✗ | ✗ | ● | ● | ● | ● | ● | ● |
-
-**Notes:**
-- States 1 & 2: Checklist replaces all data-driven sections
-- State 3: Checklist is visible alongside data-driven sections
-- States 4–7: Normal data-driven behavior; sections show/hide based on whether they have content
-- State 8: Shows cached versions of whatever the last state was
-
----
-
-## 5. Hero Card Adaptation Rules
-
-The hero card maintains a **stable visual structure** across all states. Only specific elements change:
-
-### 5.1 What NEVER Changes
-
-- Hero card background color (always the standard card background — never tints red/amber/green)
-- Ring position and sizing (outer/middle/inner always in the same place)
-- Ring colors (Maintenance = green, Documents = gold, Emergency = blue — these represent the pillars, not the score health)
-- Layout structure (address → rings → legend → meta tags)
-- Meta tag positions
-
-### 5.2 What DOES Change
-
-| Element | Adaptation Rule |
-|---------|----------------|
-| **Score number color** | Green (71–100), Amber (40–70), Red (0–39) |
-| **Score number vs. dash** | Shows "—" for first 30 days, number after |
-| **Ring fill levels** | Animate to current pillar sub-scores |
-| **Micro-explanations** | Text updates to reflect current percentages (e.g., "80% on track" → "45% needs work") |
-| **Momentum tag** | Updates to reflect rolling 30-day ratio |
-| **Seasonal/weather tag** | Updates based on season or live weather (v1.5) |
-| **Trend arrow** | Shows after 30 days. Green ↑ / Gray → / Red ↓ |
-
-### 5.3 Micro-Explanation Tone
-
-The micro-explanations next to the ring legend adapt their tone based on the pillar score:
-
-| Score Range | Tone | Example |
-|-------------|------|---------|
-| 80–100 | Positive | "92% on track" |
-| 60–79 | Encouraging | "68% — getting there" |
-| 40–59 | Motivating | "45% — room to improve" |
-| 0–39 | Direct | "22% — needs attention" |
-
-These are soft labels — they don't use alarming language. Even "needs attention" is factual, not panicked.
-
----
-
-## 6. Greeting Subtitle Logic
-
-The greeting subtitle is the most dynamic text element on the dashboard. Here is the complete priority hierarchy including all states:
-
-| Priority | Condition | Subtitle | State(s) |
-|----------|-----------|----------|----------|
-| 0 (highest) | Returning user, first session | "Welcome back — X tasks came due while you were away" | 7 |
-| 1 | Onboarding not complete | "Let's set up your home" | 1, 2 |
-| 2 | Overdue items exist (1 item) | "[Task name] is [X] days overdue" | 5, 6 |
-| 3 | Overdue items exist (2+ items) | "[X] tasks need attention" | 5, 6 |
-| 4 | Active project in progress | "[Project name] is [X]% complete" | 4, 5 |
-| 5 | Seasonal context | "Spring prep season — [X] tasks on deck" | 3, 4 |
-| 6 (lowest) | Generic fallback | "Your home is looking good" | 3, 4 |
-
-**Rules:**
-- First matching condition wins. The system evaluates from priority 0 down.
-- Priority 0 (returning user) is a **one-time override** — it only applies to the first session after a 30+ day absence.
-- Priority 4 (active project) shows the **most recently updated** project if multiple exist.
-- Priority 5 (seasonal) is based on climate zone + current month, and only triggers if seasonal tasks actually exist for the property.
-- Priority 6 (generic) only triggers when the score is >70, nothing is overdue, no active project, and no seasonal tasks.
-
----
-
-## 7. Needs Attention Card vs. Urgent Banner
-
-These two components serve different purposes and can appear simultaneously:
-
-| Attribute | Needs Attention Card | Urgent Banner |
-|-----------|---------------------|---------------|
-| **What it shows** | Overdue maintenance tasks only | Expiring documents, incomplete emergency setup, onboarding reminders |
-| **Trigger** | 1+ overdue tasks | Any non-task urgent condition met |
-| **Position** | Between Insights and Coming Up | Between Needs Attention Card and Coming Up |
-| **Dismissible?** | No — persists until all overdue tasks resolved | Yes — swipe to dismiss for current session, returns on next app open |
-| **Content** | Lists up to 3 items with urgency details + count of remaining | Single item auto-cycling every 5 seconds |
-| **Tap behavior** | Navigates to Tasks tab filtered to "Overdue" | Navigates to detail screen of currently displayed item |
-| **Visual treatment** | Red left border, warning icon, card background | Colored left border (red/amber/blue based on type), pulsing dot |
-
-**When both are visible:** The scroll order is: Insights → Needs Attention Card → Urgent Banner → Coming Up. The Needs Attention card is always above the Urgent Banner because overdue tasks are a higher priority signal than expiring documents.
-
-**When only one is needed:** If there are overdue tasks but no expiring docs or incomplete emergency, only the Needs Attention card shows. If there are no overdue tasks but documents are expiring, only the Urgent Banner shows.
-
----
-
-## 8. Setup Checklist Persistence Rules
-
-The setup checklist card has specific rules about when it appears and disappears:
-
-| Rule | Behavior |
-|------|----------|
-| Initial appearance | Immediately after property creation, on first dashboard load |
-| During onboarding (States 1–2) | Replaces all data-driven sections |
-| Post-onboarding sparse data (State 3) | Sits alongside data-driven sections |
-| All steps completed | Checklist collapses with a brief "Setup complete!" animation, then disappears permanently |
-| User taps "Dismiss setup guide" | Checklist disappears permanently |
-| User dismisses but has <2 data milestones | Checklist still disappears — respect the user's choice |
-| 30+ days since property creation | Checklist auto-dismisses if still visible (stop nagging) |
-| Checklist dismissed, user goes to State 5/6 | Checklist does NOT reappear — it's a one-time onboarding tool |
-
-**Data milestones** (used for State 3 detection):
-1. At least 1 system added
-2. At least 1 document uploaded
-3. At least 1 emergency shutoff documented
-
-When the user has 2+ of these 3 milestones AND has completed/dismissed the checklist, they transition to State 4+ (data-driven states).
-
----
-
-## 9. State Transition Diagram
-
-```
-                    ┌─────────────┐
-                    │  State 1    │
-                    │  Day One    │
-                    │  Pre-Setup  │
-                    └──────┬──────┘
-                           │ any step started
-                           ▼
-                    ┌─────────────┐
-                    │  State 2    │
-                    │  Day One    │
-                    │  Mid-Setup  │
-                    └──────┬──────┘
-                           │ checklist complete/dismissed
-                           ▼
-                    ┌─────────────┐
-                    │  State 3    │
-                    │  Post-Setup │◄──── checklist still shown alongside
-                    │  Sparse     │      data sections
-                    └──────┬──────┘
-                           │ 2+ data milestones OR 30 days elapsed
-                           ▼
-              ┌────────────┼────────────┐
-              ▼            ▼            ▼
-       ┌────────────┐┌────────────┐┌────────────┐
-       │  State 4   ││  State 5   ││  State 6   │
-       │  Healthy   ││  Needs     ││  At Risk   │
-       │  Score≥71  ││  Attention ││  Score<40  │
-       │  0 overdue ││  1+overdue ││  Many      │
-       └────────────┘└────────────┘└────────────┘
-              ▲            ▲            ▲
-              └────────────┼────────────┘
-                           │ users move between 4/5/6
-                           │ based on task completion
-                           │ and overdue resolution
-
-       State 7 (Returning): overlays on top of 4/5/6 for first session
-       State 8 (Offline): overlays on top of any state when disconnected
+Day one ──first item added──▶ Mid-setup ──2 steps left──▶ Sparse ──done or hidden──▶ Healthy / Needs attention / At risk
+                                                                                           ▲           │
+                                                                                           └── tasks resolved or overdue ──┘
+Returning: replaces the state block for one session after 30+ days away (setup guide not active).
+Offline:   overlays any state while disconnected.
 ```
 
 ---
 
-## 10. Implementation Checklist
+## 9. Verification checklist
 
-For the developer building the Home tab, verify each state:
+- [ ] Day one: dashed empty card, 3 steps, cobalt next-step button, no quick actions.
+- [ ] Mid-setup: coral hero with dash, 4-step card, "Hide the setup guide".
+- [ ] Sparse: one-liner card with Hide, panel with the "That's all for now" note.
+- [ ] Healthy: "Do this next" only with exactly one overdue task.
+- [ ] Needs attention: overdue card with up to 2 rows and "Review all N overdue"; not dismissible.
+- [ ] At risk: coral subtitle, Quick wins, solid coral review button.
+- [ ] Returning: "Welcome back", away list with lime dots, Catch up; once per session.
+- [ ] Offline: banner, Scan and Add task dimmed with snackbar, Mark done queued as "Done · will sync".
+- [ ] Hero stays coral with a white score in every state.
+- [ ] Banners stack (max 2) and hide for the session only.
 
-- [ ] **State 1:** Hero at 0% with "—", checklist replaces data sections, greeting says "Let's set up your home"
-- [ ] **State 2:** Rings animate when returning from setup steps, checklist shows progress
-- [ ] **State 3:** Checklist visible alongside Insights/Coming Up, auto-dismisses at 30 days
-- [ ] **State 4:** Clean dashboard, score in green, no Needs Attention card, sections hide when empty
-- [ ] **State 5:** Needs Attention card visible and not dismissible, greeting shows overdue count, score in amber
-- [ ] **State 6:** Same as State 5 but score in red, greeting more direct
-- [ ] **State 7:** "Welcome back" subtitle on first session, tasks-due-while-away count calculated correctly
-- [ ] **State 8:** Offline banner visible, Scan/Add Task disabled, Emergency enabled, cached data shown
-- [ ] Needs Attention card shows up to 3 items + count, taps to filtered Tasks view
-- [ ] Needs Attention card and Urgent Banner can appear simultaneously in correct order
-- [ ] Hero card background never changes color
-- [ ] Score number color matches threshold (green/amber/red)
-- [ ] Micro-explanations adapt tone based on pillar score
-- [ ] Setup checklist auto-dismisses at 30 days if still visible
-- [ ] Returning user detection compares last_app_open timestamp correctly
-- [ ] State transitions happen seamlessly on pull-to-refresh and app open
+Tests: `apps/keystona/test/features/home/` (state truth table, subtitle and greeting, score display, insights, away and quick wins, setup and problem states, offline store).
 
 ---
 
-## 11. Cross-References
+## 10. Cross-references
 
-| Topic | Document | Section |
-|-------|----------|---------|
-| Dashboard section specifications | Dashboard Spec | Section 4 |
-| Onboarding setup checklist | Dashboard Spec | Section 11 |
-| Health score thresholds & colors | Health Score Algorithm | Section 1.2 |
-| Score calculation for each pillar | Health Score Algorithm | Sections 3–5 |
-| Trend arrow calculation | Health Score Algorithm | Section 6 |
-| First-30-days threshold | Health Score Algorithm | Section 7 |
-| Empty states for all screens | Empty States Catalog | All sections |
-| Urgent Banner priority formula | Dashboard Spec | Section 9 |
-| Offline behavior | Error Handling Guide | Section 5 |
-| Skeleton loading states | Error Handling Guide | Section 3 |
-
----
-
-*End of Dashboard State Variations*  
-*HomeTrack (Keystona) — Version 1.0 — February 2026*
+| Topic | Where |
+|---|---|
+| Section rules | [Dashboard Spec](dashboard-spec.md) |
+| Score formula, 30-day withholding, trend | [Health Score Algorithm](health-score-algorithm.md) |
+| Empty states | [Empty States Catalog](empty-states-catalog.md) |
+| Offline and loading | [Error Handling](../engineering/error-handling.md) |
+| Behaviour notes | `design/Keystona_Implementation_Notes.md`, "Home tab states" |

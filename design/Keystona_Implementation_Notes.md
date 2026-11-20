@@ -1,7 +1,7 @@
 # Keystona — Implementation Notes (from the Aurora storyboard)
 
 **Started:** Oct 5, 2026 · **Status:** Living list. Add to it whenever a storyboard decision needs to carry into the Flutter build.
-**Why this exists:** Some decisions only show up as behaviour, so a static screen can't capture them. Read this alongside the storyboard (Aurora storyboard artifact) and `Keystona_Screen_Inventory.md` before building a screen in Claude Code.
+**Why this exists:** Some decisions only show up as behaviour, so a static screen can't capture them. Read this alongside the storyboard (Aurora storyboard artifact) and its entry in `design/BUILD_ORDER.md` before building a screen in Claude Code.
 
 ---
 

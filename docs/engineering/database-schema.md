@@ -1,8 +1,41 @@
-# HomeTrack Database Schema
-## Complete Migration Reference
+# Keystona Database Schema
 
-**Version 1.0 | February 2026**
-**Status:** Active — Authoritative schema for MVP development
+The original design of Keystona's core Postgres tables, RLS policies, indexes and storage buckets.
+
+Last reviewed: 2026-11-19 (moved from keystona-project-files/HomeTrack_Database_Schema.md)
+
+> **The migrations are authoritative, not this document.** The real schema is `supabase/migrations/*.sql` (61 files as of 2026-11-19, from `20260117010901_create_users_metadata.sql` to `20261119120200_sprint9_report_rpcs.sql`) plus the live database (single remote project `hmvsiiicjwygayekwaor`). This document describes the original core tables (its "Migration 001-010" sections). Two caveats:
+>
+> - The eleven `20260117*` migration files are empty in the repo: those core tables (`profiles`, `properties`, `document_categories`, `document_types`, `documents`, ...) were created on the remote project and their SQL was never committed. For them, check the live schema (`information_schema.columns`, `enum_range`) before writing a query or insert; the SQL below is the design and columns have drifted.
+> - Everything after that (projects, task skips, item service log, shutoff locals, subscription events, data export, home reports, free-plan limit triggers, cron jobs, soft-delete RPCs) is only in the migrations. Tables in the live schema not described below: `projects`, `project_*` (phases, phase templates, budget categories/items, contractors, contractor payments, photos, photo pairs, journal notes, documents, steps, trips), `task_skips`, `item_service_log`, `shutoff_local`, `subscription_events`, `data_export_requests`, `home_reports`, `report_rate_limits`.
+> - **Not built:** `household_members` (section 9), `notification_preferences`, `push_tokens`, `notification_log` (section 10). None exist in the live schema.
+>
+> Rules from `CLAUDE.md` that this document predates:
+>
+> - **Soft delete and restore go through `SECURITY DEFINER` RPCs** (`soft_delete_document`, `soft_delete_task`, `restore_document`, `restore_task`, `restore_system`, `restore_appliance`). A plain `UPDATE ... SET deleted_at` fails with 42501 because the SELECT policy (`deleted_at IS NULL`) hides the written row, and a plain restore matches 0 rows. Each RPC checks ownership with `auth.uid()`. Join tables with no history hard-delete.
+> - **New public functions get an explicit `anon` grant on Supabase**, and `REVOKE ... FROM PUBLIC` alone does not remove it. Always `REVOKE ... FROM PUBLIC, anon`, then `GRANT` to `authenticated` and/or `service_role`. Prefer `SECURITY INVOKER` unless RLS must be bypassed; set `search_path = ''` on every function.
+> - Migrations are additive, sequential, applied in dependency order, with a rollback block and an SQL test in `supabase/tests/`. After applying, run the Supabase advisors.
+> - Free-plan limits are `BEFORE INSERT` triggers (25 documents, 2 projects, 10 emergency contacts) raising SQLSTATE `KL001`; see `20261118120400_sprint7_free_limit_triggers.sql`.
+> - RPC aggregates mirror the client's logic (`due_date < today AND status NOT IN ('completed', 'skipped')`, not `status = 'overdue'`).
+
+### Columns added after the original design
+
+A spot check of the live schema on 2026-11-19 found every column named in sections 3-8 still present, plus these additions (none of them appear in the SQL below):
+
+| Table | Added columns |
+|---|---|
+| `profiles` | `last_app_open`, `setup_guide_hidden_at`, `reminders_reviewed_at`, `subscription_expires_at`, `subscription_period`, `subscription_product_id`, `subscription_store` |
+| `properties` | `has_basement` |
+| `documents` | `tags` |
+| `systems` | `specifications` |
+| `maintenance_tasks` | `estimated_cost`, `notes`, `recurrence_interval_years`, `notifications_off_at`, `notifications_off_reason`, `tags` |
+| `task_completions` | `findings`, `log_to_item_history`, `due_date` |
+| `completion_photos` | `kind` |
+| `utility_shutoffs` | `steps`, `company_name`, `company_phone`, `last_verified_at` |
+| `shutoff_photos` | `local_id` (FK to `shutoff_local`) |
+| `insurance_info` | `deleted_at`, `premium_frequency`, `renewal_reminder_days`, `wind_deductible_pct`, `warranty_covers`, `service_fee` |
+
+`profiles` has column-level grants (`20261029130000_profiles_column_grants.sql`): the client can update only the columns granted there, so subscription and deletion fields are written by RPCs and Edge Functions.
 
 ---
 
@@ -79,12 +112,12 @@
 
 ## 2. Migration 001: Extensions & Enums
 
-**File:** `supabase/migrations/001_extensions_and_enums.sql`
+**Original design file:** `001_extensions_and_enums.sql` (never committed; see the note at the top)
 
 ```sql
 -- ============================================================
 -- Migration 001: Extensions & Enums
--- HomeTrack MVP Database Schema
+-- Keystona MVP Database Schema
 -- ============================================================
 
 -- Extensions
@@ -186,7 +219,7 @@ CREATE TYPE notification_channel AS ENUM ('push', 'email', 'both');
 
 ## 3. Migration 002: Profiles
 
-**File:** `supabase/migrations/002_profiles.sql`
+**Original design file:** `002_profiles.sql` (never committed; see the note at the top)
 
 ```sql
 -- ============================================================
@@ -276,7 +309,7 @@ CREATE INDEX idx_profiles_deletion ON profiles(deletion_scheduled_at) WHERE dele
 
 ## 4. Migration 003: Properties
 
-**File:** `supabase/migrations/003_properties.sql`
+**Original design file:** `003_properties.sql` (never committed; see the note at the top)
 
 ```sql
 -- ============================================================
@@ -363,7 +396,7 @@ CREATE INDEX idx_properties_state ON properties(state);
 
 ## 5. Migration 004: Document Vault
 
-**File:** `supabase/migrations/004_document_vault.sql`
+**Original design file:** `004_document_vault.sql` (never committed; see the note at the top)
 
 ```sql
 -- ============================================================
@@ -530,7 +563,7 @@ CREATE INDEX idx_documents_name_trgm ON documents USING GIN(name gin_trgm_ops);
 
 ## 6. Migration 005: Home Profile
 
-**File:** `supabase/migrations/005_home_profile.sql`
+**Original design file:** `005_home_profile.sql` (never committed; see the note at the top)
 
 ```sql
 -- ============================================================
@@ -753,7 +786,7 @@ ALTER TABLE documents
 
 ## 7. Migration 006: Maintenance Calendar
 
-**File:** `supabase/migrations/006_maintenance_calendar.sql`
+**Original design file:** `006_maintenance_calendar.sql` (never committed; see the note at the top)
 
 ```sql
 -- ============================================================
@@ -968,7 +1001,7 @@ CREATE INDEX idx_completion_photos ON completion_photos(completion_id);
 
 ## 8. Migration 007: Emergency Hub
 
-**File:** `supabase/migrations/007_emergency_hub.sql`
+**Original design file:** `007_emergency_hub.sql` (never committed; see the note at the top)
 
 ```sql
 -- ============================================================
@@ -1184,7 +1217,9 @@ CREATE INDEX idx_insurance_expiration ON insurance_info(expiration_date) WHERE e
 
 ## 9. Migration 008: Household Members
 
-**File:** `supabase/migrations/008_household_members.sql`
+> **Not built.** No such table in the live schema; kept as the design.
+
+**Original design file:** `008_household_members.sql` (never committed; see the note at the top)
 
 ```sql
 -- ============================================================
@@ -1290,7 +1325,9 @@ $$ LANGUAGE plpgsql SECURITY DEFINER;
 
 ## 10. Migration 009: Notification Preferences
 
-**File:** `supabase/migrations/009_notification_preferences.sql`
+> **Not built.** None of these three tables exist in the live schema; kept as the design.
+
+**Original design file:** `009_notification_preferences.sql` (never committed; see the note at the top)
 
 ```sql
 -- ============================================================
@@ -1416,7 +1453,7 @@ CREATE INDEX idx_notif_log_unread ON notification_log(user_id) WHERE read_at IS 
 
 ## 11. Migration 010: Seed Data
 
-**File:** `supabase/migrations/010_seed_data.sql`
+**Original design file:** `010_seed_data.sql` (never committed; see the note at the top)
 
 ```sql
 -- ============================================================
@@ -1559,39 +1596,20 @@ INSERT INTO maintenance_task_templates (name, description, instructions, categor
 
 ## 12. Storage Buckets
 
-**Configure in Supabase Dashboard or via CLI:**
+Live buckets (from `storage.buckets`, 2026-11-19). The original design listed `shutoff-photos` and `completion-photos`; neither exists. Create a bucket before writing upload code for it.
 
-```sql
--- Document Vault files
--- Bucket: documents
--- Max file size: 25MB
--- Allowed MIME types: application/pdf, image/jpeg, image/png, image/heic, image/webp
--- Access: Private (signed URLs only)
+| Bucket | Public | Size limit | MIME types | Used for |
+|---|---|---|---|---|
+| `documents` | No | 100 MB | pdf, jpeg/jpg, png, heic/heif, webp | Document Vault files |
+| `item-photos` | No | 10 MB | jpeg, png, heic, webp | System and appliance photos |
+| `system-photos` | No | none set | any | Older system photo bucket (`20260117183027_...`); check callers before using |
+| `emergency-photos` | No | 5 MB | jpeg/jpg, png, heic/heif, webp | Shutoff photos (Emergency Hub, synced offline) |
+| `project-photos` | No | 10 MB | jpeg, png, heic, webp | Project photos |
+| `property-photos` | **Yes** | 10 MB | jpeg/jpg, png, heic/heif, webp | Property exterior photo. Public, unlike the "signed URLs only" rule; flagged for review |
+| `exports` | No | 50 MB | json, csv, html, plain | CCPA data exports (`{uid}/{request_id}/`) |
+| `reports` | No | 25 MB | pdf, jpeg | Home history report PDFs, served by the `r` Edge Function |
 
--- Item photos (systems, appliances)
--- Bucket: item-photos
--- Max file size: 10MB
--- Allowed MIME types: image/jpeg, image/png, image/heic, image/webp
--- Access: Private (signed URLs only)
-
--- Shutoff photos (Emergency Hub)
--- Bucket: shutoff-photos
--- Max file size: 5MB (compressed for offline sync)
--- Allowed MIME types: image/jpeg, image/png
--- Access: Private (signed URLs only)
-
--- Completion photos (maintenance task completions)
--- Bucket: completion-photos
--- Max file size: 10MB
--- Allowed MIME types: image/jpeg, image/png, image/heic, image/webp
--- Access: Private (signed URLs only)
-
--- Property exterior photos
--- Bucket: property-photos
--- Max file size: 10MB
--- Allowed MIME types: image/jpeg, image/png, image/heic, image/webp
--- Access: Private (signed URLs only)
-```
+The client-side document limit (25 MB, see [security-guide.md](security-guide.md) §3.5) is stricter than the bucket's 100 MB.
 
 **Bucket Policies (apply to all buckets):**
 
@@ -1713,10 +1731,12 @@ LOOKUP TABLES (no user ownership):
 | `shutoff_photos` | Own | Own | N/A | Own |
 | `emergency_contacts` | Own | Own | Own | Own |
 | `insurance_info` | Own | Own | Own | N/A |
-| `household_members` | Owner or accepted member | Owner only | Owner or invited member | N/A |
-| `notification_preferences` | Own | Own | Own | N/A |
-| `push_tokens` | Own | Own | Own | Own |
-| `notification_log` | Own | System only | Own (mark read) | N/A |
+| `household_members` (not built) | Owner or accepted member | Owner only | Owner or invited member | N/A |
+| `notification_preferences` (not built) | Own | Own | Own | N/A |
+| `push_tokens` (not built) | Own | Own | Own | Own |
+| `notification_log` (not built) | Own | System only | Own (mark read) | N/A |
+
+"Soft delete only" means through the `soft_delete_*` RPCs (see the note at the top), not a client `UPDATE`. Policies were tightened in `20261004170000_rls_hardening.sql` and later migrations; read those, or `pg_policies`, for the current definitions.
 
 ---
 
@@ -1822,28 +1842,26 @@ DROP TYPE IF EXISTS subscription_tier;
 
 ## Table Count Summary
 
-| Category | Tables | Purpose |
-|----------|--------|---------|
-| User | 3 | profiles, notification_preferences, push_tokens |
-| Property | 1 | properties |
-| Document Vault | 3 | document_categories, document_types, documents |
-| Home Profile | 3 | systems, appliances, item_photos |
-| Maintenance | 4 | maintenance_task_templates, maintenance_tasks, task_completions, completion_photos |
-| Emergency Hub | 4 | utility_shutoffs, shutoff_photos, emergency_contacts, insurance_info |
-| Household | 1 | household_members |
-| Notifications | 1 | notification_log |
-| **Total** | **20** | |
+Live `public` tables on 2026-11-19 (36 total):
 
-> **Upcoming Migration 012 (Notification Priority System):** The Notification Priority spec defines additional tables and columns needed before Phase 7 implementation:
+| Category | Tables |
+|----------|--------|
+| User | profiles, subscription_events, data_export_requests |
+| Property | properties |
+| Document Vault | document_categories, document_types, documents |
+| Home Profile | systems, appliances, item_photos, item_service_log |
+| Maintenance | maintenance_task_templates, maintenance_tasks, task_completions, task_skips, completion_photos |
+| Emergency Hub | utility_shutoffs, shutoff_local, shutoff_photos, emergency_contacts, insurance_info |
+| Projects | projects, project_phases, project_phase_templates, project_budget_categories, project_budget_items, project_contractors, project_contractor_payments, project_photos, project_photo_pairs, project_journal_notes, project_documents, project_steps, project_trips |
+| Reports | home_reports, report_rate_limits |
+
+Not built: household_members, notification_preferences, push_tokens, notification_log.
+
+> **Proposed (not built): notification priority system.** [notification-priority.md](../product/notification-priority.md) defines additional tables and columns needed before Phase 7 implementation:
 > - **New table:** `notification_back_off` — tracks per-item, per-event-type back-off counters (consecutive_ignored count, backed_off flag)
 > - **New table:** `task_notification_mutes` — per-task push notification silencing
 > - **New table:** `document_notification_mutes` — per-document expiration reminder silencing
 > - **New columns on `notification_log`:** `tier` (p1/p2/p3), `delivery_status` (pending/sent/digest_sent/push_skipped/etc.), `back_off_count`, `clicked_at`, `digest_id`
 > - **New column on `notification_preferences`:** `preferred_frequency` (daily/weekly)
 >
-> See **HomeTrack Notification Priority §13** for complete SQL definitions. Apply as Migration 012 before building notification Edge Functions.
-
----
-
-*End of Database Schema Document*
-*HomeTrack — Version 1.1 — February 2026*
+> See [notification-priority.md §13](../product/notification-priority.md) for the SQL. It would ship as a new timestamped migration (together with the section 10 tables) before any notification Edge Function.

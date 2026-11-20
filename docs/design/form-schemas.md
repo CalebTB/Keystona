@@ -1,26 +1,44 @@
-# Keystona — Aurora Form Field Schemas
+# Aurora Form Field Schemas
 
-**Version 1.0 · June 2026 · Active**
-**Status:** Canonical. Required reading for any agent building a Create or Edit screen.
-**Consumes:** `Keystona_Aurora_Design_System.md` §6.8 (input fields) · `HomeTrack_Database_Schema.md` · `HomeTrack_API_Contract.md`
+Field-by-field schemas for every Create and Edit form (layout, fields, columns, validation, relationships). Read it alongside the kit's form screens; the kit wins where they differ.
+
+Last reviewed: 2026-11-19 (moved from Keystona_Aurora_Form_Schemas.md)
+
+**Written:** Version 1.0, June 2026, before the forms were rebuilt from the kit (Sprints 1-5).
+**Read with:** the kit's form screens in `design/source/` (`AddSystem`, `AddAppliance`, `AddContact`, `AddInsurance`, `AddDocument`, `DocCategory`, `DocCategories`, `AddTask`, `NewProject`, `AddExpense`, `PhaseEdit`, `ProjectContractors`, `ProjectNotes`, `ShutoffSetup`, `.dc.html`) · `../engineering/database-schema.md` · `../engineering/api-contract.md`
 **Owners:** Flutter agent (renders forms) · Supabase agent (validates server-side) · Integration agent (cross-entity pickers)
+
+---
+
+## 0. Where the built forms differ from this doc
+
+The forms were rebuilt from the kit in Sprints 1-5. Where this doc conflicts with the kit PNG or HTML, follow the kit. Where it conflicts with the live schema, follow the schema: check `information_schema.columns` before trusting a column name below. These are the known differences:
+
+- **Free limits** (`FreeLimits` in `lib/features/subscription/models/free_limits.dart`): 25 documents (this doc says 50), 2 projects in total, 10 contacts, 3 pinned contacts (this doc says 5 favorites), 4 photos per system or appliance.
+- **Delete**: soft delete through the `soft_delete_*` RPCs, with an Undo snackbar for 10 s (`AuroraDurations.undoDelete`). There is no "30-day undo in Settings → Recently deleted" screen. Contacts hard-delete without Undo (Sprint 4 decision).
+- **Offline**: the Emergency Hub is a read-only offline cache (drift, `emergency-hub-sync`). Shutoff setup does not save offline (contrary to §13.4).
+- **Tables that differ**: insurance lives in `insurance_info` (not `insurance_policies`; `premium_annual`, `expiration_date`, `renewal_reminder_days`); project notes in `project_journal_notes`; custom document categories in `document_categories` (`icon`, hex `color`); item photos in `item_photos`; shutoff photos in `shutoff_photos` (`photo_type` wide / closeup / panel); documents on projects in `project_documents`.
+- **Columns that differ**: systems and appliances use `model`, `expected_lifespan_min/max` and `lifespan_override`, plus `specifications` JSONB on systems; contacts use `company_name`, `available_hours`, `is_24x7`; tasks use `recurrence` + `recurrence_interval_years`, `estimated_minutes`, `diy_or_pro`, `tools_needed` / `supplies_needed`; projects use `planned_end_date` and `work_type`; budget items use `is_paid` and `receipt_document_id`.
+- **System categories** are the database's ten (hvac, plumbing, electrical, roofing, foundation, siding, windows/doors, insulation, garage, other), not the list in Schema 1. `contact_category` has no `utility` value.
+- **Task form**: only the name and how often are required. A system or appliance link is optional.
+- **Widgets**: the shared form widgets are `AuroraFormSection`, `AuroraTextField` (pass `maxLines` > 1 for a textarea), `AuroraSelectField` and `AuroraToggleRow` / `AuroraSwitch`, in `apps/keystona/lib/core/widgets/aurora/` (`aurora_form_section.dart`, `aurora_text_field.dart`, `aurora_select_field.dart`, `aurora_toggle_row.dart`). Date fields, photo grids, link pickers, sliders and inline scan actions are built inside the features (for example `lib/features/home_profile/forms/`). They are not core widgets yet; adding one needs approval.
 
 ---
 
 ## 1. How to read this doc
 
-Every Create and Edit screen in Keystona uses the **same canonical form widget** established in `Keystona_Aurora_Design_System.md` §6.8 and demonstrated in the Add System mockup. The widget composes:
+Every Create and Edit screen in Keystona uses the **same canonical form pattern**, drawn in the kit's form screens (`design/source/AddSystem.dc.html` is the reference) and built from the Aurora form widgets in `apps/keystona/lib/core/widgets/aurora/`. The pattern composes:
 
-- `AuroraFormSection` — section eyebrow with optional "Optional" tag
-- `AuroraTextField` — single-line text input
-- `AuroraTextArea` — multi-line text input
-- `AuroraSelectField` — dropdown / picker
-- `AuroraDateField` — date picker (month/year or full date)
-- `AuroraToggleRow` — full-width toggle with label and meta
-- `AuroraPhotoGrid` — 4-up photo capture grid
-- `AuroraSliderField` — value selector with discrete steps (lifespan years, etc.)
-- `AuroraLinkPicker` — opens a picker sheet to select a related entity (e.g. "pick a document from the vault")
-- `AuroraInlineAction` — small action icon embedded in a field (e.g. Smart Scan icon next to Serial)
+- `AuroraFormSection`: section eyebrow with optional "Optional" tag (core)
+- `AuroraTextField`: single-line text input (core)
+- `AuroraTextArea`: multi-line text input. In core this is `AuroraTextField` with `maxLines` > 1
+- `AuroraSelectField`: dropdown / picker (core)
+- `AuroraDateField`: date picker, month/year or full date (feature-level)
+- `AuroraToggleRow`: full-width toggle with label and meta (core)
+- `AuroraPhotoGrid`: 4-up photo capture grid (feature-level)
+- `AuroraSliderField`: value selector with discrete steps, such as lifespan years (not built)
+- `AuroraLinkPicker`: opens a picker sheet to select a related entity, such as "pick a document from the vault" (feature-level)
+- `AuroraInlineAction`: small action icon embedded in a field, such as the Smart scan icon next to Serial (feature-level)
 
 What the agent needs from this doc per entity:
 
@@ -36,7 +54,7 @@ What the agent needs from this doc per entity:
 - Required fields display a coral asterisk after the label.
 - Section headers use mono uppercase with a cobalt dot. If the section is entirely optional, append `Optional` tag in mono ink-tertiary right-aligned.
 - The CTA pair is always `Cancel` (white secondary, `1.5px solid ink-border-strong`) and `Save [entity].` (cobalt primary, NOT coral — save is a confirm action). The exception is the `Delete` confirmation, which uses coral.
-- On the Edit screen variant, the title becomes `Edit [singular noun].` and a third destructive button appears at the bottom of the form: `Delete` (ghost-style, coral text only, no fill, no border, full-width below the Save/Cancel row, with mono uppercase warning helper below: "REMOVES PERMANENTLY · 30-DAY UNDO IN SETTINGS").
+- On the Edit screen variant, the title becomes `Edit [singular noun].` and a third destructive button appears at the bottom of the form: `Delete` (ghost-style, coral text only, no fill, no border, full-width below the Save/Cancel row, with mono uppercase warning helper below: "REMOVES PERMANENTLY · 30-DAY UNDO IN SETTINGS"). Built: delete confirms in a dialog, then offers Undo for 10 s; follow the kit's copy.
 - Smart scan icon (the coral scan glyph) appears inline on fields that support OCR auto-fill. Smart scan is Premium-only; on Free tier the icon renders in `ink-tertiary` with a small lock badge, and tapping shows the Premium upgrade sheet.
 - Photo capacity: free tier capped at 4 photos per entity (matches mockup grid). Premium uncapped, paginated grid.
 - Save button is disabled until all required fields are filled. Disabled state: `coral-dim` background, `coral` text, no shadow.
@@ -76,14 +94,14 @@ What the agent needs from this doc per entity:
 
 | Order | Label | Widget | DB column | Required | Validation | Helper text | Notes |
 |---|---|---|---|---|---|---|---|
-| 1 | Category | `AuroraSelectField` | `category` (enum) | ✅ | enum: hvac, plumbing, electrical, exterior, interior, roofing, climate, safety, water, foundation | — | Renders inline category icon in the input. Options list from `HomeTrack_API_Contract.md` §7.1. |
+| 1 | Category | `AuroraSelectField` | `category` (enum) | ✅ | enum: hvac, plumbing, electrical, exterior, interior, roofing, climate, safety, water, foundation | — | Renders inline category icon in the input. Options list from `../engineering/api-contract.md` §7.1 (the built form uses the database's ten categories, see §0). |
 | 2 | Name | `AuroraTextField` | `name` | ✅ | 1–60 chars | YOUR REFERENCE NAME — E.G. "MAIN FLOOR HVAC" | First focused field on create. |
 | 3 | Brand | `AuroraSelectField` (with free-text fallback) | `brand` | — | 0–40 chars | — | Pre-populated dropdown of common brands per category, plus "Other…" free text. |
 | 4 | Model | `AuroraTextField` | `model_number` | — | 0–60 chars | — | Two-column row with Brand. |
 | 5 | Serial number | `AuroraTextField` + `AuroraInlineAction` (Smart scan) | `serial_number` | — | 0–60 chars | FIND ON UNIT LABEL | Smart scan icon coral on Premium, locked on Free. |
 | 6 | Installed | `AuroraDateField` (month/year) | `installation_date` | — | valid date, not in future | — | Two-column row with Lifespan. |
 | 7 | Expected lifespan | `AuroraSliderField` or `AuroraSelectField` | `expected_lifespan_years` | — | int 1–50 | — | Default to category median (HVAC=15, Roofing=25, etc.). |
-| 8 | Auto-generate maintenance tasks | `AuroraToggleRow` | (computes downstream) | — | bool | FILTER CHANGES · ANNUAL TUNE-UP (text changes per category) | Default ON. When ON, save triggers task generation per `HomeTrack_API_Contract.md` §7.7. |
+| 8 | Auto-generate maintenance tasks | `AuroraToggleRow` | (computes downstream) | — | bool | FILTER CHANGES · ANNUAL TUNE-UP (text changes per category) | Default ON. When ON, save triggers task generation (the `generate-item-tasks` Edge Function; see `../engineering/api-contract.md` §14). |
 | 9 | Photos | `AuroraPhotoGrid` (4-slot on Free) | `system_photos` (1:N table) | — | 0–4 photos Free / unlimited Premium | TAP TO CAPTURE OR PICK | Each photo ≤5MB, compressed to <500KB. |
 
 ### Relationships
@@ -155,7 +173,7 @@ What the agent needs from this doc per entity:
 
 ## 5. Schema 3 — Add / Edit Contact
 
-**Entity:** `emergency_contacts` table — also serves as the shared contractor pool for Projects (see `Keystona_Agent_Definitions.md` cross-feature links).
+**Entity:** `emergency_contacts` table — also serves as the shared contractor pool for Projects (see `../engineering/api-contract.md` and Sprint 5 in `design/BUILD_ORDER.md`).
 **Reached from:** Emergency Hub → Contacts → `+` FAB, OR Project Detail → Contractors → `+` FAB.
 **Title:** `Add a contact.` / `Edit [name].`
 **Eyebrow:** `Emergency · new` (from Emergency Hub) / `Project · new contractor` (from Projects)
@@ -179,7 +197,7 @@ What the agent needs from this doc per entity:
 | 6 | Email | `AuroraTextField` (email) | `email` | — | RFC 5322 email | — | — |
 | 7 | Hours | `AuroraTextField` | `availability_hours` | — | 0–60 chars | E.G. "MON-FRI 8-5" | — |
 | 8 | Available 24/7 | `AuroraToggleRow` | `available_24_7` | — | bool | DISPLAYS BADGE IN EMERGENCY HUB | Default OFF. When ON, contact shows lime "24/7" badge in lists. |
-| 9 | Pin to Emergency Hub | `AuroraToggleRow` | `is_favorite` | — | bool | SHOWS AT TOP OF CONTACTS LIST | Default OFF. When ON, contact appears in dashboard quick-contacts. Max 5 favorites — show inline error if user tries to favorite a 6th. |
+| 9 | Pin to Emergency Hub | `AuroraToggleRow` | `is_favorite` | — | bool | SHOWS AT TOP OF CONTACTS LIST | Default OFF. When ON, contact appears in dashboard quick-contacts. Built: free plan pins up to 3 (`FreeLimits.pins`); the 4th opens the upgrade sheet. |
 | 10 | Notes | `AuroraTextArea` | `notes` | — | 0–500 chars | INSURANCE CLAIM NUMBER, ETC. | 3 rows visible, expandable. |
 
 ### Relationships
@@ -261,14 +279,14 @@ What the agent needs from this doc per entity:
 
 ### Relationships
 
-- Free tier: 50 documents total. 51st upload attempt opens Premium upgrade sheet.
+- Free tier: 25 documents total (`FreeLimits.documents`; this doc originally said 50, and the kit PNGs still do). The 26th upload attempt opens the Premium upgrade sheet. Replaced (renewed) documents do not count.
 - Smart scan on the File field: after capture, OCR extracts text. Premium-only. On Success, populates Name, suggests Category, extracts expiration date if found.
 - Linked entity: if linked to a system/appliance/project, that entity's detail screen shows this document in its "Linked documents" section.
 
 ### Special behaviors
 
 - "Has expiration" toggle default depends on Category. If user selects Category before toggle, the toggle pre-sets accordingly.
-- Premium "+ Custom category" reaches the Custom Category manager (see screen #32 in inventory).
+- Premium "+ Custom category" reaches the Custom Category manager (the kit's `DocCategories` screen).
 
 ---
 
@@ -292,7 +310,7 @@ What the agent needs from this doc per entity:
 |---|---|---|---|---|---|---|---|
 | 1 | Task name | `AuroraTextField` | `name` | ✅ | 1–80 chars | E.G. "REPLACE HVAC AIR FILTER" | — |
 | 2 | Linked item | `AuroraLinkPicker` | `linked_system_id` OR `linked_appliance_id` | ✅ | uuid → systems or appliances | TASK BELONGS TO WHICH SYSTEM? | Picker shows tabs for Systems / Appliances. Single select. Required because health score formula needs the link. |
-| 3 | Recurrence | `AuroraSelectField` | `recurrence_type` + `recurrence_value` | ✅ | enum: once, monthly, every_3_months, every_6_months, annually, every_n_years, custom | — | Selecting `every_n_years` or `custom` reveals an `AuroraSliderField` for the integer value. Display labels per `Keystona_Aurora_Design_System.md` recurrence rule: "Every 3 months" not "Quarterly", "Twice a year" not "Biannually". |
+| 3 | Recurrence | `AuroraSelectField` | `recurrence_type` + `recurrence_value` | ✅ | enum: once, monthly, every_3_months, every_6_months, annually, every_n_years, custom | — | Selecting `every_n_years` or `custom` reveals an `AuroraSliderField` for the integer value. Display labels follow the kit (`design/source/AddTask.dc.html`): "Every 3 months" not "Quarterly", "Twice a year" not "Biannually". |
 | 4 | Description | `AuroraTextArea` | `description` | — | 0–500 chars | INSTRUCTIONS · MATERIALS · SAFETY NOTES | 3 rows visible. |
 | 5 | Estimated time | `AuroraSelectField` | `estimated_time_min` | — | int (5/10/15/30/45/60/90/120/180/240 min) | — | Two-column with Difficulty. |
 | 6 | Difficulty | `AuroraSelectField` | `difficulty` | — | enum: easy, medium, hard | — | — |
@@ -310,7 +328,7 @@ What the agent needs from this doc per entity:
 
 ### Special behaviors
 
-- Recurrence options are intentionally curated (no SQL-flavored "biweekly") — `Keystona_Aurora_Design_System.md` recurrence display rule applies system-wide.
+- Recurrence options are intentionally curated (no SQL-flavored "biweekly") — the kit's recurrence labels apply system-wide.
 - If linked item has Auto-generate enabled, this custom task is added *alongside* the system-generated tasks, not in place of them.
 
 ---
@@ -380,7 +398,7 @@ What the agent needs from this doc per entity:
 
 ### Relationships
 
-- Saving updates the parent project's `actual_spent` via RPC (see `HomeTrack_API_Contract.md` §14.8).
+- Saving updates the parent project's `actual_spent` (a database trigger on `project_budget_items`; totals come from the `get_project_budget_summary` RPC).
 - Linked receipt: if no matching document exists, picker shows "+ Upload new" which opens Schema 5 (Upload Document) with `category` pre-set to receipt and `linked_project_id` pre-set.
 
 ### Special behaviors
@@ -410,7 +428,7 @@ What the agent needs from this doc per entity:
 
 - Delete button at the bottom of the form is a ghost-style button: coral text, no fill, no border, full-width, with mono uppercase helper below.
 - Tapping Delete opens an Aurora confirmation modal: "Delete [entity name]?" with the entity's identifying name in the title. Modal body explains what happens to linked records.
-- Soft-delete only (sets `deleted_at`). 30-day undo available in Settings → Recently deleted.
+- Soft-delete only, through the `soft_delete_*` RPC (a plain `UPDATE ... SET deleted_at` is blocked by RLS). Built: an Undo snackbar for 10 s; there is no Settings → Recently deleted screen.
 
 ### 11.4 Auto-save (NOT supported)
 
@@ -420,7 +438,7 @@ What the agent needs from this doc per entity:
 
 - Smart scan is a Premium feature. The inline action icon renders in `coral` (`#FF3B62`) on Premium tier and in `ink-tertiary` with a small lock badge on Free tier.
 - Tapping the icon on Premium: opens camera with a frame outline matching the field (rectangular for serial labels, full-page for documents). On capture, OCR runs, results stream into the form. User must confirm before save.
-- Tapping the icon on Free: opens Premium upgrade sheet (Screen #82 in inventory).
+- Tapping the icon on Free: opens the Premium upgrade sheet (`UpgradeSheet`, kit screen `TierLimit`).
 
 ### 11.6 Photo capture
 
@@ -604,20 +622,20 @@ These five forms are smaller (≤6 fields each), live inside a parent screen rat
 | 3 | Turn direction | `AuroraSelectField` | `turn_direction` | — | enum: clockwise, counterclockwise, lift, push, flip_breaker | LEFTY-LOOSEY OR RIGHTY-TIGHTY | Hidden for electric `breaker_panel` valve type (flips are universal). |
 | 4 | Tools required | `AuroraTextField` | `tools_required` | — | 0–120 chars | E.G. "WATER METER KEY · WRENCH" | — |
 | 5 | Special instructions | `AuroraTextArea` | `special_instructions` | — | 0–500 chars | WARNINGS, MULTI-STEP PROCEDURES, RELIGHTING PILOT, ETC. | 3 rows visible. Critical for gas (relighting), often important for water (main vs zone valves). |
-| 6 | Location photo | `AuroraPhotoGrid` (1-slot) | `location_photo_path` | — | 1 photo ≤ 500KB after compression | A WIDE SHOT SHOWING THE AREA | Single slot. Auto-compressed at upload time per `HomeTrack_API_Contract.md` §10.7 (offline-first sync). |
+| 6 | Location photo | `AuroraPhotoGrid` (1-slot) | `location_photo_path` | — | 1 photo ≤ 500KB after compression | A WIDE SHOT SHOWING THE AREA | Single slot. Auto-compressed at upload time; cached for offline reading per `../engineering/api-contract.md` §10.7. |
 | 7 | Valve close-up photo | `AuroraPhotoGrid` (1-slot) | `valve_photo_path` | — | 1 photo ≤ 500KB after compression | A CLOSE SHOT OF THE VALVE ITSELF | Single slot. — |
 
 #### Relationships
 
 - One `utility_shutoffs` row per property per utility type (water, gas, electric) — there is no multi-shutoff support per utility per property at v1. (A future "Multi-zone shutoffs" feature might relax this — out of scope for now.)
 - On save: marks the shutoff as `complete` if `location_description` is filled. The Emergency Hub home screen recalculates completion status. (Per Aurora design: complete shutoffs render with `lime-dim` background; incomplete with category-color tile.)
-- Photos sync to local SQLite per `HomeTrack_SRS.md` §3.4.4 — this is the *only* place in Keystona where offline-first storage is required by design. The Flutter agent must implement the dual-write pattern (Supabase storage + local SQLite cache) for these two photos specifically.
+- Photos are cached locally per `../product/requirements.md` §3.4.4. As built (Sprint 4), the cache is read-only: photos upload to Supabase storage and are downloaded into the offline cache; there is no dual write.
 
 #### Special behaviors
 
 - The "Save" button label changes to `Mark as ready` (instead of `Save shutoff`) — this is the one place Aurora overrides the standard "Save [entity]" copy because "Mark as ready" reads as preparation language, which matches the Emergency Hub's protective-readiness framing.
 - After saving, the Emergency Hub home screen scrolls to and briefly highlights the now-complete shutoff card (lime flash for ~600ms).
-- **Offline mode:** this sub-form is one of the few surfaces in Keystona that must function fully offline. If a user is setting up shutoffs after just losing connectivity (an actual disaster scenario), the form saves to local SQLite immediately and syncs to Supabase when connectivity returns. No connectivity check, no error toast — just silent local save with a small mono "saved offline" indicator under the Mark as ready button.
+- **Offline mode (not built; Sprint 4 chose a read-only offline cache, so this form needs a connection):** as written, this sub-form was one of the few surfaces in Keystona that must function fully offline. If a user is setting up shutoffs after just losing connectivity (an actual disaster scenario), the form saves to local SQLite immediately and syncs to Supabase when connectivity returns. No connectivity check, no error toast — just silent local save with a small mono "saved offline" indicator under the Mark as ready button.
 
 ---
 
@@ -639,11 +657,11 @@ These five forms are smaller (≤6 fields each), live inside a parent screen rat
 | 1 | Category name | `AuroraTextField` | `name` | ✅ | 1–40 chars | E.G. "BOAT PAPERWORK" or "HOA DOCS" | First focused field. Validation: must be unique within the user's custom categories. |
 | 2 | Group under | `AuroraSelectField` | `parent_category` | ✅ | enum: documents (v1) | — | At v1, only Documents supports custom categories. Field is read-only displayed as "Documents". Reserved for future expansion (custom task categories, custom appliance types). |
 | 3 | Icon | `AuroraIconPicker` (grid) | `icon_name` | — | tabler icon name | — | Renders a 6×6 grid of 36 curated Tabler outline icons appropriate for document categorization (folder, file, gavel, anchor, key, etc.). Default selection: `ti-folder`. |
-| 4 | Color | `AuroraColorPicker` (5-swatch row) | `color_token` | — | enum: coral, cobalt, lime, yellow, plum-aurora, teal-aurora | — | Renders five Aurora-compatible swatches as 32×32 circles. **Important:** because the spec collapses v1's nine colors onto Aurora's five (per `Keystona_Aurora_Design_System.md` §8), custom categories should NOT introduce off-system colors. The five options are: coral, cobalt, lime, yellow, and (for future palette expansion) plum-aurora and teal-aurora as reserved tokens that the Flutter agent should expose but not map to a fill until §8's deprecation is resolved. At v1, hide plum-aurora and teal-aurora; show coral / cobalt / lime / yellow only. |
+| 4 | Color | `AuroraColorPicker` (5-swatch row) | `color_token` | — | enum: coral, cobalt, lime, yellow, plum-aurora, teal-aurora | — | Renders five Aurora-compatible swatches as 32×32 circles. **Important:** because the Aurora palette has no extra category colors (see the kit's `DocCategory` screen and `lib/core/theme/aurora_colors.dart`), custom categories should NOT introduce off-system colors. The five options are: coral, cobalt, lime, yellow, and (for future palette expansion) plum-aurora and teal-aurora as reserved tokens that the Flutter agent should expose but not map to a fill until the palette question is resolved. As built, `document_categories.color` stores a hex string. At v1, hide plum-aurora and teal-aurora; show coral / cobalt / lime / yellow only. |
 
 #### Relationships
 
-- Free tier: this sub-form is gated. Tapping "+ Custom category" on Free opens the Premium upgrade sheet (Screen #82). On Premium, the sub-form opens immediately.
+- Free tier: this sub-form is gated. Tapping "+ Custom category" on Free opens the Premium upgrade sheet (`UpgradeSheet`, kit screen `TierLimit`). On Premium, the sub-form opens immediately.
 - Custom categories appear in the Documents filter chip row alongside standard categories, and in the Document upload form's Category select. They sort alphabetically after the standard categories.
 - Deleting a custom category prompts: "[N] documents are in this category. Where should they move?" — user picks a destination category. Documents are never orphaned.
 
@@ -716,11 +734,11 @@ The earlier §12 build order (for the eight main schemas) still applies. Sub-for
 
 10. **Sub-form A — Phase.** Validates the modal sheet pattern with a small form.
 11. **Sub-form C — Project note.** Validates the auto-expanding textarea and date back-dating.
-12. **Sub-form D — Utility shutoff setup.** Validates the dual-write offline pattern (Supabase + SQLite). This is the highest-stakes sub-form to get right.
+12. **Sub-form D — Utility shutoff setup.** The highest-stakes sub-form to get right (the dual-write offline pattern it was meant to validate was dropped in Sprint 4).
 13. **Sub-form B — Add contractor.** Validates the stacked-sheet pattern (link picker inside a sub-form, and Schema 3 transition into this form).
 14. **Sub-form E — Custom category.** Validates the icon picker grid and the Free/Premium gate at the sub-form entry point.
 
-By the time the Flutter agent reaches the sub-forms, the entire `AuroraForm*` widget kit from §12 is built and the patterns are proven. The sub-forms add: (a) the modal sheet container, (b) the stacked-sheets management, (c) the offline dual-write for shutoffs, and (d) the icon/color pickers (only used in custom category at v1, but reusable for future surfaces).
+By the time the Flutter agent reaches the sub-forms, the entire `AuroraForm*` widget kit from §12 is built and the patterns are proven. The sub-forms add: (a) the modal sheet container, (b) the stacked-sheets management, (c) the shutoff photo slots, and (d) the icon/color pickers (only used in custom category at v1, but reusable for future surfaces).
 
 ---
 

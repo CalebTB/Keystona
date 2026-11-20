@@ -1,8 +1,10 @@
-# HomeTrack API Contract
-## Complete Endpoint Specification — MVP
+# Keystona API Contract
 
-**Version 1.0 | February 2026**
-**Status:** Active — Authoritative API reference for MVP development
+How the app talks to Supabase: PostgREST calls, RPCs, Storage and Edge Functions.
+
+Last reviewed: 2026-11-19 (moved from keystona-project-files/HomeTrack_API_Contract.md)
+
+> **Code wins.** The client's real calls live in the repositories under `apps/keystona/lib/features/*/repositories/` (behind repository interfaces, exposed through providers). The schema is in `supabase/migrations/`, the Edge Functions in `supabase/functions/`. Section 14 lists the functions that actually exist; sections 4-13 still show the original MVP contract and some calls in them have since moved to RPCs or are not built (marked where known). The examples are TypeScript-flavoured; the app uses the same calls through `supabase_flutter`.
 
 ---
 
@@ -32,12 +34,13 @@
 
 ### Approach: Supabase Client SDK (Not REST)
 
-HomeTrack uses **Supabase client libraries** as the primary API layer, not a custom REST API. This means:
+Keystona uses **Supabase client libraries** as the primary API layer, not a custom REST API. This means:
 
-- **Flutter** uses `supabase_flutter` SDK
-- **Next.js** uses `@supabase/ssr` SDK
-- Both SDKs talk directly to Supabase PostgREST (auto-generated REST from schema) and Supabase Storage
-- **Edge Functions** handle complex operations that can't be done client-side (OCR, webhooks, cron jobs)
+- **Flutter** uses `supabase_flutter` SDK. Every call sits in a repository class in `apps/keystona/lib/features/<feature>/repositories/`; widgets and providers never call `Supabase.instance.client` directly, so tests can override the repository provider with a fake.
+- **Next.js** (post-MVP web, not built) would use `@supabase/ssr`
+- The SDK talks directly to Supabase PostgREST (auto-generated REST from schema) and Supabase Storage
+- **RPCs** (`supabase.rpc(...)`) cover aggregates and writes that RLS alone cannot express: soft delete and restore (`SECURITY DEFINER`, see [database-schema.md](database-schema.md)), health score, search, account deletion, data export, reports
+- **Edge Functions** handle complex operations that can't be done client-side (AI scanning, webhooks, cron jobs). `functions.invoke` needs an explicit `Authorization: Bearer <access token>` header.
 - **RLS policies** enforce authorization at the database level — the API doesn't need middleware auth checks
 
 ```
@@ -97,24 +100,20 @@ const { data, error } = await supabase.auth.signInWithPassword({
   password: 'securePassword123',
 });
 
-// Google OAuth
+// Google OAuth (redirect URL is AuthService.oauthRedirectUrl)
 const { data, error } = await supabase.auth.signInWithOAuth({
   provider: 'google',
-  options: { redirectTo: 'hometrack://auth/callback' }
+  options: { redirectTo: 'io.supabase.keystona://login-callback/' }
 });
 
 // Apple Sign-In
 const { data, error } = await supabase.auth.signInWithOAuth({
   provider: 'apple',
-  options: { redirectTo: 'hometrack://auth/callback' }
-});
-
-// Magic Link
-const { data, error } = await supabase.auth.signInWithOtp({
-  email: 'user@example.com',
-  options: { emailRedirectTo: 'hometrack://auth/callback' }
+  options: { redirectTo: 'io.supabase.keystona://login-callback/' }
 });
 ```
+
+Magic links are not used; the providers are email + password, Apple and Google.
 
 ### 2.3 Sign Out
 
@@ -138,9 +137,8 @@ supabase.auth.onAuthStateChange((event, session) => {
 
 ```typescript
 // Request reset email
-const { error } = await supabase.auth.resetPasswordForEmail('user@example.com', {
-  redirectTo: 'hometrack://auth/reset-password',
-});
+// The app currently passes no redirectTo (Supabase uses the project's site URL).
+const { error } = await supabase.auth.resetPasswordForEmail('user@example.com');
 
 // Update password (after clicking reset link)
 const { error } = await supabase.auth.updateUser({
@@ -302,51 +300,29 @@ const { error } = await supabase
 
 ### 4.4 Request Account Deletion
 
-**Edge Function** (complex logic: grace period, email, scheduled job)
+**RPC** (migration `20261118120200_sprint7_account_summary_deletion.sql`). Sets `profiles.account_status = 'pending_deletion'` and `deletion_scheduled_at` 30 days out. The `purge-deleted-accounts` Edge Function (daily cron) does the hard delete when the window ends.
 
 ```typescript
-const { data, error } = await supabase.functions.invoke('request-account-deletion', {
-  body: {}
-});
+const { data, error } = await supabase.rpc('request_account_deletion');
 ```
 
-**Response:**
-
-```typescript
-{
-  success: true,
-  deletion_scheduled_at: '2026-04-22T00:00:00Z',  // 30 days from now
-  message: 'Your account will be permanently deleted on April 22, 2026. You can reactivate anytime before then.'
-}
-```
+`get_account_summary()` returns the counts the Settings hub, plan, export and delete screens show in one round trip.
 
 ### 4.5 Cancel Account Deletion
 
 ```typescript
-const { data, error } = await supabase.functions.invoke('cancel-account-deletion', {
-  body: {}
-});
+const { data, error } = await supabase.rpc('cancel_account_deletion');
 ```
 
 ### 4.6 Export User Data (CCPA)
 
-**Edge Function** (generates ZIP of all user data)
+**RPC** `request_data_export(kind text default 'full')` (migration `20261118120300_sprint7_data_export.sql`). It inserts a `data_export_requests` row and immediately POSTs `{request_id}` to the `export-user-data` Edge Function through `pg_net`. The client never invokes the function directly.
 
 ```typescript
-const { data, error } = await supabase.functions.invoke('export-user-data', {
-  body: {}
-});
+const { data, error } = await supabase.rpc('request_data_export', { kind: 'full' });
 ```
 
-**Response:**
-
-```typescript
-{
-  download_url: 'https://storage.supabase.co/signed/exports/user-123/export-2026-02-22.zip',
-  expires_at: '2026-02-23T00:00:00Z',  // 24-hour download window
-  file_size_bytes: 52428800
-}
-```
+Errors: `KL201 export_already_open` (an export is still being prepared), `KL202 export_rate_limited` (one per 24 hours). The function writes `export.json`, per-table CSVs and a link page with 7-day signed links to each original file into the private `exports` bucket under `{uid}/{request_id}/`, and emails the link when `RESEND_API_KEY` is set. Files are linked, not zipped.
 
 ---
 
@@ -596,12 +572,14 @@ const { data, error } = await supabase
 
 ### 6.6 Delete Document (Soft)
 
+A plain `UPDATE ... SET deleted_at` fails with 42501 (the SELECT policy hides the written row), so soft delete and restore go through `SECURITY DEFINER` RPCs that check ownership with `auth.uid()`:
+
 ```typescript
-const { error } = await supabase
-  .from('documents')
-  .update({ deleted_at: new Date().toISOString() })
-  .eq('id', documentId);
+await supabase.rpc('soft_delete_document', { p_document_id: documentId });
+await supabase.rpc('restore_document', { p_document_id: documentId });   // Undo
 ```
+
+The same pattern exists for tasks (`soft_delete_task` / `restore_task`) and restore for systems and appliances (`restore_system`, `restore_appliance`).
 
 ### 6.7 Get Document Download URL
 
@@ -1070,30 +1048,20 @@ const { data } = await supabase
 
 ### 9.8 Generate Tasks from Templates
 
-**Edge Function** (run after property + systems are set up)
+**Edge Function** `generate-maintenance-tasks` (run after property + systems are set up). It verifies the JWT, checks the caller owns the property, reads `climate_zone` itself and matches `maintenance_task_templates` against the property. Only `property_id` is read from the body.
 
 ```typescript
 const { data, error } = await supabase.functions.invoke('generate-maintenance-tasks', {
-  body: {
-    property_id: propertyId,
-    climate_zone: 4,
-    system_categories: ['hvac', 'plumbing', 'roofing'],
-  }
+  body: { property_id: propertyId },
+  headers: { Authorization: `Bearer ${session.access_token}` },
 });
 ```
 
-**Response:**
-
-```typescript
-{
-  tasks_created: 18,
-  categories: { hvac: 4, exterior: 6, interior: 5, plumbing: 2, safety: 1 }
-}
-```
+The function is deployed but no current app screen calls it (see `FOLLOW_UPS.md`). Per-item task suggestions come from `generate-item-tasks` (section 14).
 
 ### 9.9 Get Home Health Score
 
-> **⚠ API UPDATE REQUIRED:** The response shape below is the original MVP definition. The Dashboard Spec and Health Score Algorithm spec define an **expanded response** that includes three-pillar breakdown (maintenance/documents/emergency sub-scores), momentum data, and score availability flag. See **HomeTrack Health Score Algorithm §9** for the updated RPC contract that must be implemented before dashboard development. The expanded response replaces this one.
+> **Superseded in part.** The response shape below is the original MVP definition. The three-pillar breakdown (maintenance/documents/emergency) is served by `get_home_score_breakdown(p_property_id uuid)` (migration `20261029120200_sprint6_home_score_breakdown.sql`); see [health-score-algorithm.md §9](../product/health-score-algorithm.md) for the contract. Check the migrations for the current return shape of both RPCs.
 
 **RPC** (aggregate calculation)
 
@@ -1125,7 +1093,7 @@ const { data } = await supabase.rpc('get_home_health_score', {
 
 ### 9.10 Get Dashboard Data (Proposed Aggregated RPC)
 
-> **Future implementation:** The **Dashboard Spec §14** proposes a `get_dashboard_data(property_id)` aggregated RPC that returns all data needed to render the Home tab in a single call: health score, pillar breakdowns, upcoming tasks, overdue count, active insights, urgent items, and momentum stats. This reduces the Home tab from 5-6 individual queries to 1 RPC call. Define and implement during Phase 0.8 (Dashboard) or Phase 8 (Polish).
+> **Not built.** The original dashboard spec ([dashboard-spec.md](../product/dashboard-spec.md)) proposed a `get_dashboard_data(property_id)` aggregated RPC that returns all data needed to render the Home tab in a single call: health score, pillar breakdowns, upcoming tasks, overdue count, active insights, urgent items, and momentum stats. Today the Home tab reads through `apps/keystona/lib/features/home/repositories/`.
 
 ---
 
@@ -1255,11 +1223,11 @@ const { data, error } = await supabase
 
 ### 10.7 Get Emergency Hub Sync Payload
 
-**Edge Function** (returns everything needed for offline cache)
+**Edge Function** `emergency-hub-sync` (returns everything needed for the offline cache, which the app stores in drift/SQLite). POST with no body; the property is the caller's own. Rows are read with the caller's JWT, so RLS stays the authority.
 
 ```typescript
 const { data } = await supabase.functions.invoke('emergency-hub-sync', {
-  body: { property_id: propertyId }
+  headers: { Authorization: `Bearer ${session.access_token}` },
 });
 ```
 
@@ -1267,20 +1235,21 @@ const { data } = await supabase.functions.invoke('emergency-hub-sync', {
 
 ```typescript
 {
-  shutoffs: [...],           // All shutoff records with inline photo URLs
-  contacts: [...],           // All emergency contacts
-  insurance: [...],          // All insurance policies
-  photo_urls: {              // Signed URLs for offline download
-    'shutoff-photo-1': 'https://signed-url...',
-    'shutoff-photo-2': 'https://signed-url...',
-  },
-  synced_at: '2026-02-22T15:00:00Z'
+  synced_at: '2026-11-19T15:00:00Z',
+  property: { id, address_line1 } | null,   // null (and empty arrays) when the user has no property
+  shutoffs: [...],          // utility_shutoffs rows
+  local_shutoffs: [...],    // shutoff_local rows
+  photos: [...],            // shutoff_photos rows, each with signed_url (1 hour) or null
+  contacts: [...],          // emergency_contacts rows
+  insurance: [...]          // insurance_info rows, deleted_at IS NULL
 }
 ```
 
 ---
 
 ## 11. Household Members
+
+> **Not built.** There is no `household_members` table in the live schema (checked 2026-11-19) and none of the functions below exist. Kept as the design for later.
 
 ### 11.1 List Members
 
@@ -1342,7 +1311,9 @@ const { error } = await supabase
 
 ## 12. Notifications
 
-> **Cross-reference:** The **HomeTrack Notification Priority** spec defines the complete priority tier system (P1/P2/P3), daily digest batching logic, back-off rules, per-task muting, and quiet hours behavior. It also defines **database schema additions** (Migration 012) including `notification_back_off`, `task_notification_mutes`, and `document_notification_mutes` tables, plus additional columns on `notification_log`. Implement those schema changes before building the notification Edge Functions.
+> **Not built server-side.** There are no `notification_preferences`, `notification_log` or push-token tables in the live schema (checked 2026-11-19). Reminder settings live on the task rows (`maintenance_tasks.notifications_enabled`, `reminder_days_before`); delivery is not wired up yet. The calls below are the original design.
+
+> **Cross-reference:** [notification-priority.md](../product/notification-priority.md) defines the complete priority tier system (P1/P2/P3), daily digest batching logic, back-off rules, per-task muting, and quiet hours behavior. It also defines **database schema additions** (Migration 012) including `notification_back_off`, `task_notification_mutes`, and `document_notification_mutes` tables, plus additional columns on `notification_log`. Implement those schema changes before building the notification Edge Functions.
 
 ### 12.1 Get Notification Preferences
 
@@ -1428,29 +1399,34 @@ Subscriptions are managed by **RevenueCat** (mobile) and **Stripe** (web). The a
 ### 13.1 Check Subscription Status
 
 ```typescript
-// Read from profiles table (updated by RevenueCat webhook)
+// Read from profiles (written by revenuecat-webhook and sync-subscription)
 const { data } = await supabase
   .from('profiles')
-  .select('subscription_tier, subscription_id, trial_started_at, trial_ends_at')
+  .select('subscription_tier, subscription_period, subscription_expires_at, trial_ends_at')
   .eq('id', userId)
   .single();
 ```
 
+Columns from migration `20261118120000_sprint7_subscription_columns_events.sql`; check it before selecting. Server-side, `is_premium(uid)` (service_role only) decides premium: a premium tier whose `subscription_expires_at` is null or in the future, or a trial that has not ended.
+
 ### 13.2 RevenueCat Webhook Handler
 
-**Edge Function:** `supabase/functions/revenuecat-webhook`
+**Edge Function:** `supabase/functions/revenuecat-webhook` (`verify_jwt = false`)
 
-Receives events from RevenueCat and updates `profiles.subscription_tier`.
+- **Auth:** constant-time compare of the `Authorization` header with the `REVENUECAT_WEBHOOK_AUTH` secret. If the secret is unset every call gets 401.
+- **Flow:** dedupe `event.id` in `subscription_events`, re-fetch the subscriber from RevenueCat (the event payload is not trusted for state), write tier/period/expiry to `profiles`. After auth it always answers 200 so RevenueCat does not retry forever; a failed sync removes the event row so a manual redelivery can run again.
+- No emails or subscriber attributes are logged or stored.
 
-```typescript
-// Webhook events handled:
-// INITIAL_PURCHASE     → set tier to 'premium' or 'family'
-// RENEWAL              → keep tier (log renewal)
-// CANCELLATION         → schedule downgrade at period end
-// EXPIRATION           → set tier to 'free'
-// BILLING_ISSUE        → flag for follow-up
-// SUBSCRIBER_ALIAS     → link RevenueCat ID
-```
+### 13.2a Sync Subscription
+
+**Edge Function:** `sync-subscription` (`verify_jwt = true`). The app calls it after a purchase or restore to re-fetch RevenueCat for the caller and write the profile; the uid comes from the verified token, never the body.
+
+| Status | Body | Meaning |
+|---|---|---|
+| 200 | `{tier, active}` | Synced |
+| 401 | | Bad or missing token |
+| 503 | `{code: "revenuecat_not_configured"}` | `REVENUECAT_SECRET_KEY` missing; the client skips |
+| 502 | `{code: "sync_failed"}` | RevenueCat or write failed |
 
 ### 13.3 Feature Gating Pattern
 
@@ -1497,26 +1473,29 @@ Edge Functions handle operations that can't be done directly through the Supabas
 
 ### 14.1 Function Inventory
 
-| Function | Trigger | Purpose |
-|----------|---------|---------|
-| `process-document-ocr` | Database webhook (document INSERT) | Run OCR, update search index |
-| `generate-maintenance-tasks` | Called after property + systems setup | Create tasks from templates |
-| `schedule-next-task` | Called after task completion/skip | Schedule recurring task |
-| `check-expirations` | Cron (daily at 9:00 AM UTC) | Find expiring docs, send reminders |
-| `check-overdue-tasks` | Cron (daily at 9:00 AM UTC) | Update overdue status, send reminders |
-| `detect-climate-zone` | Called during property setup | ZIP → IECC climate zone lookup |
-| `emergency-hub-sync` | Called on app open | Bundle all emergency data for offline |
-| `invite-household-member` | Called from UI | Validate tier limits, send invite email |
-| `accept-household-invite` | Called from invite link | Link member to property |
-| `request-account-deletion` | Called from UI | Start 30-day grace period |
-| `cancel-account-deletion` | Called from UI | Cancel pending deletion |
-| `export-user-data` | Called from UI (CCPA) | Generate ZIP of all user data |
-| `revenuecat-webhook` | HTTP POST from RevenueCat | Update subscription tier |
-| `send-push-notification` | Called by other functions | FCM delivery with preference checks |
+Deployed functions. Source is in `supabase/functions/<name>/index.ts` (shared helpers in `supabase/functions/_shared/`) except `document-ocr`, which is deployed but not in the repo. Every user-facing function verifies the token with `auth.getUser` first and takes the uid from it, never from the body.
 
-### 14.2 OCR Processing Pipeline
+| Function | Auth | Caller | Purpose |
+|----------|------|--------|---------|
+| `document-ocr` | User JWT | Documents upload / renewal | OCR a saved document. **Not in the repo.** The app invokes it as `process-document-ocr` (`document_upload_repository.dart`, `document_renewal_repository.dart`), fire-and-forget; confirm the deployed name matches before relying on it. |
+| `generate-maintenance-tasks` | User JWT | None today | Body `{property_id}`. Verifies ownership, creates tasks from `maintenance_task_templates` for the property's climate zone. |
+| `schedule-next-task` | User JWT | None today (next occurrence is scheduled client-side) | Body `{task_id}`. Verifies ownership; for a recurring task inserts the next occurrence and returns `{scheduled: true, ...}`, else `{scheduled: false, reason: "non_recurring"}`. |
+| `generate-item-tasks` | User JWT | `TaskGenerationSheet` (`lib/core/widgets/task_generation_sheet.dart`) | Body `{name, brand?, modelNumber?, category, formType: "system" \| "appliance"}`. Asks Claude (`ANTHROPIC_API_KEY`) for up to 3 suggested maintenance tasks for one system or appliance. |
+| `scan-label` | User JWT | `LabelScannerService` (`lib/services/label_scanner_service.dart`) | Body `{imageBase64, mimeType, formType}`. Reads a rating plate with Claude Vision (model from `SCAN_LABEL_MODEL`, default `claude-haiku-5-5`) and returns normalized label facts. Refuses oversized bodies with 413. |
+| `emergency-hub-sync` | User JWT | Emergency offline cache (`emergency_sync_source.dart`) | Bundles shutoffs, contacts, insurance and signed photo URLs for offline use (section 10.7). |
+| `export-user-data` | `x-cron-secret` (`verify_jwt = false`) | `request_data_export()` via `pg_net`, plus a 10-minute cron retry | Builds the CCPA export for one `data_export_requests` row (section 4.6). |
+| `purge-deleted-accounts` | `x-cron-secret` (`verify_jwt = false`) | Daily cron 03:15 UTC | Hard-deletes accounts whose 30-day deletion window ended: storage under `{uid}/` in every bucket, RevenueCat subscriber (if `REVENUECAT_SECRET_KEY` is set), properties (cascade), project child tables, then the auth user. Failures leave the user pending for the next run. Logs counts only. |
+| `revenuecat-webhook` | Shared `Authorization` header (`verify_jwt = false`) | RevenueCat | Section 13.2. |
+| `sync-subscription` | User JWT (`verify_jwt = true`) | Subscription repository after purchase/restore | Section 13.2a. |
+| `r` | None: the link token is the credential (`verify_jwt = false`) | Public report links | `GET\|HEAD /r/<22-char token>` streams a published home report or project PDF; `GET\|HEAD /r/verify/<KS-XXXXX>` returns minimal verification JSON. Lookups go through service-role RPCs (`report_for_link`, `report_for_code`) that hide revoked, expired and pending-deletion links. Rate-limited by salted IP hash (60/min); bots are not counted as views. Status codes: 200, 404, 405, 410, 429, 500. `AppConfig.reportBaseUrl` defaults to this function. |
 
-**Function:** `process-document-ocr`
+**In the original contract but not built:** `check-expirations`, `check-overdue-tasks`, `detect-climate-zone`, `invite-household-member`, `accept-household-invite`, `send-push-notification`. `request-account-deletion` and `cancel-account-deletion` became RPCs (section 4.4).
+
+Internal (cron) functions check `x-cron-secret` against the Vault secret `internal_cron_secret`. Wrap secondary calls (email, RevenueCat, Sentry) in `try/catch` so the primary write never blocks. Parse numbers in Claude responses as `num`.
+
+### 14.2 OCR Processing Pipeline (original design)
+
+**Function:** deployed as `document-ocr` (source not in the repo). The pipeline below is the original design; verify against the deployed function before depending on any step. Google Cloud Vision may not be what the deployed function uses.
 
 ```
 Trigger: New row in documents table (INSERT webhook)
@@ -1546,33 +1525,28 @@ Trigger: New row in documents table (INSERT webhook)
 
 ### 14.3 Cron Jobs
 
-```typescript
-// Configured in supabase/config.toml or via pg_cron
+Scheduled with `pg_cron` + `pg_net` in migrations; the secret is read from Vault at run time, never stored in the job text or a service-role key.
 
-// Daily expiration check (9 AM UTC)
-SELECT cron.schedule('check-expirations', '0 9 * * *', $$
-  SELECT net.http_post(
-    url := 'https://<project>.supabase.co/functions/v1/check-expirations',
-    headers := '{"Authorization": "Bearer <service_role_key>"}'::jsonb
-  );
-$$);
+| Job | Schedule | What it does | Migration |
+|---|---|---|---|
+| `purge-deleted-accounts-daily` | `15 3 * * *` | POSTs to `purge-deleted-accounts` with `x-cron-secret` | `20261118120500_sprint7_cron_schedules.sql` |
+| `export-user-data-retry` | `*/10 * * * *` | Re-posts export requests stuck in `requested` (> 2 min) or `processing` (> 15 min) | same |
+| `report-rate-limits-prune` | `25 * * * *` | Prunes the `r` function's rate-limit rows | `20261119120000_sprint9_report_tables.sql` |
 
-// Daily overdue task check (9 AM UTC)
-SELECT cron.schedule('check-overdue-tasks', '0 9 * * *', $$
+```sql
+SELECT cron.schedule('purge-deleted-accounts-daily', '15 3 * * *', $job$
   SELECT net.http_post(
-    url := 'https://<project>.supabase.co/functions/v1/check-overdue-tasks',
-    headers := '{"Authorization": "Bearer <service_role_key>"}'::jsonb
+    url := 'https://<project-ref>.supabase.co/functions/v1/purge-deleted-accounts',
+    headers := jsonb_build_object(
+      'Content-Type', 'application/json',
+      'x-cron-secret', (SELECT decrypted_secret FROM vault.decrypted_secrets
+                        WHERE name = 'internal_cron_secret')),
+    body := '{}'::jsonb
   );
-$$);
-
-// Account deletion cleanup (midnight UTC)
-SELECT cron.schedule('cleanup-deleted-accounts', '0 0 * * *', $$
-  SELECT net.http_post(
-    url := 'https://<project>.supabase.co/functions/v1/cleanup-deleted-accounts',
-    headers := '{"Authorization": "Bearer <service_role_key>"}'::jsonb
-  );
-$$);
+$job$);
 ```
+
+The original plan's expiration and overdue-task reminder crons (`check-expirations`, `check-overdue-tasks`) are not built.
 
 ---
 
@@ -1640,7 +1614,10 @@ supabase.removeChannel(taskChannel);
 
 | Action | Limit | Enforcement |
 |--------|-------|-------------|
-| Document uploads (free) | 25 total | Client check + RPC guard |
+| Document uploads (free) | 25 live documents (project receipts count) | Client check + `BEFORE INSERT` trigger |
+| Projects (free) | 2 total, any status | Client check + trigger |
+| Emergency contacts (free) | 10 | Client check + trigger |
+| Pinned emergency contacts (free) | 3 | Client-side |
 | Document uploads (premium) | Unlimited | No limit |
 | OCR processing | 1 per document | Edge Function |
 | Household invites (free) | 1 member | Edge Function |
@@ -1670,7 +1647,21 @@ supabase.removeChannel(taskChannel);
 | `429` | Too Many Requests | Rate limit exceeded |
 | `500` | Internal Error | Server-side failure |
 
-### Application Error Codes
+### Implemented Database Error Codes
+
+Custom SQLSTATEs raised by triggers and RPCs (PostgREST returns them as `code`). The migrations are the full list; grep them for `KL`.
+
+| SQLSTATE | Message | Raised by | Client action |
+|---|---|---|---|
+| `KL001` | `free_limit_reached:<documents\|projects\|emergency_contacts>` (DETAIL = the limit) | Free-plan `BEFORE INSERT` triggers (`20261118120400_sprint7_free_limit_triggers.sql`), role `authenticated` only | Show the upgrade sheet |
+| `KL201` | `export_already_open` | `request_data_export()` | Show "export in progress" |
+| `KL202` | `export_rate_limited` | `request_data_export()` | One export per 24 hours |
+| `KL301` | `premium_required` | Report RPCs | Show the upgrade sheet |
+| `KL303` | `emergency_not_linkable` | Report RPCs | |
+
+### Application Error Codes (original design)
+
+The codes below were the original Edge Function contract. Most are not implemented as written; prefer the table above.
 
 | Error Code | HTTP Status | Description | Client Action |
 |------------|-------------|-------------|---------------|
@@ -1706,24 +1697,10 @@ supabase.removeChannel(taskChannel);
 
 ---
 
-## Endpoint Count Summary
+## Where to look instead of counting endpoints
 
-| Category | Client SDK Calls | Edge Functions | RPCs | Total |
-|----------|-----------------|----------------|------|-------|
-| Auth | 6 | — | — | 6 |
-| Profile | 3 | 3 | — | 6 |
-| Property | 3 | 1 | — | 4 |
-| Document Vault | 11 | 1 (OCR) | — | 12 |
-| Systems | 5 | — | 1 | 6 |
-| Appliances | 4 | — | — | 4 |
-| Maintenance | 7 | 2 | 1 | 10 |
-| Emergency Hub | 7 | 1 | — | 8 |
-| Household | 3 | 2 | — | 5 |
-| Notifications | 5 | 1 | — | 6 |
-| Payments | 1 | 1 | — | 2 |
-| **Total** | **55** | **12** | **2** | **69** |
+The original endpoint count table is dropped; it no longer matched the code. For the current surface:
 
----
-
-*End of API Contract*
-*HomeTrack — Version 1.0 — February 2026*
+- PostgREST calls: `grep -rn "\.from('" apps/keystona/lib/features/*/repositories/`
+- RPCs: `grep -rn "\.rpc('" apps/keystona/lib` and `CREATE OR REPLACE FUNCTION` in `supabase/migrations/`
+- Edge Functions: section 14 and `supabase/functions/`

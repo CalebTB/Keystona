@@ -1,8 +1,14 @@
 # The Complete Homeowner's Document & Maintenance Guide
 
+End-user guide (content marketing and in-app help): the documents and upkeep a homeowner should keep, from closing day to selling day.
+
+Last reviewed: 2026-11-19 (moved from keystona-project-files/HomeTrack_Homeowner_Guide.md)
+
+---
+
 *Everything You Need from Closing Day to Selling Day*
 
-**Presented by HomeTrack — The Smart Way to Manage Your Home**
+**Presented by Keystona — The Smart Way to Manage Your Home**
 
 **2026 Edition**
 
@@ -46,7 +52,7 @@
 | Seller's Disclosure Statement | Seller's known issues with the property | Legal record of what was disclosed to you |
 | Termite / Pest Inspection | Wood-destroying organism inspection report | Identifies existing or potential pest damage |
 
-> **HomeTrack Tip:** Upload all closing documents to your Document Vault immediately. Set a calendar reminder for 30 days post-close to review everything and confirm all documents have been recorded with the county.
+> **Keystona Tip:** Upload all closing documents to your Document Vault immediately. Set a calendar reminder for 30 days post-close to review everything and confirm all documents have been recorded with the county.
 
 ### Document Retention Guidelines
 
@@ -99,7 +105,7 @@
 - [ ] Inspect crawlspace (if applicable) for moisture or pests
 - [ ] Check all windows and doors for proper sealing
 - [ ] Research and schedule a termite bond / pest control plan
-- [ ] Set up a home maintenance binder or digital system (like HomeTrack!)
+- [ ] Set up a home maintenance binder or digital system (like Keystona!)
 - [ ] Register all new appliance warranties with manufacturers
 - [ ] Create a home inventory for insurance purposes with photos
 - [ ] Review your homeowner's insurance policy for adequate coverage
@@ -156,7 +162,7 @@
 | Siding | Material, brand, installer, installation date | Vinyl: lifetime; Fiber cement: 15–30 years |
 | Foundation / Waterproofing | Company, method, installation date | Often 10–25 year transferable warranties |
 
-> **Expiration Alert Strategy:** Set three reminders for each warranty: 90 days before (time to plan), 30 days before (time to act), and 7 days before (final chance). HomeTrack's Document Vault does this automatically.
+> **Expiration Alert Strategy:** Set three reminders for each warranty: 90 days before (time to plan), 30 days before (time to act), and 7 days before (final chance). Keystona's Document Vault does this automatically.
 
 ---
 
@@ -386,7 +392,7 @@
 | Active Warranties | All warranties that transfer to the new owner |
 | Upcoming Maintenance | Known upcoming service needs or system replacements |
 
-> **Selling Advantage:** Homes with documented maintenance histories sell faster and often for more money. Buyers gain confidence when they can see that a home has been well-maintained. HomeTrack's Home History Report feature generates this automatically from your data.
+> **Selling Advantage:** Homes with documented maintenance histories sell faster and often for more money. Buyers gain confidence when they can see that a home has been well-maintained. Keystona's Home History Report feature generates this automatically from your data.
 
 ---
 
@@ -419,7 +425,7 @@
 | Non-Emergency Police | Local number (not 911) |
 | Trusted Neighbor | Name, phone, spare key location |
 
-> **Offline Access Is Critical:** During emergencies, your internet may be down. Make sure emergency info is accessible offline — either printed, saved to your phone's local storage, or in an app like HomeTrack that caches emergency data locally.
+> **Offline Access Is Critical:** During emergencies, your internet may be down. Make sure emergency info is accessible offline — either printed, saved to your phone's local storage, or in an app like Keystona that caches emergency data locally.
 
 ---
 
@@ -495,7 +501,7 @@
 
 **Your Home Deserves a System.**
 
-HomeTrack keeps everything organized, tracked, and ready — from the day you close to the day you sell.
+Keystona keeps everything organized, tracked, and ready — from the day you close to the day you sell.
 
 *Document Vault · Maintenance Calendar · Emergency Hub · Home Value Tracking*
 

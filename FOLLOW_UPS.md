@@ -3,6 +3,15 @@
 Things found while rebuilding the app to the Aurora kit that still need doing.
 Newest context first. Delete a line when it is done.
 
+## Repo cleanup, 2026-11-19 (decisions for Caleb)
+
+- [ ] **Deployed but never called:** `document-ocr` (the app calls `process-document-ocr`, which is not deployed, so both OCR calls fail silently; 1.7a below), `generate-maintenance-tasks` and `schedule-next-task` (scheduling is client-side). Keep, rename or undeploy. `revenuecat-webhook` is called by RevenueCat, not the app.
+- [ ] **Packages kept although nothing imports them:** `firebase_core`, `firebase_messaging`, `flutter_local_notifications`, `permission_handler` (the parked Sprint 8 plan uses them), `posthog_flutter` (analytics never initialised). Removed: `purchases_ui_flutter`, `mockito`.
+- [ ] `ReportZip` (`report/services/report_zip.dart`, the "Separate download" ZIP, D9) is built and tested but nothing calls it; the share sheet has its copy (`zipTitle`) but no action.
+- [ ] Settings Household and Notifications screens predate the kit (kit `06-SettingsHousehold`, `s08-notifications`). Their values sit in `aurora_settings_pending.dart`; delete it when they are rebuilt.
+- [ ] `design/keystona-design-update/` (DocRenewal 3.14, DocRenewalReview 3.15, a newer BUILD_ORDER with commit 1.5b) is not merged into `design/`. The "What changed" review screens are not built.
+- [ ] Security gaps the doc review found (see `docs/engineering/security-guide.md`, "Status against the code"): the PII scrubber has no SSN or policy-number patterns; the `property-photos` bucket is public; biometric unlock is not built.
+
 ## Missing links (a screen exists, nothing opens it yet)
 
 | Screen | Route | Should be opened from | Fix in |

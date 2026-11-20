@@ -1,10 +1,8 @@
-# HomeTrack — Security Guide
+# Keystona Security Guide
 
-**Version:** 1.0  
-**Date:** February 23, 2026  
-**Status:** Active — Every agent follows this before writing any code that touches auth, data, or network  
-**Author:** Caleb (Founder & Product Owner)  
-**Cross-references:** SRS §7.2–7.3, Database Schema (RLS policies, Storage Buckets), SKILL.md (Critical Rules), API Contract §16 (Rate Limits), Error Handling Guide §15 (Error Logging)
+Security rules for auth, data access, input validation, sensitive data and observability; read §8 before every PR.
+
+Last reviewed: 2026-11-19 (moved from keystona-project-files/HomeTrack_Security_Guide.md)
 
 ---
 
@@ -12,7 +10,23 @@
 
 Keystona stores sensitive homeowner data: insurance policies, mortgage documents, property addresses, emergency contacts, and OCR-extracted text that may contain policy numbers, SSNs, and financial details. A security breach doesn't just expose data — it exposes people's homes.
 
-This guide is the single source of truth for security decisions. It consolidates and extends the security requirements scattered across the SRS, Database Schema, SKILL.md, and API Contract into one actionable reference. When this guide conflicts with another document, this guide wins.
+This guide is the single source of truth for security decisions. It consolidates and extends the security requirements scattered across [requirements.md](../product/requirements.md) §7.2-7.3, [database-schema.md](database-schema.md), the `supabase-agent` skill (`.claude/skills/`) and [api-contract.md](api-contract.md) into one actionable reference. When this guide conflicts with another document, this guide wins; where it conflicts with the code, the code is the current state and the gap is listed in §1.0.
+
+### 1.0 Status against the code (2026-11-19)
+
+These rules are targets. The following are not implemented the way this guide describes; treat them as open work, not as facts about the app:
+
+| Rule | Section | Current code |
+|---|---|---|
+| Biometric unlock | §2.4 | Not built: no `local_auth` dependency. `CLAUDE.md` still lists it as a requirement. |
+| Session token in `flutter_secure_storage` | §2.4, §8.1 | Not a dependency. `supabase_flutter` persists the session with its default storage (SharedPreferences). |
+| Native Apple/Google SDKs | §2.6 | Not used. Both providers use browser-based `signInWithOAuth` with redirect `io.supabase.keystona://login-callback/` (`lib/services/auth_service.dart`). |
+| Encrypted Emergency Hub offline DB (SQLCipher) | §6.1, §6.3 | Not encrypted. The cache is drift `NativeDatabase` in the app documents directory (`features/emergency/cache/emergency_database.dart`). |
+| PostHog with ID-only identify | §5.5 | `posthog_flutter` is a dependency and `AppConfig` reads `POSTHOG_API_KEY`/`POSTHOG_HOST`, but nothing initializes PostHog yet. The rules apply when it is wired. |
+| Webhook HMAC signature | §4.5 | RevenueCat sends a shared secret in the `Authorization` header; `revenuecat-webhook` compares it in constant time with `REVENUECAT_WEBHOOK_AUTH`. |
+| Signed URLs for every bucket | §4.4, §8.5 | The `property-photos` bucket is public (see [database-schema.md §12](database-schema.md#12-storage-buckets)). |
+| Sentry/PostHog deletion requests on account purge | §7.3 | `purge-deleted-accounts` deletes storage, the RevenueCat subscriber, data and the auth user; it does not file Sentry or PostHog deletion requests. |
+| Household notifications on deletion | §7.3 | Households are not built. |
 
 ### 1.1 Threat Model Summary
 
@@ -207,14 +221,16 @@ Future<void> logout() async {
 
 ### 2.6 OAuth Security
 
+Both providers currently use Supabase's browser-based `signInWithOAuth` with redirect `io.supabase.keystona://login-callback/` (`AuthService.oauthRedirectUrl`). The native packages named below were the original plan and are not dependencies.
+
 **Apple Sign In:**
-- Use `sign_in_with_apple` package for iOS, Supabase OAuth for Android/web
+- Original plan: `sign_in_with_apple` package for iOS, Supabase OAuth for Android/web
 - Apple may provide a "private relay" email — store it, it works like a normal email
 - Never request more scopes than needed: `email` and `fullName` only
 - Apple only sends the user's name on the FIRST sign-in — capture and store it immediately
 
 **Google Sign In:**
-- Use `google_sign_in` package → pass ID token to Supabase
+- Original plan: `google_sign_in` package → pass ID token to Supabase
 - Request `email` and `profile` scopes only
 - Verify ID token server-side (Supabase handles this)
 
@@ -353,7 +369,7 @@ if (!allowedTypes.contains(file.mimeType)) {
 ```
 
 **Layer 2 — Storage bucket policy (enforcement):**
-Storage buckets enforce size limits and MIME types at the Supabase level. See Database Schema §12 for bucket configurations. Even if the client is bypassed, the server rejects invalid files.
+Storage buckets enforce size limits and MIME types at the Supabase level. See [database-schema.md §12](database-schema.md#12-storage-buckets) for bucket configurations. Even if the client is bypassed, the server rejects invalid files. Note the `documents` bucket allows 100 MB, so the 25 MB document limit is enforced only by the client (`maxFileBytes` in `lib/core/theme/aurora_docs_b.dart`); tighten the bucket if that matters.
 
 **Layer 3 — Edge Function processing:**
 The OCR Edge Function validates the file again before processing:
@@ -503,23 +519,17 @@ const userId = user.id;
 
 3. **Use `SECURITY DEFINER` sparingly.** Only for operations that need cross-user access (e.g., household invites, admin operations). Document WHY it's needed in a comment.
 
-4. **Validate webhook signatures** for external services:
-```typescript
-// RevenueCat webhook validation
-const signature = req.headers.get('X-RevenueCat-Signature');
-const expectedSignature = computeHmac(rawBody, REVENUECAT_WEBHOOK_SECRET);
-if (signature !== expectedSignature) {
-  return new Response('Invalid signature', { status: 403 });
-}
-```
+4. **Authenticate webhooks and internal calls.** RevenueCat sends a shared secret in the `Authorization` header; `revenuecat-webhook` compares it in constant time (hash both, XOR the digests) with `REVENUECAT_WEBHOOK_AUTH` and rejects every call if the secret is unset. Cron and `pg_net` callers (`export-user-data`, `purge-deleted-accounts`) send `x-cron-secret`, read from Vault (`internal_cron_secret`) at run time. Functions with no JWT set `verify_jwt = false` and must do one of these checks first. The public `r` report endpoint is the exception: the unguessable link token is the credential, and it is rate-limited by salted IP hash.
 
 5. **Environment variables for secrets.** Never hardcode API keys:
 ```typescript
 // ✅ From environment
-const apiKey = Deno.env.get('GOOGLE_VISION_API_KEY');
+const apiKey = Deno.env.get('ANTHROPIC_API_KEY');
 
-// ❌ Never: const apiKey = 'AIzaSy...';
+// ❌ Never: const apiKey = 'sk-ant-...';
 ```
+
+6. **Grants on new SQL functions.** Supabase grants `anon` EXECUTE on new public functions explicitly, so `REVOKE ... FROM PUBLIC` alone does not remove it. Always `REVOKE ... FROM PUBLIC, anon`, then grant to `authenticated` and/or `service_role`. Prefer `SECURITY INVOKER`; soft-delete and restore RPCs are `SECURITY DEFINER` and check ownership with `auth.uid()`.
 
 ---
 
@@ -569,98 +579,44 @@ These fields must NEVER appear in application logs, crash reports, or analytics:
 
 ### 5.4 Sentry Configuration
 
-Sentry is the crash reporting tool. It must be configured to strip PII before reports leave the device.
+Sentry is the crash reporting tool. It must strip PII before reports leave the device. The implementation is `apps/keystona/lib/core/observability/sentry_init.dart` (`SentryInit`) and `pii_scrubber.dart` (`PiiScrubber`); read those rather than copying code from here. What they do:
 
-```dart
-// ✅ Sentry initialization with PII scrubbing
-await SentryFlutter.init(
-  (options) {
-    options.dsn = const String.fromEnvironment('SENTRY_DSN');
-    options.environment = const String.fromEnvironment('ENV', defaultValue: 'development');
-    
-    // Strip PII from all events
-    options.beforeSend = (event, {hint}) {
-      return _scrubPii(event);
-    };
-    
-    // Strip PII from breadcrumbs
-    options.beforeBreadcrumb = (breadcrumb, {hint}) {
-      return _scrubBreadcrumb(breadcrumb);
-    };
-    
-    // Never send default PII
-    options.sendDefaultPii = false;
-    
-    // Don't attach screenshots (may contain sensitive data)
-    options.attachScreenshot = false;
-    
-    // Don't attach view hierarchy (may contain text field values)
-    options.attachViewHierarchy = false;
-    
-    // Performance monitoring (no PII concerns)
-    options.tracesSampleRate = 0.2;  // 20% of transactions
-  },
-);
+**When Sentry runs** (`SentryInit.shouldEnable`, a pure function with tests):
+1. No `SENTRY_DSN` → off.
+2. Not a release build → off, unless `APP_ENV=staging` (`make app-run-staging`, for testing instrumentation locally).
+3. Release build → on unless `APP_ENV` is explicitly `development`. `APP_ENV` defaults to `production`, so a forgotten `--dart-define` ships *with* reporting, not without it.
 
-SentryEvent _scrubPii(SentryEvent event) {
-  // Remove user email — keep only user ID for correlation
-  final user = event.user;
-  if (user != null) {
-    event = event.copyWith(
-      user: SentryUser(id: user.id),  // Only keep ID
-    );
-  }
-  
-  // Scrub known PII patterns from exception messages
-  var message = event.throwable?.toString() ?? '';
-  message = _redactPatterns(message);
-  
-  // Scrub breadcrumb data
-  final scrubbed = event.breadcrumbs?.map((b) {
-    if (b.data != null) {
-      final clean = Map<String, dynamic>.from(b.data!);
-      // Remove any keys that might contain PII
-      clean.removeWhere((key, _) => _isPiiKey(key));
-      return b.copyWith(data: clean);
-    }
-    return b;
-  }).toList();
-  
-  return event.copyWith(breadcrumbs: scrubbed);
-}
+`release` is pinned to `SENTRY_RELEASE` (`com.keystona.keystona@<version>`, computed by the `Makefile`) so events match the release `sentry_dart_plugin` uploads debug symbols against. `SENTRY_AUTH_TOKEN` is build-time only and never embedded in the app.
 
-String _redactPatterns(String text) {
-  // SSN pattern: XXX-XX-XXXX
-  text = text.replaceAll(RegExp(r'\b\d{3}-\d{2}-\d{4}\b'), '[REDACTED-SSN]');
-  // Email pattern
-  text = text.replaceAll(RegExp(r'\b[\w.+-]+@[\w-]+\.[\w.]+\b'), '[REDACTED-EMAIL]');
-  // Phone pattern (US)
-  text = text.replaceAll(RegExp(r'\b\d{3}[-.]?\d{3}[-.]?\d{4}\b'), '[REDACTED-PHONE]');
-  // Policy number pattern (common formats)
-  text = text.replaceAll(RegExp(r'\b[A-Z]{2,3}-?\d{6,12}\b'), '[REDACTED-POLICY]');
-  return text;
-}
+**Options (the §8 checklist items are set explicitly even though they are SDK defaults):**
+- `sendDefaultPii = false`, `attachScreenshot = false`, `attachViewHierarchy = false`
+- `beforeSend` and `beforeBreadcrumb` run the scrubber on every event and breadcrumb
+- `tracesSampleRate = 0.2`; auto performance and user-interaction tracing on (needs the `SentryWidget` wrapper in `main.dart`)
+- `captureFailedRequests = true`, `maxRequestBodySize = never` (request bodies can hold addresses and document metadata)
+- Session Replay is deliberately off (it records the widget tree, same reason as screenshots)
 
-bool _isPiiKey(String key) {
-  final piiKeys = {
-    'email', 'name', 'phone', 'address', 'ssn', 'policy_number',
-    'serial_number', 'ocr_text', 'notes', 'display_name', 'claims_phone',
-    'password', 'token', 'refresh_token', 'access_token',
-  };
-  return piiKeys.contains(key.toLowerCase());
-}
-```
+**Event scrubbing:** keep only `user.id` (drop email, username, name, IP, geo); redact exception values, the message and its params, breadcrumbs, tags (by key and by text), `transaction` and `culprit`; drop `request` and `serverName` outright.
+
+**Text patterns** (`PiiScrubber.redactText`, narrow before broad): JWTs → `[jwt]`, bearer tokens → `Bearer [token]`, Postgres `Key (col)=(value)` → value redacted, column kept; emails → `[email]`; US phone numbers → `[phone]`; street addresses (number + street suffix) → `[address]`; ZIP codes only with context (a preceding state code or a zip/postal keyword) → `[zip]`. Bare five-digit numbers survive on purpose so Postgres error codes (42501, 23505) stay readable.
+
+**Keys** (`PiiScrubber.isPiiKey`, used by `redactMap`, which walks nested maps and lists): an exact set drawn from the schema (identity, address, phone, contact, insurance, contractor, free-text and device fields such as `notes`, `ocr_text`, `policy_number`, `serial_number`, `fcm_token`) plus substring rules (`email`, `phone`, `password`, `secret`, `token`, `address`, `ocr`, `serial`, `apikey`, `api_key`, `authorization`). Keys ending in `_id` or `_at`, and `id`, are always kept.
+
+**Differences from the original design in this guide:**
+- No SSN or policy-number regex. Neither pattern is in `PiiScrubber`; `policy_number` is caught only as a map key, and an SSN in free text is not redacted. Add the patterns if OCR text can reach an exception message.
+- Redaction labels are `[email]`, `[phone]`, `[address]`, `[zip]`, `[jwt]`, `[redacted]`, not `[REDACTED-*]`.
+- PII keys are redacted (value replaced), not removed, so a report still shows which field was present.
+- The environment define is `APP_ENV` (default `production`), not `ENV` (default `development`).
 
 ### 5.5 PostHog Analytics Configuration
 
-PostHog tracks product analytics. It must never receive PII.
+PostHog tracks product analytics. It must never receive PII. It is not initialized yet (§1.0); the keys come from `AppConfig.posthogApiKey` / `AppConfig.posthogHost` (`POSTHOG_API_KEY`, `POSTHOG_HOST`). The snippet below is illustrative, not the `posthog_flutter` 5.x API; disable session replay and autocapture of text when wiring it, for the same reason Sentry screenshots are off.
 
 ```dart
-// ✅ PostHog initialization
+// ✅ PostHog initialization (illustrative)
 PostHog.init(
-  apiKey: const String.fromEnvironment('POSTHOG_KEY'),
+  apiKey: AppConfig.posthogApiKey,
   config: PostHogConfig(
-    host: 'https://app.posthog.com',
+    host: AppConfig.posthogHost,
     // Identify by user ID only — never email or name
   ),
 );
@@ -731,15 +687,15 @@ logger.info('Document uploaded', {
 |-------|-----------|----------|
 | Database (PostgreSQL) | AES-256 | Supabase managed (transparent disk encryption) |
 | Storage (files) | AES-256 | Supabase Storage (S3-compatible encryption) |
-| Local secure storage | Keychain (iOS) / EncryptedSharedPreferences (Android) | `flutter_secure_storage` |
-| Emergency Hub offline DB | SQLCipher (AES-256-CBC) | `sqflite_sqlcipher` package |
+| Local secure storage (target, not built) | Keychain (iOS) / EncryptedSharedPreferences (Android) | `flutter_secure_storage` |
+| Emergency Hub offline DB (target, not built) | SQLCipher (AES-256-CBC) | Today: unencrypted drift/SQLite (`sqlite3_flutter_libs`); see §6.3 |
 
 ### 6.2 Encryption in Transit
 
 | Connection | Protocol | Enforcement |
 |-----------|----------|-------------|
 | App → Supabase | TLS 1.3 | Supabase enforces HTTPS-only |
-| App → Google Cloud Vision (OCR) | TLS 1.3 | Google enforces HTTPS |
+| Edge Functions → Anthropic API (label scan, task suggestions) | TLS 1.3 | Server-side only; the app never holds the key |
 | App → RevenueCat | TLS 1.3 | RevenueCat enforces HTTPS |
 | App → Firebase (FCM) | TLS 1.3 | Firebase enforces HTTPS |
 
@@ -751,8 +707,10 @@ logger.info('Document uploaded', {
 
 The Emergency Hub stores data locally for offline access. This data includes addresses, shutoff locations, contact phone numbers, and insurance info — all sensitive.
 
+**Current state:** the cache is a read-only drift database (`features/emergency/cache/emergency_database.dart`, filled from the `emergency-hub-sync` Edge Function) stored unencrypted in the app documents directory, protected only by the OS sandbox and device encryption. The design below is the target; it needs an encrypted SQLite build for drift (e.g. SQLCipher via `sqlcipher_flutter_libs`) and `flutter_secure_storage`, neither of which is a dependency yet.
+
 ```dart
-// ✅ Use SQLCipher for the offline Emergency Hub database
+// Target: SQLCipher for the offline Emergency Hub database (illustrative)
 final db = await openDatabase(
   'emergency_hub.db',
   password: await _getOrGenerateEncryptionKey(),
@@ -769,7 +727,7 @@ final db = await openDatabase(
 
 ## 7. CCPA Compliance
 
-### 7.1 Requirements (from SRS §7.3)
+### 7.1 Requirements (from [requirements.md](../product/requirements.md) §7.3)
 
 | Right | Implementation |
 |-------|---------------|
@@ -779,44 +737,46 @@ final db = await openDatabase(
 
 ### 7.2 Data Export
 
-The `export-user-data` Edge Function generates a ZIP file containing:
-- `profile.json` — user profile data
-- `property.json` — property details
-- `documents/` — all uploaded documents (original files)
-- `systems.json` — system records
-- `appliances.json` — appliance records
-- `tasks.json` — maintenance task records with completion history
-- `emergency.json` — shutoff locations, contacts, insurance info (no photos in export — too large)
+The user taps Export in Settings, which calls the `request_data_export(kind)` RPC. It inserts a `data_export_requests` row and POSTs `{request_id}` to the `export-user-data` Edge Function through `pg_net` with `x-cron-secret`; a 10-minute cron re-kicks stuck requests. The function writes to the private `exports` bucket under `{uid}/{request_id}/`:
+- `export.json` — every user table (properties, systems, appliances, tasks, completions, skips, emergency contacts, shutoffs, insurance, service log, documents, projects and project children, photos metadata, home reports)
+- `tables/<name>.csv` — the same data per table
+- `index.html` — a link page with 7-day signed links to every original document file (capped at 1,000)
+
+Files are linked, not zipped (Edge Function memory and wall-clock limits).
 
 **Rules:**
 - Export is triggered by the user from Settings
-- Processing happens asynchronously — user gets a push notification when ready
-- Export download link expires after 24 hours
-- Export includes ALL user data — nothing withheld
-- OCR text IS included in the document metadata (it's the user's data)
+- Processing happens asynchronously; the link is emailed when `RESEND_API_KEY` is set, otherwise the request is marked `ready` and the app lists it
+- One export per 24 hours (`KL202`), one open at a time (`KL201`)
+- Signed links expire after 7 days
+- Export includes ALL user data — nothing withheld; OCR text IS included in the document metadata (it's the user's data)
+- The function never logs PII
 
 ### 7.3 Account Deletion
 
 Account deletion follows a 30-day grace period:
 
 ```
-Day 0: User requests deletion → account_status set to 'pending_deletion'
-  - All active sessions invalidated
-  - User can still log in and cancel
+Day 0: request_account_deletion() RPC → account_status 'pending_deletion',
+        deletion_scheduled_at = now() + 30 days
+  - User can still log in and cancel (cancel_account_deletion())
   - App shows "Your account is scheduled for deletion on [date]" banner
-Day 30: Cron function executes hard delete
-  - All database records deleted (CASCADE)
-  - All storage files deleted
-  - Supabase auth user deleted
-  - Sentry data deletion request submitted
-  - PostHog data deletion request submitted
+  - Public report links stop resolving (report RPCs hide pending-deletion owners)
+Day 30: purge-deleted-accounts (daily cron, 03:15 UTC) executes hard delete
+  - Storage objects under {uid}/ in every bucket deleted
+  - RevenueCat subscriber deleted (if REVENUECAT_SECRET_KEY is set)
+  - Properties deleted (cascade to feature tables), then project child
+    tables that reference auth.users with NO ACTION
+  - Supabase auth user deleted (cascades profile, export requests)
+  - On a storage or data failure the user stays pending and is retried next run
 ```
 
 **Rules:**
 - User can cancel anytime during the 30-day window
 - No data is actually deleted until day 30
-- Household members are notified when an owner requests deletion
 - After hard delete, the email address can be reused for a new account
+- Not done yet: Sentry and PostHog deletion requests, Apple token revoke (no Apple refresh token is stored), and household notifications (households are not built)
+- Requesting deletion does not invalidate sessions: the RPC only updates `profiles` (and is idempotent, returning the existing date on a repeat call). The original design invalidated all sessions at day 0.
 
 ---
 
@@ -842,6 +802,8 @@ Every agent must verify these items before submitting code that touches auth, da
 - [ ] No `SELECT *` on list screens — only needed columns
 - [ ] No N+1 queries — use nested selects
 - [ ] No client-supplied `user_id` used for authorization (use `auth.uid()`)
+- [ ] Soft delete and restore go through the `SECURITY DEFINER` RPCs, not a client `UPDATE`
+- [ ] New SQL functions: `REVOKE ... FROM PUBLIC, anon`, then `GRANT` to `authenticated`/`service_role`; Supabase advisors run after the migration
 
 ### 8.3 Input Validation
 
@@ -857,13 +819,14 @@ Every agent must verify these items before submitting code that touches auth, da
 - [ ] No PII in analytics events (only user_id for identification)
 - [ ] No PII in error reports (Sentry beforeSend scrubs all fields)
 - [ ] Sentry `sendDefaultPii` is `false`
-- [ ] Sentry `attachScreenshot` is `false`
-- [ ] No secrets hardcoded in code (use environment variables)
+- [ ] Sentry `attachScreenshot` and `attachViewHierarchy` are `false` (`sentry_init.dart`)
+- [ ] New PII-bearing fields are covered by `PiiScrubber` (add the key to `_piiKeys` if no substring rule catches it)
+- [ ] No secrets hardcoded in code (use `--dart-define` / Edge Function secrets). Only public client keys (Supabase anon, RevenueCat public SDK key) may appear as `AppConfig` defaults.
 
 ### 8.5 Storage
 
-- [ ] File paths follow `{user_id}/{property_id}/` structure
-- [ ] Only signed URLs used for file access (never public URLs)
+- [ ] File paths start with `{user_id}/` (storage policies and `purge-deleted-accounts` rely on it); `{user_id}/{property_id}/` where the file belongs to a property
+- [ ] Only signed URLs used for file access (never public URLs; `property-photos` is the known exception, see §1.0)
 - [ ] Signed URLs have appropriate expiry (1 hour for viewing, 5 minutes for download)
 - [ ] No signed URLs cached beyond expiry
 - [ ] Storage bucket MIME type and size limits are correct
@@ -873,26 +836,22 @@ Every agent must verify these items before submitting code that touches auth, da
 - [ ] No cleartext HTTP connections (HTTPS only)
 - [ ] No ATS exceptions in iOS `Info.plist` (unless documented and justified)
 - [ ] External API keys stored in environment variables, not code
-- [ ] Webhook endpoints verify signatures before processing
+- [ ] Webhook and internal endpoints authenticate first (shared header compared in constant time, or `x-cron-secret`)
+- [ ] User-facing Edge Functions call `auth.getUser` before anything else
 
 ---
 
 ## 9. Cross-References
 
-| Topic | Document | Section |
-|-------|----------|---------|
-| Security requirements | SRS | §7.2 (Security), §7.3 (Privacy) |
-| RLS policies (all tables) | Database Schema | Every migration file |
-| Storage bucket policies | Database Schema | §12 |
-| Supabase agent critical rules | SKILL.md | Critical Rules |
-| Rate limits | API Contract | §16 |
-| Error logging patterns | Error Handling Guide | §15 |
-| Signed URL patterns | SKILL.md | Storage Operations |
-| Account deletion flow | API Contract | §14.1 (Edge Functions) |
-| Offline database | Error Handling Guide | §5 |
-| OCR processing pipeline | API Contract | §14.2 |
-
----
-
-*End of Security Guide*  
-*HomeTrack (Keystona) — Version 1.0 — February 2026*
+| Topic | Where | Section |
+|-------|-------|---------|
+| Security requirements | [requirements.md](../product/requirements.md) | §7.2 (Security), §7.3 (Privacy) |
+| RLS policies (all tables) | `supabase/migrations/`; [database-schema.md](database-schema.md) | §14 |
+| Storage buckets | [database-schema.md](database-schema.md) | §12 |
+| Supabase agent rules | `CLAUDE.md` (Supabase section); `.claude/skills/supabase-agent/` | |
+| Rate limits | [api-contract.md](api-contract.md) | §16 |
+| Error logging patterns | [error-handling.md](error-handling.md) | §15 |
+| Sentry and PII scrubbing | `apps/keystona/lib/core/observability/` | |
+| Account deletion and export | [api-contract.md](api-contract.md) | §4.4-4.6, §14.1 |
+| Offline database | [error-handling.md](error-handling.md) | §5 |
+| OCR processing pipeline | [api-contract.md](api-contract.md) | §14.2 |

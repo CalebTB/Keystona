@@ -1,13 +1,10 @@
-# Software Requirements Specification — HomeTrack (Keystona)
+# Keystona: Product Requirements
 
-*The Smart Way to Manage Your Home*
+What Keystona does and why, from launch through v2.0: functional and non-functional requirements.
 
-**MVP through v2.0 — Complete Product Specification**
+Last reviewed: 2026-11-19 (moved from keystona-project-files/HomeTrack_SRS.md)
 
-**Version:** 1.0
-**Date:** February 2026
-**Prepared by:** Caleb (Founder & Product Owner)
-**Status:** Active — Living Document
+**How to read this.** This is the original requirements spec (written February 2026 as the "HomeTrack SRS"), kept as product intent. Since then the Aurora kit in `design/` became the source of truth for screens and copy, and `design/BUILD_ORDER.md` became the build plan. Where a requirement conflicts with the kit or the shipped code, the kit and code win; those places carry a **Current:** note. Pricing and limits in particular changed (sections 6.4 and 12.1).
 
 ---
 
@@ -32,17 +29,17 @@
 
 ### 1.1 Purpose
 
-This Software Requirements Specification (SRS) defines the complete functional and non-functional requirements for HomeTrack — a comprehensive home management platform. It serves as the authoritative source of truth for what the product does, why it exists, and how it should behave. This document is written to be directly actionable by both human developers and AI development agents.
+This Software Requirements Specification (SRS) defines the complete functional and non-functional requirements for Keystona — a comprehensive home management platform. It serves as the authoritative source of truth for what the product does, why it exists, and how it should behave. This document is written to be directly actionable by both human developers and AI development agents.
 
 ### 1.2 Product Vision
 
-HomeTrack was born from a real problem: the overwhelming experience of buying a home and trying to organize the mountain of paperwork, warranties, insurance policies, and appliance information that comes with it. There's no single place to keep it all together, no system that tells you what maintenance to do and when, and no way to quickly find critical information in an emergency.
+Keystona was born from a real problem: the overwhelming experience of buying a home and trying to organize the mountain of paperwork, warranties, insurance policies, and appliance information that comes with it. There's no single place to keep it all together, no system that tells you what maintenance to do and when, and no way to quickly find critical information in an emergency.
 
 > **Founder's Statement**
 >
 > "I had recently bought a house and was just trying to gather everything together because of how much paperwork it was to ingest when signing at closing and getting warranties, getting insurance policies, making sure to keep up to date with appliances." — Caleb, Founder
 
-HomeTrack is the smart way to manage your home. It combines document storage, maintenance tracking, emergency preparedness, and home system monitoring into a single, mobile-first platform that helps homeowners stay organized from closing day forward.
+Keystona is the smart way to manage your home. It combines document storage, maintenance tracking, emergency preparedness, and home system monitoring into a single, mobile-first platform that helps homeowners stay organized from closing day forward.
 
 ### 1.3 Scope
 
@@ -51,6 +48,8 @@ This SRS covers the full product roadmap from MVP (v1.0) through v2.0, organized
 - **MVP (v1.0)** — Core four pillars: Document Vault, Home Profile, Maintenance Calendar, Emergency Hub
 - **v1.5 (Quick Wins)** — Weather alerts, Home Tour Checklist, Refinance Alerts, Project ROI Calculator, Plaid Mortgage Sync
 - **v2.0 (Major Enhancements)** — Home History Report, Account Transfer, Before/After Gallery, Receipt Scanner, Home Inventory, Disclosure Checklist
+
+**Current:** the launch scope follows `design/BUILD_ORDER.md` (Sprints 0 to 10), which pulled several items forward: Projects with phases, budget, contractors and before/after photos (Sprint 5), the Home tab with the three-pillar Home Health score (Sprint 6), Settings and Premium (Sprint 7), and the Home History Report, which ships at launch as a Premium feature (Sprint 9). Notifications (Sprint 8) and the shopping path for buyers (Sprint 10: saved homes, tour checklist, compare, convert to my home) are parked. The app has 5 tabs: Home, Docs, Tasks, Projects, Settings; Emergency Hub is a quick action on Home.
 
 > **Scope Decision: Home Value Tracking**
 >
@@ -66,11 +65,11 @@ This SRS covers the full product roadmap from MVP (v1.0) through v2.0, organized
 
 ### 1.5 Business Context
 
-HomeTrack is a lifestyle business focused on sustainable revenue and long-term ownership. The goal is not hyper-growth or acquisition — it's building a product that genuinely helps homeowners and generates reliable recurring revenue. Success is measured by users who get real value, not vanity metrics.
+Keystona is a lifestyle business focused on sustainable revenue and long-term ownership. The goal is not hyper-growth or acquisition — it's building a product that genuinely helps homeowners and generates reliable recurring revenue. Success is measured by users who get real value, not vanity metrics.
 
 | Dimension | Decision |
 |-----------|----------|
-| Business Model | Freemium SaaS with Premium ($7.99/mo) and Family ($14.99/mo) tiers |
+| Business Model | Freemium SaaS with one Premium plan ($9.99/mo or $79.99/yr, 30-day free trial); the Family tier is dropped for launch |
 | Revenue Goal | Sustainable recurring revenue; lifestyle business |
 | Target Market | US homeowners, primarily first-time buyers aged 28–42 |
 | Growth Strategy | Organic growth via content, partnerships, referrals; paid ads supplementary |
@@ -94,7 +93,7 @@ HomeTrack is a lifestyle business focused on sustainable revenue and long-term o
 
 ### 2.1 Product Perspective
 
-HomeTrack is a new, standalone product. It does not replace or extend an existing system. The platform consists of a mobile application (primary), a web application (secondary), and a shared backend. The mobile app is the primary experience; the web app provides a desktop-optimized companion for tasks like document management and report generation.
+Keystona is a new, standalone product. It does not replace or extend an existing system. The platform consists of a mobile application (primary), a web application (secondary), and a shared backend. The mobile app is the primary experience; the web app provides a desktop-optimized companion for tasks like document management and report generation.
 
 ### 2.2 Target Users
 
@@ -108,8 +107,8 @@ Ages 28–42, household income $75K–$200K. Digital natives comfortable with su
 |---------|----------|-----------------|
 | Move-Up Buyers | Document improvements for resale value | Document Vault, Maintenance Calendar, Home History Report (v2.0) |
 | Empty Nesters | Organize decades of documents, prepare for downsizing | Document Vault, Home Profile |
-| Small Landlords | Multi-property maintenance tracking | Family tier with multi-property support |
-| Pre-Purchase Buyers | Evaluate properties during house hunting | Home Tour Checklist (v1.5, free) |
+| Small Landlords | Multi-property maintenance tracking | Multi-property support (not at launch; the Home tab shows one property) |
+| Pre-Purchase Buyers | Evaluate properties during house hunting | Shopping path: saved homes, tour checklist, compare (kit Sprint 10, parked) |
 
 ### 2.3 Product Features Summary
 
@@ -122,7 +121,9 @@ Ages 28–42, household income $75K–$200K. Digital natives comfortable with su
 | Document Vault | Secure, searchable repository for all home documents with OCR and expiration tracking | Free (25 docs) / Premium (unlimited) |
 | Home Profile | Complete digital record of property details, systems, and appliances with lifespan tracking | Free |
 | Maintenance Calendar | Climate-aware maintenance scheduling with seasonal checklists and completion tracking | Free |
-| Emergency Hub | Offline-capable emergency info: shutoff locations, contacts, insurance, procedures | Free |
+| Emergency Hub | Offline-capable emergency info: shutoff locations, contacts, insurance, procedures | Free (10 contacts) / Premium (unlimited) |
+| Projects | Renovations with phases, budget, contractors, notes, documents and before/after photos | Free (2 projects total) / Premium (unlimited) |
+| Home tab | Home Health score, what to do next, coming up, insights | Free |
 
 **v1.5 — Quick Wins (2–3 Months Post-MVP)**
 
@@ -154,7 +155,7 @@ Ages 28–42, household income $75K–$200K. Digital natives comfortable with su
 | Data Residency | All user data must remain in US-based servers | User trust, regulatory alignment |
 | Privacy Compliance | CCPA-compliant from day one | California is a major market; sets the standard for all users |
 | Offline Capability | Emergency Hub must function with zero internet connectivity | Emergencies often knock out power/internet |
-| Platform Priority | Mobile-first (Flutter); web secondary (Next.js) | Homeowners need info on the go, not at a desk |
+| Platform Priority | Mobile-first (Flutter); web secondary (Next.js, not started) | Homeowners need info on the go, not at a desk |
 
 ### 2.5 Assumptions & Dependencies
 
@@ -183,7 +184,7 @@ Ages 28–42, household income $75K–$200K. Digital natives comfortable with su
 
 ### 3.1 Document Vault
 
-*The foundational feature of HomeTrack. A secure, organized, searchable repository for all home-related documents. Eliminates the chaos of paper files, scattered digital photos, and forgotten warranties.*
+*The foundational feature of Keystona. A secure, organized, searchable repository for all home-related documents. Eliminates the chaos of paper files, scattered digital photos, and forgotten warranties.*
 
 #### 3.1.1 Document Upload
 
@@ -223,9 +224,9 @@ Ages 28–42, household income $75K–$200K. Digital natives comfortable with su
 | Req ID | Requirement | Priority |
 |--------|------------|----------|
 | DV-019 | Users can set expiration dates on any document (warranties, insurance policies, contracts) | Must Have |
-| DV-020 | System sends push notification reminders at 90, 30, and 7 days before expiration | Must Have |
+| DV-020 | System sends push notification reminders before expiration (**Current:** one user-chosen lead per type plus a 7-day final; see [Notification Priority](notification-priority.md); not built) | Must Have |
 | DV-021 | Expiration dashboard shows all documents with upcoming expirations sorted by urgency | Must Have |
-| DV-022 | Visual status indicators: Active (green), Expiring Soon (yellow/orange), Expired (red) | Must Have |
+| DV-022 | Status indicators with words: Active, Expiring soon (Aurora amber), Expired (Aurora coral); colour never stands alone | Must Have |
 | DV-023 | Users can snooze or dismiss expiration reminders | Should Have |
 
 #### 3.1.5 Document Viewing & Sharing
@@ -239,7 +240,7 @@ Ages 28–42, household income $75K–$200K. Digital natives comfortable with su
 
 ### 3.2 Home Profile
 
-*The central hub of HomeTrack — a comprehensive digital record of everything about your home. Captures property details, tracks every major system and appliance, and monitors their age against expected lifespan. Think of it as your home's medical record.*
+*The central hub of Keystona — a comprehensive digital record of everything about your home. Captures property details, tracks every major system and appliance, and monitors their age against expected lifespan. Think of it as your home's medical record.*
 
 #### 3.2.1 Property Information
 
@@ -275,7 +276,7 @@ Ages 28–42, household income $75K–$200K. Digital natives comfortable with su
 |--------|------------|----------|
 | HP-014 | Visual progress bars showing age vs. expected lifespan for each system/appliance (e.g., "Water heater: 9 of 12 years") | Must Have |
 | HP-015 | Lifespan data sourced from NAHB standards (furnace: 15–20yr, AC: 10–15yr, water heater tank: 8–12yr, etc.) | Must Have |
-| HP-016 | Status indicators: Healthy (green), Aging (yellow), End of Life (red) | Must Have |
+| HP-016 | Status indicators with words: Healthy, Aging (amber), End of life (coral), per the kit's lifespan screens | Must Have |
 | HP-017 | 5-year forecast view: what will likely need replacement in 1, 3, 5 years | Should Have |
 | HP-018 | Users can override default lifespan values | Should Have |
 | HP-019 | Replacement cost estimates for budgeting | Should Have |
@@ -293,7 +294,8 @@ Ages 28–42, household income $75K–$200K. Digital natives comfortable with su
 | MC-003 | Pre-built seasonal checklists: Spring, Summer, Fall, Winter | Must Have |
 | MC-004 | Climate zone awareness: adjust task relevance and frequency by IECC zone (e.g., no winterize pipes for Zone 1) | Must Have |
 | MC-005 | Users can create custom tasks with flexible recurrence: one-time, weekly, monthly, quarterly, annual | Must Have |
-| MC-006 | Users can snooze or skip tasks with optional reason | Must Have |
+| MC-006 | Users can snooze or skip tasks with optional reason (**Current:** skip this time, with a reason; "Snooze" and "Not now" open the same skip sheet; no separate snooze) | Must Have |
+| MC-006a | Users can turn off reminders that don't apply; turned-off reminders are hidden everywhere and excluded from the Home Health score, with a safety net in Settings → Turned-off reminders | Must Have |
 
 #### 3.3.2 Task Completion & Documentation
 
@@ -312,22 +314,22 @@ Ages 28–42, household income $75K–$200K. Digital natives comfortable with su
 |--------|------------|----------|
 | MC-013 | Push notification reminders at 7 days and 1 day before due date | Must Have |
 | MC-014 | Overdue task notifications at 1 day and 7 days past due | Must Have |
-| MC-015 | Configurable notification timing (default: weekends 9–10 AM) | Should Have |
-| MC-016 | Users can disable notifications per-task or globally | Must Have |
+| MC-015 | Configurable notification timing (**Current:** "A week before" and "The day before" switches, quiet hours, and a Saturday 9 AM roundup; see [Notification Priority](notification-priority.md)) | Should Have |
+| MC-016 | Users can disable notifications per-task or globally (**Current:** per task by turning the reminder off; globally through the OS permission) | Must Have |
 
 #### 3.3.4 Calendar Views & UI
 
 | Req ID | Requirement | Priority |
 |--------|------------|----------|
-| MC-017 | Filter tabs: All, Overdue, This Week, This Month, By System | Must Have |
-| MC-018 | Color-coded task status: Overdue (red), Due Today (orange), Due Soon (yellow), Scheduled (blue), Completed (green) | Must Have |
-| MC-019 | Task cards show: category icon, task name, due info, quick complete button | Must Have |
+| MC-017 | Task list views (**Current:** the kit's Tasks tab groups Overdue / This week / Later, with an all-year view and an "all caught up" state; the earlier filter tabs are retired) | Must Have |
+| MC-018 | Task status shown in words with Aurora roles: overdue = coral (act now), soon = amber, done = lime/olive | Must Have |
+| MC-019 | Task rows show: category icon, task name, due info; long-press opens the task menu (no ⋯ buttons) | Must Have |
 | MC-020 | DIY vs. Professional indicator on each task | Should Have |
-| MC-021 | Home Health Score: aggregate metric reflecting maintenance completion rate | Should Have |
+| MC-021 | Home Health Score (**Current:** the three-pillar score in section 6.5) | Should Have |
 
 ### 3.4 Emergency Hub
 
-*Centralized, offline-capable emergency information. When disaster strikes — burst pipe, gas leak, electrical fire — homeowners need instant access to shutoff locations, emergency contacts, and insurance details, even without internet. This is HomeTrack's key differentiator: no competitor executes offline emergency access well.*
+*Centralized, offline-capable emergency information. When disaster strikes — burst pipe, gas leak, electrical fire — homeowners need instant access to shutoff locations, emergency contacts, and insurance details, even without internet. This is Keystona's key differentiator: no competitor executes offline emergency access well.*
 
 #### 3.4.1 Utility Shutoff Guides
 
@@ -388,6 +390,8 @@ Ages 28–42, household income $75K–$200K. Digital natives comfortable with su
 
 ### 4.2 Home Tour Checklist
 
+**Current:** the kit's shopping path (Sprint 10, parked) covers this: saved homes (`properties.is_prospective`), inspection findings, a repair request, a tour checklist, compare, and "we bought it" to convert the saved home into the user's home.
+
 | Req ID | Requirement | Priority |
 |--------|------------|----------|
 | HT-001 | Interactive checklist for evaluating properties during house hunting | Must Have |
@@ -437,6 +441,8 @@ Ages 28–42, household income $75K–$200K. Digital natives comfortable with su
 
 ### 5.1 Home History Report
 
+**Current:** built in Sprint 9 and ships at launch as a Premium feature (builder with purpose presets, project picker, preview, PDF and live link with QR, and sharing a single project). See `design/BUILD_ORDER.md`.
+
 | Req ID | Requirement | Priority |
 |--------|------------|----------|
 | HR-001 | Generate a comprehensive PDF report documenting the home's complete history | Must Have |
@@ -461,6 +467,8 @@ Ages 28–42, household income $75K–$200K. Digital natives comfortable with su
 
 ### 5.3 Before/After Gallery
 
+**Current:** built at launch as part of Projects (Sprint 5: before/after photos, compare, pair maker). The free plan allows 2 projects total, whatever their status (not 3); Premium is unlimited.
+
 | Req ID | Requirement | Priority |
 |--------|------------|----------|
 | BA-001 | Create projects with name, category, start date, budget | Must Have |
@@ -468,7 +476,7 @@ Ages 28–42, household income $75K–$200K. Digital natives comfortable with su
 | BA-003 | Interactive slider comparison view (before/after side-by-side) | Must Have |
 | BA-004 | Link permits, receipts, and contractor info to projects | Should Have |
 | BA-005 | Projects feed into Home History Report | Must Have |
-| BA-006 | Free: 3 projects; Premium: unlimited | Must Have |
+| BA-006 | Free: 2 projects total; Premium: unlimited | Must Have |
 
 ### 5.4 Receipt Scanner
 
@@ -519,11 +527,13 @@ Ages 28–42, household income $75K–$200K. Digital natives comfortable with su
 
 ### 6.2 Household Members
 
+**Current:** the kit draws up to 5 people per home with Owner / Editor / Viewer roles and email invites (`SettingsHousehold`, `SettingsInvite`). Household is its own sprint (it rewrites RLS across every table) and is not built; see `design/SPRINT7_PREFLIGHT.md` §6.
+
 | Req ID | Requirement | Priority |
 |--------|------------|----------|
 | HM-001 | Property owner can invite household members via email | Must Have |
-| HM-002 | Household members have full access — same permissions as the owner (view, edit, upload, complete tasks) | Must Have |
-| HM-003 | Free tier: 1 user; Premium: 2 users; Family: 5 users | Must Have |
+| HM-002 | Household members get access by role (Owner, Editor, Viewer) | Must Have |
+| HM-003 | Up to 5 people per home | Must Have |
 | HM-004 | Owner can remove household members at any time | Must Have |
 | HM-005 | If owner deletes account, household members lose access to that property | Must Have |
 
@@ -533,7 +543,7 @@ Ages 28–42, household income $75K–$200K. Digital natives comfortable with su
 |--------|------------|----------|
 | DEL-001 | Users can request account deletion from within the app | Must Have |
 | DEL-002 | Before deletion begins, users are offered a full data export (all documents, photos, and structured data) | Must Have |
-| DEL-003 | 30-day grace period after deletion request: account is deactivated but data retained | Must Have |
+| DEL-003 | 30-day grace period after deletion request: account is deactivated but data retained (built: a daily purge job deletes accounts past 30 days) | Must Have |
 | DEL-004 | Users can reactivate during the 30-day grace period | Must Have |
 | DEL-005 | After 30 days, all user data is permanently and irreversibly deleted | Must Have |
 | DEL-006 | Deletion includes: documents, photos, profile data, maintenance history, emergency hub data | Must Have |
@@ -543,36 +553,43 @@ Ages 28–42, household income $75K–$200K. Digital natives comfortable with su
 
 | Req ID | Requirement | Priority |
 |--------|------------|----------|
-| PAY-001 | Three tiers: Free, Premium ($7.99/mo), Family ($14.99/mo) | Must Have |
-| PAY-002 | Annual discount: Premium ($59.99/yr), Family ($119.99/yr) | Must Have |
+| PAY-001 | Two tiers: Free and Premium. The Family tier is dropped for launch (the `family` database value still grants Premium) | Must Have |
+| PAY-002 | Premium $9.99/mo or $79.99/yr (kit); prices on screen come from the store, never literals | Must Have |
 | PAY-003 | In-app purchase via Apple/Google native payment systems | Must Have |
 | PAY-004 | RevenueCat manages subscription state across platforms | Must Have |
-| PAY-005 | 7-day free trial for Premium (no credit card required for free tier) | Must Have |
-| PAY-006 | Upgrade prompts at feature limits (non-intrusive) | Must Have |
-| PAY-007 | Downgrade preserves data but locks premium features | Must Have |
+| PAY-005 | 30-day free trial on both plans, with a reminder on day 27 (no credit card required for the free tier) | Must Have |
+| PAY-006 | Upgrade prompts at feature limits (non-intrusive): the add button stays, tapping it at the limit opens the upgrade sheet; the server enforces the same caps | Must Have |
+| PAY-007 | Downgrade preserves data but locks premium features. No grace period and nothing is archived: over the limit is read-only, you just can't add more | Must Have |
+| PAY-008 | Free limits live in one place (`FreeLimits`): 25 documents, 2 projects total, 10 emergency contacts (3 pinned), 4 photos per system or appliance | Must Have |
 
 ### 6.5 Home Health Score
 
 | Req ID | Requirement | Priority |
 |--------|------------|----------|
 | HS-001 | Composite score (0–100) based on three pillars: Maintenance (50%), Documents (30%), Emergency (20%) | Must Have |
-| HS-002 | Visual dashboard with three concentric rings representing each pillar | Must Have |
+| HS-002 | Three concentric rings, one per pillar, on the coral Home Health hero, with the pillar numbers in words (`MAINT · DOCS · EMERG`) | Must Have |
 | HS-003 | Score updates automatically as users complete tasks, upload documents, and set up emergency info | Must Have |
-| HS-004 | Color-coded thresholds: Green (71–100), Amber (40–70), Red (0–39) | Must Have |
-| HS-005 | First 30 days: score displays "—" while user populates data | Must Have |
-| HS-006 | Insights generated based on score drivers (e.g., "Upload your insurance policy to improve your score by 8%") | Should Have |
+| HS-004 | The score is not colour-coded: the hero stays coral and the number white. Under 40 with overdue work puts Home in "At risk", 70 or less with overdue work in "Needs attention" | Must Have |
+| HS-005 | First 30 days: a dash instead of the number (`FIRST 30 DAYS` / `DAY n OF 30`), no trend | Must Have |
+| HS-005a | Trend: change since 30 days ago (`↗ +4`) | Must Have |
+| HS-006 | Rule-based insights (lifespan, expiring documents, seasonal checklist, emergency info, paused maintenance, warranties, good weeks) | Should Have |
 | HS-007 | Score visible on Home tab dashboard as the hero card | Must Have |
 | HS-008 | Free feature — scores drive engagement and upsell via document completion percentage | Must Have |
+
+Formula: [Health Score Algorithm](health-score-algorithm.md). Layout: [Dashboard Spec](dashboard-spec.md).
 
 ### 6.6 Notifications
 
 | Req ID | Requirement | Priority |
 |--------|------------|----------|
 | NOT-001 | Push notifications via Firebase Cloud Messaging (iOS and Android) | Must Have |
-| NOT-002 | Notification categories: Maintenance Reminders, Expiration Alerts, Weather Alerts (v1.5), Financial Alerts (v1.5) | Must Have |
-| NOT-003 | Users can configure notification preferences per category | Must Have |
+| NOT-002 | Notification groups (kit): Tasks (a week before, the day before), Your home (warranties ending, insurance renewals, recalls and weather heads-ups as Premium), billing (always on) | Must Have |
+| NOT-003 | Users can turn each kind on or off and choose lead times and quiet hours | Must Have |
 | NOT-004 | All notification sends check user preferences before delivery | Must Have |
-| NOT-005 | Batch notifications to avoid overwhelming users | Should Have |
+| NOT-005 | Cap routine pushes (one a day) and summarise in a weekly Saturday roundup | Should Have |
+| NOT-007 | Every notification is kept in an in-app inbox for 90 days | Must Have |
+
+**Current:** Sprint 8 (notifications) is parked; nothing is built. Rules: [Notification Priority](notification-priority.md).
 | NOT-006 | Use local time zones for all scheduling — never UTC for user-facing times | Must Have |
 
 ---
@@ -666,7 +683,7 @@ Ages 28–42, household income $75K–$200K. Digital natives comfortable with su
 | Platform | Technology | Rationale |
 |----------|-----------|-----------|
 | Mobile (iOS & Android) | Flutter / Dart | Single codebase, excellent performance, strong ecosystem |
-| Web | Next.js / React / TypeScript | Desktop-optimized UX, SEO support, server-side rendering |
+| Web | Next.js / React / TypeScript (not started) | Desktop-optimized UX, SEO support, server-side rendering |
 
 > **Key Decision:** Mobile and web share the same backend API but have independent frontends. The web app is desktop-optimized, not a carbon copy of mobile.
 
@@ -694,21 +711,11 @@ Ages 28–42, household income $75K–$200K. Digital natives comfortable with su
 | Weather Data (v1.5) | NOAA/NWS API | Weather-triggered alerts (free) |
 | Mortgage Data (v1.5) | Plaid Liabilities API | Automatic mortgage balance sync |
 | Receipt OCR (v2.0) | AWS Textract or Google Document AI | Structured receipt data extraction |
+| AI extraction | Anthropic Claude (Edge Functions `scan-label`, `generate-item-tasks`) | Reading appliance labels; generating an item's reminders |
 
 ### 8.4 Design System
 
-| Element | Specification |
-|---------|--------------|
-| Brand Name | Keystona |
-| Theme | Premium Home |
-| Primary Color | Deep Navy (#1B2A4A) |
-| Accent Color | Gold (#C9A84C) |
-| Background | Warm Off-White (#FAF8F5) |
-| Headline Font | Outfit (Bold) |
-| Body Font | Plus Jakarta Sans (Regular) |
-| Mobile Typography | SF Pro Display (headings), SF Pro Text (body) |
-| Icon Style | Custom Keystona icon set |
-| Design Principle | Clean, functional interfaces focused on practical utility over decoration |
+The Aurora kit in `design/` is the source of truth for every screen (PNGs in `design/screens/`, specs in `design/source/*.dc.html`, behaviour in `design/Keystona_Implementation_Notes.md`). Tokens are in `apps/keystona/lib/core/theme/aurora_*.dart` (`AuroraColors`, `AuroraType`, `AuroraSpacing`, `AuroraRadius`, ...). Rules: one coral surface per screen; coral = act now, cobalt = actions and save, lime/olive = wins and done, amber = soon; no tinted fills; words always accompany status colour; the platform system font (never bundled); 44 pt touch targets. See the [design README](../design/README.md). The earlier Navy/Gold system is retired.
 
 ---
 
@@ -724,10 +731,15 @@ Ages 28–42, household income $75K–$200K. Digital natives comfortable with su
 | systems | HVAC, roof, water heater — major home systems | Belongs to property |
 | appliances | Kitchen, laundry, other appliances | Belongs to property |
 | maintenance_tasks | Scheduled and completed maintenance | Belongs to property, optionally linked to system |
-| emergency_info | Shutoff locations, emergency contacts, insurance | Belongs to property |
-| household_members | Users invited to a property | Links users to properties |
+| task_completions, task_skips | Completion and skip history | Belongs to task |
+| utility_shutoffs, shutoff_photos | Water, gas and electric shutoffs | Belongs to property |
+| emergency_contacts | Who to call | Belongs to property |
+| insurance_info | Policy quick reference | Belongs to property |
+| projects (+ phases, budget, contractors, photos, notes) | Renovations | Belongs to property |
+| home_reports | Home History Report links | Belongs to property |
+| household_members | Users invited to a property (not built) | Links users to properties |
 
-> **RLS Pattern:** Every table with user data enforces Row Level Security: users can only SELECT, INSERT, UPDATE, or DELETE rows where auth.uid() matches the user_id or where the property_id belongs to a property they own or are a household member of.
+> **RLS Pattern:** Every table with user data enforces Row Level Security: users can only SELECT, INSERT, UPDATE, or DELETE rows where auth.uid() matches the user_id or where the property_id belongs to a property they own (household membership once it exists). Full schema: [Database Schema](../engineering/database-schema.md).
 
 ---
 
@@ -735,15 +747,7 @@ Ages 28–42, household income $75K–$200K. Digital natives comfortable with su
 
 ### 10.1 Development Timeline
 
-| Phase | Duration | Deliverables |
-|-------|----------|-------------|
-| Design & Planning | 2–3 weeks | Wireframes, data models, API contracts, technical architecture |
-| MVP Core Build | 8–10 weeks | Document Vault, Home Profile, Maintenance Calendar, Auth |
-| Emergency Hub | 2–3 weeks | Offline-capable emergency features, utility shutoff documentation |
-| Testing & Polish | 2–3 weeks | Beta testing, bug fixes, performance optimization, App Store prep |
-| MVP Launch | Week 16–20 | App Store release, initial marketing |
-| v1.5 Features | 8–12 weeks | Weather alerts, Home Tour Checklist, Refinance Alerts, Plaid integration |
-| v2.0 Features | 12–16 weeks | Home History Report, Account Transfer, Before/After Gallery, Receipt Scanner |
+The build plan is `design/BUILD_ORDER.md` (sprint by sprint, commit by commit). The original week-based timeline is retired; see `docs/history/sprint-plan.md` for the old plan.
 
 ### 10.2 MVP Success Metrics (First 90 Days)
 
@@ -792,26 +796,29 @@ Ages 28–42, household income $75K–$200K. Digital natives comfortable with su
 | B2B / Enterprise | Property management company tools, real estate agent portal | When inbound interest from professionals reaches critical volume |
 | v3.0 Smart Features | Predictive maintenance, automated service booking, contractor marketplace | 9–12+ months post-MVP at earliest |
 
-> **Feature Philosophy:** HomeTrack ships core value first, then adds features users actually ask for. We don't build features because competitors have them or because they sound impressive in a pitch deck. Every feature must solve a real problem that real users have told us about.
+> **Feature Philosophy:** Keystona ships core value first, then adds features users actually ask for. We don't build features because competitors have them or because they sound impressive in a pitch deck. Every feature must solve a real problem that real users have told us about.
 
 ---
 
 ## 12. Appendices
 
-### 12.1 Appendix A: Pricing Tiers Detail
+### 12.1 Appendix A: Plans
 
-| Feature | Free | Premium ($7.99/mo) | Family ($14.99/mo) |
-|---------|------|-------------------|-------------------|
-| Properties | 1 | 1 | Up to 3 |
-| Document Storage | 25 documents | Unlimited | Unlimited |
-| OCR Search | Basic (name/category) | Full-text OCR | Full-text OCR |
-| Maintenance Calendar | ✓ | ✓ | ✓ |
-| Emergency Hub | ✓ | ✓ | ✓ |
-| Household Members | 1 | 2 | 5 |
-| Home Value Tracking | — | Future feature | Future feature |
-| Weather Alerts (v1.5) | — | ✓ | ✓ |
-| Home History Report (v2.0) | — | ✓ | ✓ |
-| Priority Support | — | ✓ | ✓ |
+| Feature | Free | Premium ($9.99/mo or $79.99/yr, 30 days free) |
+|---------|------|-------------------|
+| Properties | 1 | 1 (multi-property later) |
+| Documents | 25 | Unlimited |
+| Document search | Name and category | Full-text OCR search |
+| Projects | 2 total | Unlimited |
+| Emergency contacts | 10 (3 pinned) | Unlimited |
+| Photos per system or appliance | 4 | Unlimited |
+| Maintenance reminders, Emergency Hub, Home Health | ✓ | ✓ |
+| Smart scan (auto-fill from documents, receipts, insurance) | — | ✓ |
+| Home History Report | — | ✓ |
+| Recalls, weather heads-ups (no data source yet) | — | ✓ |
+| Household (not built) | To be decided | Up to 5 people |
+
+Free limits are defined in `apps/keystona/lib/features/subscription/models/free_limits.dart` and enforced server-side (free-limit triggers). The Family tier is dropped for launch.
 
 ### 12.2 Appendix B: System Lifespan Data (NAHB Standards)
 
@@ -844,8 +851,13 @@ Ages 28–42, household income $75K–$200K. Digital natives comfortable with su
 
 ---
 
-**End of Software Requirements Specification**
+## 13. Related documents
 
-*HomeTrack — The Smart Way to Manage Your Home*
-
-Version 1.0 — February 2026
+| Topic | Where |
+|---|---|
+| Home tab | [Dashboard Spec](dashboard-spec.md), [Dashboard States](dashboard-states.md) |
+| Score | [Health Score Algorithm](health-score-algorithm.md) |
+| Notifications | [Notification Priority](notification-priority.md) |
+| Empty states | [Empty States Catalog](empty-states-catalog.md) |
+| Schema, API, errors, performance, security | [Database Schema](../engineering/database-schema.md), [API Contract](../engineering/api-contract.md), [Error Handling](../engineering/error-handling.md), [Performance Guide](../engineering/performance-guide.md), [Security Guide](../engineering/security-guide.md) |
+| Build plan | `design/BUILD_ORDER.md` |

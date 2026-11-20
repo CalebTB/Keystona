@@ -1,33 +1,33 @@
-# HomeTrack — Health Score Algorithm Specification
+# Keystona: Home Health Score Algorithm
 
-**Version:** 1.0  
-**Date:** February 23, 2026  
-**Status:** Active — Living Document  
-**Author:** Caleb (Founder & Product Owner)  
-**Cross-references:** Dashboard Spec (Section 5), API Contract (Section 9.9), Sprint Plan (Section 2.6)
+How the three-pillar Home Health score and its trend are calculated, and how the Home hero shows them.
+
+Last reviewed: 2026-11-19 (moved from keystona-project-files/HomeTrack_Health_Score_Algorithm.md)
+
+**Implementation.** The server computes the score: `public._home_score_pillars(property_id, as_of)` and `public.get_home_score_breakdown(property_id)` in `supabase/migrations/20261029120200_sprint6_home_score_breakdown.sql`. The client only decides what to show: `HomeScoreService` in `apps/keystona/lib/features/home/services/home_score_service.dart`. Where this document and the code differ, the code is current; the differences are noted inline as **Implementation:**.
 
 ---
 
 ## 1. Overview
 
-The Home Health Score is a composite 0–100 metric displayed as three concentric rings on the dashboard hero card. It answers a single question: "How well am I taking care of my home?" The score is designed to motivate action without creating anxiety — it should feel like a fitness tracker for your house, not a credit score.
+The Home Health Score is a composite 0–100 metric displayed with three concentric rings on the coral Home Health hero card. It answers a single question: "How well am I taking care of my home?" The score is designed to motivate action without creating anxiety — it should feel like a fitness tracker for your house, not a credit score.
 
 ### 1.1 Design Principles
 
 - **Honest but encouraging:** The score reflects reality but is framed to motivate improvement, not punish.
 - **Actionable:** Every point lost can be traced to a specific action the user can take to recover it.
 - **Stable:** The score shouldn't swing wildly day-to-day. Changes should be meaningful and tied to real actions.
-- **Fair:** Users are only scored on things relevant to their home. Dismissed/not-applicable tasks are excluded entirely.
+- **Fair:** Users are only scored on things relevant to their home. Turned-off reminders are excluded entirely.
 
 ### 1.2 Score Display
 
 | State | Display |
 |-------|---------|
-| First 30 days after property creation | Rings animate based on available data, center shows "—" instead of a number |
-| After 30 days | Numeric score (0–100) displayed in ring center |
-| Score 71–100 | Green color treatment |
-| Score 40–70 | Amber color treatment |
-| Score 0–39 | Red color treatment |
+| First 30 days after property creation | Rings fill from the available data; a dash replaces the number, with `FIRST 30 DAYS` (days 1 to 7) or `DAY n OF 30` |
+| After 30 days | The composite number, the trend (`↗ +4`) and the pillar line `MAINT 78 · DOCS 91 · EMERG 80` |
+| Day one (nothing added) | No coral hero: a dashed empty card, "Add your systems to get your score" |
+
+The score has **no colour treatment**. The hero stays coral and the number stays white at every score (kit `design/screens/s06-home-tab/`; Aurora: status colour always comes with words). The score bands drive the Home state instead: under 40 with overdue work is "At risk", 70 or less with overdue work is "Needs attention" (see [Dashboard States](dashboard-states.md)).
 
 ---
 
@@ -39,15 +39,17 @@ The composite score is a fixed weighted average of three pillar sub-scores:
 composite_score = (maintenance_score × 0.50) + (documents_score × 0.30) + (emergency_score × 0.20)
 ```
 
-| Pillar | Weight | Ring Position | Ring Color | Rationale |
-|--------|--------|--------------|------------|-----------|
-| Maintenance | 50% | Outer ring | Green (#6BCB8B) | Core daily engagement — most tasks, most variability |
-| Documents | 30% | Middle ring | Gold (#C9A84C) | Important but less frequently changing |
-| Emergency | 20% | Inner ring | Blue (#4A90D9) | Setup-once — high initial impact, then stable |
+| Pillar | Weight | Ring Position | Rationale |
+|--------|--------|--------------|-----------|
+| Maintenance | 50% | Outer ring | Core daily engagement — most tasks, most variability |
+| Documents | 30% | Middle ring | Important but less frequently changing |
+| Emergency | 20% | Inner ring | Setup-once — high initial impact, then stable |
+
+Ring colours are the kit's (white and translucent tints on the coral hero); the pillar line names each pillar in words.
 
 **Weights are fixed** for all users across all tiers. They are not configurable.
 
-**Rounding:** The composite score is rounded to the nearest integer for display. Pillar sub-scores are calculated as floats and only rounded at the composite level.
+**Rounding:** The composite is computed from unrounded pillars and then rounded to the nearest integer. The RPC also returns each pillar rounded, for the `MAINT · DOCS · EMERG` line.
 
 ---
 
@@ -66,8 +68,10 @@ Each task within the 12-month window falls into one of four states:
 | **Completed on time** | Marked complete on or before the due date | Full credit (+1 to numerator) |
 | **Completed late** | Marked complete after the due date | Partial credit (+0.5 to numerator) |
 | **Skipped** | User explicitly skipped with a reason | Neutral (excluded from both numerator AND denominator) |
-| **Overdue** | Past due date, not yet completed/skipped/dismissed | Penalty (0 to numerator, +1 to denominator, plus active penalty) |
-| **Dismissed (not applicable)** | User opted out — task doesn't apply to their home | Excluded entirely (not counted in any calculation) |
+| **Overdue** | Past due date, not yet completed or skipped | Penalty (0 to numerator, +1 to denominator, plus active penalty) |
+| **Turned off** | User turned the reminder off — it doesn't apply to their home | Excluded entirely (not counted in any calculation) |
+
+**Implementation:** "dismissed / not applicable" is the turned-off reminder: `maintenance_tasks.notifications_enabled = false` (there is no `dismissed` status; `task_status` is scheduled, due, overdue, completed, skipped). Deleted tasks are excluded too. A task counts as overdue when it was due in the window, before today, is not skipped, and has no completion.
 
 ### 3.3 Formula
 
@@ -77,8 +81,8 @@ base_ratio = completed_points / total_relevant_tasks
 Where:
   completed_points = (tasks_completed_on_time × 1.0) + (tasks_completed_late × 0.5)
   total_relevant_tasks = tasks_completed_on_time + tasks_completed_late + tasks_overdue
-  
-  (Skipped and dismissed tasks are excluded from both numerator and denominator)
+
+  (Skipped tasks and turned-off reminders are excluded from both numerator and denominator)
 
 overdue_penalty = overdue_count × 5  (each overdue task reduces score by 5 points)
 
@@ -112,14 +116,14 @@ Maintenance ring displays at ~72%.
 - **Skipped is neutral.** Skipping a task with a reason is a legitimate action (e.g., "contractor handled this during annual service"). It doesn't help the score but doesn't hurt it either.
 - **Late completion gets half credit.** Completing a task late is better than not completing it at all, but worse than on-time. This incentivizes timely action while not making late completers feel the effort was wasted.
 - **12-month rolling window prevents permanent damage.** A bad month 11 months ago is about to fall off the window. The score naturally recovers over time as long as the user stays current.
-- **Dismissed tasks vanish from the math.** If a user opts out of gutter cleaning because they don't have gutters, it's as if the task never existed. This prevents irrelevant tasks from tanking scores.
+- **Turned-off reminders vanish from the math.** If a user turns off gutter cleaning because they don't have gutters, it's as if the task never existed. This prevents irrelevant tasks from tanking scores.
 
 ### 3.6 Edge Cases
 
 | Scenario | Behavior |
 |----------|----------|
 | New user, 0 tasks due in 12 months | maintenance_score = 100 (no tasks to fail on = perfect by default) |
-| User dismissed ALL tasks | maintenance_score = 100 (no relevant tasks = perfect) |
+| User turned off ALL reminders | maintenance_score = 100 (no relevant tasks = perfect) |
 | All tasks overdue, none completed | base_ratio = 0, overdue_penalty = count × 5, score = max(0, 0 - penalty) = 0 |
 | User completes 1 of 1 task on time | base_ratio = 1.0, no penalty, score = 100 |
 
@@ -143,6 +147,8 @@ Every property is expected to have these three document categories uploaded:
 
 Each baseline category contributes equally to the documents score.
 
+**Implementation:** categories are matched by the system document type name: insurance = `Homeowners Policy`; mortgage/deed = `Deed` or `Mortgage Statement`; property tax = `Property Tax Assessment` or `Tax Return (Property)`. Insurance expiry is read from the latest `expiration_date` on a `Homeowners Policy` document.
+
 ### 4.3 Formula
 
 ```
@@ -163,8 +169,9 @@ Where:
 bonus_points = min(20, additional_document_count × 4)
 
 Where:
-  additional_document_count = total documents uploaded beyond the 3 baseline categories
-  (e.g., appliance warranties, home warranty, inspection reports, manuals)
+  additional_document_count = total documents minus the number of baseline categories covered
+  (e.g., appliance warranties, home warranty, inspection reports, manuals; a second
+  document in a baseline category also counts)
   Each additional document adds 4 points, capped at 20 bonus points (5 extra docs max impact)
 
 documents_score = max(0, (baseline_completion × 80) + bonus_points - expiration_penalty)
@@ -210,7 +217,7 @@ documents_score = max(0, (0.333 × 80) + 4 - 15) = max(0, 26.67 + 4 - 15) = 15.6
 - **30-day grace period.** Insurance expiring doesn't immediately penalize. Users get 30 days to renew and upload the new policy.
 - **Bonus points reward over-achievers.** Users who upload beyond the baseline (warranties, manuals, inspection reports) get up to 20 bonus points. This incentivizes deeper engagement with the document vault.
 - **80-point ceiling from baseline alone.** A user who uploads all 3 baseline categories but nothing extra scores 80. The bonus system encourages going further to reach 100.
-- **15-point penalty is significant but not catastrophic.** Expired insurance drops the score noticeably — enough to change the ring color from green to amber — but doesn't destroy the entire pillar score.
+- **15-point penalty is significant but not catastrophic.** Expired insurance drops the score noticeably but doesn't destroy the entire pillar score. (Home also shows an insurance banner from `insurance_info` as the end date nears; the banner does not affect the score.)
 
 ### 4.7 Edge Cases
 
@@ -243,7 +250,7 @@ The Emergency score measures how prepared the user is for a home emergency. It's
 shutoff_score = (completed_shutoffs / 3) × 100
 
 Where:
-  completed_shutoffs = number of shutoffs fully documented (location + photo + instructions)
+  completed_shutoffs = number of shutoff types (water, gas, electrical) fully documented
   Each shutoff (water, gas, electrical) is weighted equally (each worth 1/3)
   A shutoff is "fully documented" when it has: location description AND at least 1 photo
 
@@ -255,7 +262,7 @@ contact_score:
 
 insurance_score:
   - No insurance info entered → 0
-  - At least 1 policy with policy number + carrier + claims phone → 100
+  - At least 1 policy (`insurance_info`, not deleted) with policy number + carrier + claims phone → 100
 
 emergency_score = (shutoff_score × 0.60) + (contact_score × 0.25) + (insurance_score × 0.15)
 ```
@@ -299,40 +306,40 @@ emergency_score = (66.67 × 0.60) + (75 × 0.25) + (100 × 0.15)
 
 ---
 
-## 6. Trend Arrow
+## 6. Trend
 
 ### 6.1 Calculation
 
-The trend compares the **composite score from the last 30 days** against the **composite score from the prior 30 days** (days 31–60).
+**Implementation:** the trend is the change in the composite over the last 30 days:
 
 ```
-current_period_score  = composite score calculated using only data from the last 30 days
-previous_period_score = composite score calculated using only data from days 31–60
-
-delta = current_period_score - previous_period_score
+delta = round(composite as of today) - round(composite as of 30 days ago)
 ```
 
-### 6.2 Display Rules
+The past composite runs the same pillar formulas "as of" that date: rows created after it are ignored. Task status and deletions use their current values (an accepted approximation; there is no history table).
 
-| Delta | Arrow | Label |
-|-------|-------|-------|
-| delta > +5 | ↑ Green | Improving |
-| delta between -5 and +5 | → Gray | Stable |
-| delta < -5 | ↓ Red | Declining |
+The earlier design compared two 30-day periods (days 1 to 30 against days 31 to 60) with a ±5 dead band. That is not what shipped.
 
-**The ±5 threshold prevents noise.** Small fluctuations (one task completed a day earlier or later) don't trigger trend changes. Only meaningful shifts in behavior surface as trend movements.
+### 6.2 Display
+
+| Delta | Display |
+|-------|---------|
+| > 0 | `↗ +4` |
+| < 0 | `↘ −9` |
+| 0 | `→ 0` |
+
+Every non-zero change shows; there is no ±5 threshold and no arrow colour (the arrow and the signed number carry the meaning, white on coral). Screen readers hear "Home health 82, up 4 since last month".
 
 ### 6.3 Edge Cases
 
 | Scenario | Behavior |
 |----------|----------|
-| User is within first 30 days (no previous period) | No trend arrow displayed |
-| User is between 30–60 days (partial previous period) | Calculate with available data; if previous period has < 5 data points, show no trend arrow |
-| User had 0 tasks in previous period, 5 completed in current | Treat previous as 100 (no tasks = perfect), calculate delta normally |
+| Score still withheld (first 30 days) | No trend; the RPC returns `trend_delta = null` |
+| Little or no data 30 days ago | Computed anyway: an empty maintenance window counts as 100, so early deltas can be large |
 
 ### 6.4 Trend and Pillar Interaction
 
-The trend is calculated on the **composite score only**, not per-pillar. Individual pillar trends may be added in a future version but are not part of v1.0.
+The trend is calculated on the **composite score only**, not per pillar.
 
 ---
 
@@ -341,13 +348,15 @@ The trend is calculated on the **composite score only**, not per-pillar. Individ
 ### 7.1 Behavior
 
 For the first 30 days after a property is created, the dashboard hero shows:
-- **Rings:** Animate and fill based on available data (even if sparse). If the user uploaded 2 of 3 baseline documents, the Documents ring shows ~53%. If they set up 2 shutoffs, the Emergency ring shows proportionally.
-- **Center display:** Shows "—" (em dash) instead of a numeric score.
-- **No trend arrow** during this period.
+- **Rings and pillar numbers:** Fill from the available data (even if sparse). If the user uploaded 2 of 3 baseline documents, the Documents ring shows ~53%. If they set up 2 shutoffs, the Emergency ring shows proportionally. Kit check: one baseline document gives `DOCS 27`; one complete shutoff gives `EMERG 20`.
+- **Score:** A dash instead of a number, captioned `FIRST 30 DAYS` (days 1 to 7) then `DAY n OF 30`.
+- **No trend** during this period.
+
+**Implementation:** day 1 is the property's creation day (UTC). The RPC sets `withheld = true` while the property is under 30 days old (days 1 to 29), so the number first shows on day 30.
 
 ### 7.2 Transition
 
-On day 31 (or next app open after day 30), the "—" transitions to the numeric composite score with a count-up animation (0 → actual score over ~1 second). This is a small celebratory moment — "Here's how your home is doing after your first month."
+When the withholding ends, the dash is replaced by the composite on the next load. A count-up animation (0 → score over about 1 second, "Here's how your home is doing after your first month") is still product intent but is not built.
 
 ### 7.3 Rationale
 
@@ -361,7 +370,7 @@ The 30-day window gives enough time for tasks to come due, documents to be uploa
 
 ## 8. Composite Score Examples
 
-### 8.1 Healthy Home (Score: 85)
+### 8.1 Healthy Home (Score: 88)
 
 ```
 Maintenance: 14/16 on time, 1 late, 1 overdue
@@ -379,7 +388,7 @@ Composite = (85.6 × 0.50) + (88 × 0.30) + (93.75 × 0.20)
           = 42.8 + 26.4 + 18.75 = 87.95 → displays as 88
 ```
 
-### 8.2 Needs Work (Score: 52)
+### 8.2 Needs Work (Score: 51)
 
 ```
 Maintenance: 8/15 on time, 2 late, 5 overdue
@@ -397,7 +406,7 @@ Composite = (35 × 0.50) + (53.33 × 0.30) + (85 × 0.20)
           = 17.5 + 16.0 + 17.0 = 50.5 → displays as 51
 ```
 
-### 8.3 At Risk (Score: 18)
+### 8.3 At Risk (Score: 8)
 
 ```
 Maintenance: 2/10 on time, 0 late, 8 overdue
@@ -432,98 +441,41 @@ Composite = (100 × 0.50) + (100 × 0.30) + (100 × 0.20) = 100
 
 ---
 
-## 9. API Contract Update
+## 9. API
 
-### 9.1 Current State
-
-The existing API Contract (Section 9.9) defines:
+### 9.1 `get_home_score_breakdown`
 
 ```typescript
-rpc('get_home_health_score', { p_property_id }) → {
-  score: number,        // 0-100
-  total_tasks: number,
-  completed_on_time: number,
-  overdue: number,
-  skipped: number,
-  upcoming_this_month: number,
-  trend: string         // 'improving' | 'stable' | 'declining'
+rpc('get_home_score_breakdown', { p_property_id }) → {
+  maint: number,              // 0-100, rounded
+  docs: number,               // 0-100, rounded
+  emerg: number,              // 0-100, rounded
+  composite: number,          // 0-100, from unrounded pillars
+  trend_delta: number | null, // null while withheld
+  property_age_days: number,  // day 1 = creation day
+  withheld: boolean           // true under 30 days
 }
 ```
 
-### 9.2 Required Update
+- `SECURITY DEFINER`; checks that the property belongs to `auth.uid()`. `EXECUTE` is revoked from `PUBLIC, anon` and granted to `authenticated`. The pillar helper `_home_score_pillars` is not callable by clients.
+- 12-month maintenance window: `due_date >= as_of - 12 months`.
+- The client mirrors only the weights (`HomeScoreService.composite`, for tests and previews) and the display rules.
 
-The RPC must be expanded to support the three-pillar breakdown:
+### 9.2 Older RPC
 
-```typescript
-rpc('get_home_health_score', { p_property_id }) → {
-  // Composite
-  composite_score: number | null,   // null if within first 30 days
-  score_available: boolean,         // false if within first 30 days
-  property_created_at: string,      // ISO date — client uses this to determine threshold
-  
-  // Pillar breakdown
-  maintenance: {
-    score: number,                  // 0-100
-    completed_on_time: number,
-    completed_late: number,
-    overdue: number,
-    skipped: number,
-    total_relevant: number,         // denominator (excludes skipped + dismissed)
-    window_months: 12               // rolling window used
-  },
-  documents: {
-    score: number,                  // 0-100
-    baseline_uploaded: number,      // 0-3
-    baseline_total: 3,
-    bonus_documents: number,        // count of additional docs
-    insurance_expired: boolean,
-    insurance_grace_period: boolean  // true if expired ≤ 30 days
-  },
-  emergency: {
-    score: number,                  // 0-100
-    shutoffs_complete: number,      // 0-3
-    contacts_count: number,
-    insurance_entered: boolean
-  },
-  
-  // Trend
-  trend: string | null,             // 'improving' | 'stable' | 'declining' | null (< 30 days)
-  trend_delta: number | null,       // raw delta for debugging/display
-  
-  // Momentum (for hero meta tag)
-  momentum: {
-    completed_30d: number,
-    total_30d: number
-  }
-}
-```
+`get_home_health_score(p_property_id)` still exists and returns the maintenance pillar only (`score, trend, total_tasks, completed, overdue, upcoming`), with turned-off reminders excluded. Home does not use it. See [API Contract](../engineering/api-contract.md).
 
-### 9.3 Implementation Notes
-
-- The RPC should be a single Postgres function that calculates all values server-side to minimize round trips.
-- The 12-month rolling window for Maintenance uses `due_date >= NOW() - INTERVAL '12 months'`.
-- Dismissed tasks are filtered by `status = 'dismissed' AND dismiss_reason = 'not_applicable'`.
-- The trend calculation requires running the composite formula twice: once for the last 30 days and once for days 31–60. This can be done within the same function.
-- The `score_available` boolean lets the client decide whether to show "—" or the numeric score without duplicating date logic.
+The per-pillar detail fields proposed earlier (`completed_on_time`, `baseline_uploaded`, `shutoffs_complete`, a `momentum` block, a trend label) were not built.
 
 ---
 
 ## 10. Cross-References
 
-| Topic | Document | Section |
-|-------|----------|---------|
-| Dashboard display of health score | Dashboard Spec | Section 4.2 |
-| Score color thresholds | Dashboard Spec | Section 4.2 |
-| Task relevance & opt-out model | Dashboard Spec | Section 6 |
-| Overdue resolution flow | Dashboard Spec | Section 6.4 |
-| Momentum tag calculation | Dashboard Spec | Section 4.2 |
-| Task completion API | API Contract | Section 9.4–9.6 |
-| Current health score RPC | API Contract | Section 9.9 |
-| Health Score widget implementation | Sprint Plan | Section 2.6 |
-| Document categories | API Contract | Section 6 |
-| Emergency Hub data model | API Contract | Section 10 |
-
----
-
-*End of Health Score Algorithm Specification*  
-*HomeTrack (Keystona) — Version 1.0 — February 2026*
+| Topic | Where |
+|-------|-------|
+| How the hero shows the score | [Dashboard Spec](dashboard-spec.md), section 4.2 |
+| Which Home state a score produces | [Dashboard States](dashboard-states.md) |
+| Turning reminders off | [Dashboard Spec](dashboard-spec.md), section 8; `design/Keystona_Implementation_Notes.md` |
+| Task completion, documents, emergency APIs | [API Contract](../engineering/api-contract.md) |
+| Tables and columns | [Database Schema](../engineering/database-schema.md) |
+| SQL tests | `supabase/tests/` |

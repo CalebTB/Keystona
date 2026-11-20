@@ -6,15 +6,16 @@ Put this folder in the app repo as `design/`. Everything Claude Code needs to bu
 |---|---|
 | `screens/sNN-…/NN-Name.png` | Every storyboard screen at 2× (390 pt wide = iPhone logical width), sorted by sprint and build order |
 | `source/Name.dc.html` | The storyboard source: exact copy, colors, sizes, every state, and where each button goes (`href`) |
-| `BUILD_ORDER.md` | 11 sprints, 107 commits, each tied to its screens |
+| `BUILD_ORDER.md` | 11 sprints and their commits, each tied to its screens |
+| `SPRINT*_PREFLIGHT.md` | Dated pre-flight research for each sprint (schema gaps, decisions) |
+| `keystona-design-update/` | A later kit drop (document renewal screens, 3.14 and 3.15) not yet merged into `screens/`, `source/` and `BUILD_ORDER.md` |
 | `Keystona_Implementation_Notes.md` | Behaviour a still screen can't show: long-press, Undo, offline, reminder rules, the report |
-| `CLAUDE.md.snippet` | Paste into the repo's `CLAUDE.md` |
 
 ## The approach: translate, don't transpile
 
 The HTML is a **spec, not code to convert**. A line-by-line HTML→Flutter conversion gives you nested `Container`s that nobody can maintain. Instead:
 
-1. **Build the theme and widgets first (Sprint 0.4–0.5).** Have Claude Code read every file in `source/` and list the repeated patterns: top bar, pills, switch rows, sheets, chips, cards, the tab bar, snackbars. It should map them to `Keystona_Aurora_Component_Library.md`, then build them once in `lib/core/` with a widget-gallery screen and golden tests. After this, every screen is just these pieces put together.
+1. **Build the theme and widgets first (Sprint 0.4–0.5).** Have Claude Code read every file in `source/` and list the repeated patterns: top bar, pills, switch rows, sheets, chips, cards, the tab bar, snackbars. Build them once in `lib/core/widgets/aurora/` with a widget-gallery screen and golden tests. After this, every screen is just these pieces put together.
 2. **Then one commit at a time from `BUILD_ORDER.md`.** Each commit goes through the same loop:
    1. **UI on fake data.** Build the screen from `lib/core` widgets only, using a fake repository that returns the storyboard's mock home (1428 Elm Hollow Ln).
    2. **Golden test, then compare.** Look at the golden image next to the PNG and fix the differences. Claude Code can view both images.
@@ -33,7 +34,7 @@ The HTML is a **spec, not code to convert**. A line-by-line HTML→Flutter conve
 ```
 Build commit 1.2b from design/BUILD_ORDER.md: camera scan.
 Look at design/screens/s01-docs/04-DocCamera.png and read design/source/DocCamera.dc.html.
-Rules: lib/core widgets and AppColors/AppText only; no hex values or new shared widgets
+Rules: lib/core widgets and Aurora tokens only; no hex values or new shared widgets
 without asking me first. Fake repository with fixture data first, then a golden test.
 Show me the golden next to the PNG before you wire Supabase.
 Also check design/Keystona_Implementation_Notes.md for anything about this screen.

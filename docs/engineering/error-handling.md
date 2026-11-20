@@ -1,8 +1,10 @@
-# HomeTrack Error Handling & Edge Case Guide
-## The Rulebook for When Things Go Wrong (or Empty, or Slow, or Offline)
+# Keystona Error Handling & Edge Case Guide
 
-**Version 1.0 | February 2026**
-**Status:** Active — Every agent follows this before building any screen
+The rules for loading, error, empty, offline and form states on every screen.
+
+Last reviewed: 2026-11-19 (moved from keystona-project-files/HomeTrack_Error_Handling.md)
+
+> **Visuals come from the Aurora kit.** The behaviour rules here still apply, but colors, sizes, radii, durations and copy come from the kit in `design/` (screens, `design/source/*.dc.html`, `design/Keystona_Implementation_Notes.md`) and the tokens in `apps/keystona/lib/core/theme/aurora_*.dart`, scaled by `context.aurora`. Where the kit draws a state, the kit wins over this guide. Never hard-code a value in feature code (`apps/keystona/tool/check_hardcoded.sh`). Words always accompany status color. The shared widgets for these states are in `apps/keystona/lib/core/widgets/` (`SnackbarService`, `ErrorView`, `EmptyState`, `LoadingSkeletonCard`, `OfflineBanner`, `UpgradeSheet`) and `lib/core/widgets/aurora/` (`AuroraSheet`, `AuroraButton`, `AuroraTextField`, ...). Services throw; the UI catches and shows a snackbar.
 
 ---
 
@@ -29,7 +31,7 @@
 
 ## 1. Philosophy
 
-Three principles guide every error handling decision in HomeTrack:
+Three principles guide every error handling decision in Keystona:
 
 **1. Never leave the user confused.**
 Every error has a clear message explaining what happened and what they can do about it. No generic "Something went wrong" without a next step.
@@ -38,7 +40,7 @@ Every error has a clear message explaining what happened and what they can do ab
 If a user spent time entering data or uploading a file, protect that work. Cache form state, retry uploads, preserve drafts.
 
 **3. Keep it calm.**
-HomeTrack is a home management app, not mission control. Errors should feel like a helpful nudge, not an alarm. The only exception is the Emergency Hub, where clarity and urgency are appropriate.
+Keystona is a home management app, not mission control. Errors should feel like a helpful nudge, not an alarm. The only exception is the Emergency Hub, where clarity and urgency are appropriate.
 
 ### Tone Guidelines
 
@@ -57,7 +59,7 @@ HomeTrack is a home management app, not mission control. Errors should feel like
 
 ### 2.1 Snackbar (Primary — Use for Most Errors)
 
-The default error display. Brief message at bottom of screen, auto-dismisses after 4 seconds.
+The default error display. Brief message floating above the tab bar (the kit's dark ink toast), auto-dismissing. Always go through `SnackbarService` (`showSuccess` / `showInfo` / `showWarning` / `showError` / `showUndo`), never `ScaffoldMessenger` directly.
 
 ```
 ┌─────────────────────────────────────────────────────────┐
@@ -73,12 +75,11 @@ The default error display. Brief message at bottom of screen, auto-dismisses aft
 **When to use:** Network errors, save failures, minor validation, success confirmations.
 
 **Implementation rules:**
-- Auto-dismiss after **4 seconds**
-- Max **2 lines** of text
-- Optional action button (right side): "RETRY", "UNDO", "VIEW"
-- Queue snackbars — never stack or overlap
-- Colors: Error = `#D32F2F` background, Success = `#2E7D32` background, Warning = `#F57C00` background
-- Text: White, 14px
+- Auto-dismiss times come from `AuroraSnackbarDurations` (by severity; errors stay longest) and `AuroraDurations.undo` / `undoDelete` for Undo toasts (`lib/core/theme/aurora_motion.dart`). Do not pick a duration in feature code.
+- Max **2 lines** of text (a bold message plus an optional second line)
+- Optional action button (right side): "Retry", "Undo", "View"; 44 pt touch target
+- One at a time: `SnackbarService` hides the current snackbar before showing the next — never stack or overlap
+- Status is shown by a small icon and the words, never by a tinted background (Aurora: no tinted fills)
 
 **Snackbar message templates:**
 
@@ -120,10 +121,9 @@ Error text directly below the problematic field. Red text, appears on validation
 **When to use:** Form validation errors only.
 
 **Rules:**
-- Text color: `#D32F2F`
-- Font size: 12px
+- Color and type from the Aurora field chrome (`AuroraTextField` / `aurora_field_chrome.dart`); no hard-coded red or font size
 - Appears below the field, shifts content down (don't overlay)
-- Field gets red border
+- Field border switches to the error state the kit draws
 - Clears when user starts typing in the field
 
 ### 2.3 Full-Screen Error (Rare)
@@ -180,7 +180,7 @@ For errors that need user decision before proceeding.
 
 ### 3.1 Skeleton Screens (Primary — Use for All Content Loading)
 
-Gray placeholder shapes that mimic the layout of the content being loaded. This is HomeTrack's standard loading pattern.
+Placeholder shapes that mirror the layout of the content being loaded. This is Keystona's standard loading pattern. Build each screen's skeleton from `LoadingSkeletonCard` (`lib/core/widgets/loading_skeleton_card.dart`) so it matches the real layout.
 
 ```
 ┌─────────────────────────────────────────┐
@@ -204,8 +204,8 @@ Gray placeholder shapes that mimic the layout of the content being loaded. This 
 ```
 
 **Implementation rules:**
-- Skeleton color: `#E0E0E0` (light gray)
-- Subtle pulse animation (opacity 0.4 → 1.0, 1.5s cycle)
+- Color, radius and shimmer timing come from the Aurora tokens (`AuroraColors`, `AuroraRadius`, `AuroraDurations.shimmer`); an ink-hairline base, no tinted fill
+- Start the shimmer in `addPostFrameCallback`
 - Match the exact layout of the real content (same card height, text line widths)
 - Show 3-5 skeleton items for lists
 - Each screen has its own skeleton that matches its specific layout
@@ -232,8 +232,7 @@ A small circular spinner replacing a button or inline element during a brief act
 **Rules:**
 - Replace button text with spinner (same button size — no layout shift)
 - Disable button while loading
-- Spinner color: matches button text color
-- Spinner size: 20px
+- Spinner color matches the button text color; size from Aurora tokens (`AuroraButton` handles the loading state)
 - If action takes >5 seconds, switch to snackbar: "Still working..."
 
 ### 3.3 Progress Indicator (File Uploads Only)
@@ -261,8 +260,7 @@ Linear progress bar showing upload percentage.
 All scrollable list screens support pull-to-refresh.
 
 **Rules:**
-- Standard Flutter `RefreshIndicator`
-- Indicator color: Gold Accent (`#C9A84C`)
+- Standard Flutter `RefreshIndicator`, colored from `AuroraColors`, never a literal (most screens use `AuroraColors.coral` today, one uses `cobalt`; follow the kit for the screen)
 - Refreshes the entire list
 - Shows snackbar if refresh fails: "Couldn't refresh. Pull down to try again."
 
@@ -270,7 +268,7 @@ All scrollable list screens support pull-to-refresh.
 
 ## 4. Empty States
 
-> **Cross-reference:** The **HomeTrack Empty States Catalog** is now the single source of truth for all empty states. It defines the exact pattern (Motivational/Showcase/Instructional), copy, icons, and CTA for every screen — 25 total. This section provides the foundational patterns; the Catalog provides the screen-by-screen implementation details. When building a screen, reference the Catalog for the exact empty state specification.
+> **Cross-reference:** [empty-states-catalog.md](../product/empty-states-catalog.md) is the single source of truth (after the Aurora kit, which wins where it draws a state) for all empty states. It defines the exact pattern (Motivational/Showcase/Instructional), copy, icons, and CTA for every screen — 25 total. This section provides the foundational patterns; the Catalog provides the screen-by-screen implementation details. When building a screen, reference the Catalog for the exact empty state specification.
 
 Empty states are the first thing a new user sees in each feature. They're onboarding opportunities, not dead ends.
 
@@ -351,7 +349,7 @@ Empty states are the first thing a new user sees in each feature. They're onboar
 - Empty states are centered vertically in the available space
 - Illustrations/icons are max 120px tall
 - Always include at least a headline and subtitle
-- Primary CTA button uses Gold Accent (`#C9A84C`) background
+- Use `EmptyState` (`lib/core/widgets/empty_state.dart`); the primary CTA is an `AuroraButton` in the kit's action color (cobalt), not a custom fill. Copy and layout per [empty-states-catalog.md](../product/empty-states-catalog.md), or the kit where it draws the screen
 - Motivational states: illustration + headline + subtitle + CTA button
 - Instructional states: icon + headline + subtitle (no button unless there's an obvious action)
 - Empty states disappear as soon as there's one item of data
@@ -360,13 +358,13 @@ Empty states are the first thing a new user sees in each feature. They're onboar
 
 ## 5. Offline Behavior
 
-> **Cross-reference:** The **HomeTrack Dashboard State Variations §3.8** defines the specific offline behavior for the Home tab (cached data display, disabled quick actions, offline banner). The **HomeTrack Empty States Catalog §6** defines the offline empty state pattern for all non-Emergency screens.
+> **Cross-reference:** [dashboard-states.md §3.8](../product/dashboard-states.md) defines the offline behavior for the Home tab (`HomeOffline`: cached data display, disabled quick actions, offline banner). [empty-states-catalog.md §6](../product/empty-states-catalog.md) defines the offline empty state for all non-Emergency screens. `design/Keystona_Implementation_Notes.md` has the kit's offline behaviour.
 
 ### 5.1 Strategy: Strict Offline (Emergency Hub Only)
 
 | Feature | Offline Behavior |
 |---------|-----------------|
-| **Emergency Hub** | ✅ Fully functional — all data cached in local SQLite |
+| **Emergency Hub** | ✅ Readable offline — a read-only cache in local SQLite (drift), filled by the `emergency-hub-sync` Edge Function |
 | **All other features** | ❌ Show connection required message, no cached reads |
 
 ### 5.2 Connection Detection
@@ -387,8 +385,8 @@ When the device loses connection, show a persistent banner at the top of every s
 
 ```
 ┌─────────────────────────────────────────┐
-│ ░░ You're offline. Emergency Hub        │  ← Amber background
-│    is still available. ░░░░░░░░░░░░░░░░ │
+│ You're offline · Emergency still works  │  ← White bar, amber rule
+│ · last synced                           │
 ├─────────────────────────────────────────┤
 │                                         │
 │            [Screen Content]             │  ← Content still visible but
@@ -398,7 +396,7 @@ When the device loses connection, show a persistent banner at the top of every s
 ```
 
 **Rules:**
-- Banner color: Warning amber (`#FFF3E0` background, `#E65100` text)
+- Use `OfflineBanner` (`lib/core/widgets/offline_banner.dart`, kit `HomeOffline`): a white bar with an amber rule, no tinted fill; copy exactly as the kit shows
 - Persists until connection restored
 - Tapping banner navigates to Emergency Hub
 - Non-Emergency screens: disable all write actions (upload, save, edit)
@@ -432,6 +430,8 @@ When the device loses connection, show a persistent banner at the top of every s
 - If no cached data AND offline → show empty state: "Connect to the internet to set up your Emergency Hub. Once set up, it works offline."
 
 ### 5.5 Offline Edits (Emergency Hub Only)
+
+> **Not built.** The cache is read-only by decision (see `FOLLOW_UPS.md`, Sprint 4): offline, the Emergency screens show cached data and disable edits. The flow below is the design if offline edits are added later.
 
 If user edits Emergency Hub data while offline:
 
@@ -528,11 +528,11 @@ Show character counter when within 20% of limit
 
 ```
 ┌─────────────────────┐
-│       Save          │  ← Enabled: Gold Accent, full opacity
+│       Save          │  ← Enabled: AuroraButton primary (cobalt = save)
 └─────────────────────┘
 
 ┌─────────────────────┐
-│       Save          │  ← Disabled: Gray, 50% opacity (form invalid)
+│       Save          │  ← Disabled: AuroraButton disabled state (form invalid)
 └─────────────────────┘
 
 ┌─────────────────────┐
@@ -605,6 +605,14 @@ For operations that happen in the background (OCR processing, thumbnail generati
 ---
 
 ## 8. Supabase Error Handling
+
+In this section `showSnackbar(...)` stands for `SnackbarService.showError(context, ...)`. Repositories and services throw; the screen or notifier catches and shows the message. Mutations are optimistic: update local data first, write after, roll back and show the error on failure (never set `AsyncLoading` before a write).
+
+Codes this app actually raises or hits:
+- `KL001` `free_limit_reached:<resource>` from the free-plan insert triggers → open the upgrade sheet, not an error snackbar
+- `KL201` / `KL202` from `request_data_export` → "An export is already being prepared" / one export per 24 hours
+- `42501` on a soft delete means the code used a plain `UPDATE ... SET deleted_at`; use the `soft_delete_*` RPC instead
+- A `400` from a bad column name leaves a screen stuck on its skeleton; verify columns against `information_schema` before shipping a query
 
 ### 8.1 PostgREST Errors (Database)
 
@@ -749,7 +757,7 @@ Before the system dialog, show a brief explanation of why we need access:
 │                                         │
 │  📷  Camera Access                      │
 │                                         │
-│  HomeTrack uses your camera to scan     │
+│  Keystona uses your camera to scan      │
 │  documents and photograph your home     │
 │  systems.                               │
 │                                         │
@@ -773,13 +781,14 @@ Before the system dialog, show a brief explanation of why we need access:
 
 If permission is permanently denied, redirect to system settings:
 
+Use an `AuroraSheet` (`lib/core/widgets/aurora/aurora_sheet.dart`), and dismiss it with the sheet builder's own context, never `Navigator.of(context, rootNavigator: true)`. Pseudo-code:
+
 ```dart
-showModalBottomSheet(
-  title: 'Camera Access Required',
-  message: 'To scan documents, HomeTrack needs camera access. You can enable this in Settings.',
-  primaryAction: 'Open Settings',  // Opens iOS/Android settings for this app
-  secondaryAction: 'Not Now',
-);
+// AuroraSheet with:
+//   title:     'Camera Access Required'
+//   message:   'To scan documents, Keystona needs camera access. You can enable this in Settings.'
+//   primary:   'Open Settings'   // permission_handler openAppSettings()
+//   secondary: 'Not Now'
 ```
 
 ---
@@ -847,7 +856,7 @@ Onboarding complete
 
 ```
 ┌─────────────────────────────────────────┐
-│ ✦ Premium trial ends in 5 days.  [View] │  ← Gold background, subtle
+│ ✦ Premium trial ends in 5 days.  [View] │  ← Aurora "soon" (amber) treatment, no tinted fill
 └─────────────────────────────────────────┘
 ```
 
@@ -995,10 +1004,10 @@ When a free user taps a premium feature or hits a limit:
 ### 10.5 Tone Rules
 
 - **Never say:** "Upgrade required", "Locked", "Subscribe to access", "You can't do this"
-- **Instead say:** "Unlock [feature]", "Available with Premium", "Get more from HomeTrack"
+- **Instead say:** "Unlock [feature]", "Available with Premium", "Get more from Keystona"
 - **Never block the flow aggressively.** "Maybe Later" is always visible and easy to tap.
 - **Never show the upgrade sheet more than once per session** for the same trigger.
-- **Track dismissals** — if user dismisses 3 times for the same feature, stop showing for 7 days.
+- **Track dismissals** — if user dismisses 3 times for the same feature, stop showing for 7 days. (`UpgradeSheet` implements this throttle in `features/subscription/services/upgrade_throttle.dart`; the threshold may be raised for development builds, so check it there if the sheet seems to do nothing.)
 
 ### 10.6 Inline Premium Badges
 
@@ -1006,11 +1015,11 @@ For features visible but not accessible to free users, show a small badge:
 
 ```
 ┌─────────────────────────────────────────┐
-│ 🔍  Search documents          [✦ PRO]  │  ← Small gold badge
+│ 🔍  Search documents          [✦ PRO]  │  ← Small badge
 └─────────────────────────────────────────┘
 ```
 
-Badge: Gold Accent background, white "PRO" text, small and unobtrusive.
+Badge: small and unobtrusive, styled as the kit draws it (an `AuroraChip`-style label with words, no tinted fill).
 
 Tapping the feature → opens upgrade bottom sheet.
 
@@ -1168,6 +1177,8 @@ When another household member changes data:
 
 ### 15.1 What to Log (Sentry)
 
+Sentry is set up in `apps/keystona/lib/core/observability/sentry_init.dart` and runs only in release builds (or `make app-run-staging`). Every event and breadcrumb passes through `PiiScrubber` and failed HTTP requests are captured automatically; see [security-guide.md §5.4](security-guide.md). The scrubber is a safety net, not permission to log PII.
+
 **Always log:**
 - Unhandled exceptions (automatic with `sentry_flutter`)
 - Supabase errors (4xx and 5xx)
@@ -1265,12 +1276,9 @@ Default:
 
 | Document | Relationship |
 |----------|-------------|
-| **Empty States Catalog** | Extends Section 4 with screen-by-screen empty state specs (25 total). The Catalog is the implementation reference; this guide provides the foundational patterns. |
-| **Dashboard State Variations** | Extends Section 5 with Home tab offline behavior. Defines 8 dashboard states including Needs Attention card, greeting subtitles, and hero adaptation. |
-| **Dashboard Spec** | Defines the Home tab section layout, urgent banner behavior, and insight triggers that interact with error/empty/loading states. |
-| **Notification Priority** | Defines push notification back-off, quiet hours, and delivery status tracking — complements Section 9 (Permission Handling) for notification permission flows. |
-
----
-
-*End of Error Handling & Edge Case Guide*
-*HomeTrack — Version 1.1 — February 2026*
+| **Aurora kit** (`design/`) | Source of truth for how every state looks, its copy, and behaviour (`design/Keystona_Implementation_Notes.md`: long-press, Undo, offline, reminders). Wins over this guide. |
+| [empty-states-catalog.md](../product/empty-states-catalog.md) | Extends Section 4 with screen-by-screen empty state specs (25 total). The Catalog is the implementation reference; this guide provides the foundational patterns. |
+| [dashboard-states.md](../product/dashboard-states.md) | Extends Section 5 with Home tab offline behavior. Defines 8 dashboard states including Needs Attention card, greeting subtitles, and hero adaptation. |
+| [dashboard-spec.md](../product/dashboard-spec.md) | Defines the Home tab section layout, urgent banner behavior, and insight triggers that interact with error/empty/loading states. |
+| [notification-priority.md](../product/notification-priority.md) | Defines push notification back-off, quiet hours, and delivery status tracking — complements Section 9 (Permission Handling) for notification permission flows. |
+| [performance-guide.md](performance-guide.md), [security-guide.md](security-guide.md) | Time budgets and caching; PII rules for error logging (Section 15). |

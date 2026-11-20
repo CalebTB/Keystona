@@ -1,8 +1,10 @@
-# HomeTrack Performance & Optimization Guide
-## Every Interaction Under 1 Second
+# Keystona Performance & Optimization Guide
 
-**Version 1.0 | February 2026**
-**Status:** Active — Every agent follows these patterns from day one
+Time budgets, caching and build patterns that keep every interaction under 1 second.
+
+Last reviewed: 2026-11-19 (moved from keystona-project-files/HomeTrack_Performance_Guide.md)
+
+> The rules here still hold: every interaction under 1 s, `const` where possible, `CachedNetworkImage` only (never `Image.network`), `.builder()` lists, search debounced 300 ms, skeletons that mirror the layout. Code samples predate the Aurora rebuild: where a sample shows a literal color, size, radius or duration, the real code takes it from the Aurora tokens (`apps/keystona/lib/core/theme/aurora_*.dart`, scaled by `context.aurora`) and the shared widgets in `apps/keystona/lib/core/widgets/aurora/`. No hard-coded values in feature code (`apps/keystona/tool/check_hardcoded.sh`). Riverpod rules (codegen only, `autoDispose`, `.select()`, `ref.keepAlive()` for lists watched across tabs, optimistic mutations) are in `CLAUDE.md`.
 
 ---
 
@@ -265,11 +267,8 @@ CachedNetworkImage(
   width: 120,
   height: 120,
   fit: BoxFit.cover,
-  placeholder: (context, url) => Container(
-    color: AppColors.skeletonGray,  // Matches skeleton loader color
-    width: 120,
-    height: 120,
-  ),
+  // Placeholder matches the skeleton loader (LoadingSkeletonCard / Aurora tokens)
+  placeholder: (context, url) => const LoadingSkeletonCard(),
   errorWidget: (context, url, error) => Icon(Icons.document_scanner, size: 48),
   memoryCache​MaxWidth: 240,  // 2x for retina
   memoryCache​MaxHeight: 240,
@@ -377,7 +376,7 @@ class MaintenanceScreen extends ConsumerWidget {
 
 ```dart
 // ✅ FAST — StatusBadge never rebuilds if props haven't changed
-const StatusBadge(label: 'Active', color: Colors.green)
+const StatusBadge(label: 'Active', color: AuroraColors.lime)
 
 // ✅ Make widgets const-capable
 class StatusBadge extends StatelessWidget {
@@ -448,7 +447,7 @@ SizedBox(
 CachedNetworkImage(imageUrl: url)  // What size? Layout jumps when it loads
 ```
 
-**Cross-reference:** See **Platform UI Guide, Section 8** for custom component patterns that avoid layout shifts.
+In real code the box size comes from `AuroraSizes` (scaled by `context.aurora`), not a literal. Prefer `minHeight` constraints over fixed heights for text-bearing widgets; reserve fixed boxes for images and media. The Aurora widgets in `lib/core/widgets/aurora/` already follow this.
 
 ---
 
@@ -486,7 +485,7 @@ onTap: () {
 ```dart
 // ✅ Provider disposes when no widget watches it
 @riverpod
-Future<List<Document>> documents(DocumentsRef ref) async {
+Future<List<Document>> documents(Ref ref) async {   // Riverpod 3: plain Ref
   // Auto-disposed when document list screen is popped
   return fetchDocuments();
 }
@@ -499,7 +498,7 @@ Don't create long chains of providers that all trigger rebuilds.
 ```dart
 // ✅ GOOD — single provider does the work
 @riverpod
-Future<MaintenanceDashboard> maintenanceDashboard(MaintenanceDashboardRef ref) async {
+Future<MaintenanceDashboard> maintenanceDashboard(Ref ref) async {
   final tasks = await fetchTasks();
   final score = calculateScore(tasks);
   return MaintenanceDashboard(tasks: tasks, score: score);
@@ -507,13 +506,13 @@ Future<MaintenanceDashboard> maintenanceDashboard(MaintenanceDashboardRef ref) a
 
 // ❌ BAD — chain of providers that cascade rebuilds
 @riverpod
-Future<List<Task>> tasks(TasksRef ref) => fetchTasks();
+Future<List<Task>> tasks(Ref ref) => fetchTasks();
 
 @riverpod
-int taskCount(TaskCountRef ref) => ref.watch(tasksProvider).value?.length ?? 0;
+int taskCount(Ref ref) => ref.watch(tasksProvider).value?.length ?? 0;
 
 @riverpod
-double healthScore(HealthScoreRef ref) {
+double healthScore(Ref ref) {
   final tasks = ref.watch(tasksProvider).value ?? [];
   return calculateScore(tasks);  // Rebuilds when tasks rebuild
 }
@@ -780,50 +779,38 @@ Minimize data over the wire:
 
 ### 9.2 Startup Sequence
 
+The real sequence is `apps/keystona/lib/main.dart`:
+
 ```dart
-void main() async {
-  // PHASE 1: Critical (blocks first frame)
-  WidgetsFlutterBinding.ensureInitialized();
-  await Supabase.initialize(url: config.supabaseUrl, anonKey: config.supabaseAnonKey);
-
-  // PHASE 2: Launch app (shows splash or main screen immediately)
-  runApp(const ProviderScope(child: HomeTrackApp()));
-
-  // PHASE 3: Deferred (happens after first frame, doesn't block UI)
-  // These run in the background after the app is visible:
-  // - Sentry initialization
-  // - PostHog initialization
-  // - Push notification token registration
-  // - Lookup table pre-loading
-  // - Emergency Hub sync check
+Future<void> main() async {
+  // Sentry wraps everything: it only sees errors thrown inside appRunner,
+  // and Supabase/RevenueCat init is where startup crashes happen.
+  // No-op when there is no DSN or the build is not a release build.
+  await SentryInit.run(() async {
+    WidgetsFlutterBinding.ensureInitialized();
+    await Supabase.initialize(url: AppConfig.supabaseUrl, anonKey: AppConfig.supabaseAnonKey);
+    if (AppConfig.revenuecatConfigured) {
+      await Purchases.configure(PurchasesConfiguration(AppConfig.revenuecatKey));
+    }
+    runApp(ProviderScope(
+      retry: noAutomaticRetry,          // failed providers show the error view at once
+      child: SentryWidget(child: const KeystonaApp()),
+    ));
+  });
 }
 ```
 
+Sentry is deliberately not deferred: deferring it would miss exactly the startup crashes it exists to catch. Its init is cheap; keep the awaited work before `runApp` to Supabase and RevenueCat.
+
 ### 9.3 Deferred Initialization
 
-Don't block startup with non-critical services:
+Don't block startup with non-critical services. Anything else (lookup tables, Emergency Hub sync check, future PostHog and push token registration) starts after the first frame, from a provider or a post-frame callback scheduled once (in `initState` or a provider), never by writing into a provider from `build()`:
 
 ```dart
-class HomeTrackApp extends ConsumerWidget {
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    // Schedule deferred init after first frame
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      _deferredInit(ref);
-    });
-
-    return MaterialApp.router(/* ... */);
-  }
-
-  Future<void> _deferredInit(WidgetRef ref) async {
-    // These don't block the UI
-    await Future.wait([
-      SentryFlutter.init(/* ... */),
-      Posthog.init(/* ... */),
-      ref.read(lookupTablesProvider.future),
-    ]);
-  }
-}
+// Example: warm a lookup table after first frame without blocking the UI
+WidgetsBinding.instance.addPostFrameCallback((_) {
+  ref.read(lookupTablesProvider.future).ignore();
+});
 ```
 
 ---
@@ -864,11 +851,8 @@ Screens with multiple sections (header, filters, list) should use `CustomScrollV
 ```dart
 CustomScrollView(
   slivers: [
-    // Navigation bar
-    adaptiveNavigationBar(title: 'Maintenance'),
-
-    // Pull-to-refresh
-    CupertinoSliverRefreshControl(onRefresh: refresh),
+    // Header as the kit draws it (Aurora type and spacing tokens)
+    SliverToBoxAdapter(child: TasksHeader()),
 
     // Health score (non-scrollable header)
     SliverToBoxAdapter(child: HealthScoreWidget()),
@@ -885,6 +869,9 @@ CustomScrollView(
     ),
   ],
 )
+// Wrap in a RefreshIndicator (colored from AuroraColors) for pull-to-refresh.
+// A non-scrolling ListView inside a CustomScrollView needs padding: EdgeInsets.zero;
+// never put a ListView or LayoutBuilder inside SliverFillRemaining(hasScrollBody: false).
 ```
 
 ### 10.4 Infinite Scroll / Load More
@@ -917,33 +904,11 @@ NotificationListener<ScrollNotification>(
 
 The shimmer animation should be GPU-accelerated:
 
-```dart
-// ✅ Uses Shimmer package — GPU-optimized
-Shimmer.fromColors(
-  baseColor: Colors.grey[300]!,
-  highlightColor: Colors.grey[100]!,
-  period: const Duration(milliseconds: 1500),
-  child: Container(
-    width: double.infinity,
-    height: 80,
-    decoration: BoxDecoration(
-      color: Colors.white,
-      borderRadius: BorderRadius.circular(12),
-    ),
-  ),
-)
-```
+Use `LoadingSkeletonCard` (`lib/core/widgets/loading_skeleton_card.dart`), which wraps the `shimmer` package with the Aurora colors, `AuroraRadius` and `AuroraDurations.shimmer`. Compose several to mirror a screen's layout; do not build a `Shimmer.fromColors` with literal colors, sizes or periods in feature code. Start skeleton animations in `addPostFrameCallback`.
 
 ### 11.3 Page Transitions
 
-```dart
-// ✅ Platform-appropriate, smooth transitions
-// iOS: Cupertino slide (right-to-left, with back gesture)
-// Android: Material fade-through or shared axis
-
-// GoRouter handles this when you use CupertinoPage vs MaterialPage
-// See Platform UI Guide, Section 4.2
-```
+Every pushed route uses a `CupertinoPage` (`_buildPage` in `lib/core/router/app_router.dart`): a right-to-left slide with the back-swipe gesture on both platforms. Tab switches go through `StatefulShellRoute.indexedStack`, which keeps each branch alive, so switching tabs does not rebuild them. Animation durations and curves come from `lib/core/theme/aurora_motion.dart`.
 
 ---
 
@@ -1140,9 +1105,4 @@ Every agent must verify these before marking a feature complete.
 
 ---
 
-**Cross-reference:** For adaptive widget patterns that maintain performance across platforms, see **HomeTrack Platform UI Compliance Guide, Sections 3 and 9**.
-
----
-
-*End of Performance & Optimization Guide*
-*HomeTrack — Version 1.0 — February 2026*
+**Cross-reference:** Widget patterns come from the Aurora kit (`design/`) and the shared widgets in `apps/keystona/lib/core/widgets/aurora/`. Loading, error and empty states: [error-handling.md](error-handling.md). Responsive test matrix: `test/support/responsive_harness.dart` (`flutter test`; `--dart-define=FULL_MATRIX=true` before a release).

@@ -1,6 +1,6 @@
 # Sprint 6 (Home tab) pre-flight
 
-Read-only research, 2026-10-29. Sources: BUILD_ORDER Sprint 6 (lines 315-333), the 8 PNGs in `design/screens/s06-home-tab/` (all viewed), the 8 `design/source/*.dc.html` (read, stripped to copy/links/logic), Implementation_Notes "Home tab states", `HomeTrack_Dashboard_Spec.md` (§4.1, §10, §11), `HomeTrack_Dashboard_States.md` (§2-3), `HomeTrack_Health_Score_Algorithm.md`, the legacy `lib/features/home`, and the LIVE schema (information_schema, pg_proc, enum_range on `hmvsiiicjwygayekwaor`, SELECT only; nothing applied).
+Read-only research, 2026-10-29. Sources: BUILD_ORDER Sprint 6 (lines 315-333), the 8 PNGs in `design/screens/s06-home-tab/` (all viewed), the 8 `design/source/*.dc.html` (read, stripped to copy/links/logic), Implementation_Notes "Home tab states", `docs/product/dashboard-spec.md` (§4.1, §10, §11), `docs/product/dashboard-states.md` (§2-3), `docs/product/health-score-algorithm.md`, the legacy `lib/features/home`, and the LIVE schema (information_schema, pg_proc, enum_range on `hmvsiiicjwygayekwaor`, SELECT only; nothing applied).
 
 Kit-wide facts
 - All 8 are static mocks, 390 pt wide, "today" is Oct 4/5 (other dates per state). Tab bar drawn with Home active (coral). Page background paper, mono eyebrows, 3 quick-action circles (Scan, Emergency coral outline, Add task).

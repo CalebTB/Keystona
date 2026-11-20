@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-Guidance for Claude Code in this repository. The previous, much longer version is in `CLAUDE_ARCHIVE.md` (not loaded; many of its entries describe the retired Navy/Gold design system).
+Guidance for Claude Code in this repository. Longer patterns and pitfalls are in `docs/engineering/flutter-patterns.md`; the previous, much longer version of this file is summarized in `docs/history/claude-md-archive.md`.
 
 ## Project
 
@@ -8,19 +8,19 @@ Guidance for Claude Code in this repository. The previous, much longer version i
 
 **Stack:** Flutter · Supabase (backend) · RevenueCat + Stripe · Firebase (FCM) · Sentry · PostHog
 
-**Layout:** app in `apps/keystona/` · SQL in `supabase/` (migrations, tests, Edge Functions) · specs in `keystona-project-files/` · design kit in `design/` · agents in `.claude/agents/` · open items in `FOLLOW_UPS.md`.
+**Layout:** app in `apps/keystona/` · SQL in `supabase/` (migrations, tests, Edge Functions) · specs in `docs/` (index: `docs/README.md`) · design kit in `design/` · agents in `.claude/agents/` · open items in `FOLLOW_UPS.md`.
 
 **Navigation:** 5 tabs: Home · Docs · Tasks · Projects · Settings. Emergency Hub is a quick action on Home (not a tab).
 
 ## Design source of truth
 
-The Aurora kit in `design/` is the source of truth for every screen. It wins over `Keystona_Aurora_Design_System.md`, `Keystona_Aurora_Component_Library.md` and anything older.
+The Aurora kit in `design/` is the source of truth for every screen. It wins over every doc in `docs/` and anything older.
 
 - `design/screens/` (PNG, 390 pt wide), `design/source/*.dc.html` (exact copy, sizes, states, links), `design/BUILD_ORDER.md` (sprints and commits), `design/Keystona_Implementation_Notes.md` (behaviour: long-press, Undo, offline, reminders).
 - The HTML is a spec, never transpile it. px values are logical pixels at the 390 pt reference width.
 - **Where a PNG and a written rule conflict, follow the PNG.** Copy text exactly. Words always accompany status color.
-- Tokens: `apps/keystona/lib/core/theme/aurora_*.dart` (`AuroraColors/Type/Spacing/Radius/Shadows/Sizes/...`), scaled by `context.aurora` (`AuroraScale`). Platform system font, never bundled. Legacy tokens (`butter`, `*Dim`, `inkTertiary`) stay only until their last caller is rebuilt.
-- **No hard-coded values in feature code** (colors, sizes, radii, durations, opacities, fixed widths/heights). Check: `apps/keystona/tool/check_hardcoded.sh <paths>`.
+- Tokens: `apps/keystona/lib/core/theme/aurora_*.dart` (`AuroraColors/Type/Spacing/Radius/Shadows/Sizes/...`), scaled by `context.aurora` (`AuroraScale`). Platform system font, never bundled.
+- **No hard-coded values in feature code** (colors, sizes, radii, durations, opacities, fixed widths/heights). Check: `apps/keystona/tool/check_hardcoded.sh [paths]` (defaults to all of `lib/`).
 - Aurora rules: one coral surface per screen; coral = act now; cobalt = actions and save; lime = wins; amber = soon; no tinted fills; 44 pt touch targets; no ⋯ buttons on task rows (long-press instead).
 - New shared widgets in `lib/core/widgets`, router changes and migrations need Caleb's OK first.
 - UI work is done by the `storyboard-to-flutter` agent, which replaces screens in place and deletes the superseded UI. Its file holds the working rules (layout, navigation, tests, parallel-track etiquette).
@@ -33,7 +33,7 @@ flutter analyze
 flutter test                                   # curated responsive matrix (fast)
 flutter test --dart-define=FULL_MATRIX=true    # full 5 viewports x 3 text scales; run before a release
 dart run build_runner build --delete-conflicting-outputs   # after touching @riverpod / @freezed files
-tool/check_hardcoded.sh lib/features/<feature>             # hard-coded value guard
+tool/check_hardcoded.sh                                     # hard-coded value guard (all of lib/, or pass paths)
 tool/check_state_leaks.sh                                   # state that could outlive a screen
 ```
 
@@ -100,7 +100,7 @@ lib/features/<feature>/{models,providers,repositories,screens,widgets,services}/
 
 ## Security
 
-Never log PII (names, emails, OCR text, addresses). Auth: email + Apple + Google, 7-day sessions, biometric unlock. Validate input on the client AND the server. See `HomeTrack_Security_Guide.md` §8 before every PR.
+Never log PII (names, emails, OCR text, addresses). Auth: email + Apple + Google, 7-day sessions, biometric unlock. Validate input on the client AND the server. See `docs/engineering/security-guide.md` §8 before every PR.
 
 ## Testing
 
@@ -109,22 +109,25 @@ Never log PII (names, emails, OCR text, addresses). Auth: email + Apple + Google
 - A regression test for a bug must fail without the fix (revert the fix to check).
 - Golden tests against the kit PNGs do not exist yet.
 
-## Documentation index (`keystona-project-files/`)
+## Documentation index (`docs/`, see `docs/README.md`)
 
 | Document | Covers |
 |---|---|
-| HomeTrack_SRS.md | Requirements, non-functional requirements |
-| HomeTrack_Database_Schema.md | Migrations, RLS policies, storage buckets |
-| HomeTrack_API_Contract.md | Endpoints, Edge Functions, rate limits |
-| HomeTrack_Sprint_Plan.md | Phases 0 to 9, acceptance criteria |
-| HomeTrack_Performance_Guide.md | Time budgets, caching |
-| HomeTrack_Error_Handling.md | Loading, errors, offline, forms, empty states |
-| HomeTrack_Empty_States_Catalog.md | 25 empty states (the kit wins where it draws one) |
-| HomeTrack_Dashboard_Spec.md / _States.md | Home tab layout and 8 states |
-| HomeTrack_Health_Score_Algorithm.md | Three-pillar scoring |
-| HomeTrack_Notification_Priority.md | P1/P2/P3 tiers, digest, quiet hours |
-| HomeTrack_Security_Guide.md | Auth, validation, PII, Sentry, checklist |
+| product/requirements.md | Requirements, non-functional requirements, plans |
+| product/dashboard-spec.md / dashboard-states.md | Home tab layout and 8 states |
+| product/health-score-algorithm.md | Three-pillar scoring |
+| product/notification-priority.md | Tiers, roundup, quiet hours (Sprint 8) |
+| product/empty-states-catalog.md | Empty states (the kit wins where it draws one) |
+| engineering/database-schema.md | Core tables, RLS, storage buckets (migrations are authoritative) |
+| engineering/api-contract.md | PostgREST, RPCs, Edge Functions, rate limits |
+| engineering/error-handling.md | Loading, errors, offline, forms, empty states |
+| engineering/performance-guide.md | Time budgets, caching |
+| engineering/security-guide.md | Auth, validation, PII, Sentry, checklist |
+| engineering/environment-setup.md | Toolchain, Make targets, dart-defines |
+| engineering/flutter-patterns.md | Patterns and pitfalls beyond this file |
+| design/README.md · design/form-schemas.md | Pointers to the Aurora kit and tokens · form field rules |
+| history/ | Retired material: Navy/Gold, Platform UI Guide, Sprint Plan, old CLAUDE.md |
 
 ## Philosophy
 
-**Ship complete:** all 5 pillars polished before launch, no soft launch. **Feature-first:** work through the sprints in `design/BUILD_ORDER.md`. **Agent-native:** anything a user can do or see, an agent can. **Document as you go:** record leftovers in `FOLLOW_UPS.md`, learnings here (keep this file short; move retired material to the archive).
+**Ship complete:** all 5 pillars polished before launch, no soft launch. **Feature-first:** work through the sprints in `design/BUILD_ORDER.md`. **Agent-native:** anything a user can do or see, an agent can. **Document as you go:** record leftovers in `FOLLOW_UPS.md`, short rules here, longer patterns in `docs/engineering/flutter-patterns.md` (keep this file short; summarize retired material in `docs/history/`).

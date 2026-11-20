@@ -1,7 +1,7 @@
 # Keystona — Build Order (sprint by sprint, commit by commit)
 
 **Oct 5, 2026** · Generated from the Aurora storyboard, which is now arranged the same way: one canvas page per sprint, one row per chunk, screens left → right in build order.
-**Chunk numbers** follow `HomeTrack_Sprint_Plan.md` for sprints 0–5. Sprints 6–10 cover what the plan doesn’t: the Home tab (Dashboard Spec), Settings, notifications, the Home History Report and the shopping path.
+**Chunk numbers** follow the retired Sprint Plan (summary: `docs/history/sprint-plan.md`) for sprints 0–5. Sprints 6–10 cover what the plan doesn’t: the Home tab (Dashboard Spec), Settings, notifications, the Home History Report and the shopping path.
 **Each line below is one commit.** Screens in [brackets] are the storyboard files: PNG in `design/screens/`, source in `design/source/<Name>.dc.html`.
 
 | Sprint | Screens | Commits |
@@ -33,7 +33,7 @@
 
 ### 0.4 Aurora theme
 
-- [ ] `0.4a` feat(theme): AppColors / AppText / AppSpacing / AppRadii from Aurora tokens (system font: SF Pro on iOS, Roboto on Android)
+- [ ] `0.4a` feat(theme): AuroraColors / AuroraType / AuroraSpacing / AuroraRadius tokens (system font: SF Pro on iOS, Roboto on Android)
 - [ ] `0.4b` feat(theme): StatusPill + status color map [ProjectStatus]
 - [ ] `0.4c` test(theme): widget gallery screen + golden tests for every token and pill
 
