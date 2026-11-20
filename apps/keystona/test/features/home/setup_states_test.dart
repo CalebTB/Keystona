@@ -74,6 +74,7 @@ Future<List<String>> _pumpRouted(
         AppRoutes.homeProfile,
         AppRoutes.homeScan,
         AppRoutes.maintenanceCreate,
+        AppRoutes.onboardingProperty,
       ])
         GoRoute(path: path, pageBuilder: (_, s) => stub(s)),
     ],
@@ -203,6 +204,46 @@ void main() {
       await tester.tap(find.text('Start with your systems'));
       await tester.pumpAndSettle();
       expect(visited.last, AppRoutes.homeSystemsAdd);
+    });
+  });
+
+  group('No home yet (new account)', () {
+    final noHome = HomeFixtures.noHome();
+
+    testWidgets('shows the three day-one steps, not "set up"', (tester) async {
+      await _pump390(tester, HomeEmptyPlainBody(snapshot: noHome));
+      expect(find.text('Three steps to your first score'), findsOneWidget);
+      expect(find.text('0 OF 3 DONE'), findsOneWidget);
+      expect(find.text("Add your home's systems"), findsOneWidget);
+      expect(find.text('Add one document'), findsOneWidget);
+      expect(find.text('Set up emergency shutoffs'), findsOneWidget);
+      expect(find.text('Start with your systems'), findsOneWidget);
+      expect(find.text('Your home is set up.'), findsNothing);
+      expect(find.text('See my home'), findsNothing);
+    });
+
+    testWidgets('an empty checklist never reads as finished', (tester) async {
+      await _pump390(
+        tester,
+        HomeEmptyPlainBody(snapshot: noHome.copyWith(setupSteps: const [])),
+      );
+      expect(find.text('Your home is set up.'), findsNothing);
+    });
+
+    testWidgets('every step starts by adding the home', (tester) async {
+      final visited = await _pumpRouted(
+        tester,
+        HomeEmptyPlainBody(snapshot: noHome),
+      );
+      await tester.tap(find.text('Add one document'));
+      await tester.pumpAndSettle();
+      expect(visited.last, AppRoutes.onboardingProperty);
+
+      GoRouter.of(tester.element(find.text('pushed'))).pop();
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Start with your systems'));
+      await tester.pumpAndSettle();
+      expect(visited.last, AppRoutes.onboardingProperty);
     });
   });
 

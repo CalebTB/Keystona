@@ -78,9 +78,11 @@ class SupabaseHomeRepository implements HomeRepository {
         .limit(1)
         .maybeSingle();
     if (property == null) {
+      // No home yet: the day-one checklist, not an empty (= "all done") one.
       return HomeSnapshot(
         firstName: firstName,
         now: now,
+        setupSteps: SetupStepsService.dayOne(),
         setupHidden: hidden,
         lastAppOpen: lastOpen,
       );

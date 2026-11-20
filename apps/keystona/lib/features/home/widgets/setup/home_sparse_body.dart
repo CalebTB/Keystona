@@ -31,7 +31,11 @@ class HomeSparseBody extends StatelessWidget {
         SetupGuideHider(
           builder: (context, hide) => SetupOneLiner(
             steps: snapshot.setupSteps,
-            onNext: (step) => SetupNavigation.openStep(context, step),
+            onNext: (step) => SetupNavigation.openStep(
+              context,
+              step,
+              hasHome: snapshot.propertyId != null,
+            ),
             onHide: hide,
           ),
         ),

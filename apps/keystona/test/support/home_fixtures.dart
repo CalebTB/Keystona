@@ -144,6 +144,14 @@ abstract final class HomeFixtures {
     );
   }
 
+  /// Signed up but no home yet (the new@ test account): the day-one
+  /// checklist with no property, the way the repository builds it.
+  static HomeSnapshot noHome() => HomeSnapshot(
+    firstName: 'Nora',
+    now: DateTime(2026, 11, 20, 10),
+    setupSteps: SetupStepsService.dayOne(),
+  );
+
   /// 1 of 4 done (kit 2.24).
   static HomeSnapshot midSetup() {
     const counts = HomeCounts(

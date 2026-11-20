@@ -24,7 +24,11 @@ class HomeEmptyPlainBody extends StatelessWidget {
         SizedBox(height: a.of(AuroraHomeTabSizes.sectionGap)),
         GetSetUpPanel(
           steps: snapshot.setupSteps,
-          onStep: (step) => SetupNavigation.openStep(context, step),
+          onStep: (step) => SetupNavigation.openStep(
+            context,
+            step,
+            hasHome: snapshot.propertyId != null,
+          ),
           onSeeHome: () => SetupNavigation.openHome(context),
         ),
       ],

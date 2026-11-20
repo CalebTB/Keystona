@@ -112,6 +112,11 @@ abstract final class SetupStepsService {
     return 'FIND YOUR ${joinWords(left)} SHUTOFFS';
   }
 
+  /// The day-one checklist for an account with no home yet: nothing is
+  /// added, so every step is open.
+  static List<SetupStep> dayOne() =>
+      build(const HomeCounts(), remindersReviewed: false);
+
   static int doneCount(List<SetupStep> steps) =>
       steps.where((s) => s.done).length;
 

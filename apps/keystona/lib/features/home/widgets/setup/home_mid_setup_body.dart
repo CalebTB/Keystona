@@ -29,7 +29,11 @@ class HomeMidSetupBody extends StatelessWidget {
         SetupGuideHider(
           builder: (context, hide) => SetupChecklistCard(
             steps: snapshot.setupSteps,
-            onStep: (step) => SetupNavigation.openStep(context, step),
+            onStep: (step) => SetupNavigation.openStep(
+              context,
+              step,
+              hasHome: snapshot.propertyId != null,
+            ),
             onHide: hide,
           ),
         ),

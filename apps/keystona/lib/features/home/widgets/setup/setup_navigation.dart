@@ -10,9 +10,13 @@ abstract final class SetupNavigation {
   static String _withId(String route, String param, String id) =>
       route.replaceFirst(':$param', id);
 
-  /// Route of a checklist step. Systems go to the add form until the first
-  /// one exists, then to the list.
-  static String stepRoute(SetupStep step) => switch (step.id) {
+  /// Route of a checklist step. Without a home every step starts with adding
+  /// the home (systems, documents and shutoffs all need one). Systems go to
+  /// the add form until the first one exists, then to the list.
+  static String stepRoute(SetupStep step, {bool hasHome = true}) =>
+      hasHome ? _stepRoute(step) : AppRoutes.onboardingProperty;
+
+  static String _stepRoute(SetupStep step) => switch (step.id) {
     SetupStepId.systems =>
       step.done ? AppRoutes.homeSystems : AppRoutes.homeSystemsAdd,
     SetupStepId.reminders => AppRoutes.maintenanceReview,
@@ -20,8 +24,11 @@ abstract final class SetupNavigation {
     SetupStepId.document => AppRoutes.documentsUpload,
   };
 
-  static void openStep(BuildContext context, SetupStep step) =>
-      context.push(stepRoute(step));
+  static void openStep(
+    BuildContext context,
+    SetupStep step, {
+    required bool hasHome,
+  }) => context.push(stepRoute(step, hasHome: hasHome));
 
   static void openHome(BuildContext context) => context.go(AppRoutes.home);
 

@@ -35,7 +35,7 @@ class GetSetUpPanel extends StatelessWidget {
   Widget build(BuildContext context) {
     final a = context.aurora;
     final next = SetupStepsService.next(steps);
-    final complete = next == null;
+    final complete = SetupStepsService.isComplete(steps);
     final gap = SizedBox(height: a.of(AuroraSetupSizes.panelGap));
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
