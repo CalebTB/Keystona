@@ -169,33 +169,19 @@ class SupabaseEmergencyRepository implements EmergencyRepository {
     final propertyId = await _propertyIdOrThrow();
     final type = data['utility_type'] as String;
 
-    final existing = await _client
-        .from('utility_shutoffs')
-        .select('id')
-        .eq('property_id', propertyId)
-        .eq('utility_type', type)
-        .maybeSingle();
-
+    // One row per utility per home (unique index, migration 20261120120500):
+    // an upsert, so a double tap can never create a second row.
     final payload = <String, dynamic>{
       ...data,
+      'utility_type': type,
       'property_id': propertyId,
       'user_id': userId,
     };
-    final Map<String, dynamic> saved;
-    if (existing == null) {
-      saved = await _client
-          .from('utility_shutoffs')
-          .insert(payload)
-          .select(EmergencyColumns.shutoff)
-          .single();
-    } else {
-      saved = await _client
-          .from('utility_shutoffs')
-          .update(payload)
-          .eq('id', existing['id'] as String)
-          .select(EmergencyColumns.shutoff)
-          .single();
-    }
+    final saved = await _client
+        .from('utility_shutoffs')
+        .upsert(payload, onConflict: 'property_id,utility_type')
+        .select(EmergencyColumns.shutoff)
+        .single();
     return UtilityShutoff.fromJson(saved);
   }
 
@@ -408,11 +394,17 @@ class SupabaseEmergencyRepository implements EmergencyRepository {
 
   @override
   Future<void> deleteContact(String contactId) async {
-    await _client
-        .from('emergency_contacts')
-        .delete()
-        .eq('id', contactId)
-        .eq('user_id', _userId());
+    try {
+      await _client
+          .from('emergency_contacts')
+          .delete()
+          .eq('id', contactId)
+          .eq('user_id', _userId());
+    } on PostgrestException catch (e) {
+      // project_contractors.contact_id is ON DELETE RESTRICT.
+      if (e.code == '23503') throw const ContactInUseException();
+      rethrow;
+    }
   }
 
   @override

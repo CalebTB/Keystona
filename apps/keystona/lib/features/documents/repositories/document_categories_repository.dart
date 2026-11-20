@@ -132,24 +132,14 @@ class SupabaseDocumentCategoriesRepository
     DocumentCategory category, {
     required String moveToId,
   }) async {
-    final docs = await SupabaseService.client
-        .from('documents')
-        .select('id')
-        .eq('category_id', category.id)
-        .isFilter('deleted_at', null);
-    final ids = [for (final row in docs) row['id'] as String];
-
-    if (ids.isNotEmpty) {
-      await SupabaseService.client
-          .from('documents')
-          .update({'category_id': moveToId})
-          .inFilter('id', ids);
-    }
-    // RLS prevents deleting system categories.
-    await SupabaseService.client
-        .from('document_categories')
-        .delete()
-        .eq('id', category.id);
+    // One transaction on the server: moves every document (deleted ones too,
+    // which RLS hides from the client) and deletes the category. Returns the
+    // live documents it moved, for Undo. Refuses system categories.
+    final moved = await SupabaseService.client.rpc(
+      'delete_document_category',
+      params: {'p_category_id': category.id, 'p_move_to': moveToId},
+    );
+    final ids = [for (final id in (moved as List? ?? const [])) id as String];
 
     return DeletedCategory(
       category: category,

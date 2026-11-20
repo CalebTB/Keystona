@@ -6,6 +6,7 @@ import '../../../core/widgets/upgrade_sheet.dart';
 import '../contacts_copy.dart';
 import '../models/emergency_contact.dart';
 import '../providers/contacts_list_provider.dart';
+import '../repositories/emergency_repository.dart';
 import '../services/call_launcher.dart';
 import 'contact_limits.dart';
 import 'contact_presenter.dart';
@@ -106,6 +107,11 @@ abstract final class ContactActions {
         SnackbarService.showSuccess(context, ContactsCopy.removed(title));
       }
       return true;
+    } on ContactInUseException {
+      if (context.mounted) {
+        SnackbarService.showError(context, ContactsCopy.removeInUse);
+      }
+      return false;
     } catch (_) {
       if (context.mounted) {
         SnackbarService.showError(context, ContactsCopy.removeFailed);

@@ -14,6 +14,13 @@ class NoEmergencyPropertyException implements Exception {
   const NoEmergencyPropertyException();
 }
 
+/// Thrown by [EmergencyRepository.deleteContact] when the contact is hired on
+/// a project: the database refuses the delete (23503) so the project's
+/// contract, rating and payments are not lost with it.
+class ContactInUseException implements Exception {
+  const ContactInUseException();
+}
+
 /// Data access for the Emergency feature. Screens and providers depend on this
 /// interface only; tests override it with `FakeEmergencyRepository`, and the
 /// offline layer wraps it.

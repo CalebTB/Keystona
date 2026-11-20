@@ -223,14 +223,35 @@ class SupabaseTaskDetailRepository implements TaskDetailRepository {
     final completionId = row['id'] as String;
 
     if (draft.photos.isNotEmpty) {
-      await _uploadPhotos(
-        userId: user.id,
-        propertyId: task.propertyId,
-        completionId: completionId,
-        photos: draft.photos,
-      );
+      final uploaded = <String>[];
+      try {
+        await _uploadPhotos(
+          userId: user.id,
+          propertyId: task.propertyId,
+          completionId: completionId,
+          photos: draft.photos,
+          uploaded: uploaded,
+        );
+      } catch (_) {
+        // All or nothing: a completion whose photos failed is taken back so
+        // the history and schedule stay as they were and a retry does not
+        // log the task twice.
+        await _quietly(
+          () => _client.storage.from(_photoBucket).remove(uploaded),
+        );
+        await _quietly(() => deleteCompletion(completionId));
+        rethrow;
+      }
     }
     return completionId;
+  }
+
+  static Future<void> _quietly(Future<Object?> Function() action) async {
+    try {
+      await action();
+    } catch (_) {
+      // Best effort cleanup; the original error is what the caller sees.
+    }
   }
 
   Future<void> _uploadPhotos({
@@ -238,6 +259,7 @@ class SupabaseTaskDetailRepository implements TaskDetailRepository {
     required String propertyId,
     required String completionId,
     required List<LogPhoto> photos,
+    required List<String> uploaded,
   }) async {
     final rows = <Map<String, dynamic>>[];
     for (final photo in photos) {
@@ -252,6 +274,7 @@ class SupabaseTaskDetailRepository implements TaskDetailRepository {
             bytes,
             fileOptions: FileOptions(contentType: _mimeType(ext)),
           );
+      uploaded.add(path);
       rows.add(
         TaskRows.completionPhoto(
           completionId: completionId,

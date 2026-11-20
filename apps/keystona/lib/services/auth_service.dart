@@ -43,17 +43,9 @@ class AuthService {
       data: {'display_name': fullName},
     );
 
-    // With email confirmation on there is no session yet, so a profiles write
-    // would be rejected by RLS. The name travels as user metadata until then.
-    final userId = response.user?.id;
-    if (userId != null && response.session != null) {
-      await _client.from('profiles').upsert({
-        'id': userId,
-        'display_name': fullName,
-        'email': email,
-      });
-    }
-
+    // The name travels as user metadata; the handle_new_user trigger copies
+    // it into profiles.display_name (migration 20261120120200). A client
+    // upsert here was rejected by the profiles column grants.
     return response;
   }
 

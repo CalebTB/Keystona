@@ -37,6 +37,10 @@ class FakeEmergencyRepository implements EmergencyRepository {
   bool hasProperty;
   DateTime? synced;
   Object? failWith;
+
+  /// Contacts hired on a project: deleting one throws
+  /// [ContactInUseException], as the database's RESTRICT foreign key does.
+  final Set<String> inUseContactIds = {};
   int _seq = 0;
 
   static const fakeUserId = 'user-1';
@@ -276,6 +280,9 @@ class FakeEmergencyRepository implements EmergencyRepository {
   @override
   Future<void> deleteContact(String contactId) async {
     _check();
+    if (inUseContactIds.contains(contactId)) {
+      throw const ContactInUseException();
+    }
     contacts.removeWhere((c) => c.id == contactId);
   }
 

@@ -84,6 +84,10 @@ abstract final class ContactsCopy {
       'You’re offline. Connect to the internet to make changes.';
   static const saveFailed = 'Couldn’t save the contact. Try again.';
   static const removeFailed = 'Couldn’t remove the contact. Try again.';
+
+  /// The contact is hired on a project (invented; the kit has no copy).
+  static const removeInUse =
+      'This contact is on a project. Remove them from the project first.';
   static const pinFailed = 'Couldn’t update the pin. Try again.';
   static const dialFailed = 'Couldn’t open the phone app.';
   static const permissionDenied =

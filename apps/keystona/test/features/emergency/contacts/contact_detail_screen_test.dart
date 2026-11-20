@@ -183,6 +183,20 @@ void main() {
     expect(find.text(_contactsListMarker), findsOneWidget);
   });
 
+  testWidgets('a contact on a project is kept and the reason is shown', (
+    t,
+  ) async {
+    final repo = _repo()..inUseContactIds.add('b');
+    await _open(t, repo, 'b');
+    await t.ensureVisible(find.text(ContactsCopy.remove));
+    await t.tap(find.text(ContactsCopy.remove));
+    await t.pumpAndSettle();
+    await t.tap(find.text(ContactsCopy.confirmAction));
+    await t.pumpAndSettle();
+    expect(repo.contacts.any((c) => c.id == 'b'), isTrue);
+    expect(find.text(ContactsCopy.removeInUse), findsOneWidget);
+  });
+
   testWidgets('cancelling the confirm keeps the contact', (t) async {
     final repo = _repo();
     await _open(t, repo, 'b');
