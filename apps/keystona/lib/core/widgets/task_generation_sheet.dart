@@ -3,13 +3,16 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../features/maintenance/ai_tasks_copy.dart';
 import '../../features/maintenance/models/suggested_task.dart';
 import '../../features/maintenance/providers/maintenance_tasks_provider.dart';
 import '../../features/maintenance/providers/reminders_providers.dart';
 import '../../features/maintenance/widgets/review/task_review_sheet.dart';
+import '../../services/providers/service_providers.dart';
 import '../../services/supabase_service.dart';
 import '../theme/aurora_tasks_c.dart';
 import 'aurora/aurora_sheet.dart';
+import 'upgrade_sheet.dart';
 
 export '../../features/maintenance/models/suggested_task.dart'
     show SuggestedTask;
@@ -17,13 +20,17 @@ export '../../features/maintenance/models/suggested_task.dart'
 /// Fires the edge function and returns suggested tasks.
 ///
 /// Call this as soon as the user confirms the scan ("Fill Form") so the result
-/// is ready — or nearly ready — by the time they tap Save.
+/// is ready — or nearly ready — by the time they tap Save. Suggestions are
+/// Premium only: pass [isPremium] false and nothing is requested (the server
+/// also answers 403 for free accounts).
 Future<List<SuggestedTask>> prefetchItemTasks({
   required String itemName,
   required String brand,
   required String category,
   required String formType,
+  required bool isPremium,
 }) async {
+  if (!isPremium) return [];
   try {
     final session = SupabaseService.client.auth.currentSession;
     if (session == null) return [];
@@ -71,6 +78,12 @@ Future<bool> showTaskGenerationSheet({
   required String propertyId,
   Future<List<SuggestedTask>>? prefetchedFuture,
 }) async {
+  // Suggestions are Premium only: a free user sees the upgrade sheet instead.
+  if (!ref.read(isPremiumProvider)) {
+    await UpgradeSheet.show(context, config: AiTasksCopy.gate);
+    return false;
+  }
+
   // Taken before the await: the widget may unmount while suggestions load.
   final repository = ref.read(generatedTasksRepositoryProvider);
   final container = ProviderScope.containerOf(context);
@@ -84,6 +97,7 @@ Future<bool> showTaskGenerationSheet({
                   brand: brand,
                   category: category,
                   formType: formType,
+                  isPremium: true,
                 ))
             .timeout(AuroraTasksCDurations.suggestionTimeout, onTimeout: () => []);
   } catch (_) {

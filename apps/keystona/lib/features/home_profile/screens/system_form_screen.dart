@@ -91,6 +91,7 @@ class _SystemFormScreenState extends ConsumerState<SystemFormScreen> {
         brand: _form.brand.text.trim(),
         category: _form.category.value,
         formType: 'system',
+        isPremium: ref.read(isPremiumProvider),
       );
     }
   }

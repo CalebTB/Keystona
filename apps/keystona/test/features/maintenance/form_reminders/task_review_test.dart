@@ -3,11 +3,13 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:keystona/core/widgets/aurora/aurora_button.dart';
 import 'package:keystona/core/widgets/aurora/aurora_toggle_row.dart';
 import 'package:keystona/core/widgets/empty_state.dart';
 import 'package:keystona/core/widgets/error_view.dart';
 import 'package:keystona/core/widgets/task_generation_sheet.dart';
+import 'package:keystona/features/maintenance/ai_tasks_copy.dart';
 import 'package:keystona/features/maintenance/models/reminder_item.dart';
 import 'package:keystona/features/maintenance/providers/reminders_providers.dart';
 import 'package:keystona/features/maintenance/reminders_copy.dart';
@@ -15,6 +17,7 @@ import 'package:keystona/features/maintenance/screens/task_review_screen.dart';
 import 'package:keystona/features/maintenance/widgets/reminders/reminder_switch_row.dart';
 import 'package:keystona/features/maintenance/widgets/reminders/reminders_skeleton.dart';
 import 'package:keystona/features/maintenance/widgets/review/task_review_sheet.dart';
+import 'package:keystona/services/providers/service_providers.dart';
 
 import 'form_reminders_support.dart';
 
@@ -244,6 +247,7 @@ void main() {
       Size size = const Size(390, 844),
       double textScale = 1.0,
       Future<void> Function()? whileOpen,
+      bool premium = true,
     }) async {
       final fake = repo ?? FakeGeneratedTasksRepository();
       bool? result;
@@ -273,7 +277,10 @@ void main() {
             ),
           ),
         ),
-        overrides: [generatedTasksRepositoryProvider.overrideWithValue(fake)],
+        overrides: [
+          generatedTasksRepositoryProvider.overrideWithValue(fake),
+          isPremiumProvider.overrideWithValue(premium),
+        ],
         size: size,
         textScale: textScale,
       );
@@ -282,6 +289,17 @@ void main() {
       if (whileOpen != null) await whileOpen();
       return (finished ? result : null, fake);
     }
+
+    testWidgets('free plan: shows the upgrade sheet, no suggestions', (
+      tester,
+    ) async {
+      SharedPreferences.setMockInitialValues({});
+      final (result, fake) = await run(tester, premium: false);
+      expect(find.byType(TaskReviewSheet), findsNothing);
+      expect(find.text(AiTasksCopy.gate.headline), findsOneWidget);
+      expect(result, isNull, reason: 'still waiting on the upgrade sheet');
+      expect(fake.added, isEmpty);
+    });
 
     testWidgets('shows the suggestions for that item, all on', (tester) async {
       await run(tester);
@@ -326,7 +344,10 @@ void main() {
               ),
             ),
           ),
-          overrides: [generatedTasksRepositoryProvider.overrideWithValue(fake)],
+          overrides: [
+            generatedTasksRepositoryProvider.overrideWithValue(fake),
+            isPremiumProvider.overrideWithValue(true),
+          ],
         );
         await tester.tap(find.text('open'));
         await settle(tester);
@@ -379,7 +400,10 @@ void main() {
             ),
           ),
         ),
-        overrides: [generatedTasksRepositoryProvider.overrideWithValue(fake)],
+        overrides: [
+          generatedTasksRepositoryProvider.overrideWithValue(fake),
+          isPremiumProvider.overrideWithValue(true),
+        ],
       );
       await tester.tap(find.text('open'));
       await settle(tester);

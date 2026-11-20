@@ -1,4 +1,6 @@
 import 'package:keystona/features/home_profile/item_copy.dart';
+import 'package:keystona/features/maintenance/ai_tasks_copy.dart';
+import 'package:keystona/features/subscription/subscription_copy.dart';
 import 'package:flutter/material.dart';
 import 'package:keystona/core/widgets/aurora/aurora_toggle_row.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -115,7 +117,7 @@ void main() {
   testWidgets('typing a name saves a row and opens the new system', (
     tester,
   ) async {
-    final o = await open(tester, const SystemFormScreen());
+    final o = await open(tester, const SystemFormScreen(), premium: true);
     await tester.enterText(find.byType(TextField).first, 'Main floor HVAC');
     await tester.pump();
     // Tasks stay on; the reminders step cannot reach a backend here and must
@@ -124,6 +126,23 @@ void main() {
     await settle(tester);
     expect(o.systems.created.single['name'], 'Main floor HVAC');
     expect(o.systems.created.single['category'], 'hvac');
+    expect(o.visits.single.path, '/home/systems/new1');
+  });
+
+  testWidgets('free plan: saving offers Premium reminders, then opens it', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    final o = await open(tester, const SystemFormScreen());
+    await tester.enterText(find.byType(TextField).first, 'Main floor HVAC');
+    await tester.pump();
+    await tester.tap(find.text('Save system'));
+    await settle(tester);
+    expect(o.systems.created.single['name'], 'Main floor HVAC');
+    expect(find.text(AiTasksCopy.gate.headline), findsOneWidget);
+    expect(o.visits, isEmpty, reason: 'the sheet is open over the form');
+    await tester.tap(find.text(SubscriptionCopy.notNow));
+    await settle(tester);
     expect(o.visits.single.path, '/home/systems/new1');
   });
 
