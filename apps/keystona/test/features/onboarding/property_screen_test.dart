@@ -2,9 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:keystona/core/router/app_router.dart';
 import 'package:keystona/core/widgets/aurora/aurora_button.dart';
+import 'package:keystona/core/widgets/loading_skeleton_card.dart';
 import 'package:keystona/features/onboarding/models/onboarding_models.dart';
 import 'package:keystona/features/onboarding/screens/property_setup_screen.dart';
 import 'package:keystona/features/onboarding/services/climate_lookup.dart';
+import 'package:keystona/features/onboarding/services/onboarding_services.dart';
 
 import '../../support/responsive_harness.dart';
 import 'onboarding_test_support.dart';
@@ -48,6 +50,24 @@ void main() {
     expect(_ctaEnabled(tester), isFalse);
   });
 
+  testWidgets('a partial address shows what to type, never an empty box', (
+    tester,
+  ) async {
+    await pumpFlow(tester, OnbHarness(), initial: AppRoutes.onboardingProperty);
+    await tester.enterText(find.byType(TextField).first, '184 Sta');
+    await tester.pump();
+    // Mid-typing: no loading placeholder flashes under the field.
+    expect(find.byType(LoadingSkeletonCard), findsNothing);
+    await tester.pump(_debounce);
+    await tester.pump();
+    expect(find.byType(LoadingSkeletonCard), findsNothing);
+    expect(
+      find.text('TYPE THE FULL ADDRESS: STREET, CITY, STATE AND ZIP'),
+      findsOneWidget,
+    );
+    expect(_ctaEnabled(tester), isFalse);
+  });
+
   testWidgets('typing a full address shows a suggestion; picking enables',
       (tester) async {
     await pumpFlow(tester, OnbHarness(), initial: AppRoutes.onboardingProperty);
@@ -58,6 +78,36 @@ void main() {
     await tester.pump();
     expect(_ctaEnabled(tester), isTrue);
     expect(find.text('SPRINGFIELD · 35758'), findsOneWidget);
+  });
+
+  testWidgets('a two-line suggestion resolves to the full address on pick', (
+    tester,
+  ) async {
+    final h = OnbHarness(addressSource: _TwoLineSource());
+    await pumpFlow(tester, h, initial: AppRoutes.onboardingProperty);
+    await _typeAddress(tester, '184 Sta');
+    expect(find.text('184 Stark St'), findsOneWidget);
+    expect(find.text('AUSTIN, TX, UNITED STATES'), findsOneWidget);
+    expect(_ctaEnabled(tester), isFalse);
+    await tester.tap(find.text('184 Stark St'));
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('AUSTIN · 78704'), findsOneWidget);
+    expect(_ctaEnabled(tester), isTrue);
+  });
+
+  testWidgets('a suggestion that cannot be found says so', (tester) async {
+    final h = OnbHarness(addressSource: _TwoLineSource(found: false));
+    await pumpFlow(tester, h, initial: AppRoutes.onboardingProperty);
+    await _typeAddress(tester, '184 Sta');
+    await tester.tap(find.text('184 Stark St'));
+    await tester.pump();
+    await tester.pump();
+    expect(
+      find.text('COULD NOT LOOK THAT UP. KEEP TYPING TO TRY AGAIN.'),
+      findsOneWidget,
+    );
+    expect(_ctaEnabled(tester), isFalse);
   });
 
   testWidgets('a bad year shows the note and disables Continue',
@@ -183,4 +233,32 @@ void main() {
     await tester.pumpAndSettle();
     expect(locationOf(router), AppRoutes.onboardingPersona);
   });
+}
+
+/// Apple-Maps-style source: two-line suggestions resolved on pick.
+class _TwoLineSource implements AddressSource {
+  _TwoLineSource({this.found = true});
+
+  final bool found;
+
+  @override
+  Future<List<OnbAddress>> suggest(String text) async => const [
+    OnbAddress(
+      street: '184 Stark St',
+      city: '',
+      state: '',
+      zip: '',
+      detail: 'Austin, TX, United States',
+    ),
+  ];
+
+  @override
+  Future<OnbAddress?> resolve(OnbAddress suggestion) async => found
+      ? const OnbAddress(
+          street: '184 Stark St',
+          city: 'Austin',
+          state: 'TX',
+          zip: '78704',
+        )
+      : null;
 }

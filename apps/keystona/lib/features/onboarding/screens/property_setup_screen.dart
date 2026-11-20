@@ -45,6 +45,7 @@ class _PropertySetupScreenState extends ConsumerState<PropertySetupScreen> {
   final _thousands = NumberFormat.decimalPattern('en_US');
 
   Timer? _debounce;
+  Timer? _slowLookup;
   List<OnbAddress> _suggestions = const [];
   OnbAddress? _picked;
   HomeKind _kind = HomeKind.singleFamily;
@@ -56,6 +57,7 @@ class _PropertySetupScreenState extends ConsumerState<PropertySetupScreen> {
   @override
   void dispose() {
     _debounce?.cancel();
+    _slowLookup?.cancel();
     _address.dispose();
     _year.dispose();
     _sqft.dispose();
@@ -66,26 +68,34 @@ class _PropertySetupScreenState extends ConsumerState<PropertySetupScreen> {
 
   void _onAddressChanged(String text) {
     _debounce?.cancel();
+    _slowLookup?.cancel();
     setState(() {
       _picked = null;
       _prefilled = false;
       _lookupFailed = false;
       _suggestions = const [];
-      _lookingUp = text.trim().isNotEmpty;
+      _lookingUp = false;
     });
     _debounce = Timer(AuroraMotion.searchDebounce, () => _lookUp(text));
   }
 
   Future<void> _lookUp(String text) async {
     final source = ref.read(addressSourceProvider);
+    // The loading row shows only when a lookup is actually slow, never as a
+    // flash on every keystroke (spec: loaders appear after a short delay).
+    _slowLookup = Timer(AuroraMotion.buttonSpinnerDelay, () {
+      if (mounted && text == _address.text) setState(() => _lookingUp = true);
+    });
     try {
       final found = await source.suggest(text);
+      _slowLookup?.cancel();
       if (!mounted || text != _address.text) return;
       setState(() {
         _suggestions = found;
         _lookingUp = false;
       });
     } catch (_) {
+      _slowLookup?.cancel();
       if (!mounted || text != _address.text) return;
       setState(() {
         _lookingUp = false;
@@ -94,7 +104,33 @@ class _PropertySetupScreenState extends ConsumerState<PropertySetupScreen> {
     }
   }
 
-  void _pick(OnbAddress address) {
+  Future<void> _pick(OnbAddress suggestion) async {
+    final source = ref.read(addressSourceProvider);
+    final text = _address.text;
+    setState(() => _suggestions = const []);
+    _slowLookup?.cancel();
+    _slowLookup = Timer(AuroraMotion.buttonSpinnerDelay, () {
+      if (mounted && text == _address.text) setState(() => _lookingUp = true);
+    });
+    OnbAddress? address;
+    try {
+      address = await source.resolve(suggestion);
+    } catch (_) {
+      address = null;
+    }
+    _slowLookup?.cancel();
+    if (!mounted || text != _address.text) return;
+    if (address == null) {
+      setState(() {
+        _lookingUp = false;
+        _lookupFailed = true;
+      });
+      return;
+    }
+    _fill(address);
+  }
+
+  void _fill(OnbAddress address) {
     _address.text = address.street;
     if (address.yearBuilt != null) _year.text = '${address.yearBuilt}';
     if (address.squareFeet != null) {
@@ -103,6 +139,7 @@ class _PropertySetupScreenState extends ConsumerState<PropertySetupScreen> {
     setState(() {
       _picked = address;
       _suggestions = const [];
+      _lookingUp = false;
       _prefilled = address.hasRecords;
     });
   }
@@ -204,10 +241,19 @@ class _PropertySetupScreenState extends ConsumerState<PropertySetupScreen> {
             if (_lookingUp)
               LoadingSkeletonCard(height: a.of(AuroraOnbSizes.skeletonRowHeight))
             else if (_suggestions.isNotEmpty)
-              OnbSuggestionList(suggestions: _suggestions, onPick: _pick)
+              OnbSuggestionList(
+                suggestions: _suggestions,
+                onPick: (s) => unawaited(_pick(s)),
+              )
             else if (_lookupFailed)
               Text(
                 'Could not look that up. Keep typing to try again.'
+                    .toUpperCase(),
+                style: AuroraType.helper,
+              )
+            else if (_picked == null && _address.text.trim().isNotEmpty)
+              Text(
+                'Type the full address: street, city, state and ZIP'
                     .toUpperCase(),
                 style: AuroraType.helper,
               )

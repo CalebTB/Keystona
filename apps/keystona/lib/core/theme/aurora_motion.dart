@@ -211,6 +211,9 @@ abstract final class AuroraMotion {
 
   /// How long a copy icon shows "COPIED" before flipping back.
   static const Duration copiedFeedback = Duration(milliseconds: 1400);
+
+  /// An address suggestion or lookup gives up after this long.
+  static const Duration addressLookupTimeout = Duration(seconds: 6);
 }
 
 abstract final class AuroraOpacity {

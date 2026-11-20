@@ -116,15 +116,23 @@ class SupabaseOnboardingRepository implements OnboardingRepository {
 /// Address suggestions for the typed text.
 abstract class AddressSource {
   Future<List<OnbAddress>> suggest(String text);
+
+  /// The full address (street, city, state, ZIP) for a picked suggestion, or
+  /// null when it cannot be found.
+  Future<OnbAddress?> resolve(OnbAddress suggestion);
 }
 
-/// Placeholder source that parses "street, city, ST 12345".
+/// Fallback source that parses "street, city, ST 12345" (Android, and when
+/// Apple Maps finds nothing).
 class ParsedAddressSource implements AddressSource {
   const ParsedAddressSource();
 
   @override
   Future<List<OnbAddress>> suggest(String text) async =>
       AddressParser.suggest(text);
+
+  @override
+  Future<OnbAddress?> resolve(OnbAddress suggestion) async => suggestion;
 }
 
 /// Climate for a ZIP. Returns null when the ZIP is not covered.

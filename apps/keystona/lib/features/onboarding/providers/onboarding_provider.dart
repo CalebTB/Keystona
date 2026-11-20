@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../../../services/providers/service_providers.dart';
@@ -5,6 +6,7 @@ import '../../auth/providers/auth_provider.dart';
 import '../../subscription/providers/subscription_repository_provider.dart';
 import '../../subscription/services/revenuecat_trial_starter.dart';
 import '../models/onboarding_models.dart';
+import '../services/apple_maps_address_source.dart';
 import '../services/onboarding_services.dart';
 
 part 'onboarding_provider.g.dart';
@@ -20,7 +22,10 @@ OnboardingRepository onboardingRepository(Ref ref) =>
     const SupabaseOnboardingRepository();
 
 @Riverpod(keepAlive: true)
-AddressSource addressSource(Ref ref) => const ParsedAddressSource();
+AddressSource addressSource(Ref ref) =>
+    defaultTargetPlatform == TargetPlatform.iOS
+    ? const AppleMapsAddressSource()
+    : const ParsedAddressSource();
 
 @Riverpod(keepAlive: true)
 ClimateSource climateSource(Ref ref) => const LocalClimateSource();

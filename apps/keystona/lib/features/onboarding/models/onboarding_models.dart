@@ -111,12 +111,17 @@ class OnbAddress {
     required this.zip,
     this.yearBuilt,
     this.squareFeet,
+    this.detail,
   });
 
   final String street;
   final String city;
   final String state;
   final String zip;
+
+  /// Second line of a suggestion that is not resolved yet ("Austin, TX,
+  /// United States"). Picking it resolves the city, state and ZIP.
+  final String? detail;
 
   /// Public-record values, when the address source has them.
   final int? yearBuilt;

@@ -120,7 +120,7 @@ class OnbSuggestionList extends StatelessWidget {
                       children: [
                         Text(s.street, style: AuroraOnbType.suggestion),
                         Text(
-                          '${s.city} · ${s.zip}'.toUpperCase(),
+                          (s.detail ?? '${s.city} · ${s.zip}').toUpperCase(),
                           style: AuroraType.meta,
                         ),
                       ],

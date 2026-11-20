@@ -125,6 +125,7 @@ class OnbHarness {
     FakeRepository? repository,
     FakeTrialStarter? trial,
     this.climate,
+    this.addressSource,
   })  : store = store ?? FakeProgressStore(),
         repository = repository ?? FakeRepository(summary: kHomeSummary),
         trial = trial ?? FakeTrialStarter();
@@ -133,6 +134,7 @@ class OnbHarness {
   final FakeRepository repository;
   final FakeTrialStarter trial;
   final FakeClimateSource? climate;
+  final AddressSource? addressSource;
 
   List<Override> get overrides => [
         onboardingProgressStoreProvider.overrideWithValue(store),
@@ -142,6 +144,8 @@ class OnbHarness {
           FakeSubscriptionRepository(),
         ),
         if (climate != null) climateSourceProvider.overrideWithValue(climate!),
+        if (addressSource != null)
+          addressSourceProvider.overrideWithValue(addressSource!),
         onboardingUserIdProvider.overrideWithValue('u1'),
         onboardingFirstNameProvider.overrideWithValue('Caleb'),
         onboardingClockProvider.overrideWithValue(() => DateTime(2026, 10, 5)),

@@ -255,6 +255,12 @@ Ships at launch, Premium (Caleb, 2026-11-18). Migrations `20261119120000-120200`
 - [ ] Invented copy to review: `report_copy`, `report_builder_copy`, `report_share_copy`, `report_pdf_copy`, `project_share_copy`, `project_page_copy`.
 - [ ] Not verified on a device, against the PNGs, or by opening a real link in a phone browser.
 
+## Onboarding address search, 2026-11-20
+
+- [x] **Address suggestions use Apple Maps on iOS** (`AppleMapsAddressSource`, Swift `AddressSearch` in `AppDelegate.swift`, channel `keystona/address`; Caleb chose it 2026-11-20). Free, no API key, no location permission. A pick makes one extra lookup for street, city, state and ZIP.
+- [ ] **Android has no address search.** It keeps the typed "street, city, ST 12345" fallback (`ParsedAddressSource`, with a hint under the field). Add a source (e.g. Google Places) when Android ships.
+- [ ] **Year built and square feet from public records** (kit OnbProperty, motion C11 "county records" tag): Apple Maps does not provide them. Needs a property-data provider; until then both fields are typed.
+
 ## Motion P1 (navigation), built 2026-11-20 — for P11
 
 - [ ] **Sheet drag release uses Flutter's spring.** `AuroraSheetRoute` settles a released drag with `AnimationController.fling` (velocity-seeded, Flutter's own spring) and a short snap-back with a timed `forward()`. Wire `AuroraMotion.spring` there (spec O4).
