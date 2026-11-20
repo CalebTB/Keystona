@@ -3,9 +3,30 @@
 Things found while rebuilding the app to the Aurora kit that still need doing.
 Newest context first. Delete a line when it is done.
 
+## Test data, persistence audit and QA, 2026-11-20
+
+- [x] Seed tool `supabase/seed/` (README in `seed.mjs`): `node seed.mjs --reset --seed` wipes EVERY account and file on the project and recreates 12 test accounts (list and password in git-ignored `DEV_CREDENTIALS.txt`). Photos are hand-picked CC0 / PD / CC BY / CC BY-SA (`assets/images/CREDITS.md`). Do not run `--reset` once real users exist.
+- [x] QA checklist (private, results saved in its database): https://claude.ai/artifact/RUh7hXYU9o2S4xBsXeosZL. "DB" items: tell Claude the id and it checks the row.
+- [x] Migrations `20261120120000-120500` applied, test `supabase/tests/persistence_fixes_test.sql` PASS: completion-photos bucket (uploads failed before); contractor contact delete now RESTRICT (was cascading away contracts and payments); sign-up name copied into profiles by `handle_new_user` (+ backfill; client upsert removed); deleting a system/appliance hides its reminders and restore brings them back; `delete_document_category` RPC; one shutoff per utility per home (upsert).
+- [x] Code fixes: completion insert is all-or-nothing with photos; project photo Undo keeps its before/after pair; deleted documents drop out of projects and count as missing paperwork; `task_origin` follows the recurrence on edit; signed-URL images cached by storage path; leftover files removed after a failed upload or a replaced exterior photo; cover cleared when its photo is deleted; Notifications row hidden until Sprint 8.
+- [x] AI reminder suggestions (`generate-item-tasks` v5): Premium only (app + server 403), Claude Haiku 5.5 with structured output; enum values always match the database. Verified live: Premium 200 with 3 tasks in ~5 s, free 403.
+- [ ] Supabase secret key was pasted in a chat; Caleb chose to keep it for now (2026-11-20). Rotate before launch and update `supabase/seed/.env`.
+- [x] `profiles.timezone` saved from the device (IANA name) when the app opens, only when it changed.
+- [x] Document reading: new `process-document-ocr` (Claude Haiku 5.5, structured output) reads stored documents into `ocr_text` (search) and scanned pages into form suggestions (name, category, expiry + page, brand/model/serial for matching). Verified live on a PDF policy and a label photo.
+- [ ] (Revisit later, Caleb 2026-11-20) Insurance form has no inputs for `warranty_covers`, `service_fee`, `wind_deductible_pct`, `effective_date`, `agent_email`, which the detail screen reads.
+- [ ] "Add to history" (`task_completions.log_to_item_history`) is saved but the item history feed and the report ignore it.
+- [ ] Undo of a contractor, document link or step re-inserts with a new `created_at` (the row moves in the list). Onboarding persona/stage live only on the device; `profiles.onboarding_completed` is never read.
+- [ ] Undo after deleting a project's cover photo restores the photo but not the cover.
+- [ ] Not unit-tested (no fake seam): the failed-upload file cleanup and the old exterior photo removal; covered by QA checks D-5 and P-3.
+
 ## Repo cleanup, 2026-11-19 (decisions for Caleb)
 
-- [ ] **Deployed but never called:** `document-ocr` (the app calls `process-document-ocr`, which is not deployed, so both OCR calls fail silently; 1.7a below), `generate-maintenance-tasks` and `schedule-next-task` (scheduling is client-side). Keep, rename or undeploy. `revenuecat-webhook` is called by RevenueCat, not the app.
+- [ ] **Deployed but never called:** `document-ocr` (old Google Vision prototype, writes columns that no longer exist; replaced by `process-document-ocr`: undeploy when convenient) and `schedule-next-task` (next due date is computed in the app: undeploy when convenient). `revenuecat-webhook` is called by RevenueCat, not the app. `generate-maintenance-tasks` is KEPT (Caleb, 2026-11-20) for the feature below.
+- [ ] **Planned feature: default reminders for every new system or appliance** (Caleb, 2026-11-20; expand later).
+  - When a system or appliance is added, show a list of default upkeep reminders for its type, drawn from `maintenance_task_templates` (`system_category` / `appliance_type`), each on or off before saving. This is for every plan, free included. The deployed `generate-maintenance-tasks` function already builds tasks from those templates (climate zone, season); wire it in, or move its logic into this flow.
+  - Premium users get an extra "Find more for this model" option that uses the AI tool (`generate-item-tasks`, Claude Haiku 5.5) to suggest reminders specific to the brand and model. Free users see the upgrade sheet there (today's `AiTasksCopy.gate`).
+  - Today: after saving, Premium users see AI suggestions only and free users see the upgrade sheet; nobody gets template defaults, and new homes get no starter reminders at all.
+  - Ideas to expand later: seasonal and climate-zone sets for the whole home at onboarding, re-suggesting when an item is replaced, editing defaults per household, and learning from what people switch off.
 - [ ] **Packages kept although nothing imports them:** `firebase_core`, `firebase_messaging`, `flutter_local_notifications`, `permission_handler` (the parked Sprint 8 plan uses them), `posthog_flutter` (analytics never initialised). Removed: `purchases_ui_flutter`, `mockito`.
 - [ ] `ReportZip` (`report/services/report_zip.dart`, the "Separate download" ZIP, D9) is built and tested but nothing calls it; the share sheet has its copy (`zipTitle`) but no action.
 - [ ] Settings Household and Notifications screens predate the kit (kit `06-SettingsHousehold`, `s08-notifications`). Their values sit in `aurora_settings_pending.dart`; delete it when they are rebuilt.
