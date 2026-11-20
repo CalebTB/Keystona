@@ -25,7 +25,7 @@ const USER_TABLES = [
   "properties", "systems", "appliances", "maintenance_tasks", "task_completions",
   "task_skips", "emergency_contacts", "utility_shutoffs", "insurance_info",
   "item_service_log", "documents", "projects", "item_photos", "shutoff_photos",
-  "completion_photos",
+  "completion_photos", "home_reports",
 ];
 const PROJECT_CHILDREN = [
   "project_budget_categories", "project_budget_items", "project_contractor_payments",
