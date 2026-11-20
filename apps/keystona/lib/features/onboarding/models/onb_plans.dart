@@ -1,13 +1,13 @@
 import '../../subscription/models/subscription_state.dart';
 import '../../subscription/services/price_math.dart';
 import 'onboarding_models.dart';
-import '../../../core/theme/aurora_motion.dart';
+import '../../../core/theme/aurora_product_rules.dart';
 
 /// Plans and prices shown on OnbTrial. Every price comes from the store
 /// offering ([PaywallOffer]); nothing is typed here.
 abstract final class OnbPlans {
   /// Length of the free trial in days.
-  static final int trialDays = AuroraMotion.trialLength.inDays;
+  static final int trialDays = AuroraProductRules.trialLength.inDays;
 
   /// The day the trial ends. Calendar days, not 24-hour blocks, so a daylight
   /// saving change cannot shift the date.

@@ -306,7 +306,8 @@ class _ApplianceFormScreenState extends ConsumerState<ApplianceFormScreen> {
   }
 
   Future<void> _addPhoto() async {
-    if (!ref.read(isPremiumProvider) && _photos.length >= FreeLimits.itemPhotos) {
+    if (!ref.read(isPremiumProvider) &&
+        _photos.length >= FreeLimits.itemPhotos) {
       await UpgradeSheet.show(context, config: ItemCopy.photoLimitSheet);
       return;
     }

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../motion/sheets/aurora_sheet_route.dart';
 import '../../theme/aurora_breakpoints.dart';
 import '../../theme/aurora_colors.dart';
 import '../../theme/aurora_radius.dart';
@@ -87,9 +88,8 @@ abstract final class AuroraSheet {
     AuroraSheetHeight height = AuroraSheetHeight.tall,
     bool dismissOnBackdropTap = true,
   }) {
-    return showModalBottomSheet<T>(
-      context: context,
-      isScrollControlled: true,
+    return showAuroraSheetRoute<T>(
+      context,
       isDismissible: dismissOnBackdropTap,
       enableDrag: true,
       backgroundColor: AuroraColors.paper,
@@ -120,9 +120,8 @@ abstract final class AuroraSheet {
     VoidCallback? onConfirm,
     bool dismissOnBackdropTap = true,
   }) {
-    return showModalBottomSheet<T>(
-      context: context,
-      isScrollControlled: true,
+    return showAuroraSheetRoute<T>(
+      context,
       isDismissible: dismissOnBackdropTap,
       enableDrag: true,
       backgroundColor: AuroraColors.paper,
@@ -155,22 +154,25 @@ abstract final class AuroraSheet {
     return showAuto<int>(
       context,
       title: title,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          for (var i = 0; i < actions.length; i++) ...[
-            if (i > 0) const _Hairline(),
-            _ActionRow(
-              action: actions[i],
-              onTap: () => Navigator.of(context).pop(i),
+      // Sheets live on the root navigator: pop with the sheet's own context.
+      child: Builder(
+        builder: (sheetContext) => Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (var i = 0; i < actions.length; i++) ...[
+              if (i > 0) const _Hairline(),
+              _ActionRow(
+                action: actions[i],
+                onTap: () => Navigator.of(sheetContext).pop(i),
+              ),
+            ],
+            const _Hairline(),
+            GhostButton(
+              label: cancelLabel,
+              onPressed: () => Navigator.of(sheetContext).pop(),
             ),
           ],
-          const _Hairline(),
-          GhostButton(
-            label: cancelLabel,
-            onPressed: () => Navigator.of(context).pop(),
-          ),
-        ],
+        ),
       ),
     );
   }

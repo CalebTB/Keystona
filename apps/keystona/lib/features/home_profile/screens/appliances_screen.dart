@@ -1,3 +1,4 @@
+import '../../../core/motion/routes/card_origin.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -58,6 +59,7 @@ class _AppliancesScreenState extends ConsumerState<AppliancesScreen> {
 
   void _open(String id) => context.push(
     AppRoutes.homeApplianceDetail.replaceFirst(':applianceId', id),
+    extra: CardOrigin.fromLastTap(context),
   );
 
   Future<void> _refresh() async {
@@ -65,7 +67,9 @@ class _AppliancesScreenState extends ConsumerState<AppliancesScreen> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => CardOriginProbe(child: _body(context));
+
+  Widget _body(BuildContext context) {
     final appliances = ref.watch(appliancesProvider);
     final topBar = ItemTopBar(
       backLabel: ApplianceCopy.listBack,
@@ -131,8 +135,7 @@ class _AppliancesScreenState extends ConsumerState<AppliancesScreen> {
                 sort: _sort,
                 today: widget.today,
                 onCategory: (c) => setState(() => _category = c),
-                onSort: (i) =>
-                    setState(() => _sort = ApplianceSort.values[i]),
+                onSort: (i) => setState(() => _sort = ApplianceSort.values[i]),
                 onOpen: _open,
                 onSuggest: _suggest,
                 onScan: _scan,

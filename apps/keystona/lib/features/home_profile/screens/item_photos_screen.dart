@@ -105,7 +105,9 @@ class _ItemPhotosScreenState extends ConsumerState<ItemPhotosScreen> {
     final choice = await AuroraSheet.actionSheet(
       context,
       title: ItemCopy.photosTitle,
-      actions: [AuroraSheetAction(label: ItemCopy.removePhoto, destructive: true)],
+      actions: [
+        AuroraSheetAction(label: ItemCopy.removePhoto, destructive: true),
+      ],
     );
     if (choice != 0 || !mounted) return;
     final notifier = ref.read(itemPhotosProvider(_item).notifier);
@@ -183,7 +185,10 @@ class _ItemPhotosScreenState extends ConsumerState<ItemPhotosScreen> {
       );
     }
 
-    final header = ItemHeader(eyebrow: info.eyebrow, title: ItemCopy.photosTitle);
+    final header = ItemHeader(
+      eyebrow: info.eyebrow,
+      title: ItemCopy.photosTitle,
+    );
     if (data.count == 0) {
       return ItemPage(
         onRefresh: _refresh,
@@ -222,7 +227,9 @@ class _ItemPhotosScreenState extends ConsumerState<ItemPhotosScreen> {
             onBack: _back,
             trailing: Text(
               ItemCopy.positionOf(index + 1, data.count),
-              style: AuroraType.rowDate.copyWith(color: AuroraColors.inkSecondary),
+              style: AuroraType.rowDate.copyWith(
+                color: AuroraColors.inkSecondary,
+              ),
             ),
           ),
           gap,
@@ -241,8 +248,7 @@ class _ItemPhotosScreenState extends ConsumerState<ItemPhotosScreen> {
                 );
               }
             },
-            onStep: (d) =>
-                setState(() => _selected = (index + d) % data.count),
+            onStep: (d) => setState(() => _selected = (index + d) % data.count),
             onLongPress: () => _actions(photo),
           ),
           SizedBox(height: a.of(AuroraSpacing.space5)),
@@ -260,7 +266,9 @@ class _ItemPhotosScreenState extends ConsumerState<ItemPhotosScreen> {
             title: premium
                 ? ItemCopy.premiumPhotos(data.count)
                 : ItemCopy.freePhotos(data.count, FreeLimits.itemPhotos),
-            note: premium ? ItemCopy.premiumPhotosNote : ItemCopy.freePhotosNote,
+            note: premium
+                ? ItemCopy.premiumPhotosNote
+                : ItemCopy.freePhotosNote,
             busy: _busy,
             onAdd: () => _add(data.count),
           ),

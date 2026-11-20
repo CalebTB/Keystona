@@ -13,6 +13,12 @@ import '../../features/auth/screens/splash_screen.dart';
 import '../../features/documents/models/document_renewal.dart';
 import '../../features/documents/screens/document_categories_screen.dart';
 import '../../features/documents/screens/document_detail_screen.dart';
+import '../motion/routes/aurora_card_page.dart';
+import '../motion/routes/aurora_page.dart';
+import '../motion/routes/aurora_search_page.dart';
+import '../motion/routes/aurora_step_page.dart';
+import '../motion/routes/card_origin.dart';
+import '../motion/routes/tab_stack.dart';
 import '../../features/documents/screens/document_search_screen.dart';
 import '../../features/documents/screens/document_upload_screen.dart';
 import '../../features/documents/screens/documents_expiring_screen.dart';
@@ -279,19 +285,36 @@ abstract final class AppRoutes {
 
 // ─── Page builder helper ───────────────────────────────────────────────────
 
-/// Returns a [CupertinoPage] for all pushed routes.
+/// Returns an [AuroraPage] (a [CupertinoPage] with token durations) for all
+/// pushed routes.
 ///
 /// Pass [fullscreenDialog: true] for create/edit form screens — they slide up
 /// from the bottom (modal) instead of from the right.
-CupertinoPage<void> _buildPage(
+Page<void> _buildPage(
   GoRouterState state,
   Widget child, {
   bool fullscreenDialog = false,
-}) => CupertinoPage<void>(
+}) => AuroraPage<void>(
   key: state.pageKey,
   child: child,
   fullscreenDialog: fullscreenDialog,
 );
+
+/// A detail page that grows out of the card that opened it when the caller
+/// passed a [CardOrigin] as `extra`; otherwise the same as [_buildPage].
+Page<void> _buildCardPage(GoRouterState state, Widget child) {
+  final origin = state.extra;
+  if (origin is! CardOrigin) return _buildPage(state, child);
+  return AuroraCardPage<void>(
+    key: state.pageKey,
+    child: child,
+    origin: origin.rect,
+  );
+}
+
+/// An onboarding step page (horizontal shared axis).
+Page<void> _buildStepPage(GoRouterState state, Widget child, int index) =>
+    AuroraStepPage<void>(key: state.pageKey, child: child, index: index);
 
 /// The Developer routes: registered in debug builds only, and each one
 /// redirects home if it is ever reached otherwise.
@@ -308,8 +331,7 @@ List<RouteBase> _devRoutes() {
     GoRoute(
       path: AppRoutes.devMotion,
       redirect: releaseGuard,
-      pageBuilder: (_, state) =>
-          _buildPage(state, const MotionGalleryScreen()),
+      pageBuilder: (_, state) => _buildPage(state, const MotionGalleryScreen()),
     ),
   ];
 }
@@ -535,12 +557,13 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: AppRoutes.onboardingPersona,
-        pageBuilder: (_, state) => _buildPage(state, const OnbPersonaScreen()),
+        pageBuilder: (_, state) =>
+            _buildStepPage(state, const OnbPersonaScreen(), 0),
       ),
       GoRoute(
         path: AppRoutes.onboardingChecklist,
         pageBuilder: (_, state) =>
-            _buildPage(state, const OnbChecklistScreen()),
+            _buildStepPage(state, const OnbChecklistScreen(), 3),
       ),
       GoRoute(
         path: AppRoutes.shopAdd,
@@ -552,20 +575,26 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.onboardingProperty,
         pageBuilder: (_, state) =>
-            _buildPage(state, const PropertySetupScreen()),
+            _buildStepPage(state, const PropertySetupScreen(), 1),
       ),
       GoRoute(
         path: AppRoutes.onboardingTrial,
-        pageBuilder: (_, state) => _buildPage(state, const TrialScreen()),
+        pageBuilder: (_, state) =>
+            _buildStepPage(state, const TrialScreen(), 2),
       ),
 
       // ── Developer (debug builds only) ────────────────────────────────────
       ..._devRoutes(),
 
       // ── Shell — five tabs with persistent state ──────────────────────────
-      StatefulShellRoute.indexedStack(
+      StatefulShellRoute(
         builder: (_, _, navigationShell) =>
             AppShell(navigationShell: navigationShell),
+        navigatorContainerBuilder: (_, navigationShell, children) =>
+            AuroraTabStack(
+              currentIndex: navigationShell.currentIndex,
+              children: children,
+            ),
         branches: [
           // ── Tab 0: Home ────────────────────────────────────────────────
           StatefulShellBranch(
@@ -590,7 +619,7 @@ final routerProvider = Provider<GoRouter>((ref) {
                       ),
                       GoRoute(
                         path: ':systemId',
-                        pageBuilder: (_, state) => _buildPage(
+                        pageBuilder: (_, state) => _buildCardPage(
                           state,
                           SystemDetailScreen(
                             systemId: state.pathParameters['systemId']!,
@@ -653,7 +682,7 @@ final routerProvider = Provider<GoRouter>((ref) {
                       ),
                       GoRoute(
                         path: ':applianceId',
-                        pageBuilder: (_, state) => _buildPage(
+                        pageBuilder: (_, state) => _buildCardPage(
                           state,
                           ApplianceDetailScreen(
                             applianceId: state.pathParameters['applianceId']!,
@@ -789,8 +818,10 @@ final routerProvider = Provider<GoRouter>((ref) {
                   ),
                   GoRoute(
                     path: 'search',
-                    pageBuilder: (_, state) =>
-                        _buildPage(state, const DocumentSearchScreen()),
+                    pageBuilder: (_, state) => AuroraSearchPage<void>(
+                      key: state.pageKey,
+                      child: const DocumentSearchScreen(),
+                    ),
                   ),
                   GoRoute(
                     path: 'expiring',

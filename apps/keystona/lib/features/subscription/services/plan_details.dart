@@ -2,7 +2,7 @@ import 'package:intl/intl.dart';
 
 import '../models/subscription_state.dart';
 import '../subscription_copy.dart';
-import '../../../core/theme/aurora_motion.dart';
+import '../../../core/theme/aurora_product_rules.dart';
 
 /// One label and value line on the Plan card.
 class PlanRow {
@@ -92,7 +92,7 @@ class PlanDetails {
     }
     rows.add(PlanRow(SubscriptionCopy.planPaidWith, _storeName(state.store)));
     if (state.isTrial && state.willRenew && end != null) {
-      final reminder = end.subtract(AuroraMotion.trialReminderLead);
+      final reminder = end.subtract(AuroraProductRules.trialReminderLead);
       rows.add(
         PlanRow(
           SubscriptionCopy.planReminder,

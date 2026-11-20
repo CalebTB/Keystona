@@ -69,7 +69,8 @@ Future<MotionPerf> runMotionScenario(
   await binding.watchPerformance(driver, reportKey: name);
   final summary = binding.reportData![name] as Map<String, dynamic>;
   final build = (summary['frame_build_times'] as List<dynamic>).cast<int>();
-  final raster = (summary['frame_rasterizer_times'] as List<dynamic>).cast<int>();
+  final raster = (summary['frame_rasterizer_times'] as List<dynamic>)
+      .cast<int>();
   final n = math.min(build.length, raster.length);
 
   var over16 = 0;
@@ -88,8 +89,8 @@ Future<MotionPerf> runMotionScenario(
     name: name,
     frames: n,
     worstBuildMs: (summary['worst_frame_build_time_millis'] as num).toDouble(),
-    worstRasterMs:
-        (summary['worst_frame_rasterizer_time_millis'] as num).toDouble(),
+    worstRasterMs: (summary['worst_frame_rasterizer_time_millis'] as num)
+        .toDouble(),
     over16Ms: over16,
     over12Ms: over12,
     p95TotalMs: p95 / 1000,

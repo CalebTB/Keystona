@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/motion/sheets/aurora_dialog_route.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../../core/theme/aurora_colors.dart';
 import '../../models/maintenance_task.dart';
@@ -31,13 +32,11 @@ abstract final class TaskMenu {
     final router = GoRouter.maybeOf(context);
     final toast = Navigator.of(context, rootNavigator: true).context;
 
-    final choice = await showGeneralDialog<TaskMenuChoice>(
-      context: context,
-      barrierDismissible: true,
+    final choice = await showAuroraDialog<TaskMenuChoice>(
+      context,
       barrierLabel: TasksCopy.dismissSemantics,
       barrierColor: AuroraStructure.transparent,
-      transitionDuration: Duration.zero,
-      pageBuilder: (_, _, _) => TaskMenuOverlay(task: task, today: today),
+      builder: (_) => TaskMenuOverlay(task: task, today: today),
     );
     if (choice == null) return;
 

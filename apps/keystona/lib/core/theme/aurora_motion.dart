@@ -48,6 +48,9 @@ abstract final class AuroraMotion {
   /// Destructive confirm dialog, scaling up from [dialogStartScale].
   static const Duration dialog = Duration(milliseconds: 200);
 
+  /// Dialog close: about 20% quicker than [dialog] (R3).
+  static const Duration dialogOut = Duration(milliseconds: 160);
+
   /// Row insert and remove.
   static const Duration row = Duration(milliseconds: 300);
 
@@ -100,6 +103,34 @@ abstract final class AuroraMotion {
 
   /// Start scale of the dialog.
   static const double dialogStartScale = 0.94;
+
+  /// The page behind an open sheet sinks to this scale (B3, TrSheet).
+  static const double sheetBehindScale = 0.94;
+
+  /// Incoming tab content rises this many logical px while it fades in (B6).
+  static const double tabRise = 8;
+
+  /// B5: how far a step travels sideways, as a fraction of its width.
+  static const double stepShift = 0.12;
+
+  /// B5: the fade finishes this far through the step transition.
+  static const double stepFadeEnd = 0.6;
+
+  /// B2: the card grows from this corner radius (logical px, the same as
+  /// `AuroraRadius.xl`, the standard card).
+  static const double cardGrowRadius = 16;
+
+  /// B2: a hit-tested box counts as the tapped card when it is at least this
+  /// fraction of the screen width.
+  static const double cardMinWidthFraction = 0.4;
+
+  /// B2: edge-swipe release speed (fraction of the width per second) that
+  /// commits a pop whatever the position.
+  static const double cardSwipeFlingVelocity = 1.0;
+
+  /// B2: edge-swipe release position (animation value) below which a slow
+  /// release still pops.
+  static const double cardSwipePopBelow = 0.5;
 
   /// Shake offsets in logical px, in order: ±8, ±6, ±2, then rest. Multiply
   /// by `context.aurora` where the layout scales. P2 checks them against the
@@ -180,17 +211,6 @@ abstract final class AuroraMotion {
 
   /// How long a copy icon shows "COPIED" before flipping back.
   static const Duration copiedFeedback = Duration(milliseconds: 1400);
-
-  // Product time rules that used to sit in per-feature "Durations" classes.
-
-  /// Free trial length.
-  static const Duration trialLength = Duration(days: 30);
-
-  /// The trial reminder is due this long before the first charge.
-  static const Duration trialReminderLead = Duration(days: 3);
-
-  /// A silenced upgrade gate stays quiet this long after its last dismissal.
-  static const Duration upgradeThrottleWindow = Duration(days: 7);
 }
 
 abstract final class AuroraOpacity {

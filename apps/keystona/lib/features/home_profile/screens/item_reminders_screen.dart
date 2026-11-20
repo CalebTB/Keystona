@@ -78,10 +78,7 @@ class ItemRemindersScreen extends ConsumerWidget {
     if (choice == null || !context.mounted) return;
     final picked = ReminderFrequency.choices[choice];
     if (picked == reminder.recurrence) return;
-    await _change(
-      context,
-      () => notifier.setRecurrence(reminder.id, picked),
-    );
+    await _change(context, () => notifier.setRecurrence(reminder.id, picked));
   }
 
   Future<void> _refresh(WidgetRef ref) async {
@@ -89,9 +86,8 @@ class ItemRemindersScreen extends ConsumerWidget {
     await ref.read(remindersProvider.future);
   }
 
-  bool _mine(ReminderItem r) => item.isSystem
-      ? r.systemId == item.id
-      : r.applianceId == item.id;
+  bool _mine(ReminderItem r) =>
+      item.isSystem ? r.systemId == item.id : r.applianceId == item.id;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -152,9 +148,18 @@ class ItemRemindersScreen extends ConsumerWidget {
       );
     }
 
-    final mine = [for (final r in data.items) if (_mine(r)) r];
-    final on = [for (final r in mine) if (r.enabled) r];
-    final off = [for (final r in mine) if (!r.enabled) r];
+    final mine = [
+      for (final r in data.items)
+        if (_mine(r)) r,
+    ];
+    final on = [
+      for (final r in mine)
+        if (r.enabled) r,
+    ];
+    final off = [
+      for (final r in mine)
+        if (!r.enabled) r,
+    ];
     final proIds = {
       for (final t in tasks ?? const <MaintenanceTask>[])
         if (t.diyOrPro == DiyOrPro.professional) t.id,
@@ -165,10 +170,7 @@ class ItemRemindersScreen extends ConsumerWidget {
       children: [
         bar(ItemCopy.backToTasks(info)),
         gap,
-        ItemHeader(
-          eyebrow: info.eyebrow,
-          title: ItemCopy.remindersTitle(info),
-        ),
+        ItemHeader(eyebrow: info.eyebrow, title: ItemCopy.remindersTitle(info)),
         gap,
       ],
     );

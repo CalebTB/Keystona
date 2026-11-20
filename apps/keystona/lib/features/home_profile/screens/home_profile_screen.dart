@@ -1,3 +1,4 @@
+import '../../../core/motion/routes/card_origin.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -46,6 +47,7 @@ class HomeProfileScreen extends ConsumerWidget {
     onEdit: () => context.push(AppRoutes.homeEdit),
     onOpenSystem: (ItemRef item) => context.push(
       AppRoutes.homeSystemDetail.replaceFirst(':systemId', item.id),
+      extra: CardOrigin.fromLastTap(context),
     ),
     onAllSystems: () => context.push(AppRoutes.homeSystems),
     onAppliances: () => context.push(AppRoutes.homeAppliances),
@@ -61,7 +63,10 @@ class HomeProfileScreen extends ConsumerWidget {
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context, WidgetRef ref) =>
+      CardOriginProbe(child: _body(context, ref));
+
+  Widget _body(BuildContext context, WidgetRef ref) {
     final overview = ref.watch(homeProfileProvider);
     return overview.when(
       loading: () => HomePageFrame(
@@ -118,9 +123,7 @@ class _Loaded extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final a = context.aurora;
-    final health = ref.watch(
-      homeHealthScoreProvider.select((v) => v.value),
-    );
+    final health = ref.watch(homeHealthScoreProvider.select((v) => v.value));
     final aroundMeta = ref.watch(
       remindersProvider.select((v) {
         final items = v.value?.items;

@@ -5,8 +5,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:keystona/core/motion/emergency_motion_scope.dart';
 import 'package:keystona/core/motion/haptics.dart';
+import 'package:keystona/core/motion/sheets/sheet_depth.dart';
 import 'package:keystona/core/providers/provider_retry.dart';
 import 'package:keystona/core/router/app_router.dart';
+import 'package:keystona/core/widgets/aurora/aurora_sheet.dart';
+import 'package:keystona/core/widgets/confirm_dialog.dart';
 
 import '../../features/emergency/emergency_test_data.dart';
 import '../../support/motion_harness.dart';
@@ -117,4 +120,59 @@ void main() {
     AuroraHaptics.light(tester.element(find.byType(MaterialApp)));
     expect(recorder.played, [HapticMoment.light]);
   });
+
+  // R6 for sheets and dialogs: opened from an Emergency screen they cut in
+  // and out in zero time, never sink the page, and leave no ticker.
+  for (final kind in ['AuroraSheet', 'ConfirmDialog']) {
+    testWidgets('R6: a $kind opened from Emergency is a hard cut', (
+      tester,
+    ) async {
+      SheetDepth.reset();
+      final router = await pumpRouter(tester);
+      unawaited(router.push<void>(AppRoutes.emergency));
+      await tester.pump();
+      await tester.pump();
+      final screen = tester.element(find.byType(EmergencyMotionScope));
+
+      const body = Key('emergency-overlay-body');
+      if (kind == 'AuroraSheet') {
+        unawaited(
+          AuroraSheet.showAuto<void>(
+            screen,
+            child: const SizedBox(key: body, height: 80),
+          ),
+        );
+      } else {
+        unawaited(
+          ConfirmDialog.show(
+            screen,
+            title: 'Delete',
+            message: 'Sure?',
+            confirmLabel: 'Delete',
+            onConfirm: () {},
+          ),
+        );
+      }
+      // Fully shown after ONE pump, nothing running, the page never sinks.
+      await tester.pump();
+      final shown = kind == 'AuroraSheet'
+          ? find.byKey(body)
+          : find.byType(Dialog);
+      expect(shown, findsOneWidget);
+      final route = ModalRoute.of(tester.element(shown))!;
+      expect(route.transitionDuration, Duration.zero);
+      expect(route.reverseTransitionDuration, Duration.zero);
+      expect(route.animation!.value, 1.0);
+      expect(route.animation!.status, AnimationStatus.completed);
+      expect(tester.binding.transientCallbackCount, 0);
+      expect(SheetDepth.progress.value, 0);
+
+      // Closed after ONE pump.
+      Navigator.of(tester.element(shown)).pop();
+      await tester.pump();
+      expect(shown, findsNothing);
+      expect(tester.binding.transientCallbackCount, 0);
+      expect(SheetDepth.progress.value, 0);
+    });
+  }
 }

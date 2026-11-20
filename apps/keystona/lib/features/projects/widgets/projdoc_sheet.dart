@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/motion/sheets/aurora_sheet_route.dart';
+
 import '../../../core/theme/aurora_breakpoints.dart';
 import '../../../core/theme/aurora_colors.dart';
 import '../../../core/widgets/aurora/aurora_sheet.dart';
@@ -13,15 +15,18 @@ abstract final class ProjdocSheet {
     required Widget Function(BuildContext sheetContext) builder,
     AuroraSheetHeight height = AuroraSheetHeight.extra,
   }) {
-    return showModalBottomSheet<T>(
-      context: context,
-      isScrollControlled: true,
+    return showAuroraSheetRoute<T>(
+      context,
       backgroundColor: AuroraColors.paper,
       barrierColor: AuroraColors.scrim,
       constraints: AuroraBreakpoints.isTablet(context)
-          ? const BoxConstraints(maxWidth: AuroraBreakpoints.tabletSheetMaxWidth)
+          ? const BoxConstraints(
+              maxWidth: AuroraBreakpoints.tabletSheetMaxWidth,
+            )
           : null,
-      shape: RoundedRectangleBorder(borderRadius: AuroraSheet.topRadius(context)),
+      shape: RoundedRectangleBorder(
+        borderRadius: AuroraSheet.topRadius(context),
+      ),
       builder: (sheetContext) => SizedBox(
         height: height.resolve(sheetContext),
         child: builder(sheetContext),

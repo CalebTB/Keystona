@@ -1,3 +1,4 @@
+import '../../../core/motion/routes/aurora_step_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -152,12 +153,22 @@ class _ScanFlowScreenState extends ConsumerState<ScanFlowScreen> {
     final read = _read;
     if (read != null) return SystemsCopy.scanFound(read.result.fieldCount);
     return _failure ??
-        (_isSystem ? SystemsCopy.scanHintSystem : SystemsCopy.scanHintAppliance);
+        (_isSystem
+            ? SystemsCopy.scanHintSystem
+            : SystemsCopy.scanHintAppliance);
   }
 
   @override
   Widget build(BuildContext context) {
     final kind = _kind;
+    return AuroraStepSwitcher(
+      stepKey: kind == null ? 'choose' : 'camera',
+      index: kind == null ? 0 : 1,
+      child: _stage(context, kind),
+    );
+  }
+
+  Widget _stage(BuildContext context, ScanKind? kind) {
     if (kind == null) {
       final systems = ref.watch(systemsProvider).value?.length;
       final appliances = ref.watch(appliancesProvider).value?.length;

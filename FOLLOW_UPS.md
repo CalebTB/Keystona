@@ -261,10 +261,10 @@ Ships at launch, Premium (Caleb, 2026-11-18). Migrations `20261119120000-120200`
 - [ ] **CI.** None exists. `make motion-goldens` and `make motion-perf DEVICE=<id> GATE=60hz` are run by hand until it does; so are `flutter analyze`, `flutter test` and the two guard scripts.
 - [ ] **App-switcher cover has no arch yet.** `AppDelegate.swift` covers the window in plain coral (S5a) on `applicationWillResignActive`. P2 adds the arch from `ArchGeometry` (draw it natively or ship a PDF asset). Check it on a device, including that a system prompt (permission, Face ID) does not flash the cover at a bad moment.
 - [ ] **Emergency sheets and dialogs from the shared widgets.** The Emergency routes and the two Emergency-owned sheets (`EmergencySheetFrame.present`, `showAddContactSheet`) hard cut. `AuroraSheet`, `ConfirmDialog` and the action sheets opened from Emergency screens still animate. P1 should read `EmergencyMotionScope.isInside(context)` / `.active` in `AuroraSheet.show` and `ConfirmDialog.show` and use zero duration. The R6 test only proves the route table and the two sheet hosts today.
-- [ ] **Emergency edge swipe back.** `EmergencyPage` keeps the iOS back swipe (it tracks the finger). The settle after release still runs the stock ~300 ms; decide in P1 whether Emergency disables the gesture.
+- [x] **Emergency edge swipe back.** Kept (Caleb, 2026-11-20): the swipe tracks the finger and finishes on release; the Back button is an instant cut.
 - [ ] **Hooks for later patches.** Developer > Force next save / upload to fail sets `DevSwitches` (`lib/core/dev/dev_switches.dart`). Nothing reads it yet: P2 (`SaveButton`) and P4 (uploads) call `consumeFailure(DevFailure.save | upload)` before the write. P2 reads `MotionPrefs.firstLaunchArchSeenKey` (`first_launch_arch_seen`).
 - [ ] **Not rebuilt in P0:** the C13 knob stretch (board MmControls widens the knob while pressed; P3), `AuroraPressable(circle: true)` has no caller yet (P1 puts it on the circle buttons), `shakeOffsets` order (P2 checks it against TrValidate).
-- [ ] **Product time rules moved into `AuroraMotion`** (`trialLength`, `trialReminderLead`, `upgradeThrottleWindow`) because the per-feature `*Durations` classes were deleted. They are not motion; move them to a product-rules file if `AuroraMotion` should stay motion only.
+- [x] **Product time rules** (`trialLength`, `trialReminderLead`, `upgradeThrottleWindow`) moved out of `AuroraMotion` into `AuroraProductRules` (`lib/core/theme/aurora_product_rules.dart`), 2026-11-20.
 
 ## Copy to review
 

@@ -147,16 +147,10 @@ class _ItemTasksScreenState extends ConsumerState<ItemTasksScreen> {
           ItemTopBar(
             backLabel: info.name,
             onBack: _back,
-            trailing: ItemTopBarAction(
-              label: ItemCopy.manage,
-              onTap: _manage,
-            ),
+            trailing: ItemTopBarAction(label: ItemCopy.manage, onTap: _manage),
           ),
           gap,
-          ItemHeader(
-            eyebrow: info.eyebrow,
-            title: ItemCopy.tasksTitle(info),
-          ),
+          ItemHeader(eyebrow: info.eyebrow, title: ItemCopy.tasksTitle(info)),
           gap,
           ItemTasksTabs(
             labels: [
@@ -177,12 +171,8 @@ class _ItemTasksScreenState extends ConsumerState<ItemTasksScreen> {
             ItemTasksDoneList(
               rows: done.rows,
               today: today,
-              onOpenEntry: (e) => LogServiceSheet.show(
-                context,
-                ref,
-                _item,
-                editing: e,
-              ),
+              onOpenEntry: (e) =>
+                  LogServiceSheet.show(context, ref, _item, editing: e),
               missing: done.tasksFailed
                   ? ItemDoneCopy.partialTasks
                   : done.logFailed
@@ -212,11 +202,7 @@ class _ItemTasksScreenState extends ConsumerState<ItemTasksScreen> {
 
   /// The state that takes the page under the tabs: empty tab or failed Done
   /// tab. Null when the tab has content (or is still loading).
-  Widget? _fill(
-    ItemSummary info,
-    bool noOpen,
-    ItemDoneFeedState done,
-  ) {
+  Widget? _fill(ItemSummary info, bool noOpen, ItemDoneFeedState done) {
     if (_tab == _upTab) {
       if (!noOpen) return null;
       return EmptyState(

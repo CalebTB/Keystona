@@ -1,6 +1,6 @@
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../../../core/theme/aurora_motion.dart';
+import '../../../core/theme/aurora_product_rules.dart';
 
 /// Stops the upgrade sheet from nagging: after [maxDismissals] "Not now" taps
 /// for one gate, that gate stays quiet for [window] (Error Handling §10.4).
@@ -12,7 +12,7 @@ class UpgradeThrottle {
   static const int maxDismissals = 3;
 
   /// How long a silenced gate stays quiet after its last dismissal.
-  static const Duration window = AuroraMotion.upgradeThrottleWindow;
+  static const Duration window = AuroraProductRules.upgradeThrottleWindow;
 
   final SharedPreferences _prefs;
   final DateTime Function() _clock;

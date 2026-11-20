@@ -1,3 +1,4 @@
+import '../../../core/motion/routes/card_origin.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -53,8 +54,10 @@ class _SystemsScreenState extends ConsumerState<SystemsScreen> {
 
   void _add() => ScanEntry.open(context, ref, kind: ScanKind.system);
 
-  void _open(String id) =>
-      context.push(AppRoutes.homeSystemDetail.replaceFirst(':systemId', id));
+  void _open(String id) => context.push(
+    AppRoutes.homeSystemDetail.replaceFirst(':systemId', id),
+    extra: CardOrigin.fromLastTap(context),
+  );
 
   void _addByHand() => context.push(AppRoutes.homeSystemsAdd);
 
@@ -63,7 +66,9 @@ class _SystemsScreenState extends ConsumerState<SystemsScreen> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => CardOriginProbe(child: _body(context));
+
+  Widget _body(BuildContext context) {
     final systems = ref.watch(systemsProvider);
     return systems.when(
       loading: () => RemindersPage(

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/motion/sheets/aurora_sheet_route.dart';
+
 import '../../../../core/theme/aurora_colors.dart';
 import '../../../../core/theme/aurora_radius.dart';
 import '../../../../core/theme/aurora_scale.dart';
@@ -17,9 +19,8 @@ abstract final class BudgetSheet {
     BuildContext context, {
     required Widget Function(BuildContext sheetContext) builder,
   }) {
-    return showModalBottomSheet<T>(
-      context: context,
-      isScrollControlled: true,
+    return showAuroraSheetRoute<T>(
+      context,
       backgroundColor: AuroraColors.paper,
       barrierColor: AuroraColors.scrim,
       shape: const RoundedRectangleBorder(borderRadius: AuroraRadius.sheetTop),

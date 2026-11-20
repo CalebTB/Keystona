@@ -46,10 +46,8 @@ class HomeEditScreen extends ConsumerWidget {
     return overview.when(
       skipLoadingOnReload: true,
       skipLoadingOnRefresh: true,
-      loading: () => _Frame(
-        onCancel: () => _leave(context),
-        child: const EditSkeleton(),
-      ),
+      loading: () =>
+          _Frame(onCancel: () => _leave(context), child: const EditSkeleton()),
       error: (error, _) => _Frame(
         onCancel: () => _leave(context),
         child: error is NoPropertyException

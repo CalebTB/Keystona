@@ -1,6 +1,7 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 
+import '../motion/sheets/aurora_dialog_route.dart';
 import '../theme/aurora_colors.dart';
 import '../theme/aurora_radius.dart';
 import '../theme/aurora_scale.dart';
@@ -73,8 +74,8 @@ class ConfirmDialog extends StatelessWidget {
     IconData? icon,
     Widget? details,
   }) {
-    return showDialog<bool>(
-      context: context,
+    return showAuroraDialog<bool>(
+      context,
       barrierColor: AuroraColors.scrim,
       builder: (_) => ConfirmDialog(
         title: title,

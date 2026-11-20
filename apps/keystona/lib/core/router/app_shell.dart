@@ -3,6 +3,8 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../motion/haptics.dart';
+import '../motion/sheets/sheet_depth.dart';
 import '../theme/aurora_colors.dart';
 import '../theme/aurora_radius.dart';
 import '../theme/aurora_scale.dart';
@@ -13,7 +15,7 @@ import '../theme/aurora_typography.dart';
 
 /// Persistent bottom-navigation shell that wraps the five primary tabs.
 ///
-/// Each tab maintains its own navigation stack via [StatefulShellRoute.indexedStack].
+/// Each tab maintains its own navigation stack via [AuroraTabStack].
 /// Tab state is preserved when switching — the user returns to where they left
 /// off in each branch.
 class AppShell extends StatelessWidget {
@@ -23,14 +25,16 @@ class AppShell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AuroraColors.paper,
-      body: navigationShell,
-      bottomNavigationBar: AppTabBar(
-        currentIndex: navigationShell.currentIndex,
-        onTap: (index) => navigationShell.goBranch(
-          index,
-          initialLocation: index == navigationShell.currentIndex,
+    return SheetDepthScaler(
+      child: Scaffold(
+        backgroundColor: AuroraColors.paper,
+        body: navigationShell,
+        bottomNavigationBar: AppTabBar(
+          currentIndex: navigationShell.currentIndex,
+          onTap: (index) => navigationShell.goBranch(
+            index,
+            initialLocation: index == navigationShell.currentIndex,
+          ),
         ),
       ),
     );
@@ -84,7 +88,10 @@ class AppTabBar extends StatelessWidget {
                   child: _TabCell(
                     item: _tabs[i],
                     active: i == currentIndex,
-                    onTap: () => onTap(i),
+                    onTap: () {
+                      if (i != currentIndex) AuroraHaptics.selection(context);
+                      onTap(i);
+                    },
                   ),
                 ),
             ],
