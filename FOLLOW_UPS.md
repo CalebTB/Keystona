@@ -206,6 +206,23 @@ Backend: migrations `20261118120000-120300`, `120500` applied (subscription colu
 
 Pre-flight done (`design/SPRINT8_PREFLIGHT.md`, decisions D1-D22 unanswered); nothing built. Caleb parked it for lack of time. Needs Firebase setup by Caleb (project, APNs key, FCM service account secret, Android icon). Until then: no inbox (the bell opens a placeholder), overdue status never written, `profiles.timezone` never written, the day-27 trial reminder promised on the paywall is not sent.
 
+## Sprint 9 (Home History Report), built 2026-11-19
+
+Ships at launch, Premium (Caleb, 2026-11-18). Migrations `20261119120000-120200` applied (home_reports, report_rate_limits, `reports` bucket, builders, publish/attach/update/revoke RPCs, service-role lookups). Pre-flight and decisions: `design/SPRINT9_PREFLIGHT.md`.
+
+- [x] SQL test `supabase/tests/sprint9_reports_test.sql` PASS (2026-11-19, run from the terminal CLI: the VS Code extension silently declines the Supabase MCP's confirmation for SQL with DELETE/DROP).
+- [x] Edge Function `r` deployed (v1, verify_jwt false, trimmed `_shared/sentry.ts`). Smoke-tested: unknown token / code 404, POST 405. A real link still needs an end-to-end check from the app.
+- [x] `export-user-data` redeployed (v3) with `home_reports`; uid-prefix filter kept.
+- [ ] Domain: links use `<SUPABASE_URL>/functions/v1/r/<token>` until `keystona.app` + a web viewer or Supabase custom domain (deferred setup; change `AppConfig.reportBaseUrl`).
+- [ ] PDF uses built-in Helvetica; Inter TTFs not available offline. Add them under `assets/fonts/pdf/` and swap in `PdfKit.loadFonts()`.
+- [ ] `image` pinned `>=4.4.0 <4.5.0` in pubspec (image 4.11 needs archive >= 4.0.10; pdf 3.12 caps archive at 4.0.9; newer pdf/printing need Dart 3.12). Lift when the SDK moves up.
+- [ ] Preview has no QR / verify code until published; "Add them to the end" lists documents instead of rasterising them (ZIP carries originals); flowing sections can exceed the builder's page count.
+- [ ] ProjectShare "already in your report" sentence needs the report's project ids on the active-report row (config not returned); invented note used. Free users can share the before/after image (only the link is Premium); decide.
+- [ ] "Add receipt" from the builder opens a blank document upload (no prefill).
+- [ ] Transferable warranty / coverage columns and a real home inventory are later work (D10, D11).
+- [ ] Invented copy to review: `report_copy`, `report_builder_copy`, `report_share_copy`, `report_pdf_copy`, `project_share_copy`, `project_page_copy`.
+- [ ] Not verified on a device, against the PNGs, or by opening a real link in a phone browser.
+
 ## Copy to review
 
 The agents wrote copy where the kit had none. Review in one pass: documents (`docs_copy.dart`, `categories_copy.dart`), tasks (`tasks_copy.dart`, `task_form_copy.dart`, `reminders_copy.dart`), auth (`auth_copy.dart`), onboarding, and error/empty/snackbar strings generally.
