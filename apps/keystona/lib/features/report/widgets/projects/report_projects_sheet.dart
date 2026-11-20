@@ -51,7 +51,8 @@ class ReportProjectsSheet extends ConsumerStatefulWidget {
       height: AuroraSheetHeight.extra,
       onConfirm: () {
         onDone(selection.value.ids.toList(), selection.value.inProgress);
-        Navigator.of(context).pop();
+        // The sheet sits on the root navigator, above the tab shell.
+        Navigator.of(context, rootNavigator: true).pop();
       },
       child: ReportProjectsSheet(propertyId: propertyId, selection: selection),
     ).whenComplete(selection.dispose);

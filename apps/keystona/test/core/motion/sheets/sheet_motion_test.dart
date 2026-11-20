@@ -125,46 +125,65 @@ void main() {
     expect(SheetDepth.progress.value, 0);
   });
 
-  testWidgets('a sheet on a nested navigator gets the timing but no sink', (
-    tester,
-  ) async {
-    await tester.pumpWidget(
-      motionApp(
-        SizedBox(
-          width: 300,
-          height: 300,
-          child: Navigator(
-            onGenerateRoute: (_) => MaterialPageRoute<void>(
-              builder: (_) => Builder(
-                builder: (context) => TextButton(
-                  key: _openButton,
-                  onPressed: () => unawaited(
-                    AuroraSheet.showAuto<void>(
-                      context,
-                      child: const SizedBox(key: _sheetBody, height: 120),
+  testWidgets(
+    'a sheet opened inside a tab navigator goes above it and sinks the page',
+    (tester) async {
+      final nestedKey = GlobalKey<NavigatorState>();
+      await tester.pumpWidget(
+        motionApp(
+          SizedBox(
+            width: 300,
+            height: 300,
+            child: Navigator(
+              key: nestedKey,
+              onGenerateRoute: (_) => MaterialPageRoute<void>(
+                builder: (_) => Builder(
+                  builder: (context) => TextButton(
+                    key: _openButton,
+                    onPressed: () => unawaited(
+                      AuroraSheet.showAuto<void>(
+                        context,
+                        child: const SizedBox(key: _sheetBody, height: 120),
+                      ),
                     ),
+                    child: const Text('open'),
                   ),
-                  child: const Text('open'),
                 ),
               ),
             ),
           ),
         ),
-      ),
-    );
-    await tester.tap(find.byKey(_openButton));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 210));
-    final route = ModalRoute.of(tester.element(find.byKey(_sheetBody)))!;
-    expect(route.animation!.value, closeTo(0.5, 0.05));
-    expect(SheetDepth.progress.value, 0);
-    await tester.pumpAndSettle();
-    expect(SheetDepth.progress.value, 0);
-    // Dismissed with the sheet's own context: only the sheet goes.
-    Navigator.of(tester.element(find.byKey(_sheetBody))).pop();
-    await tester.pumpAndSettle();
-    expect(find.byKey(_openButton), findsOneWidget);
-  });
+      );
+      await tester.tap(find.byKey(_openButton));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 210));
+      final sheetContext = tester.element(find.byKey(_sheetBody));
+      // The sheet lives on the root navigator, not the tab's nested one.
+      expect(
+        identical(
+          Navigator.of(sheetContext),
+          Navigator.of(sheetContext, rootNavigator: true),
+        ),
+        isTrue,
+      );
+      expect(nestedKey.currentState!.canPop(), isFalse);
+      final route = ModalRoute.of(sheetContext)!;
+      expect(route.animation!.value, closeTo(0.5, 0.05));
+      expect(SheetDepth.progress.value, greaterThan(0));
+      await tester.pumpAndSettle();
+      expect(SheetDepth.progress.value, 1);
+      // Closed from the opener's side with the root navigator: only the sheet
+      // goes, and the tab's page stays.
+      Navigator.of(
+        tester.element(find.byKey(_openButton)),
+        rootNavigator: true,
+      ).pop();
+      await tester.pumpAndSettle();
+      expect(find.byKey(_openButton), findsOneWidget);
+      expect(find.byKey(_sheetBody), findsNothing);
+      expect(SheetDepth.progress.value, 0);
+    },
+  );
 
   testWidgets('a route removed abruptly resets the depth to 0', (tester) async {
     await pumpApp(tester);

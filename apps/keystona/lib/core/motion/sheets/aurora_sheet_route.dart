@@ -22,11 +22,10 @@ enum SheetMotion {
 /// release velocity (`AnimationController.fling`).
 ///
 /// The sheet stays on the opener's navigator, so every existing caller keeps
-/// dismissing it the way it does today. The page behind sinks only when that
-/// navigator is the root one (the sheet is then above the tab shell and the
-/// sink scales the page, not the sheet). A sheet on a nested tab navigator
-/// sits inside the scaled subtree, so it gets the timing but no sink.
-/// Dismiss with the SHEET's own context.
+/// dismissing it the way it does today. Sheets open on the root navigator,
+/// above the tab shell, so the page behind (tab bar included) sinks while the
+/// sheet stays full size. Dismiss with the SHEET's own context, or with
+/// `Navigator.of(context, rootNavigator: true)` from the opener.
 Future<T?> showAuroraSheetRoute<T>(
   BuildContext context, {
   required WidgetBuilder builder,
@@ -37,11 +36,9 @@ Future<T?> showAuroraSheetRoute<T>(
   bool isDismissible = true,
   bool enableDrag = true,
 }) {
-  final navigator = Navigator.of(context);
-  final aboveShell = identical(
-    navigator,
-    Navigator.of(context, rootNavigator: true),
-  );
+  // Every sheet opens on the root navigator, above the tab shell, so the
+  // sink scales the page behind and never the sheet itself.
+  final navigator = Navigator.of(context, rootNavigator: true);
   final localizations = MaterialLocalizations.of(context);
   final motion = AuroraMotion.of(context);
   final mode =
@@ -58,7 +55,7 @@ Future<T?> showAuroraSheetRoute<T>(
         to: navigator.context,
       ),
       sheetMotion: mode,
-      sinksPage: aboveShell,
+      sinksPage: true,
       label: localizations.scrimLabel,
       backgroundColor: backgroundColor,
       scrim: barrierColor,

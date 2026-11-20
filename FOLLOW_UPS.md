@@ -255,6 +255,12 @@ Ships at launch, Premium (Caleb, 2026-11-18). Migrations `20261119120000-120200`
 - [ ] Invented copy to review: `report_copy`, `report_builder_copy`, `report_share_copy`, `report_pdf_copy`, `project_share_copy`, `project_page_copy`.
 - [ ] Not verified on a device, against the PNGs, or by opening a real link in a phone browser.
 
+## Motion P1 (navigation), built 2026-11-20 — for P11
+
+- [ ] **Sheet drag release uses Flutter's spring.** `AuroraSheetRoute` settles a released drag with `AnimationController.fling` (velocity-seeded, Flutter's own spring) and a short snap-back with a timed `forward()`. Wire `AuroraMotion.spring` there (spec O4).
+- [ ] **Card passes its own position (B2).** `CardOrigin.fromLastTap` hit-tests the last pointer-down to find the tapped card (the cards only pass an id). Have the shared card widgets report their own `Rect` instead, which can't guess wrong while a list is still scrolling. Needs OK (shared widgets).
+- [x] **Sheets above the tab bar.** `AuroraSheet` opens on the root navigator so the page behind sinks on every screen; `category_picker_sheet` and `report_projects_sheet` close via the root navigator (Caleb, 2026-11-20).
+
 ## Motion P0 (foundation), built 2026-11-20
 
 - [ ] **Remote motion flags.** `MotionFlags` (`lib/core/motion/motion_flags.dart`) has only the local all-on default. When a remote flag source exists, implement the interface and override `motionFlagsProvider`; P11 reviews the defaults. If flags are unreachable, animations stay on.

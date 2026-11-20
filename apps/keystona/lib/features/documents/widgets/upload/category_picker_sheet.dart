@@ -42,7 +42,8 @@ abstract final class CategoryPickerSheet {
         for (final c in categories) {
           if (c.id == selection.value) chosen = c;
         }
-        Navigator.of(context).pop(chosen);
+        // The sheet sits on the root navigator, above the tab shell.
+        Navigator.of(context, rootNavigator: true).pop(chosen);
       },
       child: _CategoryPickerBody(selection: selection),
     ).whenComplete(selection.dispose);
