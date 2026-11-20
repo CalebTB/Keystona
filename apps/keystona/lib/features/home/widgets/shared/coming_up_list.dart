@@ -13,7 +13,7 @@ import '../../models/home_task.dart';
 import '../../services/home_format.dart';
 
 /// Coming up rows (a task, its mono meta and its date), then either "See all
-/// N tasks" or, while setting up, a note. Today's row has the navy outline
+/// N tasks" or, while setting up, a note. Today's row has the ink outline
 /// and a TODAY pill.
 class ComingUpList extends StatelessWidget {
   const ComingUpList({

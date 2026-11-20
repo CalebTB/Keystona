@@ -1,9 +1,9 @@
 ---
 name: code-review
-description: Use this skill whenever reviewing Flutter/Dart code, Supabase queries, Edge Functions, or any code submitted by an agent for the HomeTrack (Keystona) app. Trigger when the user says 'review this code', 'check this feature', 'is this ready to merge', 'audit this PR', 'review agent output', 'code review', or when evaluating any code against project standards. Also trigger when looking at existing code to assess quality, find bugs, or suggest improvements. This skill provides a comprehensive checklist covering performance, platform compliance, security, error handling, and code conventions.
+description: Use this skill whenever reviewing Flutter/Dart code, Supabase queries, Edge Functions, or any code submitted by an agent for the Keystona app. Trigger when the user says 'review this code', 'check this feature', 'is this ready to merge', 'audit this PR', 'review agent output', 'code review', or when evaluating any code against project standards. Also trigger when looking at existing code to assess quality, find bugs, or suggest improvements. This skill provides a comprehensive checklist covering performance, platform compliance, security, error handling, and code conventions.
 ---
 
-# Code Review Skill — HomeTrack (Keystona)
+# Code Review Skill — Keystona
 
 ## Review Process
 
@@ -12,23 +12,25 @@ When reviewing code, run through these checklists in order. Flag issues as:
 - 🟡 **Warning** — Should fix. Performance impact, UX issue, or convention violation.
 - 🟢 **Suggestion** — Nice to have. Cleaner code, better pattern, minor improvement.
 
-## Checklist 1: Platform Compliance (App Store Rejection Risk)
+## Checklist 1: Aurora & Platform Compliance
+
+Aurora is one custom look on both platforms, built from the kit in `design/` (PNG wins over written rules). See `CLAUDE.md` (Design source of truth) and `docs/design/README.md`.
 
 | Check | What to Look For | Severity |
 |-------|-----------------|----------|
-| Date pickers | `CupertinoDatePicker` on iOS, never `showDatePicker` on iOS | 🔴 Blocker |
-| Alert dialogs | `CupertinoAlertDialog` on iOS, never `AlertDialog` on iOS | 🔴 Blocker |
-| Action sheets | `CupertinoActionSheet` on iOS, never bare `ModalBottomSheet` for pickers | 🔴 Blocker |
-| Spinners | `.adaptive()` constructor used | 🟡 Warning |
-| Switches | `Switch.adaptive()` used | 🟡 Warning |
-| FAB on iOS | No `FloatingActionButton` on iOS — use nav bar button | 🔴 Blocker |
-| Back gesture | `CupertinoPageRoute` on iOS (not `MaterialPageRoute`) | 🔴 Blocker |
-| Large titles | List screens use `CupertinoSliverNavigationBar` on iOS | 🟡 Warning |
-| Touch feedback | `GestureDetector` on iOS (no ripple), `InkWell` on Android | 🟡 Warning |
-| Safe area | All screens wrapped in `SafeArea` or `AppScaffold` | 🔴 Blocker |
-| Pull-to-refresh | `CupertinoSliverRefreshControl` on iOS | 🟡 Warning |
+| Matches the kit | Layout, copy, states and links match `design/screens/*.png` and `design/source/*.dc.html` | 🔴 Blocker |
+| Hard-coded values | Colors, sizes, radii, durations, opacities or fixed widths/heights in feature code instead of `aurora_*.dart` tokens read through `context.aurora`; run `tool/check_hardcoded.sh <paths>` | 🔴 Blocker |
+| Platform branching | `Platform.isIOS`, `defaultTargetPlatform` or Cupertino-vs-Material branches in feature code | 🔴 Blocker |
+| Shared widgets | Kit components rebuilt locally instead of `lib/core/widgets/aurora/` (new core widgets need Caleb's OK) | 🟡 Warning |
+| Touch feedback | Material ripple (`InkWell`) instead of `AuroraPressable` | 🟡 Warning |
+| Touch targets | Interactive element under 44 pt | 🔴 Blocker |
+| Color roles | More than one coral surface; coral used for save (cobalt); status color without words; tinted fills | 🟡 Warning |
+| Task rows | ⋯ buttons on task rows instead of long-press | 🟡 Warning |
+| Sheet dismissal | `Navigator.of(context, rootNavigator: true).pop()` on an `AuroraSheet` / `showModalBottomSheet` (pops the router's last page) | 🔴 Blocker |
+| Safe area | Content under the notch, home indicator or Android gesture bar | 🔴 Blocker |
+| Native pickers | Native pickers only where the kit draws them; `TextField` in a Cupertino popup wrapped in `Material(type: transparency)` | 🟡 Warning |
 
-**Quick test:** Search for `Platform.isIOS` — if there are direct platform checks in feature code (not in adaptive helpers), flag them. Agents should use pre-built adaptive widgets.
+**Quick test:** run `tool/check_hardcoded.sh` and `tool/check_state_leaks.sh` on the changed paths, and grep for `Platform.isIOS` and `InkWell` in feature code.
 
 ## Checklist 2: Performance
 
@@ -91,8 +93,8 @@ When reviewing code, run through these checklists in order. Flag issues as:
 
 | Check | What to Look For | Severity |
 |-------|-----------------|----------|
-| Acceptance criteria | All boxes from Sprint Plan chunk checked | 🔴 Blocker |
-| Edge cases | All edge cases from Error Handling Guide Section 14.X handled | 🟡 Warning |
+| Acceptance criteria | Every commit line for the sprint in `design/BUILD_ORDER.md` done, and the kit screens' states built | 🔴 Blocker |
+| Edge cases | All edge cases from `docs/engineering/error-handling.md` §14 for the feature handled | 🟡 Warning |
 | Routes provided | Agent delivered list of routes to add to router | 🟡 Warning |
 | Shared code flagged | Agent documented any shared code they needed or created | 🟡 Warning |
 | Widget tests | At minimum: list screen, detail screen, create form | 🟡 Warning |
@@ -130,7 +132,7 @@ After reviewing, provide a summary:
 ## Common Patterns to Watch For
 
 ### The "It Works But..." Pattern
-Code that functions but violates project conventions. Example: Material date picker on iOS that works fine but will get rejected by Apple.
+Code that functions but violates project conventions. Example: a screen that works but hard-codes a padding, or draws its own button instead of `AuroraButton`.
 
 ### The "Forgot the Edge Case" Pattern
 Happy path works, but what happens when: the list is empty, the network is down, the user is on free tier, the file is too large, the data was deleted by another device?

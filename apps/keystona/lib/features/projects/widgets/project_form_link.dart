@@ -11,7 +11,7 @@ import '../../../core/widgets/aurora/aurora_pressable.dart';
 import '../projects_copy.dart';
 import 'project_dashed_border.dart';
 
-/// "LINK IT TO": the linked system or appliance as a navy chip, and a dashed
+/// "LINK IT TO": the linked system or appliance as an ink chip, and a dashed
 /// chip that opens the picker.
 class ProjectFormLink extends StatelessWidget {
   const ProjectFormLink({super.key, required this.onPick, this.label});

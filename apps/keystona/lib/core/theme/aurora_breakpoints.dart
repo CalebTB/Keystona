@@ -2,9 +2,8 @@ import 'package:flutter/widgets.dart';
 
 /// Aurora Design System v2.0 — responsive device classes.
 ///
-/// The design docs specify sheet heights as a percentage of screen height
-/// (`Keystona_Aurora_Component_Library.md` §3.3) but never defined device
-/// classes. These are the project's breakpoints; add new responsive tokens
+/// The Aurora kit sizes sheets as a share of the screen height but never
+/// defines device classes. These are the project's breakpoints; add new responsive tokens
 /// here rather than reaching for raw `MediaQuery` width checks in features.
 enum AuroraDeviceClass {
   /// < 390pt — iPhone SE / 13 mini. Tighter radii, slightly taller sheets.

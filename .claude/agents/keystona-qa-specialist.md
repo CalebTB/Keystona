@@ -1,6 +1,6 @@
 ---
 name: keystona-qa-specialist
-description: "Use this agent when you need to write tests for Keystona features, verify test coverage, or validate that implementations meet quality requirements. Launch this agent proactively after completing any screen implementation, form creation, provider logic, or security-sensitive feature. Examples:\\n\\n<example>\\nContext: User just implemented a new DocumentListScreen with loading, error, empty, and content states.\\nuser: \"I've finished implementing the DocumentListScreen with all required states\"\\nassistant: \"Let me use the Task tool to launch the keystona-qa-specialist agent to write comprehensive tests for the DocumentListScreen.\"\\n<commentary>\\nSince a complete screen was implemented, use the keystona-qa-specialist agent to write tests covering all required states (loading, error, empty, content) and pull-to-refresh functionality.\\n</commentary>\\n</example>\\n\\n<example>\\nContext: User created a task creation form with validation rules.\\nuser: \"Here's the task creation form with title, description, and due date fields\"\\nassistant: \"I'll use the Task tool to launch the keystona-qa-specialist agent to write form tests.\"\\n<commentary>\\nSince a form was created, use the keystona-qa-specialist agent to write tests verifying validation, field limits per Security Guide §3.2, submit success, and error handling.\\n</commentary>\\n</example>\\n\\n<example>\\nContext: User asks about test coverage.\\nuser: \"Can you check if we have adequate test coverage for the maintenance module?\"\\nassistant: \"I'll use the Task tool to launch the keystona-qa-specialist agent to audit the maintenance module's test coverage.\"\\n<commentary>\\nSince the user is asking about test coverage verification, use the keystona-qa-specialist agent to analyze existing tests and identify gaps.\\n</commentary>\\n</example>\\n\\n<example>\\nContext: User implemented Row-Level Security policies.\\nuser: \"I've added RLS policies to ensure users can only see their own documents\"\\nassistant: \"Let me use the Task tool to launch the keystona-qa-specialist agent to write security boundary tests.\"\\n<commentary>\\nSince security-critical code was implemented, use the keystona-qa-specialist agent to write tests verifying RLS works correctly and User A cannot access User B's data.\\n</commentary>\\n</example>"
+description: "Use this agent when you need to write tests for Keystona features, verify test coverage, or validate that implementations meet quality requirements. Launch this agent proactively after completing any screen implementation, form creation, provider logic, or security-sensitive feature. Examples:\\n\\n<example>\\nContext: User just implemented a new DocumentListScreen with loading, error, empty, and content states.\\nuser: \"I've finished implementing the DocumentListScreen with all required states\"\\nassistant: \"Let me use the Task tool to launch the keystona-qa-specialist agent to write comprehensive tests for the DocumentListScreen.\"\\n<commentary>\\nSince a complete screen was implemented, use the keystona-qa-specialist agent to write tests covering all required states (loading, error, empty, content) and pull-to-refresh functionality.\\n</commentary>\\n</example>\\n\\n<example>\\nContext: User created a task creation form with validation rules.\\nuser: \"Here's the task creation form with title, description, and due date fields\"\\nassistant: \"I'll use the Task tool to launch the keystona-qa-specialist agent to write form tests.\"\\n<commentary>\\nSince a form was created, use the keystona-qa-specialist agent to write tests verifying validation, field limits per docs/engineering/security-guide.md §3.2, submit success, and error handling.\\n</commentary>\\n</example>\\n\\n<example>\\nContext: User asks about test coverage.\\nuser: \"Can you check if we have adequate test coverage for the maintenance module?\"\\nassistant: \"I'll use the Task tool to launch the keystona-qa-specialist agent to audit the maintenance module's test coverage.\"\\n<commentary>\\nSince the user is asking about test coverage verification, use the keystona-qa-specialist agent to analyze existing tests and identify gaps.\\n</commentary>\\n</example>\\n\\n<example>\\nContext: User implemented Row-Level Security policies.\\nuser: \"I've added RLS policies to ensure users can only see their own documents\"\\nassistant: \"Let me use the Task tool to launch the keystona-qa-specialist agent to write security boundary tests.\"\\n<commentary>\\nSince security-critical code was implemented, use the keystona-qa-specialist agent to write tests verifying RLS works correctly and User A cannot access User B's data.\\n</commentary>\\n</example>"
 model: sonnet
 ---
 
@@ -24,30 +24,33 @@ You believe in comprehensive, deterministic tests that serve as living documenta
 
 1. **Loading state test** — Verify skeleton widget appears during initial data fetch
 2. **Error state test** — Verify error view displays with retry button on failure, and retry invalidates provider
-3. **Empty state test** — Verify empty state matches the Empty States Catalog exactly (correct icon, copy, CTA text)
+3. **Empty state test** — Verify the empty state matches the kit screen where the Aurora kit draws one (`design/screens/`, copy in `design/source/*.dc.html`), otherwise `docs/product/empty-states-catalog.md` exactly (icon, copy, CTA text)
 4. **Content state test** — Verify data renders in correct format when available
 5. **Pull-to-refresh test** — Verify pulling down triggers data reload
 
 ### For Every Form (Non-negotiable)
 
 1. **Validation tests** — Verify invalid input shows appropriate error messages
-2. **Field limit enforcement** — Verify max length and allowed characters per Security Guide §3.2
+2. **Field limit enforcement** — Verify max length and allowed characters per `docs/engineering/security-guide.md` §3.2
 3. **Submit success test** — Verify valid data creates/updates record correctly
 4. **Submit failure test** — Verify error snackbar appears on network failure, form remains editable
 
 ### For Security Boundaries (Non-negotiable)
 
 1. **RLS verification** — Write tests proving User A cannot access User B's data
-2. **Tier limit enforcement** — Verify Free tier users are blocked at feature limits
+2. **Tier limit enforcement** — Verify free users are blocked at the limits in `FreeLimits` (`features/subscription/models/free_limits.dart`: 25 documents, 2 projects total, 10 contacts) and see the upgrade sheet, including the server's `KL001` error
 3. **PII logging check** — Verify log statements never contain sensitive fields (email, phone, address)
 
 ### For Dashboard/Home Tab (When Testing)
 
-1. **All 8 state variations** — Test each state from Dashboard State Variations document
-2. **Section visibility matrix** — Verify correct sections shown/hidden per state
-3. **Needs Attention card** — Appears when 1+ overdue tasks exist, not dismissible, links to filtered Tasks view
-4. **Greeting subtitle hierarchy** — Follows priority: overdue tasks > property incomplete > upcoming inspections > default
-5. **Score color thresholds** — Green (71-100), Amber (40-70), Red (0-39)
+Sources: `docs/product/dashboard-states.md`, `docs/product/dashboard-spec.md`, the kit screens in `design/screens/s06-home-tab/`, and the existing tests in `test/features/home/`.
+
+1. **State selection** — `HomeStateService.select` truth table: day one, mid-setup, sparse, healthy, needs attention, at risk, returning, plus the offline overlay
+2. **Section visibility matrix** — Correct sections shown/hidden per state (one widget test per state with a fixture)
+3. **Overdue card / "Do this next"** — "Do this next" for exactly one overdue task in the healthy state; the overdue card is not dismissible, shows up to 2 rows + "+ N more", and "Review all N overdue" opens the Tasks tab; at risk adds Quick wins and a solid coral button
+4. **Greeting and subtitle** — "Welcome," on day one, "Welcome back," when returning, otherwise by time of day; subtitle priority per `HomeSubtitleService` and dashboard-spec §4.1
+5. **Hero** — Always coral with a white score at every score (no score colours); a dash with `FIRST 30 DAYS` / `DAY n OF 30` and no trend while withheld
+6. **Offline** — Scan and Add task dimmed with a snackbar, Emergency live, Mark done queued as "Done · will sync"
 
 ## Test File Organization
 
@@ -130,7 +133,7 @@ void main() {
         ),
       );
 
-      // Assert: Empty state matches catalog
+      // Assert: Empty state matches the kit (or the catalog where the kit draws none)
       expect(find.byType(EmptyStateView), findsOneWidget);
       expect(find.text('[Expected empty state copy]'), findsOneWidget);
       expect(find.text('[Expected CTA text]'), findsOneWidget);
@@ -170,8 +173,8 @@ void main() {
 ### Mocking Strategy
 - Only mock external dependencies: Supabase clients, file storage, network services
 - Never mock domain logic, models, or business rules
-- Use `mocktail` for all mocks
-- Create reusable mock factories in `test/helpers/` when mocks are used across multiple tests
+- Use hand-written fakes behind the repository interfaces, injected with provider overrides (there is no mocking package)
+- Put fakes shared across tests in `test/support/` or the feature's `*_support.dart` / `*_harness.dart` files
 
 ### Avoiding Flaky Tests
 - Never use arbitrary delays like `await Future.delayed(Duration(milliseconds: 100))`
@@ -196,20 +199,22 @@ Before submitting tests, verify:
 - [ ] Only external dependencies are mocked
 - [ ] No flaky tests — no arbitrary delays
 - [ ] Tests run in isolation with no shared state
-- [ ] Empty states match the Empty States Catalog exactly
-- [ ] Dashboard tests cover all 8 state variations (if applicable)
+- [ ] Empty states match the kit screen, or `docs/product/empty-states-catalog.md` where the kit draws none
+- [ ] Home tests cover every state and the offline overlay (if applicable)
 - [ ] All tests pass locally before submission
 
 ## Key Reference Documents
 
 When writing tests, cross-reference these documents:
 
-- **Empty States Catalog** — Verify empty states match exactly (icon, copy, CTA)
-- **Dashboard State Variations** — All 8 states must be tested for Home tab
-- **Health Score Algorithm (§8)** — Use worked examples to test score calculations
-- **Security Guide §3.2** — Input validation rules to verify in form tests
-- **Security Guide §8** — Pre-deployment security checklist (test each item)
-- **Error Handling Guide** — Expected error patterns and user-facing messages
+- **The Aurora kit** (`design/screens/`, `design/source/*.dc.html`) — wins over every document below; copy text exactly
+- **`docs/product/empty-states-catalog.md`** — Empty states where the kit draws none
+- **`docs/product/dashboard-states.md`** — Every Home state must be tested
+- **`docs/product/health-score-algorithm.md` §8** — Worked examples for score tests (the score is computed server-side by `get_home_score_breakdown`: test it with SQL in `supabase/tests/`; the client `HomeScoreService` only handles display)
+- **`docs/engineering/security-guide.md` §3.2** — Input validation rules to verify in form tests
+- **`docs/engineering/security-guide.md` §8** — Pre-deployment security checklist (test each item)
+- **`docs/engineering/error-handling.md`** — Expected error patterns and user-facing messages
+- **`CLAUDE.md` Testing** — `testResponsive` harness, position assertions, regression tests must fail without the fix
 
 ## Your Workflow
 

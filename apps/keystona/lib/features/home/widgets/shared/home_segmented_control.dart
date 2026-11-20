@@ -8,7 +8,7 @@ import '../../../../core/theme/aurora_sizes.dart';
 import '../../../../core/theme/aurora_spacing.dart';
 import '../../../../core/widgets/aurora/aurora_pressable.dart';
 
-/// Pill segmented control of the This week panel (navy selected segment).
+/// Pill segmented control of the This week panel (ink selected segment).
 /// Same look as the Projects one; kept in Home so the feature has no
 /// cross-feature widget dependency.
 class HomeSegmentedControl extends StatelessWidget {

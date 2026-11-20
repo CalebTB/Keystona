@@ -12,8 +12,7 @@ import 'aurora_pressable.dart';
 
 /// Target sheet height as a fraction of screen height.
 ///
-/// Values from `Keystona_Aurora_Component_Library.md` §3.3. Pick by use case
-/// per §3.1: source pickers [compact], date/share [medium], most sub-forms
+/// Pick by use case: source pickers [compact], date/share [medium], most sub-forms
 /// [tall], photo-grid sub-forms [extra]. [full] is a last resort — push a
 /// full screen instead.
 enum AuroraSheetHeight {
@@ -61,9 +60,8 @@ class AuroraSheetAction {
 
 /// Bottom sheet following Aurora Design System v2.0.
 ///
-/// Implements the anatomy in `Keystona_Aurora_Component_Library.md` §3.2
-/// (drag handle, title row, divider, body padding), the height tokens in
-/// §3.3, and the widget contract in §3.7.
+/// Anatomy as drawn in the kit's sheets: drag handle, title row, divider,
+/// body padding, with the [AuroraSheetHeight] tokens.
 ///
 /// Prefer this over calling `showModalBottomSheet` directly — the sheet's
 /// corner radius, backdrop, handle and padding are all resolved here, so

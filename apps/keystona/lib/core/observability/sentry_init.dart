@@ -6,7 +6,7 @@ import 'pii_scrubber.dart';
 
 /// Sentry initialization for Keystona.
 ///
-/// Implements `HomeTrack_Security_Guide.md` §5.4 and the three hard
+/// Implements `docs/engineering/security-guide.md` §5.4 and the three hard
 /// requirements in the §8 PR checklist: `sendDefaultPii` false,
 /// `attachScreenshot` false, `attachViewHierarchy` false.
 ///

@@ -27,7 +27,7 @@ Analyze the changes and output learnings in this exact format:
 ## What Was Done
 [1-2 sentence summary]
 
-## Patterns (copy to CLAUDE.md if new)
+## Patterns (add to CLAUDE.md or flutter-patterns.md if new)
 - **[Pattern Name]**: [Brief description] → See `[file path]`
 
 ## Decisions (document rationale)
@@ -44,26 +44,31 @@ Analyze the changes and output learnings in this exact format:
 
 ### 3. Update CLAUDE.md Automatically
 
-Read CLAUDE.md and append learnings to the appropriate sections:
+Learnings go in two places. Keep `CLAUDE.md` short; it is loaded every session.
 
-1. Read the current CLAUDE.md file
-2. For each pattern found, append to the `## Patterns` section:
+- **Short rules** (one line that every session must follow): append to the matching `CLAUDE.md` section (`Architecture`, `Router`, `Navigation, sheets and layout pitfalls`, `Supabase`, `Security`, `Testing`). Merge with an existing line instead of adding a near-duplicate.
+- **Longer patterns, decisions and lessons**: append one line each to the matching group in `docs/engineering/flutter-patterns.md` (Riverpod; Freezed, JSON and models; Supabase; Edge Functions; Navigation and sheets; Layout and widgets; Dart, lints and tooling). Cite a file path only if it exists in `apps/keystona/lib`.
+- **Open items** (unbuilt work, unanswered decisions): `FOLLOW_UPS.md`, not either file.
+- Never add Navy/Gold, `AppColors` or Cupertino-vs-Material guidance; Aurora (`design/`) is the source of truth.
+
+1. Read the current `CLAUDE.md` and `docs/engineering/flutter-patterns.md`
+2. For each pattern found, add it (short rule to `CLAUDE.md`, otherwise to `flutter-patterns.md`):
    ```
    - **[Pattern Name]**: [Brief description] → See `[file path]`
    ```
-3. For each decision made, append to the `## Decisions` section:
+3. For each decision made, add it the same way:
    ```
    - **[Decision]**: Chose [X] over [Y] because [reason]
    ```
-4. For each lesson learned, append to the `## Lessons` section:
+4. For each lesson learned, add it the same way:
    ```
    - **[Issue]**: [What happened] → [How to prevent]
    ```
 
-After updating CLAUDE.md, show the user what was added:
+After updating, show the user what was added and where:
 
 ```markdown
-✅ Updated CLAUDE.md with:
+✅ Updated CLAUDE.md / docs/engineering/flutter-patterns.md with:
 - [X] patterns
 - [Y] decisions
 - [Z] lessons

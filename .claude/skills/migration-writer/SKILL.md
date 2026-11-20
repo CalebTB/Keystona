@@ -1,22 +1,20 @@
 ---
 name: migration-writer
-description: Use this skill whenever creating, modifying, or reviewing database migrations for the HomeTrack (Keystona) app. Trigger when the user says 'add a table', 'new migration', 'schema change', 'add a column', 'database change', 'update the schema', 'create migration', 'add an index', 'RLS policy', or anything involving PostgreSQL DDL, table creation, enum additions, or database structure changes. Also trigger when reviewing existing migrations for correctness. This skill ensures all migrations follow the exact patterns established in the existing 11 migrations — UUID primary keys, audit columns, soft deletes, RLS policies, indexes, triggers, and rollback scripts.
+description: Use this skill whenever creating, modifying, or reviewing database migrations for the Keystona app. Trigger when the user says 'add a table', 'new migration', 'schema change', 'add a column', 'database change', 'update the schema', 'create migration', 'add an index', 'RLS policy', or anything involving PostgreSQL DDL, table creation, enum additions, or database structure changes. Also trigger when reviewing existing migrations for correctness. This skill ensures all migrations follow the exact patterns established in the existing migrations — UUID primary keys, audit columns, soft deletes, RLS policies, indexes, triggers, and rollback scripts.
 ---
 
-# Migration Writer Skill — HomeTrack (Keystona)
+# Migration Writer Skill — Keystona
 
 ## Core Rules
 
 1. **All migrations require integrator approval.** Never create a migration without the user confirming.
 2. **Migrations are sequential, never parallel.** Number them in order after the last existing migration.
 3. **Every migration has a rollback script.** Always provide the corresponding DROP/ALTER statements.
-4. **Test locally first.** `supabase db reset` must run cleanly with the new migration.
+4. **Test it.** Every migration gets an SQL test in `supabase/tests/` (BEGIN ... ROLLBACK, safe against any database). After applying, run the Supabase advisors. (A local `supabase db reset` cannot rebuild everything yet: see `FOLLOW_UPS.md`.)
 
 ## Current State
 
-**11 migrations exist** (001–011) creating **27 tables** across 6 storage buckets. See the Database Schema doc for the complete reference.
-
-**Next migration number:** 012
+Migrations live in `supabase/migrations/`, named by timestamp: `YYYYMMDDHHMMSS_{descriptive_name}.sql` (the first eleven were numbered 001–011; newer ones look like `20261119120200_sprint9_report_rpcs.sql`). The next file takes a timestamp after the newest one: `ls supabase/migrations | tail -1`. The original design is in `docs/engineering/database-schema.md`; the live database is the truth, so check `information_schema` before writing.
 
 ## Table Template
 
@@ -24,7 +22,7 @@ Every new user-data table follows this exact pattern:
 
 ```sql
 -- ============================================================
--- Migration 0XX: {Feature Name}
+-- Migration {timestamp}: {Feature Name}
 -- {Brief description of what this migration adds}
 -- ============================================================
 
@@ -115,7 +113,7 @@ CREATE TYPE budget_category AS ENUM ('materials', 'labor', 'permits', 'fixtures'
 
 ```sql
 -- ============================================================
--- Migration 0XX: Add {column} to {table}
+-- Migration {timestamp}: Add {column} to {table}
 -- ============================================================
 
 ALTER TABLE {table_name}
@@ -190,7 +188,7 @@ Every migration gets a corresponding rollback:
 
 ```sql
 -- ============================================================
--- Rollback 0XX: {Feature Name}
+-- Rollback {timestamp}: {Feature Name}
 -- ============================================================
 
 -- Drop indexes first
@@ -234,14 +232,15 @@ INSERT INTO {table_name} ({columns}) VALUES
 
 ## Checklist Before Submitting a Migration
 
-- [ ] Migration number is sequential (after last existing: currently 011)
-- [ ] File named: `supabase/migrations/0XX_{descriptive_name}.sql`
+- [ ] Migration timestamp is after the newest existing file
+- [ ] File named: `supabase/migrations/YYYYMMDDHHMMSS_{descriptive_name}.sql`
 - [ ] All tables have: UUID PK, `created_at`, `updated_at` audit columns
 - [ ] User-data tables have: `property_id`, `user_id`, RLS policies, `update_updated_at` trigger
 - [ ] Soft-delete tables have: `deleted_at TIMESTAMPTZ` column
 - [ ] Indexes added for primary query patterns
 - [ ] Rollback script provided
-- [ ] `supabase db reset` runs cleanly
-- [ ] Database Schema doc updated with new tables
-- [ ] API Contract doc updated with new endpoints (if applicable)
-- [ ] Sprint Plan updated if this changes feature scope
+- [ ] SQL test in `supabase/tests/` passes; advisors run after applying
+- [ ] New public functions: `REVOKE ... FROM PUBLIC, anon`, then grant to `authenticated` / `service_role`
+- [ ] `docs/engineering/database-schema.md` updated with new tables
+- [ ] `docs/engineering/api-contract.md` updated with new endpoints (if applicable)
+- [ ] `FOLLOW_UPS.md` (and the sprint pre-flight in `design/`) updated if this changes feature scope

@@ -1,13 +1,13 @@
 ---
 name: supabase-agent
-description: Use this skill whenever writing Supabase queries, RLS policies, Edge Functions, database RPCs, storage operations, or any backend code for the HomeTrack (Keystona) app. Trigger for ANY database interaction — queries, inserts, updates, deletes, real-time subscriptions, file uploads/downloads, or auth operations. Also trigger when the user mentions 'Supabase', 'database', 'query', 'RLS', 'Edge Function', 'storage bucket', 'migration', 'API call', 'backend', or anything involving data access patterns. This skill prevents N+1 queries, enforces security patterns, and ensures all data access follows project conventions.
+description: Use this skill whenever writing Supabase queries, RLS policies, Edge Functions, database RPCs, storage operations, or any backend code for the Keystona app. Trigger for ANY database interaction — queries, inserts, updates, deletes, real-time subscriptions, file uploads/downloads, or auth operations. Also trigger when the user mentions 'Supabase', 'database', 'query', 'RLS', 'Edge Function', 'storage bucket', 'migration', 'API call', 'backend', or anything involving data access patterns. This skill prevents N+1 queries, enforces security patterns, and ensures all data access follows project conventions.
 ---
 
-# Supabase Agent Skill — HomeTrack (Keystona)
+# Supabase Agent Skill — Keystona
 
 ## Core Architecture
 
-HomeTrack uses Supabase as the backend. The Supabase client SDK IS the API — there is no separate REST API layer. Row Level Security (RLS) IS the auth layer — every table has policies that enforce data isolation per user.
+Keystona uses Supabase as the backend. The Supabase client SDK IS the API — there is no separate REST API layer. Row Level Security (RLS) IS the auth layer — every table has policies that enforce data isolation per user.
 
 **Stack:** Supabase (PostgreSQL 15, GoTrue Auth, Storage, Edge Functions, Realtime)
 
@@ -84,7 +84,7 @@ final { data, error } = await supabase
   .single();
 
 if (error != null) {
-  // Handle per Error Handling Guide
+  // Handle per docs/engineering/error-handling.md §8
 }
 ```
 
@@ -106,19 +106,17 @@ final { data, error } = await supabase
 ### Soft Delete Pattern
 
 ```dart
-// ✅ Soft delete — set deleted_at, show undo snackbar
-final { error } = await supabase
-  .from('documents')
-  .update({ 'deleted_at': DateTime.now().toIso8601String() })
-  .eq('id', documentId);
+// ✅ Soft delete through the SECURITY DEFINER RPC, then show the Undo snackbar.
+// A plain .update({'deleted_at': ...}) fails with 42501 (the SELECT policy hides
+// the written row), and a plain restore matches 0 rows.
+await supabase.rpc('soft_delete_document', params: {'p_document_id': documentId});
 
-// Show undo snackbar (5 seconds)
+// Show undo snackbar (10 s for deletes: AuroraDurations.undoDelete)
 // If undo tapped:
-await supabase
-  .from('documents')
-  .update({ 'deleted_at': null })
-  .eq('id', documentId);
+await supabase.rpc('restore_document', params: {'p_document_id': documentId});
 ```
+
+Each `soft_delete_*` / `restore_*` RPC checks ownership with `auth.uid()`. Join tables with no history hard-delete.
 
 ### Count Query (Tier Limit Checks)
 
@@ -312,7 +310,9 @@ try {
 
 ## Key Project References
 
-- **Database Schema** — All 27 tables, indexes, RLS policies, seed data
-- **API Contract** — All 84 endpoints with exact query patterns
-- **Performance Guide** — Query optimization, caching, pagination strategies
-- **Error Handling Guide** — Supabase error code handling patterns
+- **`docs/engineering/database-schema.md`** — Tables, indexes, RLS policies, storage buckets (original design; verify against the live schema)
+- **`docs/engineering/api-contract.md`** — Query patterns and Edge Functions
+- **`docs/engineering/performance-guide.md`** — Query optimization, caching, pagination strategies
+- **`docs/engineering/error-handling.md`** — Supabase error code handling patterns (§8)
+- **`docs/engineering/security-guide.md`** — RLS, validation, PII; §8 pre-deployment checklist
+- **`CLAUDE.md`** (Supabase) and **`docs/engineering/flutter-patterns.md`** — current rules and lessons (column checks, soft-delete RPCs, `anon` grants)

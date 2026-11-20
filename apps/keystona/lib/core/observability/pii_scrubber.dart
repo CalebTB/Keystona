@@ -1,6 +1,6 @@
 /// PII redaction for anything leaving the device.
 ///
-/// Required by `HomeTrack_Security_Guide.md` §5.4 and the §8 PR checklist:
+/// Required by `docs/engineering/security-guide.md` §5.4 and the §8 PR checklist:
 /// no names, emails, OCR text or addresses may appear in crash reports or
 /// analytics events.
 ///

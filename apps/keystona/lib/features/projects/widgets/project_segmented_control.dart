@@ -8,7 +8,7 @@ import '../../../core/theme/aurora_sizes.dart';
 import '../../../core/theme/aurora_spacing.dart';
 import '../../../core/widgets/aurora/aurora_pressable.dart';
 
-/// A pill-shaped segmented control (navy selected segment).
+/// A pill-shaped segmented control (ink selected segment).
 class ProjectSegmentedControl extends StatelessWidget {
   const ProjectSegmentedControl({
     super.key,

@@ -1,6 +1,6 @@
 ---
 name: plan-and-build
-description: Use this skill before building any feature issue for Keystona. Combines planning (with look-ahead at dependent issues) and building into one workflow. Trigger whenever the user says 'plan and build issue X', 'start issue X', 'build issue #N', or before implementing any chunk from the Sprint Plan. Works for any phase (1–9). Produces a written plan approved by the user BEFORE writing any code, with architecture decisions that account for all issues that depend on this one.
+description: Use this skill before building any feature issue for Keystona. Combines planning (with look-ahead at dependent issues) and building into one workflow. Trigger whenever the user says 'plan and build issue X', 'start issue X', 'build issue #N', or before implementing any sprint or commit from `design/BUILD_ORDER.md`. Works for any sprint (0–10). Produces a written plan approved by the user BEFORE writing any code, with architecture decisions that account for all issues that depend on this one.
 ---
 
 # Plan-and-Build Skill — Keystona
@@ -78,17 +78,18 @@ If no downstream issues exist, note that explicitly and skip stub methods.
 Read the spec sections referenced in the current issue AND all downstream issues.
 
 **Always read:**
-- `keystona-project-files/HomeTrack_Sprint_Plan.md` — find the current phase, read all chunk descriptions for context
-- `keystona-project-files/HomeTrack_API_Contract.md` — the section(s) listed in Key references
-- `keystona-project-files/HomeTrack_Database_Schema.md` — the tables you'll query
-- `keystona-project-files/HomeTrack_Error_Handling.md` — Section 14 for your feature's edge cases
-- `keystona-project-files/HomeTrack_Empty_States_Catalog.md` — exact empty state copy for your screens
-- `keystona-project-files/HomeTrack_Platform_UI_Guide.md` — which components must be adaptive
+- `design/BUILD_ORDER.md` — find the current sprint, read all commit lines for context, and open the kit screens it names (`design/screens/*.png`, `design/source/*.dc.html`; the PNG wins)
+- `docs/engineering/api-contract.md` — the section(s) listed in Key references
+- `docs/engineering/database-schema.md` — the tables you'll query (then verify columns against the live schema)
+- `docs/engineering/error-handling.md` — §14 for your feature's edge cases
+- `docs/product/empty-states-catalog.md` — empty state copy where the kit draws none
+- `docs/design/README.md` — the Aurora kit, tokens and rules (one custom look on both platforms)
 
 **Read if referenced by the issue:**
-- `keystona-project-files/HomeTrack_Dashboard_Spec.md` — for Home tab / dashboard work
-- `keystona-project-files/HomeTrack_Health_Score_Algorithm.md` — for health score work
-- `keystona-project-files/HomeTrack_Security_Guide.md` — for auth, payments, or sensitive data work
+- `docs/product/dashboard-spec.md` — for Home tab / dashboard work
+- `docs/product/health-score-algorithm.md` — for health score work
+- `docs/engineering/security-guide.md` — for auth, payments, or sensitive data work
+- `docs/design/form-schemas.md` — for create/edit forms
 
 **Explore existing code for patterns:**
 ```bash
@@ -103,8 +104,8 @@ For each existing feature directory found, skim its structure:
 
 Also always check:
 ```
-lib/core/theme/         — design tokens (AppColors, AppSizes, AppTextStyles)
-lib/core/widgets/       — shared widgets already available (don't rebuild what exists)
+lib/core/theme/         — Aurora tokens (aurora_*.dart, scaled by context.aurora)
+lib/core/widgets/       — shared widgets already available, Aurora ones in aurora/ (don't rebuild what exists)
 lib/core/router/app_router.dart — how routes and branches are wired
 ```
 
@@ -123,7 +124,6 @@ need answered before you can confidently write the plan. Examples:
 
 - "Which Flutter PDF viewer package is recommended in 2026?"
 - "What is the current AsyncNotifier best practice with Riverpod 3.x?"
-- "Are there known issues with CupertinoSliverRefreshControl + SliverAppBar?"
 - "How does Supabase Flutter SDK handle nested selects in the current version?"
 - "What is the correct way to do HEIC → JPEG conversion on iOS in Flutter?"
 
@@ -164,7 +164,6 @@ packages change, APIs deprecate, better patterns emerge.
 | PDF/image viewing | Best package for PDF viewer, image zoom packages |
 | Search with debounce | Current Flutter debounce patterns, Supabase `textSearch` vs `ilike` |
 | Camera / photo picker | `image_picker` current version, HEIC handling, permissions |
-| Adaptive UI | Flutter `Platform.isIOS` vs `defaultTargetPlatform` current recommendation |
 | Any new Supabase query | Supabase Flutter SDK docs for that specific query type |
 
 ## Step 4 — Write the Plan
@@ -242,9 +241,9 @@ Only after plan approval. Execute the plan following these rules:
 
 ### Build order (never skip steps)
 1. **Models** — Dart data classes with all fields (current + downstream)
-2. **Providers** — AsyncNotifier with all methods (current implemented, downstream as `throw UnimplementedError()` stubs)
+2. **Providers** — `@riverpod` notifier over a repository interface, with all methods (current implemented, downstream as `throw UnimplementedError()` stubs)
 3. **Skeleton widget** — pulse animation, layout matching real content card exactly
-4. **Empty state widget** — exact copy/illustration from Empty States Catalog
+4. **Empty state widget** — exact copy/illustration from the kit, else `docs/product/empty-states-catalog.md`
 5. **List/detail widgets** — content display
 6. **Screen widget** — `.when(loading/error/data)` combining all above
 7. **Form widgets** — create/edit with validation (if this issue includes forms)
@@ -309,22 +308,25 @@ Do not report complete until all of these pass:
 ## How to Find Spec References for Any Issue
 
 The GitHub issue's **Key references** section lists exact doc + section numbers.
-When in doubt, the Sprint Plan (`HomeTrack_Sprint_Plan.md`) is the source of truth —
-find the chunk matching the issue title, read its "Key references" field.
+When in doubt, the Aurora kit (`design/`) and `design/BUILD_ORDER.md` are the source of truth —
+find the commit matching the issue title and the kit screens it names. (BUILD_ORDER's
+"Sprint Plan x.y" citations point at the retired plan, summarized in `docs/history/sprint-plan.md`.)
 
-All spec docs live in `keystona-project-files/`:
+Spec docs live in `docs/`:
 ```
-HomeTrack_SRS.md                  — requirements, design system
-HomeTrack_Database_Schema.md      — all tables, RLS, storage buckets
-HomeTrack_API_Contract.md         — all queries and Edge Functions
-HomeTrack_Sprint_Plan.md          — phases, chunks, acceptance criteria
-HomeTrack_Platform_UI_Guide.md    — adaptive widget matrix
-HomeTrack_Performance_Guide.md    — time budgets, caching rules
-HomeTrack_Error_Handling.md       — loading/error/empty/form/offline patterns
-HomeTrack_Empty_States_Catalog.md — exact copy for all 25 empty states
-HomeTrack_Security_Guide.md       — auth, PII, validation checklist
-HomeTrack_Dashboard_Spec.md       — Home tab (Phase 3+)
-HomeTrack_Health_Score_Algorithm.md — scoring formula (Phase 3+)
-HomeTrack_Dashboard_States.md     — 8 dashboard states (Phase 3+)
-HomeTrack_Notification_Priority.md — notification tiers (Phase 7)
+design/BUILD_ORDER.md                   — sprints and commits (replaces the Sprint Plan)
+docs/design/README.md                   — Aurora kit, tokens and rules
+docs/design/form-schemas.md             — create/edit form fields
+docs/product/requirements.md            — requirements (SRS)
+docs/engineering/database-schema.md     — all tables, RLS, storage buckets
+docs/engineering/api-contract.md        — all queries and Edge Functions
+docs/engineering/performance-guide.md   — time budgets, caching rules
+docs/engineering/error-handling.md      — loading/error/empty/form/offline patterns
+docs/product/empty-states-catalog.md    — copy for all 25 empty states (the kit wins)
+docs/engineering/security-guide.md      — auth, PII, validation; §8 checklist
+docs/engineering/flutter-patterns.md    — longer Flutter/Supabase patterns and lessons
+docs/product/dashboard-spec.md          — Home tab (Sprint 6)
+docs/product/health-score-algorithm.md  — scoring formula
+docs/product/dashboard-states.md        — 8 dashboard states (Sprint 6)
+docs/product/notification-priority.md   — notification tiers (Sprint 8)
 ```

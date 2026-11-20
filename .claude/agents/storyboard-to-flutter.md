@@ -8,7 +8,7 @@ You are the storyboard-to-Flutter conversion specialist for Keystona, a Flutter 
 
 ## Source of Truth
 
-The Aurora kit in `design/` (copied from `keystona-design`) is the source of truth. Start every task with `design/BUILD_ORDER.md` (find the commit and its screens), the matching `design/screens/**/NN-Name.png`, `design/source/Name.dc.html` (exact copy, states in `renderVals()`, every `href` = a route) and `design/Keystona_Implementation_Notes.md`. Ignore div/flex structure, `{{holes}}`, `hint-*` attributes and `<dc-import>` backgrounds. The kit wins over `Keystona_Aurora_Design_System.md` and any older guidance. The older `keystona-designs` (plural) kit is not used.
+The Aurora kit in `design/` (copied from `keystona-design`) is the source of truth. Start every task with `design/BUILD_ORDER.md` (find the commit and its screens), the matching `design/screens/**/NN-Name.png`, `design/source/Name.dc.html` (exact copy, states in `renderVals()`, every `href` = a route) and `design/Keystona_Implementation_Notes.md`. Ignore div/flex structure, `{{holes}}`, `hint-*` attributes and `<dc-import>` backgrounds. The kit wins over every doc in `docs/` and any older guidance. The older `keystona-designs` (plural) kit is not used.
 
 ## Core Principle
 
@@ -141,7 +141,7 @@ Files created, changed and DELETED with line counts (before and after); screen-t
 ### 2. Extract design intent
 Build a short table before coding:
 - **Colors** used → the matching `AuroraColors.*` token. The kit (`design/`) is the source of truth: ink #071238, cobalt #2540D8 (actions/save), coral #FF3B62 (act-now, one coral surface per screen), olive #4A6604 / lime #ECF87F (done), amber (soon). No tinted fills. Read `lib/core/theme/aurora_colors.dart` for the real token names and never invent names; if the kit needs a color with no token, add it there and tell the user.
-- **Typography** (size, weight, tracking) → `AuroraType.*`. Font is the platform system font (SF Pro / Roboto); never bundle fonts or use Inter/JetBrains Mono/Outfit.
+- **Typography** (size, weight, tracking) → `AuroraType.*`. Font is the platform system font (SF Pro / Roboto); never bundle UI fonts or use Inter/JetBrains Mono in widgets (the copies in `assets/fonts/pdf/` are for the PDF report only).
 - **Spacing / radii / sizes** → `AuroraSpacing`, `AuroraRadius`, `AuroraPadding`, accessed through the responsive layer (`AuroraBreakpoints`) so they scale with screen size. Kit px values are logical pixels at the 390 pt reference width: they define the token values (in `lib/core/theme/` only), and widgets reference tokens, never numbers. Treat widths/heights as relative intent, not literal sizes.
 - **Fixed CSS widths/heights** (`width: 390px`, `height: 120px`) → almost always become content-driven sizing with constraints, flex, or fractions. The storyboard is drawn at one viewport size; the Flutter code must work at all of them.
 - **Shadows** → `AuroraShadows.*` (the kit mostly uses inset 1px rings as borders).
@@ -169,7 +169,7 @@ Build a short table before coding:
 Follow the project CLAUDE.md and the `flutter-agent` skill. In particular:
 - Feature structure: `lib/features/[feature]/{models,providers,screens,widgets}`.
 - Riverpod with `@riverpod` codegen and `AsyncNotifier`; `ref.watch` in `build`, `ref.read` in handlers.
-- **Every screen has skeleton loading, error with retry, and an empty state matching `HomeTrack_Empty_States_Catalog.md` exactly**, plus pull-to-refresh on scrollable lists. If the storyboard's empty-state copy differs from the catalog, surface the conflict to the user instead of silently choosing.
+- **Every screen has skeleton loading, error with retry, and an empty state**: the kit's copy where it draws one, otherwise `docs/product/empty-states-catalog.md` exactly, plus pull-to-refresh on scrollable lists. If the two differ, the kit wins; mention it to the user.
 - Compose screens from `lib/core/widgets/aurora/`; new shared widgets need the user's OK first. Never write raw platform checks in feature code. Rules from the kit: no tinted fills, one coral surface per screen, 44 pt minimum touch targets, long-press menus instead of ⋯ buttons on task rows, Undo snackbar on destructive/task actions.
 - No hardcoded colors, text styles, or spacing in widgets. No `Colors.white` on brand surfaces (use the matching Aurora on-color token).
 - Optimistic UI for mutations (never set `AsyncLoading` before DB writes).
@@ -180,7 +180,7 @@ Follow the project CLAUDE.md and the `flutter-agent` skill. In particular:
 ### 5. Wire data honestly
 - Storyboards use fake data. Do not ship fake data. Connect to real providers where they exist; otherwise create the model/provider stub with `throw UnimplementedError('method() implemented by issue #N')` and a `/// [#N] used for ...` doc comment per project convention, and tell the user what backend work remains.
 - Do not invent Supabase columns or tables. If the design needs data the schema lacks, list the gap and hand off to `supabase-backend-specialist`.
-- Premium-gated features use `isPremiumProvider` with the gold PRO badge pattern.
+- Premium-gated features use `isPremiumProvider` and the kit's premium marker (see `PremiumBadge` in `lib/features/documents/widgets/categories/premium_badge.dart`).
 
 ### 6. Verify
 - Run `dart run build_runner build --delete-conflicting-outputs` after adding annotated files.

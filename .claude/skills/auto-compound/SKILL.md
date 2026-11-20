@@ -32,7 +32,14 @@ The compound-engineering:workflows:compound skill outputs learnings in a structu
 
 ### Step 3: Update CLAUDE.md
 
-Read the current CLAUDE.md file and append the extracted learnings:
+Learnings go in two places. Keep `CLAUDE.md` short; it is loaded every session.
+
+- **Short rules** (one line that every session must follow): append to the matching `CLAUDE.md` section (`Architecture`, `Router`, `Navigation, sheets and layout pitfalls`, `Supabase`, `Security`, `Testing`). Merge with an existing line instead of adding a near-duplicate.
+- **Longer patterns, decisions and lessons**: append one line each to the matching group in `docs/engineering/flutter-patterns.md` (Riverpod; Freezed, JSON and models; Supabase; Edge Functions; Navigation and sheets; Layout and widgets; Dart, lints and tooling). Cite a file path only if it exists in `apps/keystona/lib`.
+- **Open items** (unbuilt work, unanswered decisions): `FOLLOW_UPS.md`, not either file.
+- Never add Navy/Gold, `AppColors` or Cupertino-vs-Material guidance; Aurora (`design/`) is the source of truth.
+
+Read the current `CLAUDE.md` and `docs/engineering/flutter-patterns.md`, then add the extracted learnings:
 
 **For Patterns:**
 ```markdown
@@ -49,10 +56,9 @@ Read the current CLAUDE.md file and append the extracted learnings:
 - **[Issue]**: [What happened] → [How to prevent]
 ```
 
-Append to the appropriate sections:
-- Patterns go in `## Patterns`
-- Decisions go in `## Decisions`
-- Lessons go in `## Lessons`
+Where they go:
+- Short rules go in the matching `CLAUDE.md` section
+- Longer patterns, decisions and lessons go in the matching group of `docs/engineering/flutter-patterns.md`
 
 ### Step 4: Confirm Updates
 
@@ -60,7 +66,7 @@ Show the user what was added:
 
 ```markdown
 ✅ Ran compound-engineering:workflows:compound
-✅ Updated CLAUDE.md with:
+✅ Updated CLAUDE.md / docs/engineering/flutter-patterns.md with:
 - [X] patterns
 - [Y] decisions
 - [Z] lessons

@@ -107,18 +107,23 @@ For each failure/lesson, document it in this format:
 
 ### Step 5: Update CLAUDE.md Automatically
 
-Read CLAUDE.md and append learnings to the appropriate sections:
+Learnings go in two places. Keep `CLAUDE.md` short; it is loaded every session.
 
-1. Read the current CLAUDE.md file
-2. For each pattern found, append to the `## Patterns` section with full details:
+- **Short rules** (one line that every session must follow): append to the matching `CLAUDE.md` section (`Architecture`, `Router`, `Navigation, sheets and layout pitfalls`, `Supabase`, `Security`, `Testing`). Merge with an existing line instead of adding a near-duplicate.
+- **Longer patterns, decisions and lessons**: append one line each to the matching group in `docs/engineering/flutter-patterns.md` (Riverpod; Freezed, JSON and models; Supabase; Edge Functions; Navigation and sheets; Layout and widgets; Dart, lints and tooling). Cite a file path only if it exists in `apps/keystona/lib`.
+- **Open items** (unbuilt work, unanswered decisions): `FOLLOW_UPS.md`, not either file.
+- Never add Navy/Gold, `AppColors` or Cupertino-vs-Material guidance; Aurora (`design/`) is the source of truth.
+
+1. Read the current `CLAUDE.md` and `docs/engineering/flutter-patterns.md`
+2. For each pattern found, add it (short rule to `CLAUDE.md`, otherwise to `flutter-patterns.md`):
    ```markdown
    - **[Pattern Name]**: [When to use] → Implementation in `[file path]` → [Related patterns]
    ```
-3. For each decision made, append to the `## Decisions` section:
+3. For each decision made, add it the same way:
    ```markdown
    - **[Decision]**: Chose [X] over [Y] because [reason]. Context: [context]. Trade-offs: [consequences]
    ```
-4. For each lesson learned, append to the `## Lessons` section:
+4. For each lesson learned, add it the same way:
    ```markdown
    - **[Issue]**: [Symptom] → Root cause: [cause] → Prevention: [how to prevent]
    ```
@@ -145,7 +150,7 @@ Provide a summary of what was extracted:
 - [Lesson 1]
 - [Lesson 2]
 
-## CLAUDE.md Updated
+## CLAUDE.md / flutter-patterns.md Updated
 ✅ Added [X] patterns
 ✅ Added [Y] decisions
 ✅ Added [Z] lessons
@@ -182,17 +187,17 @@ Provide a summary of what was extracted:
 
 ---
 
-## HomeTrack-Specific Areas to Watch
+## Keystona-Specific Areas to Watch
 
-When analyzing HomeTrack work, pay special attention to:
+When analyzing Keystona work, pay special attention to:
 
 - **Supabase patterns**: RLS policies, Edge Functions, real-time subscriptions
 - **Flutter patterns**: Riverpod state management, offline-first data handling
-- **Keystona design system**: New components, color usage, spacing decisions
+- **Aurora design system**: New components, tokens, color roles, kit-vs-code differences
 - **API integrations**: ATTOM, OCR, Weather API patterns
 - **Cross-platform considerations**: Differences between mobile and web implementations
 
 Always reference the existing project documentation:
-- `HomeTrack_TechnicalArchitecture.md`
-- Feature specs in `/mnt/project/`
-- `Keystona_PremiumHome_Theme.md`
+- `CLAUDE.md` and `docs/engineering/flutter-patterns.md`
+- Specs in `docs/` (product, engineering, design) and the kit in `design/` (`BUILD_ORDER.md`, `Keystona_Implementation_Notes.md`, sprint pre-flights)
+- `FOLLOW_UPS.md`
