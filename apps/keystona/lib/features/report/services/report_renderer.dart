@@ -5,6 +5,7 @@ import 'package:printing/printing.dart';
 
 import '../../../core/theme/aurora_report_c.dart';
 import '../models/report_snapshot.dart';
+import 'pdf/pdf_font_data.dart';
 import 'pdf/report_pdf.dart';
 import 'pdf/report_render_input.dart';
 
@@ -37,15 +38,28 @@ class IsolateReportRenderer implements ReportRenderer {
   Future<RenderedReport> render(
     ReportSnapshot snapshot,
     ReportRenderInput input,
-  ) => compute(_renderEntry, _RenderArgs(snapshot, input));
+  ) async => compute(
+    _renderEntry,
+    _RenderArgs(snapshot, input.withFonts(await PdfFontData.load())),
+  );
 
   @override
   Future<List<Uint8List>> rasterize(Uint8List pdf) async {
+    // printing's raster() fires its platform call without awaiting it: when
+    // the plugin is missing the error is unhandled and the stream never
+    // closes, so check first (info() catches it) and time out each page.
+    if (!(await Printing.info()).canRaster) {
+      throw StateError('pdf_raster_unavailable');
+    }
     final out = <Uint8List>[];
-    await for (final page in Printing.raster(
-      pdf,
-      dpi: AuroraReportC.rasterDpi,
-    )) {
+    final pages = Printing.raster(pdf, dpi: AuroraReportC.rasterDpi).timeout(
+      AuroraReportC.rasterPageTimeout,
+      onTimeout: (sink) {
+        sink.addError(StateError('pdf_raster_timeout'));
+        sink.close();
+      },
+    );
+    await for (final page in pages) {
       out.add(await page.toPng());
     }
     return out;

@@ -94,6 +94,9 @@ dependency_overrides:
 
 flutter:
   uses-material-design: true
+  # PDF-only fonts (the app UI uses the platform font). OFL licences beside them.
+  assets:
+    - assets/fonts/pdf/
 
 # ─── Sentry debug symbol upload (sentry_dart_plugin 3.4.0) ───────────────────
 # Run `dart run sentry_dart_plugin` AFTER a release build — the build writes the

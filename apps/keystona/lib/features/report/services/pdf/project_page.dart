@@ -25,7 +25,7 @@ Future<Uint8List> buildProjectPdf(
   if (project == null) {
     throw ArgumentError('A project page needs a project in the snapshot.');
   }
-  final fonts = await PdfKit.loadFonts();
+  final fonts = await PdfKit.loadFonts(input.fonts);
   final doc = pw.Document(
     title: project.name,
     creator: ReportCopy.pdfCreator,

@@ -36,7 +36,7 @@ Future<RenderedReport> renderReport(
   ReportRenderInput input, {
   bool compress = true,
 }) async {
-  final fonts = await PdfKit.loadFonts();
+  final fonts = await PdfKit.loadFonts(input.fonts);
   final c = PdfContext(fonts: fonts, snapshot: s, input: input);
   final sec = s.config.sections;
   final doc = pw.Document(

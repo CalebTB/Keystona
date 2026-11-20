@@ -214,7 +214,8 @@ Ships at launch, Premium (Caleb, 2026-11-18). Migrations `20261119120000-120200`
 - [x] Edge Function `r` deployed (v1, verify_jwt false, trimmed `_shared/sentry.ts`). Smoke-tested: unknown token / code 404, POST 405. A real link still needs an end-to-end check from the app.
 - [x] `export-user-data` redeployed (v3) with `home_reports`; uid-prefix filter kept.
 - [ ] Domain: links use `<SUPABASE_URL>/functions/v1/r/<token>` until `keystona.app` + a web viewer or Supabase custom domain (deferred setup; change `AppConfig.reportBaseUrl`).
-- [ ] PDF uses built-in Helvetica; Inter TTFs not available offline. Add them under `assets/fonts/pdf/` and swap in `PdfKit.loadFonts()`.
+- [x] PDF fonts: Inter Regular/Bold + JetBrains Mono bundled under `apps/keystona/assets/fonts/pdf/` (OFL licences beside them), loaded on the main isolate and passed into the render isolate. Helvetica dropped every character above U+00FF (curly quotes, en dashes, the `•` masks).
+- [x] `ReportFormat.safe` (the Helvetica workaround) removed: masks print `••••4421` as in the kit, and curly quotes and dashes print as typed.
 - [ ] `image` pinned `>=4.4.0 <4.5.0` in pubspec (image 4.11 needs archive >= 4.0.10; pdf 3.12 caps archive at 4.0.9; newer pdf/printing need Dart 3.12). Lift when the SDK moves up.
 - [ ] Preview has no QR / verify code until published; "Add them to the end" lists documents instead of rasterising them (ZIP carries originals); flowing sections can exceed the builder's page count.
 - [ ] ProjectShare "already in your report" sentence needs the report's project ids on the active-report row (config not returned); invented note used. Free users can share the before/after image (only the link is Premium); decide.

@@ -29,9 +29,9 @@ class PdfContext {
   String get dateLabel =>
       ReportFormat.dayLabel(snapshot.generatedOn ?? DateTime.now());
 
-  /// Sanitised text (the built-in font is Latin-1).
+  /// A line of body text.
   pw.Widget text(String s, pw.TextStyle style, {pw.TextAlign? align}) =>
-      pw.Text(ReportFormat.safe(s), style: style, textAlign: align);
+      pw.Text(s, style: style, textAlign: align);
 
   pw.TextStyle get body => PdfKit.body(fonts);
   pw.TextStyle get small => PdfKit.small(fonts);
@@ -79,7 +79,7 @@ class PdfContext {
   );
 
   pw.Widget footer(pw.Context context) =>
-      PdfKit.footer(context, fonts, addressLine: ReportFormat.safe(street));
+      PdfKit.footer(context, fonts, addressLine: street);
 
   /// A flowing section: header, a list of children, footer on every page.
   pw.Page sectionPage(List<pw.Widget> Function(pw.Context) build) =>
@@ -96,7 +96,7 @@ class PdfContext {
   /// A section heading.
   pw.Widget title(String s) => pw.Padding(
     padding: const pw.EdgeInsets.only(bottom: AuroraReportA.sectionGap),
-    child: pw.Text(ReportFormat.safe(s), style: heading),
+    child: pw.Text(s, style: heading),
   );
 
   /// Rounded outlined box.
@@ -125,8 +125,7 @@ class PdfContext {
         ],
       );
 
-  /// The key under the cover. Own copy of `PdfKit.trustKey` so the text goes
-  /// through [ReportFormat.safe] (the em dash is not in Helvetica).
+  /// The key under the cover.
   pw.Widget trustKey() => pw.Row(
     children: [
       trust(true, ReportCopy.pdfTrustDocumented),

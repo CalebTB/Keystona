@@ -7,6 +7,7 @@ import 'package:keystona/features/report/models/report_snapshot.dart';
 import 'package:keystona/features/report/services/pdf/project_page.dart';
 import 'package:keystona/features/report/services/pdf/report_render_input.dart';
 
+import '../../support/pdf_text.dart';
 import '../../support/report_fixtures.dart';
 
 const _note = 'REPLACE-WINDOW-CAULK';
@@ -31,27 +32,38 @@ ReportSnapshot _snapshot({
   return ReportSnapshot.fromJson(json);
 }
 
-/// The uncompressed PDF, with each shown text run pulled out of its
-/// `[(word)]TJ` operator and joined by spaces (the writer splits every
-/// word into its own operator, so raw bytes never contain a phrase).
+/// The uncompressed PDF's first bytes plus its shown text (see
+/// [pdfShownText]).
 Future<String> _render(ReportSnapshot s, {Uri? link}) async {
   final bytes = await buildProjectPdf(
     s,
     ReportRenderInput(code: ReportFixtures.code, link: link),
     compress: false,
   );
-  final raw = latin1.decode(Uint8List.fromList(bytes));
-  final runs = RegExp(r'\[\((.*?)\)\]TJ').allMatches(raw);
-  final words = runs.map((m) => m.group(1)!).join(' ');
-  return '${raw.substring(0, 5)}\n$words';
+  final data = Uint8List.fromList(bytes);
+  return '${latin1.decode(data.sublist(0, 5))}\n${pdfShownText(data)}';
 }
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
   test('prints the project facts and who did the work', () async {
     final text = await _render(_snapshot());
     expect(text, contains('Guest bath refresh'));
     expect(text, contains('Ridgeline Electric'));
     expect(text, startsWith('%PDF'));
+  });
+
+  test('keeps characters outside Latin-1 (curly quote, en dash)', () async {
+    // iOS types a curly apostrophe by default; the built-in PDF fonts are
+    // Latin-1 only and silently dropped it.
+    const name = 'Mike’s deck – phase 2';
+    final json = ReportFixtures.projectJson();
+    json['project'] = Map<String, dynamic>.from(json['project'] as Map)
+      ..['name'] = name;
+    final text = await _render(ReportSnapshot.fromJson(json));
+    expect(text, contains('Mike’s'));
+    expect(text, contains('–'));
   });
 
   test('next-time notes stay out unless the switch is on', () async {

@@ -1,5 +1,7 @@
 import 'dart:typed_data';
 
+import 'pdf_font_data.dart';
+
 /// Everything the PDF builders need beyond the snapshot. The caller loads the
 /// bytes first, so the builders stay pure and run in an isolate.
 class ReportRenderInput {
@@ -9,7 +11,22 @@ class ReportRenderInput {
     this.updatedOn,
     this.photos = const {},
     this.attachments = const {},
+    this.fonts,
   });
+
+  /// Font bytes. Required when rendering in a background isolate (the asset
+  /// bundle is main-isolate only); on the main isolate null loads them.
+  final PdfFontData? fonts;
+
+  /// This input with [fonts] set.
+  ReportRenderInput withFonts(PdfFontData fonts) => ReportRenderInput(
+    code: code,
+    link: link,
+    updatedOn: updatedOn,
+    photos: photos,
+    attachments: attachments,
+    fonts: fonts,
+  );
 
   /// Public report id, 5 characters (shown `KS-7HX2Q`).
   final String code;

@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter/painting.dart' show Color;
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
@@ -5,6 +7,7 @@ import 'package:pdf/widgets.dart' as pw;
 import '../../../../core/theme/aurora_report_a.dart';
 import '../../report_copy.dart';
 import '../report_link.dart';
+import 'pdf_font_data.dart';
 
 /// Fonts for one PDF.
 class ReportFonts {
@@ -24,16 +27,19 @@ class ReportFonts {
 abstract final class PdfKit {
   static const PdfPageFormat pageFormat = PdfPageFormat.letter;
 
-  /// The PDF package cannot use the platform font, so the report uses the
-  /// built-in Helvetica family (Latin-1: "·", "–", "•" are fine; "✓" and "○"
-  /// are drawn as vectors, see [trustMark]).
-  // note: bundle Inter for the PDF only once the TTFs are added under
-  // assets/fonts/pdf/ (D16); swap this one function, nothing else changes.
-  static Future<ReportFonts> loadFonts() async => ReportFonts(
-    regular: pw.Font.helvetica(),
-    bold: pw.Font.helveticaBold(),
-    mono: pw.Font.courier(),
-  );
+  /// The PDF cannot embed the platform font, so it uses the bundled Inter and
+  /// JetBrains Mono (D16). The built-in Helvetica covers Latin-1 only and
+  /// drops "•", "–" and curly quotes. Pass [data] when rendering in a
+  /// background isolate; null loads it (main isolate only). "✓" and "○" are
+  /// drawn as vectors, see [trustMark].
+  static Future<ReportFonts> loadFonts([PdfFontData? data]) async {
+    final d = data ?? await PdfFontData.load();
+    return ReportFonts(
+      regular: pw.Font.ttf(ByteData.sublistView(d.regular)),
+      bold: pw.Font.ttf(ByteData.sublistView(d.bold)),
+      mono: pw.Font.ttf(ByteData.sublistView(d.mono)),
+    );
+  }
 
   static PdfColor color(Color c) => PdfColor.fromInt(c.toARGB32());
 
@@ -116,7 +122,7 @@ abstract final class PdfKit {
       );
 
   /// `✓ Documented` (olive check) or `○ Owner-reported` (open ring), drawn as
-  /// vectors because Helvetica has neither glyph.
+  /// as vectors so the marks match the kit at any size.
   static pw.Widget trustMark({required bool documented}) => pw.SizedBox(
     width: AuroraReportA.checkSize,
     height: AuroraReportA.checkSize,

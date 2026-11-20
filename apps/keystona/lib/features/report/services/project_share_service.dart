@@ -8,6 +8,7 @@ import '../models/report_errors.dart';
 import '../models/report_snapshot.dart';
 import '../repositories/report_repository.dart';
 import 'pair_image_composer.dart';
+import 'pdf/pdf_font_data.dart';
 import 'pdf/project_page.dart';
 import 'pdf/report_render_input.dart';
 import 'project_photo_loader.dart';
@@ -101,7 +102,7 @@ class ProjectShareService {
   static Future<Uint8List> _renderInIsolate(
     ReportSnapshot s,
     ReportRenderInput input,
-  ) => compute(_build, (s, input));
+  ) async => compute(_build, (s, input.withFonts(await PdfFontData.load())));
 
   static Future<Uint8List> _build((ReportSnapshot, ReportRenderInput) m) =>
       buildProjectPdf(m.$1, m.$2);

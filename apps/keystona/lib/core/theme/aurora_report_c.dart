@@ -40,6 +40,9 @@ abstract final class AuroraReportC {
   // Raster of the PDF pages for the preview (dots per inch).
   static const double rasterDpi = 110;
 
+  // Longest the preview waits for one rasterised page before giving up.
+  static const Duration rasterPageTimeout = Duration(seconds: 20);
+
   // PDF section pages.
   static const double coverBandHeight = 110;
   static const double statTileRadius = 5;

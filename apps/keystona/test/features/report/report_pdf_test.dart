@@ -1,5 +1,3 @@
-import 'dart:convert';
-
 import 'package:flutter_test/flutter_test.dart';
 import 'package:keystona/features/report/models/report_config.dart';
 import 'package:keystona/features/report/models/report_snapshot.dart';
@@ -8,19 +6,8 @@ import 'package:keystona/features/report/services/pdf/report_pages/report_format
 import 'package:keystona/features/report/services/pdf/report_render_input.dart';
 import 'package:keystona/features/report/services/report_link.dart';
 
+import '../../support/pdf_text.dart';
 import '../../support/report_fixtures.dart';
-
-/// The pdf package writes one `[(word)]TJ` per word, so a phrase never sits
-/// in the bytes as a whole. Pull the shown strings out of the (uncompressed)
-/// content streams and join them with spaces, so phrase checks are real.
-final _shown = RegExp(r'\[\(((?:\\.|[^\\)])*)\)\]TJ');
-
-String _shownText(String raw) => _shown
-    .allMatches(raw)
-    .map(
-      (m) => m.group(1)!.replaceAllMapped(RegExp(r'\\(.)'), (e) => e.group(1)!),
-    )
-    .join(' ');
 
 /// Uncompressed PDF content as searchable text.
 Future<({String text, int pages})> _render(
@@ -33,7 +20,7 @@ Future<({String text, int pages})> _render(
     ReportRenderInput(code: code, link: link),
     compress: false,
   );
-  return (text: _shownText(latin1.decode(out.bytes)), pages: out.pages);
+  return (text: pdfShownText(out.bytes), pages: out.pages);
 }
 
 ReportSnapshot _withExtras(ReportPurpose purpose) {
@@ -48,6 +35,8 @@ ReportSnapshot _withExtras(ReportPurpose purpose) {
 }
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
   group('report PDF content', () {
     test(
       'never carries serials, policy numbers, owner or private notes',
@@ -92,10 +81,10 @@ void main() {
       (json['emergency'] as Map<String, dynamic>)['insurance'] = {
         'carrier': 'Summit Mutual',
         'policy_type': 'HO-3',
-        'policy': '****4421',
+        'policy': '••••4421',
       };
       final r = await _render(ReportSnapshot.fromJson(json));
-      expect(r.text, contains('****4421'));
+      expect(r.text, contains('••••4421'));
       expect(r.text, isNot(contains('POL-99-4421')));
     });
 
@@ -183,10 +172,6 @@ void main() {
         '1428-Elm-Hollow-Ln-Home-History.pdf',
       );
       expect(ReportFormat.fileName(null), 'Home-Home-History.pdf');
-    });
-
-    test('safe() maps characters Helvetica lacks', () {
-      expect(ReportFormat.safe('A — B • C’s'), "A - B * C's");
     });
 
     test('property line', () {

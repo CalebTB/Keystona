@@ -45,19 +45,6 @@ abstract final class ReportFormat {
     return '${(bytes / kb).ceil()} KB';
   }
 
-  /// The built-in PDF font covers Latin-1 only. Map the few typographic
-  /// characters the copy uses to plain equivalents so nothing prints as "?".
-  static String safe(String s) => s
-      .replaceAll('—', '-')
-      .replaceAll('–', '-')
-      .replaceAll('’', "'")
-      .replaceAll('‘', "'")
-      .replaceAll('“', '"')
-      .replaceAll('”', '"')
-      .replaceAll('…', '...')
-      .replaceAll('•', '*')
-      .replaceAll(' ', ' ');
-
   /// `1428 Elm Hollow Ln` -> `1428-Elm-Hollow-Ln-Home-History.pdf`-style stem.
   static String fileStem(String? street) {
     final cleaned = (street ?? 'Home')
