@@ -12,6 +12,7 @@ import 'home_session_provider.dart';
 import 'home_snapshot_overlay.dart';
 import 'home_task_completer_provider.dart';
 import 'home_user_provider.dart';
+import 'time_zone_sync_provider.dart';
 
 part 'home_provider.g.dart';
 
@@ -191,7 +192,7 @@ class HomeNotifier extends _$HomeNotifier {
     _reconcile();
   }
 
-  /// Writes `last_app_open` once per session. The screen calls it from
+  /// Writes `last_app_open` once per session, then syncs the time zone. The screen calls it from
   /// `initState` plus one post-frame read, never from `build()`. A failure is
   /// swallowed (a secondary write must never block Home) and retried on the
   /// next call.
@@ -202,6 +203,18 @@ class HomeNotifier extends _$HomeNotifier {
       if (ref.mounted) {
         ref.read(homeSessionProvider.notifier).markAppOpenRecorded();
       }
+    } catch (_) {
+      // Retried the next time Home opens.
+    }
+    await _syncTimeZone();
+  }
+
+  /// Saves the device time zone when it differs from the stored one. Silent
+  /// on failure; never blocks Home.
+  Future<void> _syncTimeZone() async {
+    if (!ref.mounted) return;
+    try {
+      await ref.read(timeZoneSyncProvider).sync();
     } catch (_) {
       // Retried the next time Home opens.
     }

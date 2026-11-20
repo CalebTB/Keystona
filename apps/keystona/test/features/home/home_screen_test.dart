@@ -7,6 +7,8 @@ import 'package:keystona/features/home/providers/home_repository_provider.dart';
 import 'package:keystona/features/home/providers/home_snapshot_overlay.dart';
 import 'package:keystona/features/home/providers/home_task_completer_provider.dart';
 import 'package:keystona/features/home/providers/home_user_provider.dart';
+import 'package:keystona/features/home/providers/time_zone_sync_provider.dart';
+import 'package:keystona/features/home/services/time_zone_sync.dart';
 import 'package:keystona/features/home/screens/home_screen.dart';
 import 'package:keystona/features/maintenance/models/task_log_draft.dart';
 import 'package:keystona/features/report/providers/report_services_provider.dart';
@@ -32,6 +34,25 @@ class _FakeRefresher implements ReportRefresher {
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _FakeZone implements DeviceTimeZoneSource, ProfileTimeZoneStore {
+  _FakeZone({this.storedZone});
+  final String device = 'America/New_York';
+  String? storedZone;
+  bool failWrite = false;
+  int writes = 0;
+
+  @override
+  Future<String> current() async => device;
+  @override
+  Future<String?> stored() async => storedZone;
+  @override
+  Future<void> save(String zone) async {
+    if (failWrite) throw StateError('offline');
+    writes++;
+    storedZone = zone;
+  }
 }
 
 class _FakeCompleter implements HomeTaskCompleter {
@@ -80,6 +101,7 @@ class _Harness {
   late final _FakeCompleter completer = _FakeCompleter(repo);
   final bool online;
   final refresher = _FakeRefresher();
+  final zone = _FakeZone(storedZone: 'America/Chicago');
   _FakeRefresher? override;
   late SharedPreferences prefs;
 
@@ -95,6 +117,9 @@ class _Harness {
       homeUserIdProvider.overrideWithValue('user-a'),
       homeLocalStoreProvider.overrideWith(
         (ref) async => HomeLocalStore(prefs, 'user-a'),
+      ),
+      timeZoneSyncProvider.overrideWithValue(
+        TimeZoneSync(device: zone, store: zone),
       ),
       reportRefresherProvider.overrideWithValue(override ?? refresher),
       isOnlineProvider.overrideWith((ref) => Stream.value(online)),
@@ -223,6 +248,25 @@ void main() {
       await tester.tap(find.textContaining('Insights'));
       await settle(tester);
       await h.pump(tester, textScale: 1.5);
+      expect(h.repo.appOpenedCalls, 1);
+    });
+
+    testWidgets('saves the device time zone once, with the app open', (
+      tester,
+    ) async {
+      final h = _Harness(HomeFixtures.healthy());
+      await h.init();
+      await h.pump(tester);
+      expect(h.zone.writes, 1);
+      expect(h.zone.storedZone, 'America/New_York');
+    });
+
+    testWidgets('a failed time zone write never blocks Home', (tester) async {
+      final h = _Harness(HomeFixtures.healthy());
+      await h.init();
+      h.zone.failWrite = true;
+      await h.pump(tester);
+      expect(find.text('Good morning, Caleb.'), findsOneWidget);
       expect(h.repo.appOpenedCalls, 1);
     });
 

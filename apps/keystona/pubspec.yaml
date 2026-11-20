@@ -71,6 +71,7 @@ dependencies:
   # exists in archive >= 4.0.10, and pdf 3.12 caps archive at 4.0.9. Newer
   # pdf/printing need Dart 3.12. Lift both when the SDK moves up.
   image: '>=4.4.0 <4.5.0'
+  flutter_timezone: ^5.1.1
 
 dev_dependencies:
   flutter_test:
