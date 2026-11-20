@@ -982,10 +982,8 @@ await supabase
   .update({ status: 'completed' })
   .eq('id', taskId);
 
-// If recurring, schedule next occurrence (Edge Function)
-await supabase.functions.invoke('schedule-next-task', {
-  body: { task_id: taskId }
-});
+// If recurring, the app moves due_date to the next occurrence itself
+// (TaskSchedule); there is no Edge Function for it.
 ```
 
 ### 9.5 Detailed Complete Task
@@ -1025,10 +1023,7 @@ await supabase
   })
   .eq('id', taskId);
 
-// If recurring, schedule next occurrence
-await supabase.functions.invoke('schedule-next-task', {
-  body: { task_id: taskId }
-});
+// If recurring, the app moves due_date to the next occurrence itself.
 ```
 
 ### 9.7 Get Task Templates
@@ -1473,14 +1468,13 @@ Edge Functions handle operations that can't be done directly through the Supabas
 
 ### 14.1 Function Inventory
 
-Deployed functions. Source is in `supabase/functions/<name>/index.ts` (shared helpers in `supabase/functions/_shared/`) except `document-ocr`, which is deployed but not in the repo. Every user-facing function verifies the token with `auth.getUser` first and takes the uid from it, never from the body.
+Deployed functions. Source is in `supabase/functions/<name>/index.ts` (shared helpers in `supabase/functions/_shared/`). Deploy with `supabase functions deploy <name> --project-ref hmvsiiicjwygayekwaor --use-api`. Every user-facing function verifies the token with `auth.getUser` first and takes the uid from it, never from the body.
 
 | Function | Auth | Caller | Purpose |
 |----------|------|--------|---------|
-| `document-ocr` | User JWT | Documents upload / renewal | OCR a saved document. **Not in the repo.** The app invokes it as `process-document-ocr` (`document_upload_repository.dart`, `document_renewal_repository.dart`), fire-and-forget; confirm the deployed name matches before relying on it. |
-| `generate-maintenance-tasks` | User JWT | None today | Body `{property_id}`. Verifies ownership, creates tasks from `maintenance_task_templates` for the property's climate zone. |
-| `schedule-next-task` | User JWT | None today (next occurrence is scheduled client-side) | Body `{task_id}`. Verifies ownership; for a recurring task inserts the next occurrence and returns `{scheduled: true, ...}`, else `{scheduled: false, reason: "non_recurring"}`. |
-| `generate-item-tasks` | User JWT | `TaskGenerationSheet` (`lib/core/widgets/task_generation_sheet.dart`) | Body `{name, brand?, modelNumber?, category, formType: "system" \| "appliance"}`. Asks Claude (`ANTHROPIC_API_KEY`) for up to 3 suggested maintenance tasks for one system or appliance. |
+| `process-document-ocr` | User JWT | Documents upload / renewal (fire-and-forget) and the smart-scan reading card | Body `{document_id}`: reads the stored file with Claude (`claude-haiku-5-5`), saves `ocr_text`, sets `ocr_status` `complete` or `failed`. Body `{pages: [{data, media_type}]}` (at most 10, 20 MB): returns form suggestions `{text_summary, name, category, expiration_date, expiration_page, brand, model, serial}` without saving. Paths must be plain segments under the caller's folder; downloads run with the caller's JWT. Section 14.2. |
+| `generate-maintenance-tasks` | User JWT | None today; kept for the planned default-reminders flow (`FOLLOW_UPS.md`) | Body `{property_id}`. Verifies ownership, creates tasks from `maintenance_task_templates` for the property's climate zone. |
+| `generate-item-tasks` | User JWT, Premium (`is_premium`, else 403 `premium_required`) | `TaskGenerationSheet` (`lib/core/widgets/task_generation_sheet.dart`) | Body `{name, brand?, modelNumber?, category, formType: "system" \| "appliance"}`. Asks Claude (`claude-haiku-5-5`, structured output) for up to 3 suggested maintenance tasks for one system or appliance; enum values match the database. |
 | `scan-label` | User JWT | `LabelScannerService` (`lib/services/label_scanner_service.dart`) | Body `{imageBase64, mimeType, formType}`. Reads a rating plate with Claude Vision (model from `SCAN_LABEL_MODEL`, default `claude-haiku-5-5`) and returns normalized label facts. Refuses oversized bodies with 413. |
 | `emergency-hub-sync` | User JWT | Emergency offline cache (`emergency_sync_source.dart`) | Bundles shutoffs, contacts, insurance and signed photo URLs for offline use (section 10.7). |
 | `export-user-data` | `x-cron-secret` (`verify_jwt = false`) | `request_data_export()` via `pg_net`, plus a 10-minute cron retry | Builds the CCPA export for one `data_export_requests` row (section 4.6). |
@@ -1493,35 +1487,24 @@ Deployed functions. Source is in `supabase/functions/<name>/index.ts` (shared he
 
 Internal (cron) functions check `x-cron-secret` against the Vault secret `internal_cron_secret`. Wrap secondary calls (email, RevenueCat, Sentry) in `try/catch` so the primary write never blocks. Parse numbers in Claude responses as `num`.
 
-### 14.2 OCR Processing Pipeline (original design)
-
-**Function:** deployed as `document-ocr` (source not in the repo). The pipeline below is the original design; verify against the deployed function before depending on any step. Google Cloud Vision may not be what the deployed function uses.
+### 14.2 Document reading (`process-document-ocr`)
 
 ```
-Trigger: New row in documents table (INSERT webhook)
-    │
-    ├── 1. Update ocr_status → 'processing'
-    │
-    ├── 2. Download file from Storage
-    │
-    ├── 3. If image: send to Google Cloud Vision API
-    │   If PDF: extract text, then OCR each page
-    │
-    ├── 4. Store extracted text in documents.ocr_text
-    │
-    ├── 5. Auto-detect category (keyword matching)
-    │   └── Suggest category if different from user's choice
-    │
-    ├── 6. Extract expiration date (pattern matching)
-    │   └── If found and documents.expiration_date is NULL, set it
-    │
-    ├── 7. Generate thumbnail (first page)
-    │   └── Upload to Storage, update documents.thumbnail_path
-    │
-    ├── 8. Update ocr_status → 'complete'
-    │
-    └── 9. On error: update ocr_status → 'failed', log error
+Upload or renewal saves the row with ocr_status 'pending'
+    │  app invokes process-document-ocr {document_id} (fire-and-forget, auth header)
+    ├── 1. Load the row (owner only); validate file_path (segments under {uid}/, no "..")
+    ├── 2. ocr_status → 'processing'; download as the user (storage RLS applies)
+    ├── 3. Claude reads the PDF or image (structured output)
+    ├── 4. Save ocr_text (search) and ocr_status → 'complete'
+    └── On any failure: ocr_status → 'failed'. User-typed fields are never changed.
+
+Smart scan: the reading card sends downscaled page images as {pages}; the
+function returns suggestions; the app fills the form (name, category,
+expiry and page) and matches serial, then model, then brand to the user's
+systems and appliances. Nothing is saved until the user saves the form.
 ```
+
+Thumbnails are not generated server-side.
 
 ### 14.3 Cron Jobs
 

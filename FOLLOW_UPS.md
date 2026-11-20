@@ -21,7 +21,7 @@ Newest context first. Delete a line when it is done.
 
 ## Repo cleanup, 2026-11-19 (decisions for Caleb)
 
-- [ ] **Deployed but never called:** `document-ocr` (old Google Vision prototype, writes columns that no longer exist; replaced by `process-document-ocr`: undeploy when convenient) and `schedule-next-task` (next due date is computed in the app: undeploy when convenient). `revenuecat-webhook` is called by RevenueCat, not the app. `generate-maintenance-tasks` is KEPT (Caleb, 2026-11-20) for the feature below.
+- [x] Unused functions removed (Caleb, 2026-11-20): `document-ocr` (old prototype, replaced by `process-document-ocr`) and `schedule-next-task` (next due date is computed in the app) deleted from Supabase and the repo. `generate-maintenance-tasks` is KEPT for the feature below. `revenuecat-webhook` is called by RevenueCat, not the app.
 - [ ] **Planned feature: default reminders for every new system or appliance** (Caleb, 2026-11-20; expand later).
   - When a system or appliance is added, show a list of default upkeep reminders for its type, drawn from `maintenance_task_templates` (`system_category` / `appliance_type`), each on or off before saving. This is for every plan, free included. The deployed `generate-maintenance-tasks` function already builds tasks from those templates (climate zone, season); wire it in, or move its logic into this flow.
   - Premium users get an extra "Find more for this model" option that uses the AI tool (`generate-item-tasks`, Claude Haiku 5.5) to suggest reminders specific to the brand and model. Free users see the upgrade sheet there (today's `AiTasksCopy.gate`).
