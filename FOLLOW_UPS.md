@@ -31,6 +31,7 @@ Newest context first. Delete a line when it is done.
 - [ ] `ReportZip` (`report/services/report_zip.dart`, the "Separate download" ZIP, D9) is built and tested but nothing calls it; the share sheet has its copy (`zipTitle`) but no action.
 - [ ] Settings Household and Notifications screens predate the kit (kit `06-SettingsHousehold`, `s08-notifications`). Their values sit in `aurora_settings_pending.dart`; delete it when they are rebuilt.
 - [ ] `design/keystona-design-update/` (DocRenewal 3.14, DocRenewalReview 3.15, a newer BUILD_ORDER with commit 1.5b) is not merged into `design/`. The "What changed" review screens are not built.
+- [ ] `documents.file_path` (and other storage path columns) can be changed by the client after upload. Every server-side reader must validate the path (export-user-data and process-document-ocr do: segments under `{uid}/`, no `..`). Consider column privileges or a trigger that freezes `file_path` except through the renewal flow.
 - [ ] Security gaps the doc review found (see `docs/engineering/security-guide.md`, "Status against the code"): the PII scrubber has no SSN or policy-number patterns; the `property-photos` bucket is public; biometric unlock is not built.
 
 ## Missing links (a screen exists, nothing opens it yet)

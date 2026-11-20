@@ -113,7 +113,12 @@ function suggestions(r: ReadingT) {
   };
 }
 
-async function readStored(admin: SupabaseClient, uid: string, documentId: string): Promise<Response> {
+async function readStored(
+  admin: SupabaseClient,
+  asUser: SupabaseClient,
+  uid: string,
+  documentId: string,
+): Promise<Response> {
   const { data: doc } = await admin.from("documents")
     .select("id, user_id, file_path, mime_type, deleted_at")
     .eq("id", documentId).maybeSingle();
@@ -124,14 +129,22 @@ async function readStored(admin: SupabaseClient, uid: string, documentId: string
     return json({ error: code }, status);
   };
 
+  // file_path is client-written: accept only plain segments under the
+  // caller's own folder (no "..", ".", empty, backslash or encoded slashes).
   const path = String(doc.file_path);
-  if (!path.startsWith(`${uid}/`)) return fail("not_found", 404);
+  const segs = path.split("/");
+  if (
+    segs.length < 2 || segs[0] !== uid ||
+    segs.some((s) => s === "" || s === "." || s === "..") ||
+    path.includes("\\") || /%2e|%2f|%5c/i.test(path)
+  ) return fail("not_found", 404);
   const mime = String(doc.mime_type ?? "");
   const media = mime === "application/pdf" || mime.startsWith("image/") ? mime : null;
   if (!media || !["application/pdf", "image/jpeg", "image/png", "image/webp"].includes(media)) {
     return fail("unsupported_type", 400);
   }
-  const file = await admin.storage.from("documents").download(path);
+  // Download as the user, so storage RLS ({uid}/... only) also decides.
+  const file = await asUser.storage.from("documents").download(path);
   if (file.error || !file.data) return fail("read_failed", 502);
   if (file.data.size > MAX_BYTES) return fail("too_large", 413);
 
@@ -176,8 +189,14 @@ Deno.serve(async (req) => {
 
     const parsed = Body.safeParse(await req.json().catch(() => null));
     if (!parsed.success) return json({ error: "bad_request" }, 400);
+    // A client scoped to the caller's JWT, for the storage download.
+    const asUser = createClient(
+      Deno.env.get("SUPABASE_URL") ?? "",
+      Deno.env.get("SUPABASE_ANON_KEY") ?? "",
+      { auth: { persistSession: false }, global: { headers: { Authorization: `Bearer ${token}` } } },
+    );
     return "document_id" in parsed.data
-      ? await readStored(admin, user.id, parsed.data.document_id)
+      ? await readStored(admin, asUser, user.id, parsed.data.document_id)
       : await readScan(parsed.data.pages);
   } catch (err) {
     if (err instanceof Anthropic.RateLimitError) return json({ error: "busy" }, 503);
