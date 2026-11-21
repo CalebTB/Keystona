@@ -4,11 +4,15 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/router/app_router.dart';
 import '../../../core/theme/aurora_colors.dart';
+import '../../../core/theme/aurora_projects_people_docs.dart';
 import '../../../core/theme/aurora_scale.dart';
+import '../../../core/theme/aurora_sizes.dart';
 import '../../../core/theme/aurora_spacing.dart';
 import '../../../core/theme/aurora_typography.dart';
 import '../../../core/widgets/aurora/aurora_chip.dart';
+import '../../../core/widgets/aurora/aurora_glide_group.dart';
 import '../../../core/widgets/aurora/aurora_pressable.dart';
+import '../../../core/widgets/aurora/aurora_resort_list.dart';
 import '../../../core/widgets/aurora/aurora_sheet.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../../core/widgets/error_view.dart';
@@ -79,7 +83,10 @@ class _ProjectDocumentsScreenState
 
   Future<void> _link() async {
     if (!ProjdocOnline.ensure(
-        context, ref, ProjectDocumentsCopy.needsConnection)) {
+      context,
+      ref,
+      ProjectDocumentsCopy.needsConnection,
+    )) {
       return;
     }
     await context.push(ProjectPeopleRoutes.linkDocuments(_pid));
@@ -89,7 +96,10 @@ class _ProjectDocumentsScreenState
 
   Future<void> _addFor(MissingPaperwork m) async {
     if (!ProjdocOnline.ensure(
-        context, ref, ProjectDocumentsCopy.needsConnection)) {
+      context,
+      ref,
+      ProjectDocumentsCopy.needsConnection,
+    )) {
       return;
     }
     try {
@@ -118,7 +128,10 @@ class _ProjectDocumentsScreenState
       actions: const [
         AuroraSheetAction(label: ProjectDocumentsCopy.openDocument),
         AuroraSheetAction(label: ProjectDocumentsCopy.changeType),
-        AuroraSheetAction(label: ProjectDocumentsCopy.unlink, destructive: true),
+        AuroraSheetAction(
+          label: ProjectDocumentsCopy.unlink,
+          destructive: true,
+        ),
       ],
     );
     if (choice == null || !mounted) return;
@@ -134,7 +147,10 @@ class _ProjectDocumentsScreenState
 
   Future<void> _changeType(ProjectDocumentLink link) async {
     if (!ProjdocOnline.ensure(
-        context, ref, ProjectDocumentsCopy.needsConnection)) {
+      context,
+      ref,
+      ProjectDocumentsCopy.needsConnection,
+    )) {
       return;
     }
     final types = [
@@ -161,7 +177,10 @@ class _ProjectDocumentsScreenState
 
   Future<void> _unlink(ProjectDocumentLink link) async {
     if (!ProjdocOnline.ensure(
-        context, ref, ProjectDocumentsCopy.needsConnection)) {
+      context,
+      ref,
+      ProjectDocumentsCopy.needsConnection,
+    )) {
       return;
     }
     final notifier = ref.read(projectDocumentsProvider(_pid).notifier);
@@ -237,9 +256,11 @@ class _ProjectDocumentsScreenState
       ];
     }
     if (links == null) return const [ProjdocSkeleton()];
-    final items = ref.watch(projdocBudgetItemsProvider(_pid)).value ??
+    final items =
+        ref.watch(projdocBudgetItemsProvider(_pid)).value ??
         const <ProjectBudgetItem>[];
-    final missing = ref.watch(projdocMissingProvider(_pid)).value ??
+    final missing =
+        ref.watch(projdocMissingProvider(_pid)).value ??
         const <MissingPaperwork>[];
     final shown = ProjdocPresenter.matching(links, _filter);
     return [
@@ -252,13 +273,8 @@ class _ProjectDocumentsScreenState
           actionLabel: ProjectDocumentsCopy.emptyAction,
           onAction: _link,
         )
-      else ...[
-        _filters(links),
-        if (shown.isEmpty)
-          Text(ProjectDocumentsCopy.filterEmpty, style: AuroraType.body)
-        else
-          ..._groups(shown, items),
-      ],
+      else
+        _filtersAndGroups(links, shown, items),
     ];
   }
 
@@ -296,8 +312,31 @@ class _ProjectDocumentsScreenState
             added: _added.contains(ProjdocPresenter.missingKey(m)),
           ),
       ],
-      onAction: (item) =>
-          _addFor(missing.firstWhere((m) => ProjdocPresenter.missingKey(m) == item.id)),
+      onAction: (item) => _addFor(
+        missing.firstWhere((m) => ProjdocPresenter.missingKey(m) == item.id),
+      ),
+    );
+  }
+
+  /// The filter chips and the groups below them, one block so the groups'
+  /// own top gap is the only space between them (C9: a re-sort moves rows
+  /// inside this block instead of rebuilding it).
+  Widget _filtersAndGroups(
+    List<ProjectDocumentLink> links,
+    List<ProjectDocumentLink> shown,
+    List<ProjectBudgetItem> items,
+  ) {
+    final a = context.aurora;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _filters(links),
+        if (shown.isEmpty) ...[
+          SizedBox(height: a.of(AuroraPeopleSizes.sectionGap)),
+          Text(ProjectDocumentsCopy.filterEmpty, style: AuroraType.body),
+        ] else
+          _groups(links, shown, items),
+      ],
     );
   }
 
@@ -309,58 +348,93 @@ class _ProjectDocumentsScreenState
       ProjdocFilter.permit: ProjectDocumentsCopy.filterPermits,
       ProjdocFilter.contract: ProjectDocumentsCopy.filterContracts,
     };
-    return Wrap(
+    return AuroraGlideGroup<ProjdocFilter>(
+      values: ProjdocFilter.values,
+      selected: _filter,
+      onChanged: (f) => setState(() => _filter = f),
       spacing: a.of(AuroraSpacing.space3),
       runSpacing: a.of(AuroraSpacing.space3),
-      children: [
-        for (final f in ProjdocFilter.values)
-          FilterPill(
-            label: labels[f]!,
-            count: ProjdocPresenter.count(links, f),
-            selected: _filter == f,
-            onTap: () => setState(() => _filter = f),
-          ),
-      ],
+      semanticLabelOf: (f) =>
+          '${labels[f]!}, ${ProjdocPresenter.count(links, f)}',
+      itemBuilder: (context, f, selected) => FilterPillFace(
+        label: labels[f]!,
+        count: ProjdocPresenter.count(links, f),
+        selected: selected,
+      ),
     );
   }
 
-  List<Widget> _groups(
+  /// Every group and row stays in the tree; the filter decides which show
+  /// and [AuroraResortList] moves the rest into their new slots.
+  Widget _groups(
+    List<ProjectDocumentLink> links,
     List<ProjectDocumentLink> shown,
     List<ProjectBudgetItem> items,
   ) {
+    final a = context.aurora;
     final byReceipt = ProjdocPresenter.itemsByReceipt(items);
-    final paperwork = ProjdocPresenter.paperwork(shown);
-    final receipts = ProjdocPresenter.receipts(shown);
-    final others = ProjdocPresenter.others(shown);
     final cover = ProjdocPresenter.coverage(items);
-    return [
-      if (paperwork.isNotEmpty)
-        _group(
-          '${ProjectDocumentsCopy.groupPermitsContracts} · ${paperwork.length}',
-          null,
-          [for (final l in paperwork) _row(l, null)],
-        ),
-      if (receipts.isNotEmpty)
-        _group(
-          '${ProjectDocumentsCopy.groupReceipts} · ${receipts.length}',
-          items.isEmpty
-              ? null
-              : ProjectDocumentsCopy.spentOf(
-                  ProjdocFormat.money(cover.covered),
-                  ProjdocFormat.money(cover.spent),
-                ),
-          [for (final l in receipts) _row(l, byReceipt[l.documentId])],
-        ),
-      if (others.isNotEmpty)
-        _group(
-          '${ProjectDocumentsCopy.groupOther} · ${others.length}',
-          null,
-          [for (final l in others) _row(l, null)],
-        ),
+    final shownIds = {for (final l in shown) l.id};
+    final specs = [
+      _GroupSpec(
+        'paperwork',
+        ProjectDocumentsCopy.groupPermitsContracts,
+        null,
+        ProjdocPresenter.paperwork(links),
+        false,
+      ),
+      _GroupSpec(
+        'receipts',
+        ProjectDocumentsCopy.groupReceipts,
+        items.isEmpty
+            ? null
+            : ProjectDocumentsCopy.spentOf(
+                ProjdocFormat.money(cover.covered),
+                ProjdocFormat.money(cover.spent),
+              ),
+        ProjdocPresenter.receipts(links),
+        true,
+      ),
+      _GroupSpec(
+        'other',
+        ProjectDocumentsCopy.groupOther,
+        null,
+        ProjdocPresenter.others(links),
+        false,
+      ),
     ];
+    return AuroraResortList<_GroupSpec>(
+      items: specs,
+      keyOf: (g) => g.id,
+      isVisible: (g) => g.rows.any((l) => shownIds.contains(l.id)),
+      builder: (context, g) {
+        final showing = [
+          for (final l in g.rows)
+            if (shownIds.contains(l.id)) l,
+        ];
+        return Padding(
+          padding: EdgeInsets.only(top: a.of(AuroraPeopleSizes.sectionGap)),
+          child: _group(
+            '${g.label} · ${showing.isEmpty ? g.rows.length : showing.length}',
+            g.trailing,
+            g.rows,
+            shownIds,
+            showing.isEmpty ? null : showing.first.id,
+            g.receipts ? byReceipt : const {},
+          ),
+        );
+      },
+    );
   }
 
-  Widget _group(String label, String? trailing, List<Widget> rows) {
+  Widget _group(
+    String label,
+    String? trailing,
+    List<ProjectDocumentLink> rows,
+    Set<String> shownIds,
+    String? firstShownId,
+    Map<String, ProjectBudgetItem> byReceipt,
+  ) {
     final a = context.aurora;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -372,7 +446,27 @@ class _ProjectDocumentsScreenState
               : Text(trailing.toUpperCase(), style: AuroraType.meta),
         ),
         SizedBox(height: a.of(AuroraSpacing.space4)),
-        ProjdocGroupCard(children: rows),
+        ProjdocGroupCard(
+          children: [
+            AuroraResortList<ProjectDocumentLink>(
+              items: rows,
+              keyOf: (l) => l.id,
+              isVisible: (l) => shownIds.contains(l.id),
+              builder: (context, l) => Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (l.id != firstShownId)
+                    const Divider(
+                      height: AuroraBorders.hairline,
+                      thickness: AuroraBorders.hairline,
+                      color: AuroraColors.inkBorder,
+                    ),
+                  _row(l, byReceipt[l.documentId]),
+                ],
+              ),
+            ),
+          ],
+        ),
       ],
     );
   }
@@ -383,8 +477,8 @@ class _ProjectDocumentsScreenState
     final tag = isNew
         ? ProjdocTag.isNew
         : (isReceipt && item != null
-            ? (item.isPaid ? ProjdocTag.paid : ProjdocTag.notPaid)
-            : ProjdocTag.none);
+              ? (item.isPaid ? ProjdocTag.paid : ProjdocTag.notPaid)
+              : ProjdocTag.none);
     return ProjdocDocRow(
       icon: ProjdocIcons.forLinkType(l.linkType),
       name: l.documentName,
@@ -435,4 +529,24 @@ class _Caption extends StatelessWidget {
       ),
     );
   }
+}
+
+/// One group card of the list: its rows are all of its documents, the filter
+/// decides which show.
+class _GroupSpec {
+  const _GroupSpec(
+    this.id,
+    this.label,
+    this.trailing,
+    this.rows,
+    this.receipts,
+  );
+
+  final String id;
+  final String label;
+  final String? trailing;
+  final List<ProjectDocumentLink> rows;
+
+  /// Rows carry the purchase behind each receipt.
+  final bool receipts;
 }

@@ -14,11 +14,13 @@ class UploadCategoryField extends StatelessWidget {
     required this.name,
     required this.edged,
     required this.onTap,
+    this.error,
   });
 
   final String name;
   final bool edged;
   final VoidCallback? onTap;
+  final String? error;
 
   @override
   Widget build(BuildContext context) {
@@ -28,6 +30,7 @@ class UploadCategoryField extends StatelessWidget {
       label: 'Category',
       isRequired: true,
       edged: edged,
+      error: error,
       onTap: onTap,
       semanticLabel: hasValue ? 'Category, $name' : 'Category',
       child: Row(

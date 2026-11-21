@@ -34,10 +34,20 @@ PeopleDocsFakes _fakes({bool empty = false}) {
           ? []
           : [
               linkRow('l1', 'd1', 'receipt', at: DateTime(2026, 10, 1)),
-              linkRow('l2', 'd2', 'receipt',
-                  name: 'Ace Supply', at: DateTime(2026, 9, 22)),
-              linkRow('l3', 'd3', 'permit',
-                  name: 'Bath renovation permit', at: DateTime(2026, 8, 28)),
+              linkRow(
+                'l2',
+                'd2',
+                'receipt',
+                name: 'Ace Supply',
+                at: DateTime(2026, 9, 22),
+              ),
+              linkRow(
+                'l3',
+                'd3',
+                'permit',
+                name: 'Bath renovation permit',
+                at: DateTime(2026, 8, 28),
+              ),
             ],
       documents: [
         ProjectDocumentCandidate(
@@ -80,10 +90,12 @@ PeopleDocsFakes _fakes({bool empty = false}) {
         ),
       ],
     ),
-    budget: FakeProjectBudgetRepository(items: [
-      _item('i1', 'Vanity + toilet', 1200, 'd1'),
-      _item('i2', 'Backer board', 330, 'd2'),
-    ]),
+    budget: FakeProjectBudgetRepository(
+      items: [
+        _item('i1', 'Vanity + toilet', 1200, 'd1'),
+        _item('i2', 'Backer board', 330, 'd2'),
+      ],
+    ),
   );
 }
 
@@ -105,39 +117,62 @@ void main() {
     );
 
     testWidgets('counts, missing card and groups', (t) async {
-      await openScreen(t, const ProjectDocumentsScreen(projectId: pid), _fakes());
+      await openScreen(
+        t,
+        const ProjectDocumentsScreen(projectId: pid),
+        _fakes(),
+      );
       expect(
         find.text('3 LINKED · 2 RECEIPTS · 1 PERMIT · 0 CONTRACTS'),
         findsOneWidget,
       );
       expect(find.text('MISSING · 2'), findsOneWidget);
-      expect(find.text('1 purchase has no receipt, and no contract yet'),
-          findsOneWidget);
+      expect(
+        find.text('1 purchase has no receipt, and no contract yet'),
+        findsOneWidget,
+      );
       expect(find.text('PERMITS & CONTRACTS · 1'), findsOneWidget);
       expect(find.text('RECEIPTS · 2'), findsOneWidget);
       expect(find.text('\$1,530 OF \$1,530 SPENT'), findsOneWidget);
     });
 
-    testWidgets('positions: Link at the right, amounts at the right edge', (t) async {
-      await openScreen(t, const ProjectDocumentsScreen(projectId: pid), _fakes());
+    testWidgets('positions: Link at the right, amounts at the right edge', (
+      t,
+    ) async {
+      await openScreen(
+        t,
+        const ProjectDocumentsScreen(projectId: pid),
+        _fakes(),
+      );
       final w = t.getSize(find.byType(ProjectDocumentsScreen)).width;
-      expect(t.getRect(find.text(ProjectDocumentsCopy.link)).right,
-          greaterThan(w - 60));
+      expect(
+        t.getRect(find.text(ProjectDocumentsCopy.link)).right,
+        greaterThan(w - 60),
+      );
       expect(t.getRect(find.text('\$1,200')).right, greaterThan(w - 40));
       expect(t.getTopLeft(find.text('Brightway Home')).dx, lessThan(w / 3));
     });
 
     testWidgets('filter chips show counts and narrow the list', (t) async {
-      await openScreen(t, const ProjectDocumentsScreen(projectId: pid), _fakes());
-      expect(find.byType(FilterPill), findsNWidgets(4));
+      await openScreen(
+        t,
+        const ProjectDocumentsScreen(projectId: pid),
+        _fakes(),
+      );
+      expect(find.byType(FilterPillFace), findsNWidgets(4));
       await t.tap(find.text(ProjectDocumentsCopy.filterPermits));
       await t.pumpAndSettle();
-      expect(find.text('Brightway Home'), findsNothing);
-      expect(find.text('Bath renovation permit'), findsOneWidget);
+      // C9: rows that do not match stay built but hidden (no taps, no space).
+      expect(find.text('Brightway Home').hitTestable(), findsNothing);
+      expect(find.text('Bath renovation permit').hitTestable(), findsOneWidget);
     });
 
     testWidgets('the missing card collapses', (t) async {
-      await openScreen(t, const ProjectDocumentsScreen(projectId: pid), _fakes());
+      await openScreen(
+        t,
+        const ProjectDocumentsScreen(projectId: pid),
+        _fakes(),
+      );
       expect(find.text('Shower trim kit'), findsOneWidget);
       await t.tap(find.text('MISSING · 2'));
       await t.pumpAndSettle();
@@ -151,10 +186,9 @@ void main() {
       await t.tap(find.text(ProjectDocumentsCopy.unlink));
       await t.pumpAndSettle();
       expect(fakes.documents.links.any((l) => l.id == 'l2'), isFalse);
-      await t.tap(find.descendant(
-        of: find.byType(SnackBar),
-        matching: find.text('Undo'),
-      ));
+      await t.tap(
+        find.descendant(of: find.byType(SnackBar), matching: find.text('Undo')),
+      );
       await t.pumpAndSettle();
       expect(fakes.documents.links.any((l) => l.id == 'l2'), isTrue);
     });
@@ -175,7 +209,11 @@ void main() {
     });
 
     testWidgets('loading shows the skeleton', (t) async {
-      await pumpLoadingFrame(t, const ProjectDocumentsScreen(projectId: pid), _fakes());
+      await pumpLoadingFrame(
+        t,
+        const ProjectDocumentsScreen(projectId: pid),
+        _fakes(),
+      );
       expect(find.byType(ProjdocSkeleton), findsOneWidget);
       await t.pumpAndSettle();
     });
@@ -188,16 +226,26 @@ void main() {
       wrap: peopleDocsScope(_fakes()),
     );
 
-    testWidgets('already linked documents are locked; the CTA starts disabled',
-        (t) async {
-      await openScreen(t, const ProjectLinkDocsScreen(projectId: pid), _fakes());
-      expect(find.text(ProjectDocumentsCopy.alreadyOnProject), findsOneWidget);
-      expect(find.text(ProjectDocumentsCopy.ctaNone), findsOneWidget);
-      expect(find.text(ProjectDocumentsCopy.scanNew), findsOneWidget);
-    });
+    testWidgets(
+      'already linked documents are locked; the CTA starts disabled',
+      (t) async {
+        await openScreen(
+          t,
+          const ProjectLinkDocsScreen(projectId: pid),
+          _fakes(),
+        );
+        expect(
+          find.text(ProjectDocumentsCopy.alreadyOnProject),
+          findsOneWidget,
+        );
+        expect(find.text(ProjectDocumentsCopy.ctaNone), findsOneWidget);
+        expect(find.text(ProjectDocumentsCopy.scanNew), findsOneWidget);
+      },
+    );
 
-    testWidgets('picking two documents links them with their guessed types',
-        (t) async {
+    testWidgets('picking two documents links them with their guessed types', (
+      t,
+    ) async {
       final fakes = _fakes();
       await openScreenInRouter(
         t,
@@ -216,7 +264,11 @@ void main() {
     });
 
     testWidgets('chips and search narrow the list', (t) async {
-      await openScreen(t, const ProjectLinkDocsScreen(projectId: pid), _fakes());
+      await openScreen(
+        t,
+        const ProjectLinkDocsScreen(projectId: pid),
+        _fakes(),
+      );
       await t.tap(find.text(ProjectDocumentsCopy.chipWarranties));
       await t.pumpAndSettle();
       expect(find.text('Vanity faucet warranty'), findsOneWidget);
@@ -229,16 +281,29 @@ void main() {
       expect(find.text('Vanity faucet warranty'), findsOneWidget);
     });
 
-    testWidgets('positions: Cancel at the left, Done at the right, CTA full width',
-        (t) async {
-      await openScreen(t, const ProjectLinkDocsScreen(projectId: pid), _fakes());
-      final w = t.getSize(find.byType(ProjectLinkDocsScreen)).width;
-      expect(t.getTopLeft(find.text(ProjectDocumentsCopy.cancel)).dx, lessThan(w / 4));
-      expect(t.getRect(find.text(ProjectDocumentsCopy.done)).right,
-          greaterThan(w - 60));
-      await t.ensureVisible(find.text(ProjectDocumentsCopy.ctaNone));
-      expect(t.getRect(find.text(ProjectDocumentsCopy.ctaNone)).center.dx,
-          closeTo(w / 2, 2));
-    });
+    testWidgets(
+      'positions: Cancel at the left, Done at the right, CTA full width',
+      (t) async {
+        await openScreen(
+          t,
+          const ProjectLinkDocsScreen(projectId: pid),
+          _fakes(),
+        );
+        final w = t.getSize(find.byType(ProjectLinkDocsScreen)).width;
+        expect(
+          t.getTopLeft(find.text(ProjectDocumentsCopy.cancel)).dx,
+          lessThan(w / 4),
+        );
+        expect(
+          t.getRect(find.text(ProjectDocumentsCopy.done)).right,
+          greaterThan(w - 60),
+        );
+        await t.ensureVisible(find.text(ProjectDocumentsCopy.ctaNone));
+        expect(
+          t.getRect(find.text(ProjectDocumentsCopy.ctaNone)).center.dx,
+          closeTo(w / 2, 2),
+        );
+      },
+    );
   });
 }

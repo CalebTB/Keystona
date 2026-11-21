@@ -22,6 +22,7 @@ import '../services/task_dates.dart';
 import '../services/task_format.dart';
 import '../services/task_log_form_state.dart';
 import '../services/task_log_input.dart';
+import '../widgets/form/invalid_save_target.dart';
 import '../widgets/log/task_log_cost_section.dart';
 import '../widgets/log/task_log_findings_section.dart';
 import '../widgets/log/task_log_pair.dart';
@@ -60,6 +61,9 @@ class _TaskLogScreenState extends ConsumerState<TaskLogScreen> {
   TaskLogFormState? _form;
   TaskDetail? _detail;
   SaveStatus _status = SaveStatus.idle;
+  final _formKey = GlobalKey<FormState>();
+  final _dateSlot = InvalidSaveSlot();
+  bool _tried = false;
 
   @override
   void initState() {
@@ -74,13 +78,23 @@ class _TaskLogScreenState extends ConsumerState<TaskLogScreen> {
 
   @override
   void dispose() {
+    _dateSlot.dispose();
     _form?.dispose();
     super.dispose();
   }
 
+  /// A6: Save was tapped with a bad date. Show the error, then shake and
+  /// scroll to the field. Nothing is saved.
+  void _rejectSave() {
+    setState(() => _tried = true);
+    _formKey.currentState?.validate();
+    _dateSlot.reveal(context);
+  }
+
   Future<void> _save() async {
     final form = _form;
-    if (form == null || !form.canSave || _status == SaveStatus.saving) return;
+    if (form == null || _status == SaveStatus.saving) return;
+    if (!form.canSave) return _rejectSave();
     final notifier = ref.read(taskDetailProvider(widget.taskId).notifier);
     CompletionReceipt? receipt;
     try {
@@ -162,7 +176,7 @@ class _TaskLogScreenState extends ConsumerState<TaskLogScreen> {
                   children: [
                     TaskLogTopBar(
                       onCancel: () => context.pop(),
-                      onSave: form.canSave ? _save : null,
+                      onSave: _status != SaveStatus.saving ? _save : null,
                       status: _status,
                     ),
                     Expanded(child: _scroll(_formBody(detail, form))),
@@ -213,81 +227,91 @@ class _TaskLogScreenState extends ConsumerState<TaskLogScreen> {
     final a = context.aurora;
     final task = detail.task;
     final gap = SizedBox(height: a.of(AuroraSpacing.space8));
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        TaskLogTaskCard(
-          name: task.name,
-          icon: detail.parent?.kind.icon ?? Icons.home_outlined,
-          meta: [
-            detail.parent?.name ?? task.category,
-            TaskFormat.every(
-              task.recurrence,
-              season: task.season,
-              intervalYears: task.recurrenceIntervalYears,
+    return Form(
+      key: _formKey,
+      autovalidateMode: _tried
+          ? AutovalidateMode.onUserInteraction
+          : AutovalidateMode.disabled,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          TaskLogTaskCard(
+            name: task.name,
+            icon: detail.parent?.kind.icon ?? Icons.home_outlined,
+            meta: [
+              detail.parent?.name ?? task.category,
+              TaskFormat.every(
+                task.recurrence,
+                season: task.season,
+                intervalYears: task.recurrenceIntervalYears,
+              ),
+              'Due ${TaskFormat.dayMonth(task.dueDate)}',
+            ].join(' · '),
+          ),
+          gap,
+          TaskLogPair(
+            first: InvalidSaveTarget(
+              slot: _dateSlot,
+              child: AuroraTextField(
+                label: 'Done on',
+                required: true,
+                controller: form.date,
+                hintText: 'MM / DD / YYYY',
+                helperText: form.dateHelp,
+                keyboardType: TextInputType.number,
+                maxLength: AuroraTasksB.dateMaskLength,
+                validator: (_) => form.dateValid ? null : form.dateHelp,
+                onChanged: (v) => _maskDate(form, v),
+              ),
             ),
-            'Due ${TaskFormat.dayMonth(task.dueDate)}',
-          ].join(' · '),
-        ),
-        gap,
-        TaskLogPair(
-          first: AuroraTextField(
-            label: 'Done on',
-            required: true,
-            controller: form.date,
-            hintText: 'MM / DD / YYYY',
-            helperText: form.dateHelp,
-            keyboardType: TextInputType.number,
-            maxLength: AuroraTasksB.dateMaskLength,
-            onChanged: (v) => _maskDate(form, v),
+            second: AuroraTextField(
+              label: 'Time it took',
+              controller: form.time,
+              hintText: 'e.g. 1 hr',
+            ),
           ),
-          second: AuroraTextField(
-            label: 'Time it took',
-            controller: form.time,
-            hintText: 'e.g. 1 hr',
+          gap,
+          TaskLogWhoSection(
+            doer: form.doer,
+            pro: form.pro,
+            onDoer: form.setDoer,
+            onPickPro: _pickPro,
+            onClearPro: form.clearPro,
           ),
-        ),
-        gap,
-        TaskLogWhoSection(
-          doer: form.doer,
-          pro: form.pro,
-          onDoer: form.setDoer,
-          onPickPro: _pickPro,
-          onClearPro: form.clearPro,
-        ),
-        gap,
-        TaskLogCostSection(
-          labor: form.labor,
-          parts: form.parts,
-          totalText: form.totalText,
-          helper: form.costHelp,
-        ),
-        gap,
-        TaskLogReceiptSection(
-          receipts: form.receipts,
-          onAdd: _addReceipt,
-          onRemove: form.removeReceipt,
-        ),
-        gap,
-        TaskLogPhotosSection(
-          photos: form.photos,
-          onAdd: _addPhoto,
-          onRemove: form.removePhotoAt,
-        ),
-        gap,
-        TaskLogFindingsSection(
-          selected: form.findings,
-          onToggle: form.toggleFinding,
-          notes: form.notes,
-        ),
-        gap,
-        AuroraToggleRow(
-          label: _historyLabel(detail),
-          helperText: _historyHelper(detail),
-          value: form.addToHistory,
-          onChanged: form.setAddToHistory,
-        ),
-      ],
+          gap,
+          TaskLogCostSection(
+            labor: form.labor,
+            parts: form.parts,
+            totalText: form.totalText,
+            helper: form.costHelp,
+          ),
+          gap,
+          TaskLogReceiptSection(
+            receipts: form.receipts,
+            onAdd: _addReceipt,
+            onRemove: form.removeReceipt,
+          ),
+          gap,
+          TaskLogPhotosSection(
+            photos: form.photos,
+            onAdd: _addPhoto,
+            onRemove: form.removePhotoAt,
+          ),
+          gap,
+          TaskLogFindingsSection(
+            selected: form.findings,
+            onToggle: form.toggleFinding,
+            notes: form.notes,
+          ),
+          gap,
+          AuroraToggleRow(
+            label: _historyLabel(detail),
+            helperText: _historyHelper(detail),
+            value: form.addToHistory,
+            onChanged: form.setAddToHistory,
+          ),
+        ],
+      ),
     );
   }
 

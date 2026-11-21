@@ -1,3 +1,5 @@
+import '../../support/shake_probe.dart';
+import 'package:keystona/features/home_profile/systems_copy.dart';
 import 'package:keystona/features/home_profile/item_copy.dart';
 import 'package:keystona/features/maintenance/ai_tasks_copy.dart';
 import 'package:keystona/features/subscription/subscription_copy.dart';
@@ -112,6 +114,24 @@ void main() {
     // Cancel at the left, Save fills the rest at the right.
     expect(tester.getTopLeft(find.text('Cancel')).dx, lessThan(80));
     expect(tester.getTopRight(find.text('Save system')).dx, greaterThan(250));
+  });
+
+  testWidgets('A6: Save without a name outlines it, shakes it, saves nothing', (
+    tester,
+  ) async {
+    final o = await open(tester, const SystemFormScreen());
+    expect(find.text(SystemsCopy.nameRequired.toUpperCase()), findsNothing);
+    await tester.tap(find.text('Save system'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(shakeOffset(tester), isNot(0), reason: 'the name shakes');
+    await settle(tester);
+    expect(find.text(SystemsCopy.nameRequired.toUpperCase()), findsOneWidget);
+    expect(o.systems.created, isEmpty);
+    // Typing a name clears the error.
+    await tester.enterText(find.byType(TextField).first, 'Main floor HVAC');
+    await tester.pump();
+    expect(find.text(SystemsCopy.nameRequired.toUpperCase()), findsNothing);
   });
 
   testWidgets('typing a name saves a row and opens the new system', (

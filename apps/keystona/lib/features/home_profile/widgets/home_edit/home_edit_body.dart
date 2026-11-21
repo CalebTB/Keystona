@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/aurora_colors.dart';
+import '../../../../core/theme/aurora_motion.dart';
 import '../../../../core/theme/aurora_scale.dart';
 import '../../../../core/theme/aurora_spacing.dart';
 import '../../../../core/widgets/aurora/aurora_sheet.dart';
@@ -17,6 +18,7 @@ import 'address_section.dart';
 import 'climate_card.dart';
 import 'edit_photo_row.dart';
 import 'edit_top_bar.dart';
+import 'home_edit_fields.dart';
 import 'kind_of_home_grid.dart';
 import 'month_year_sheet.dart';
 import 'purchase_section.dart';
@@ -55,16 +57,28 @@ class HomeEditBody extends StatefulWidget {
 
 class _HomeEditBodyState extends State<HomeEditBody> {
   late final HomeEditForm _form = HomeEditForm(widget.overview.property);
+  final _fields = HomeEditFields();
+  final _formKey = GlobalKey<FormState>();
   SaveStatus _status = SaveStatus.idle;
+
+  /// Once Save has been tapped, fields re-check as the person edits them.
+  bool _tried = false;
 
   @override
   void dispose() {
+    _fields.dispose();
     _form.dispose();
     super.dispose();
   }
 
   Future<void> _save() async {
-    if (_status == SaveStatus.saving || !_form.canSave) return;
+    if (_status == SaveStatus.saving) return;
+    final bad = _form.firstInvalid;
+    if (bad != null) {
+      _showInvalid(bad);
+      return;
+    }
+    if (!_form.dirty) return;
     try {
       await runSave(
         context,
@@ -81,6 +95,21 @@ class _HomeEditBodyState extends State<HomeEditBody> {
       if (!mounted) return;
       widget.onSaveFailed();
     }
+  }
+
+  /// A6: red outline and help on every bad field, the first one shakes and
+  /// scrolls into view. Nothing is saved.
+  void _showInvalid(HomeEditField first) {
+    setState(() => _tried = true);
+    _formKey.currentState?.validate();
+    _fields.shake(first);
+    final field = _fields.contextOf(first);
+    if (field == null) return;
+    Scrollable.ensureVisible(
+      field,
+      curve: AuroraMotion.out,
+      duration: AuroraMotion.of(context).jump(AuroraMotion.fade),
+    );
   }
 
   Future<void> _pickPhoto() async {
@@ -123,7 +152,9 @@ class _HomeEditBodyState extends State<HomeEditBody> {
               listenable: _form,
               builder: (context, _) => EditTopBar(
                 onCancel: widget.onCancel,
-                onSave: _form.canSave && _status != SaveStatus.saving ? _save : null,
+                onSave: _form.dirty && _status != SaveStatus.saving
+                    ? _save
+                    : null,
                 status: _status,
               ),
             ),
@@ -141,26 +172,37 @@ class _HomeEditBodyState extends State<HomeEditBody> {
                         a.of(AuroraSpacing.screenPadH),
                         a.of(AuroraSpacing.space10),
                       ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        spacing: a.of(AuroraSpacing.space9),
-                        children: [
-                          _Photo(
-                            form: _form,
-                            photoUrl: widget.overview.exteriorPhotoSignedUrl,
-                            cacheKey:
-                                widget.overview.property.exteriorPhotoPath,
-                            onPick: _pickPhoto,
-                          ),
-                          AddressSection(form: _form),
-                          _KindOfHome(form: _form),
-                          SizeAgeSection(
-                            form: _form,
-                            onPickGarage: _pickGarage,
-                          ),
-                          PurchaseSection(form: _form, onPickDate: _pickDate),
-                          _Climate(form: _form),
-                        ],
+                      child: Form(
+                        key: _formKey,
+                        autovalidateMode: _tried
+                            ? AutovalidateMode.onUserInteraction
+                            : AutovalidateMode.disabled,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          spacing: a.of(AuroraSpacing.space9),
+                          children: [
+                            _Photo(
+                              form: _form,
+                              photoUrl: widget.overview.exteriorPhotoSignedUrl,
+                              cacheKey:
+                                  widget.overview.property.exteriorPhotoPath,
+                              onPick: _pickPhoto,
+                            ),
+                            AddressSection(form: _form, fields: _fields),
+                            _KindOfHome(form: _form),
+                            SizeAgeSection(
+                              form: _form,
+                              onPickGarage: _pickGarage,
+                              fields: _fields,
+                            ),
+                            PurchaseSection(
+                              form: _form,
+                              onPickDate: _pickDate,
+                              fields: _fields,
+                            ),
+                            _Climate(form: _form),
+                          ],
+                        ),
                       ),
                     ),
                   ),

@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/router/app_router.dart';
 import '../../../core/theme/aurora_colors.dart';
+import '../../../core/widgets/aurora/aurora_reveal.dart';
 import '../../../core/widgets/aurora/aurora_sheet.dart';
 import '../../../core/widgets/error_view.dart';
 import '../models/tasks_tab_data.dart';
@@ -62,21 +63,25 @@ class _MaintenanceScreenState extends ConsumerState<MaintenanceScreen> {
       body: TasksScrollPage(
         onRefresh: _refresh,
         fillRemaining: !loaded,
-        child: loaded
-            ? TasksTabContent(
-                data: data,
-                grouping: _grouping,
-                onGrouping: _pickGrouping,
-                onQuery: (query) => setState(() => _query = query),
-                onAdd: () => context.push(AppRoutes.maintenanceCreate),
-                onSeeAll: () => context.push(AppRoutes.maintenanceAll),
-              )
-            : tasks.hasError
-            ? ErrorView(
-                message: TasksCopy.loadError,
-                onRetry: () => ref.invalidate(maintenanceTasksProvider),
-              )
-            : const TasksSkeleton(),
+        // C10: the sections fade up one after another (TasksTabContent wraps
+        // each in an AuroraRevealItem).
+        child: AuroraSkeletonSwitcher(
+          loading: !loaded && !tasks.hasError,
+          skeleton: const TasksSkeleton(),
+          child: loaded
+              ? TasksTabContent(
+                  data: data,
+                  grouping: _grouping,
+                  onGrouping: _pickGrouping,
+                  onQuery: (query) => setState(() => _query = query),
+                  onAdd: () => context.push(AppRoutes.maintenanceCreate),
+                  onSeeAll: () => context.push(AppRoutes.maintenanceAll),
+                )
+              : ErrorView(
+                  message: TasksCopy.loadError,
+                  onRetry: () => ref.invalidate(maintenanceTasksProvider),
+                ),
+        ),
       ),
     );
   }

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:keystona/core/router/app_router.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:keystona/core/widgets/aurora/aurora_button.dart';
+import 'package:keystona/core/widgets/aurora/aurora_shake.dart';
 import 'package:keystona/core/widgets/error_view.dart';
 import 'package:keystona/features/maintenance/models/task_draft.dart';
 import 'package:keystona/features/maintenance/models/task_form_options.dart';
@@ -45,23 +46,38 @@ Future<void> _pumpForm(
 
 TaskFormScreen _create() => TaskFormScreen(today: kToday);
 
+/// Horizontal offset of the first [AuroraShake] (non-zero mid-shake, A6).
+double _shakeDx(WidgetTester t) => t
+    .widget<Transform>(
+      find
+          .descendant(
+            of: find.byType(AuroraShake).first,
+            matching: find.byType(Transform),
+          )
+          .first,
+    )
+    .transform
+    .getTranslation()
+    .x;
+
 void main() {
   group('opened from an item', () {
-    testWidgets('the system or appliance it was opened from is already picked', (
-      tester,
-    ) async {
-      await _pumpForm(
-        tester,
-        FakeTaskFormRepository(),
-        screen: TaskFormScreen(today: kToday, initialLinkId: 's-furnace'),
-      );
-      expect(find.text(TaskFormCopy.linkPlaceholder), findsNothing);
-      expect(find.text('Furnace'), findsWidgets);
+    testWidgets(
+      'the system or appliance it was opened from is already picked',
+      (tester) async {
+        await _pumpForm(
+          tester,
+          FakeTaskFormRepository(),
+          screen: TaskFormScreen(today: kToday, initialLinkId: 's-furnace'),
+        );
+        expect(find.text(TaskFormCopy.linkPlaceholder), findsNothing);
+        expect(find.text('Furnace'), findsWidgets);
 
-      // A name is all it takes: the item needs no picking.
-      await _type(tester, 0, 'Replace the filter');
-      expect(_saveEnabled(tester), isTrue);
-    });
+        // A name is all it takes: the item needs no picking.
+        await _type(tester, 0, 'Replace the filter');
+        expect(_saveEnabled(tester), isTrue);
+      },
+    );
 
     testWidgets('an id that is not one of the options leaves it unpicked', (
       tester,
@@ -73,11 +89,15 @@ void main() {
       );
       expect(find.text(TaskFormCopy.linkPlaceholder), findsOneWidget);
       await _type(tester, 0, 'Replace the filter');
-      expect(_saveEnabled(tester), isFalse);
+      // Save stays tappable; with nothing picked it shakes the link field.
+      expect(_saveEnabled(tester), isTrue);
     });
 
     test('the create route carries the item id', () {
-      expect(AppRoutes.maintenanceCreateFor('s-furnace'), '/maintenance/create?link=s-furnace');
+      expect(
+        AppRoutes.maintenanceCreateFor('s-furnace'),
+        '/maintenance/create?link=s-furnace',
+      );
     });
   });
 
@@ -87,7 +107,7 @@ void main() {
     ) async {
       await _pumpForm(tester, FakeTaskFormRepository(), screen: _create());
       expect(find.text(TaskFormCopy.title), findsOneWidget);
-      expect(_saveEnabled(tester), isFalse);
+      expect(_saveEnabled(tester), isTrue);
       expect(
         find.text("Add a name and pick what it's for to save.".toUpperCase()),
         findsNothing,
@@ -99,7 +119,6 @@ void main() {
       );
 
       await _type(tester, 0, 'Check filter');
-      expect(_saveEnabled(tester), isFalse);
       expect(find.text("Pick what it's for to save."), findsOneWidget);
 
       await _pickFurnace(tester);
@@ -149,13 +168,38 @@ void main() {
       expect(repo.created, hasLength(1));
     });
 
+    testWidgets(
+      'Save with nothing filled in shakes the name and saves nothing',
+      (tester) async {
+        final repo = FakeTaskFormRepository();
+        await _pumpForm(tester, repo, screen: _create());
+        await tester.tap(_save);
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 50));
+        expect(_shakeDx(tester), isNot(0));
+        await tester.pumpAndSettle();
+        expect(
+          find.text(TaskFormCopy.nameRequired.toUpperCase()),
+          findsOneWidget,
+        );
+        expect(
+          find.text(TaskFormCopy.linkRequired.toUpperCase()),
+          findsOneWidget,
+        );
+        expect(repo.created, isEmpty);
+      },
+    );
+
     testWidgets('a bad estimate blocks Save and says why', (tester) async {
-      await _pumpForm(tester, FakeTaskFormRepository(), screen: _create());
+      final repo = FakeTaskFormRepository();
+      await _pumpForm(tester, repo, screen: _create());
       await _type(tester, 0, 'Check filter');
       await _pickFurnace(tester);
       await _type(tester, 2, 'abc');
       expect(find.text(TaskDraft.costMessage.toUpperCase()), findsOneWidget);
-      expect(_saveEnabled(tester), isFalse);
+      await tester.tap(_save);
+      await tester.pump();
+      expect(repo.created, isEmpty);
       await _type(tester, 2, '25.50');
       expect(find.text(TaskDraft.costMessage.toUpperCase()), findsNothing);
       expect(_saveEnabled(tester), isTrue);
@@ -363,7 +407,14 @@ void main() {
         screen: TaskFormScreen(taskId: 't-1', today: kToday),
       );
       expect(find.text(TaskFormCopy.linkPlaceholder), findsOneWidget);
-      expect(_saveEnabled(tester), isFalse);
+      // Save is tappable; it shakes the link field instead of saving.
+      await tester.tap(_save);
+      await settle(tester);
+      expect(repo.updated, isEmpty);
+      expect(
+        find.text(TaskFormCopy.linkRequired.toUpperCase()),
+        findsOneWidget,
+      );
     });
   });
 

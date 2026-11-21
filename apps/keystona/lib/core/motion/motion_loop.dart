@@ -3,6 +3,13 @@ import 'package:flutter/widgets.dart';
 import '../theme/aurora_motion.dart';
 import 'motion_flags.dart';
 
+/// Widget tests set this to false (test/flutter_test_config.dart) so a
+/// screen with a looping animation (an empty-state arch, a pulse dot) still
+/// settles under `pumpAndSettle`. Tests of a loop itself set it back to true.
+/// Never changed in the app.
+@visibleForTesting
+bool debugMotionLoopsEnabled = true;
+
 /// Runs a looping [AnimationController] only while a loop is allowed: Reduce
 /// Motion off, Low Power Mode off and, when [loopGroup] is set, its flag on.
 /// Otherwise the controller rests at 0 (the finished, still state).
@@ -36,7 +43,7 @@ mixin MotionLoopMixin<T extends StatefulWidget> on State<T> {
 
   void _apply() {
     if (!mounted) return;
-    if (_looping ?? false) {
+    if ((_looping ?? false) && debugMotionLoopsEnabled) {
       loopController.repeat();
     } else {
       loopController

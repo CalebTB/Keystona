@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/widgets/aurora/aurora_row_transition.dart';
 import '../../../../core/theme/aurora_colors.dart';
 import '../../../../core/theme/aurora_radius.dart';
 import '../../../../core/theme/aurora_sizes.dart';
@@ -23,9 +24,13 @@ class CategoryListCard extends StatelessWidget {
     required this.onPickMove,
     required this.onKeep,
     required this.onConfirmDelete,
+    this.flashId,
   });
 
   final List<DocumentCategory> categories;
+
+  /// B4 / E4: the category just added grows in and flashes lime.
+  final String? flashId;
   final Map<String, int> counts;
 
   /// Id of the category whose delete panel is open, if any.
@@ -62,8 +67,9 @@ class CategoryListCard extends StatelessWidget {
           itemBuilder: (context, index) {
             final category = categories[index];
             final count = counts[category.id] ?? 0;
-            return DecoratedBox(
+            return AuroraRowEnterOnce(
               key: ValueKey(category.id),
+              active: category.id == flashId,
               decoration: BoxDecoration(
                 color: AuroraColors.paper,
                 border: index == 0

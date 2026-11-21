@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:keystona/core/motion/motion_loop.dart';
 import 'package:keystona/core/motion/motion_debug.dart';
 import 'package:keystona/core/motion/motion_flags.dart';
 import 'package:keystona/core/motion/motion_scope.dart';
@@ -17,6 +18,10 @@ MotionSettings _read(WidgetTester tester) =>
 const _probe = Key('probe');
 
 void main() {
+  // These tests watch loops run (see test/flutter_test_config.dart).
+  setUp(() => debugMotionLoopsEnabled = true);
+  tearDown(() => debugMotionLoopsEnabled = false);
+
   testWidgets('reads Reduce Motion from the platform setting', (tester) async {
     await tester.pumpWidget(
       motionApp(const SizedBox(key: _probe), reduceMotion: true),

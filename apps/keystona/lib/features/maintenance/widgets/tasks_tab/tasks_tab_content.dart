@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/widgets/aurora/aurora_reveal.dart';
 import '../../../../core/theme/aurora_colors.dart';
 import '../../../../core/theme/aurora_scale.dart';
 import '../../../../core/theme/aurora_spacing.dart';
@@ -49,30 +50,42 @@ class TasksTabContent extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        TasksHeader(
-          eyebrow: TasksCopy.eyebrow(
-            data.today,
-            data.monthDone,
-            data.monthTotal,
+        AuroraRevealItem(
+          index: 0,
+          child: TasksHeader(
+            eyebrow: TasksCopy.eyebrow(
+              data.today,
+              data.monthDone,
+              data.monthTotal,
+            ),
+            subtitle: data.caughtUp
+                ? TasksCopy.caughtUpSubtitle(data.daysUntilNext)
+                : TasksCopy.subtitle(
+                    overdue: data.overdueCount,
+                    dueToday: data.dueTodayCount,
+                  ),
+            onAdd: onAdd,
           ),
-          subtitle: data.caughtUp
-              ? TasksCopy.caughtUpSubtitle(data.daysUntilNext)
-              : TasksCopy.subtitle(
-                  overdue: data.overdueCount,
-                  dueToday: data.dueTodayCount,
-                ),
-          onAdd: onAdd,
         ),
         gap,
-        TasksSearchField(onChanged: onQuery),
+        AuroraRevealItem(index: 1, child: TasksSearchField(onChanged: onQuery)),
         gap,
         if (data.hasQuery)
-          _Matches(data: data)
+          AuroraRevealItem(index: 2, child: _Matches(data: data))
         else if (data.caughtUp)
-          TasksCaughtUpSection(data: data, onSeeAll: onSeeAll)
+          AuroraRevealItem(
+            index: 2,
+            child: TasksCaughtUpSection(data: data, onSeeAll: onSeeAll),
+          )
         else ...[
           if (data.hero != null) ...[
-            TasksOverdueSection(hero: data.hero!, others: data.moreOverdue),
+            AuroraRevealItem(
+              index: 2,
+              child: TasksOverdueSection(
+                hero: data.hero!,
+                others: data.moreOverdue,
+              ),
+            ),
             gap,
           ] else if (showBanner) ...[
             TasksDoneBanner(
@@ -85,11 +98,14 @@ class TasksTabContent extends ConsumerWidget {
             ),
             gap,
           ],
-          TasksUpcomingSection(
-            data: data,
-            grouping: grouping,
-            onGrouping: onGrouping,
-            onSeeAll: onSeeAll,
+          AuroraRevealItem(
+            index: 3,
+            child: TasksUpcomingSection(
+              data: data,
+              grouping: grouping,
+              onGrouping: onGrouping,
+              onSeeAll: onSeeAll,
+            ),
           ),
         ],
       ],

@@ -47,6 +47,10 @@ abstract final class HomeEditCopy {
   static const String month = 'Month';
   static const String year = 'Year';
   static const String zipHelpBad = 'FIVE DIGITS';
+  static const String streetBad = 'Add a street address.';
+  static const String cityBad = 'Add a city.';
+  static const String numbersBad = 'Use numbers only.';
+  static const String lotBad = 'Use acres, like 0.25.';
   static const String stateHelpBad = 'TWO LETTERS, LIKE AL';
   static const String climateUnset = 'Set from your ZIP when you save';
   static const String loadError = "We couldn't load your home.";

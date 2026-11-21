@@ -9,6 +9,7 @@ import '../../home_edit_copy.dart';
 import '../../home_profile_format.dart';
 import '../shared/mono_section_label.dart';
 import 'field_pair.dart';
+import 'home_edit_fields.dart';
 
 /// "WHEN YOU BOUGHT IT": the month and year, and the price. Optional, and
 /// only the owner sees it.
@@ -17,9 +18,11 @@ class PurchaseSection extends StatelessWidget {
     super.key,
     required this.form,
     required this.onPickDate,
+    this.fields,
   });
 
   final HomeEditForm form;
+  final HomeEditFields? fields;
   final VoidCallback onPickDate;
 
   @override
@@ -45,10 +48,14 @@ class PurchaseSection extends StatelessWidget {
                 placeholder: HomeEditCopy.garageUnset,
                 onTap: onPickDate,
               ),
-              AuroraTextField(
-                label: HomeEditCopy.price,
-                controller: form.price,
-                keyboardType: TextInputType.number,
+              fields.wrapField(
+                HomeEditField.price,
+                AuroraTextField(
+                  label: HomeEditCopy.price,
+                  controller: form.price,
+                  keyboardType: TextInputType.number,
+                  validator: (_) => form.errorFor(HomeEditField.price),
+                ),
               ),
             ],
           ),

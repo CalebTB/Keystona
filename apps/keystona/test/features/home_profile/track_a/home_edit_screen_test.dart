@@ -12,6 +12,7 @@ import 'package:keystona/features/home_profile/screens/home_edit_screen.dart';
 import 'package:keystona/features/home_profile/widgets/home_edit/home_edit_body.dart';
 
 import '../../../support/responsive_harness.dart';
+import '../../../support/shake_probe.dart';
 import 'router_support.dart';
 import 'track_a_support.dart';
 
@@ -102,15 +103,23 @@ void main() {
   });
 
   testWidgets('changing the year turns Save on and shows the note', (t) async {
-    await pump(t, FakePropertyRepository(sampleProperty()));
+    final repo = FakePropertyRepository(sampleProperty());
+    await pump(t, repo);
     await t.enterText(field('1998'), '2001');
     await t.pump();
     expect(saveEnabled(t), isTrue);
     expect(find.text('REMINDERS AND LIFESPANS WILL UPDATE'), findsOneWidget);
     await t.enterText(field('2001'), '20');
     await t.pump();
-    expect(find.text('FOUR DIGITS, LIKE 1998'), findsOneWidget);
-    expect(saveEnabled(t), isFalse);
+    // Changed but invalid: Save stays tappable; tapping it shakes the year,
+    // shows the help and writes nothing (A6).
+    expect(saveEnabled(t), isTrue);
+    await t.tap(find.text('Save'));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 50));
+    expect(find.text('FOUR DIGITS, LIKE 1998'), findsWidgets);
+    expect(anyShaking(t), isTrue);
+    expect(repo.saved, isEmpty);
   });
 
   testWidgets('Save writes the edits and goes back to the profile', (t) async {

@@ -22,8 +22,12 @@ class TaskLinkSection extends StatefulWidget {
     required this.options,
     required this.link,
     required this.onChanged,
+    this.showError = false,
   });
 
+  /// Outlines the field and swaps the helper for [TaskFormCopy.linkRequired]
+  /// (Save was tapped with nothing chosen).
+  final bool showError;
   final List<TaskLinkOption> options;
   final TaskLinkOption? link;
   final ValueChanged<TaskLinkOption> onChanged;
@@ -55,6 +59,7 @@ class _TaskLinkSectionState extends State<TaskLinkSection> {
               : '${TaskFormCopy.linkLabel}, ${link.name}',
           child: AuroraFieldBox(
             active: _open,
+            error: widget.showError && link == null,
             padding: a.symmetric(
               horizontal: AuroraSpacing.space6,
               vertical: AuroraSpacing.space3,
@@ -91,7 +96,9 @@ class _TaskLinkSectionState extends State<TaskLinkSection> {
                 SizedBox(width: a.of(AuroraSpacing.space3)),
                 AnimatedRotation(
                   turns: _open ? 0.5 : 0,
-                  duration: AuroraMotion.of(context).jump(AuroraMotion.standard),
+                  duration: AuroraMotion.of(
+                    context,
+                  ).jump(AuroraMotion.standard),
                   curve: AuroraMotion.out,
                   child: Icon(
                     Icons.keyboard_arrow_down,
@@ -117,7 +124,13 @@ class _TaskLinkSectionState extends State<TaskLinkSection> {
           ),
         ],
         SizedBox(height: a.of(AuroraSpacing.space2)),
-        Text(TaskFormCopy.linkHelper.toUpperCase(), style: AuroraType.helper),
+        if (widget.showError && link == null)
+          const AuroraFieldHelper(
+            text: TaskFormCopy.linkRequired,
+            isError: true,
+          )
+        else
+          Text(TaskFormCopy.linkHelper.toUpperCase(), style: AuroraType.helper),
       ],
     );
   }

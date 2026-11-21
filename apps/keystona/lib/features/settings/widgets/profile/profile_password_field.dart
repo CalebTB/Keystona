@@ -16,6 +16,7 @@ class ProfilePasswordField extends StatefulWidget {
     required this.onChanged,
     this.helper,
     this.autofillHint,
+    this.errorText,
   });
 
   final String label;
@@ -23,6 +24,9 @@ class ProfilePasswordField extends StatefulWidget {
   final ValueChanged<String> onChanged;
   final String? helper;
   final String? autofillHint;
+
+  /// Red outline and this line instead of [helper] while set.
+  final String? errorText;
 
   @override
   State<ProfilePasswordField> createState() => _ProfilePasswordFieldState();
@@ -59,6 +63,7 @@ class _ProfilePasswordFieldState extends State<ProfilePasswordField> {
         SizedBox(height: a.of(AuroraSpacing.space2)),
         AuroraFieldBox(
           active: _focus.hasFocus,
+          error: widget.errorText != null,
           child: TextField(
             controller: widget.controller,
             focusNode: _focus,
@@ -79,9 +84,12 @@ class _ProfilePasswordFieldState extends State<ProfilePasswordField> {
             ),
           ),
         ),
-        if (widget.helper != null) ...[
+        if (widget.errorText != null || widget.helper != null) ...[
           SizedBox(height: a.of(AuroraSpacing.space2)),
-          AuroraFieldHelper(text: widget.helper!),
+          AuroraFieldHelper(
+            text: widget.errorText ?? widget.helper!,
+            isError: widget.errorText != null,
+          ),
         ],
       ],
     );

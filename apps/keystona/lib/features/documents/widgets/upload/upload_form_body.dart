@@ -7,6 +7,7 @@ import '../../../../core/theme/aurora_sizes.dart';
 import '../../../../core/theme/aurora_typography.dart';
 import '../../../../core/theme/aurora_scale.dart';
 import '../../../../core/theme/aurora_spacing.dart';
+import '../../../../core/widgets/aurora/aurora_field_chrome.dart';
 import '../../../../core/widgets/aurora/aurora_form_section.dart';
 import '../../../../core/widgets/aurora/aurora_text_field.dart';
 import '../../../../services/providers/service_providers.dart';
@@ -20,6 +21,7 @@ import 'link_picker_sheet.dart';
 import 'upload_add_file_tiles.dart';
 import 'upload_category_field.dart';
 import 'upload_expiry_section.dart';
+import 'upload_invalid_fields.dart';
 import 'upload_file_card.dart';
 import 'upload_link_field.dart';
 import 'upload_renewal_banner.dart';
@@ -31,9 +33,12 @@ import 'upload_tags_field.dart';
 
 /// The scrolling form: file, name, category, expiry, details.
 class UploadFormBody extends ConsumerStatefulWidget {
-  const UploadFormBody({super.key, required this.categories});
+  const UploadFormBody({super.key, required this.categories, this.invalid});
 
   final List<DocumentCategory> categories;
+
+  /// Shakes and help lines for a Save tapped with something missing (A6).
+  final UploadInvalidFields? invalid;
 
   @override
   ConsumerState<UploadFormBody> createState() => _UploadFormBodyState();
@@ -46,13 +51,19 @@ class _UploadFormBodyState extends ConsumerState<UploadFormBody> {
   @override
   void initState() {
     super.initState();
+    widget.invalid?.addListener(_onInvalid);
     final state = ref.read(documentUploadProvider);
     _name = TextEditingController(text: state.name);
     _notes = TextEditingController(text: state.notes);
   }
 
+  void _onInvalid() {
+    if (mounted) setState(() {});
+  }
+
   @override
   void dispose() {
+    widget.invalid?.removeListener(_onInvalid);
     _name.dispose();
     _notes.dispose();
     super.dispose();
@@ -105,6 +116,13 @@ class _UploadFormBodyState extends ConsumerState<UploadFormBody> {
     bool edged(UploadField f) => state.scanFilled.contains(f);
     final actions = UploadSourceActions(_notifier);
 
+    final invalid = widget.invalid;
+    String? help(UploadInvalid f) => invalid != null && invalid.tried
+        ? UploadInvalidFields.errorFor(state, f)
+        : null;
+    Widget shaken(UploadInvalid f, Widget child) =>
+        invalid == null ? child : invalid.wrap(f, child);
+
     return ListView(
       padding: a.symmetric(
         horizontal: AuroraSpacing.screenPadH,
@@ -135,23 +153,46 @@ class _UploadFormBodyState extends ConsumerState<UploadFormBody> {
             UploadScanBanner(detailCount: state.scanDetailCount),
           ],
         ] else
-          UploadAddFileTiles(
-            onScan: () => actions.fromCamera(context, smart: isPremium),
-            onPhotos: () => actions.fromLibrary(context),
-            onFiles: () => actions.fromFiles(context),
+          shaken(
+            UploadInvalid.file,
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                UploadAddFileTiles(
+                  onScan: () => actions.fromCamera(context, smart: isPremium),
+                  onPhotos: () => actions.fromLibrary(context),
+                  onFiles: () => actions.fromFiles(context),
+                ),
+                if (help(UploadInvalid.file) != null) ...[
+                  SizedBox(height: a.of(AuroraSpacing.space2)),
+                  AuroraFieldHelper(
+                    text: help(UploadInvalid.file)!,
+                    isError: true,
+                  ),
+                ],
+              ],
+            ),
           ),
         SizedBox(height: a.of(AuroraSpacing.formSection)),
-        UploadNameField(
-          controller: _name,
-          onChanged: _notifier.setName,
-          edged: edged(UploadField.name),
-          enabled: enabled,
+        shaken(
+          UploadInvalid.name,
+          UploadNameField(
+            controller: _name,
+            onChanged: _notifier.setName,
+            edged: edged(UploadField.name),
+            enabled: enabled,
+            error: help(UploadInvalid.name),
+          ),
         ),
         SizedBox(height: a.of(AuroraSpacing.space7)),
-        UploadCategoryField(
-          name: state.categoryName,
-          edged: edged(UploadField.category),
-          onTap: enabled ? () => _pickCategory(state) : null,
+        shaken(
+          UploadInvalid.category,
+          UploadCategoryField(
+            name: state.categoryName,
+            edged: edged(UploadField.category),
+            onTap: enabled ? () => _pickCategory(state) : null,
+            error: help(UploadInvalid.category),
+          ),
         ),
         SizedBox(height: a.of(AuroraSpacing.space7)),
         UploadExpirySection(
@@ -164,6 +205,8 @@ class _UploadFormBodyState extends ConsumerState<UploadFormBody> {
           renewing: state.isRenewal,
           onToggle: enabled ? _notifier.setExpires : (_) {},
           onPickDate: () => enabled ? _pickDate(state) : null,
+          error: help(UploadInvalid.expires),
+          wrapDate: (child) => shaken(UploadInvalid.expires, child),
         ),
         AuroraFormSection(
           title: 'Details',

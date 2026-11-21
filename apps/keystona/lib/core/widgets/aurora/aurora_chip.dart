@@ -6,6 +6,7 @@ import '../../theme/aurora_scale.dart';
 import '../../theme/aurora_sizes.dart';
 import '../../theme/aurora_spacing.dart';
 import '../../theme/aurora_typography.dart';
+import 'aurora_glide_group.dart';
 import 'aurora_pressable.dart';
 
 /// Status chip — 9 pt uppercase word in a pill. The word always accompanies
@@ -124,6 +125,68 @@ class FilterPill extends StatelessWidget {
           widthFactor: 1,
           heightFactor: 1,
           child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Flexible(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AuroraType.chip.copyWith(color: fg),
+                ),
+              ),
+              if (count != null) ...[
+                SizedBox(width: a.of(AuroraSpacing.space1)),
+                Text('$count', style: AuroraType.labelSm.copyWith(color: fg)),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The face of a filter chip inside an [AuroraGlideGroup]: same size, label
+/// and border as [FilterPill], but with no fill. The group's sliding ink pill
+/// shows through behind the selected chip, and the label colour swaps with the
+/// pill (C13).
+class FilterPillFace extends StatelessWidget {
+  const FilterPillFace({
+    super.key,
+    required this.label,
+    required this.selected,
+    this.count,
+  });
+
+  final String label;
+  final bool selected;
+  final int? count;
+
+  @override
+  Widget build(BuildContext context) {
+    final a = context.aurora;
+    return Container(
+      constraints: BoxConstraints(minHeight: a.of(AuroraSizes.chipHeight)),
+      padding: a.symmetric(
+        horizontal: AuroraSpacing.space5,
+        vertical: AuroraSpacing.space2,
+      ),
+      decoration: BoxDecoration(
+        borderRadius: AuroraRadius.full,
+        border: Border.all(
+          color: selected ? AuroraColors.ink : AuroraColors.inkInputBorder,
+          width: AuroraBorders.regular,
+        ),
+      ),
+      child: Center(
+        widthFactor: 1,
+        heightFactor: 1,
+        child: AuroraGlideLabel(
+          selected: selected,
+          selectedColor: AuroraColors.paper,
+          unselectedColor: AuroraColors.ink,
+          builder: (context, fg) => Row(
             mainAxisSize: MainAxisSize.min,
             children: [
               Flexible(

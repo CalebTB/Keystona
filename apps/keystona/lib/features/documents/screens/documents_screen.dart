@@ -6,6 +6,7 @@ import '../../../core/router/app_router.dart';
 import '../../../core/theme/aurora_colors.dart';
 import '../../../core/theme/aurora_scale.dart';
 import '../../../core/theme/aurora_spacing.dart';
+import '../../../core/widgets/aurora/aurora_reveal.dart';
 import '../../../core/widgets/error_view.dart';
 import '../../../core/widgets/snackbar_service.dart';
 import '../../../core/widgets/upgrade_sheet.dart';
@@ -85,25 +86,30 @@ class _DocumentsScreenState extends ConsumerState<DocumentsScreen> {
       body: DocsScrollPage(
         onRefresh: _refresh,
         fillRemaining: data == null,
-        child: data != null
-            ? _Content(
-                data: data,
-                isPremium: isPremium,
-                onAdd: () => _add(data.totalCount),
-                onSearch: () => _push(AppRoutes.documentsSearch),
-                onExpiring: () => _push(AppRoutes.documentsExpiring),
-                onUploadRenewal: (item) => _push(
-                  DocumentRenewal.location(AppRoutes.documentsUpload, item.id),
+        child: AuroraSkeletonSwitcher(
+          loading: data == null && !tab.hasError,
+          skeleton: const DocsTabSkeleton(),
+          child: data != null
+              ? _Content(
+                  data: data,
+                  isPremium: isPremium,
+                  onAdd: () => _add(data.totalCount),
+                  onSearch: () => _push(AppRoutes.documentsSearch),
+                  onExpiring: () => _push(AppRoutes.documentsExpiring),
+                  onUploadRenewal: (item) => _push(
+                    DocumentRenewal.location(
+                      AppRoutes.documentsUpload,
+                      item.id,
+                    ),
+                  ),
+                  onRemind: _remind,
+                  onOpen: _openDocument,
+                )
+              : ErrorView(
+                  message: DocsCopy.loadError,
+                  onRetry: () => ref.invalidate(docsTabProvider),
                 ),
-                onRemind: _remind,
-                onOpen: _openDocument,
-              )
-            : tab.hasError
-            ? ErrorView(
-                message: DocsCopy.loadError,
-                onRetry: () => ref.invalidate(docsTabProvider),
-              )
-            : const DocsTabSkeleton(),
+        ),
       ),
     );
   }
@@ -140,9 +146,16 @@ class _Content extends StatelessWidget {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          DocsHeader(eyebrow: eyebrow),
+          AuroraRevealItem(index: 0, child: DocsHeader(eyebrow: eyebrow)),
           SizedBox(height: a.of(AuroraSpacing.space9)),
-          DocsEmptyView(onAdd: onAdd, onScan: onAdd, onSuggestion: onAdd),
+          AuroraRevealItem(
+            index: 1,
+            child: DocsEmptyView(
+              onAdd: onAdd,
+              onScan: onAdd,
+              onSuggestion: onAdd,
+            ),
+          ),
         ],
       );
     }
@@ -157,40 +170,52 @@ class _Content extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        DocsHeader(
-          eyebrow: eyebrow,
-          subtitle: urgent.isEmpty
-              ? null
-              : DocsCopy.expiringSubtitle(urgent.length),
-          onAdd: onAdd,
+        AuroraRevealItem(
+          index: 0,
+          child: DocsHeader(
+            eyebrow: eyebrow,
+            subtitle: urgent.isEmpty
+                ? null
+                : DocsCopy.expiringSubtitle(urgent.length),
+            onAdd: onAdd,
+          ),
         ),
         gap,
-        DocsSearchField(onTap: onSearch),
+        AuroraRevealItem(index: 1, child: DocsSearchField(onTap: onSearch)),
         if (data.expiring.isNotEmpty) ...[
           gap,
-          DocsExpiringSection(
-            soon: soon,
-            expiryCount: data.expiring.length,
-            showCard: urgent.isNotEmpty,
-            onUploadRenewal: onUploadRenewal,
-            onRemind: onRemind,
-            onOpen: onOpen,
-            onSeeAllExpiring: onExpiring,
+          AuroraRevealItem(
+            index: 2,
+            child: DocsExpiringSection(
+              soon: soon,
+              expiryCount: data.expiring.length,
+              showCard: urgent.isNotEmpty,
+              onUploadRenewal: onUploadRenewal,
+              onRemind: onRemind,
+              onOpen: onOpen,
+              onSeeAllExpiring: onExpiring,
+            ),
           ),
         ],
         gap,
-        DocsRecentSection(
-          items: data.recent,
-          totalCount: data.totalCount,
-          onOpen: onOpen,
-          onSeeAll: () => onSearch(),
+        AuroraRevealItem(
+          index: 3,
+          child: DocsRecentSection(
+            items: data.recent,
+            totalCount: data.totalCount,
+            onOpen: onOpen,
+            onSeeAll: () => onSearch(),
+          ),
         ),
         if (hintName != null) ...[
           SizedBox(height: a.of(AuroraSpacing.space3)),
-          DocsEmptyCategoryHint(
-            title: DocsCopy.nothingIn(hintName),
-            hint: DocsCopy.hintFor(hintName)!,
-            onTap: onAdd,
+          AuroraRevealItem(
+            index: 4,
+            child: DocsEmptyCategoryHint(
+              title: DocsCopy.nothingIn(hintName),
+              hint: DocsCopy.hintFor(hintName)!,
+              onTap: onAdd,
+            ),
           ),
         ],
       ],

@@ -54,8 +54,10 @@ abstract final class AuroraMotion {
   /// Row insert and remove.
   static const Duration row = Duration(milliseconds: 300);
 
-  /// Lime flash on a row that was just added or saved.
-  static const Duration flash = Duration(milliseconds: 1000);
+  /// Lime flash on a row that was just added or saved. Both boards (TrSheet
+  /// `s12`, TrDelete `x4`) fade the lime over 1100 ms; the spec's 1000 ms is
+  /// superseded (board wins, Caleb 2026-11-20).
+  static const Duration flash = Duration(milliseconds: 1100);
 
   /// Invalid-field shake.
   static const Duration shake = Duration(milliseconds: 300);
@@ -70,8 +72,10 @@ abstract final class AuroraMotion {
   /// Reduce Motion fallback: every animation becomes this crossfade (R8).
   static const Duration fade = Duration(milliseconds: 150);
 
-  /// C13 switch knob slide (board MmControls).
-  static const Duration switchKnob = Duration(milliseconds: 220);
+  /// C13 switch, whole move: knob stretch 100 ms + slide 140 ms (board
+  /// MmControls `z2`; the spec's 220 ms is superseded). The parts are
+  /// `AuroraMotionControls.switchStretch` / `switchSlide`.
+  static const Duration switchKnob = Duration(milliseconds: 240);
 
   // Named tokens for animations that existed before the spec and have no
   // spec row. Each cites its source and is rebuilt in the patch named.
@@ -83,8 +87,8 @@ abstract final class AuroraMotion {
   /// Coral overdue-dot pulse (kit `kpulse`, Home setup and Docs expiring).
   static const Duration pulse = Duration(milliseconds: 1800);
 
-  /// Skeleton shimmer sweep (kit skeleton). Replaced by one shared
-  /// controller in P3 (C10).
+  /// Skeleton shimmer sweep (board MmSkeleton). One shared controller runs
+  /// it for every skeleton (`AuroraSkeletonScope`, C10).
   static const Duration shimmer = Duration(milliseconds: 1200);
 
   /// Completion, stage 1: the check pops (Home overdue card). C1 replaces the
@@ -373,8 +377,10 @@ abstract final class AuroraMotionLaunch {
   static const double firstLaunchPlayMs = introMs + 3520;
 
   /// The exit fade after A1 (real ms).
-  static const LaunchSpan firstLaunchExit =
-      LaunchSpan(introMs + 3520, introMs + 3840);
+  static const LaunchSpan firstLaunchExit = LaunchSpan(
+    introMs + 3520,
+    introMs + 3840,
+  );
 
   static const Duration firstLaunch = Duration(milliseconds: 3840);
 
@@ -487,4 +493,194 @@ abstract final class AuroraMotionSave {
 
   /// The loader keystone's float easing.
   static const Curve float = Curves.easeInOut;
+}
+
+// ── P3: feedback kit (C10, E4/B4/B9, C9, C13, A10) ───────────────────
+
+/// P3 tokens for Track A (C10 skeletons and content reveal), board MmSkeleton.
+///
+/// Values
+/// come from the board's keyframes (p% x 7.2 s loop); each token cites them.
+abstract final class AuroraMotionLoad {
+  /// Shimmer gradient tile width (`background-size: 420px`); the base,
+  /// light, base gradient lives inside this tile (reference-width px).
+  static const double shimmerTile = 420;
+
+  /// Where the tile's left edge sits at the start of a sweep (`shim` 0%).
+  static const double shimmerStart = -220;
+
+  /// Where the tile's left edge sits at the end of a sweep (`shim` 100%).
+  static const double shimmerEnd = 420;
+
+  /// Content blocks rise this far while they fade in (translateY 10 px).
+  static const double revealRise = 10;
+
+  /// One block's fade-up (250 ms, [AuroraMotion.out]).
+  static const Duration revealBlock = Duration(milliseconds: 250);
+
+  /// Gap between block starts (70 ms).
+  static const Duration revealStep = Duration(milliseconds: 70);
+
+  /// The first block starts this long after the skeleton starts fading
+  /// (1150 -> 1200 ms).
+  static const Duration revealFirstDelay = Duration(milliseconds: 50);
+
+  /// Blocks past this index start with the last one (stagger cap of 8).
+  static const int revealMaxIndex = 7;
+
+  /// The skeleton fades out (1150 -> 1400 ms).
+  static const Duration skeletonFadeOut = Duration(milliseconds: 250);
+
+  /// Standard curve, cubic-bezier(.4, 0, .2, 1), for the skeleton fade-out.
+  static const Curve standardCurve = Cubic(0.4, 0.0, 0.2, 1.0);
+
+  /// The whole reveal on one controller: first delay + capped stagger + one
+  /// block.
+  static const Duration revealTotal = Duration(milliseconds: 50 + 70 * 7 + 250);
+}
+
+/// P3 tokens for Track B (E4 flash, B4, B9, row insert/remove), boards
+/// TrDelete and TrSheet.
+///
+/// Values
+/// come from the boards' keyframes (p% x loop length); each token cites them.
+abstract final class AuroraMotionRows {
+  // ── B9: swipe to delete (TrDelete) ───────────────────────────────────────
+
+  /// Width of the revealed Delete action, logical px at 390 pt.
+  static const double swipeActionWidth = 96;
+
+  /// Releasing past this fraction of [swipeActionWidth] snaps the action
+  /// open; less snaps closed.
+  static const double swipeSnapFraction = 0.5;
+
+  /// A swipe past this fraction of the row width goes straight to the
+  /// confirm.
+  static const double swipeFullFraction = 0.6;
+
+  /// A swipe must start further than this from the left screen edge (px at
+  /// 390 pt), so it never fights swipe-back.
+  static const double swipeEdgeGuard = 20;
+
+  /// Confirmed delete: the row slides out by its full width while fading
+  /// (TrDelete, `inn`).
+  static const Duration slideOut = Duration(milliseconds: 280);
+
+  /// Then its height collapses to nothing (TrDelete, [standard]).
+  static const Duration collapse = Duration(milliseconds: 320);
+
+  /// A row's whole exit: slide, then collapse.
+  static const Duration exit = Duration(milliseconds: 600);
+
+  /// Where the slide ends inside [exit] (0..1).
+  static const double exitSlideFraction = 280 / 600;
+
+  // ── B4 / Undo: a row arrives (TrSheet, TrDelete) ─────────────────────────
+
+  /// A new row inserts: height 0 to full while opacity 0 to 1 (TrSheet,
+  /// `out`).
+  static const Duration insert = Duration(milliseconds: 330);
+
+  // ── E4: lime flash ───────────────────────────────────────────────────────
+
+  /// The lime fade (1100 ms, both boards): the same as [AuroraMotion.flash].
+  static const Duration flash = AuroraMotion.flash;
+
+  // ── Curves ───────────────────────────────────────────────────────────────
+
+  /// Material standard curve, `cubic-bezier(.4,0,.2,1)` (TrDelete collapse).
+  static const Curve standard = Cubic(0.4, 0.0, 0.2, 1.0);
+}
+
+/// P3 tokens for Track C (C13 controls, odometer, C9 re-sort, A10 empty arch), boards MmControls, MmFilter, EvEmpty.
+///
+/// Values
+/// come from the board's keyframes (p% x loop length); each token cites them.
+abstract final class AuroraMotionControls {
+  // ── C13: switch (MmControls, 7.2 s loop) ────────────────────────────────
+
+  /// Track colour off to cobalt: 200 ms `out`.
+  static const Duration switchTrack = Duration(milliseconds: 200);
+
+  /// The knob stretches toward the travel direction: 100 ms `out`.
+  static const Duration switchStretch = Duration(milliseconds: 100);
+
+  /// Then it slides to the other end while shrinking back: 140 ms on
+  /// [standard]. Total 240 ms; the spec says 220 and the board wins.
+  static const Duration switchSlide = Duration(milliseconds: 140);
+
+  /// How much wider the knob gets while it stretches (board: 28 to 35 px).
+  static const double switchStretchExtra = 7;
+
+  /// `cubic-bezier(.4,0,.2,1)`, the board's "standard" curve.
+  static const Curve standard = Cubic(0.4, 0.0, 0.2, 1.0);
+
+  // ── C13: segmented control and chips ────────────────────────────────────
+
+  /// The selected pill glides (and resizes) to the new option: 250 ms `out`.
+  static const Duration glide = Duration(milliseconds: 250);
+
+  /// Label colours swap over this long; the old label starts at the tap.
+  static const Duration labelSwap = Duration(milliseconds: 120);
+
+  /// The new label starts this long after the tap.
+  static const Duration labelSwapDelay = Duration(milliseconds: 100);
+
+  // ── C13: stepper ────────────────────────────────────────────────────────
+
+  /// The number rolls one digit height per step: 300 ms `out`.
+  static const Duration roll = Duration(milliseconds: 300);
+
+  /// The tapped button squeezes to [squeezeScale] in 60 ms, back in 120 ms.
+  static const double squeezeScale = 0.88;
+  static const Duration squeezeIn = Duration(milliseconds: 60);
+  static const Duration squeezeOut = Duration(milliseconds: 120);
+
+  // ── C9: filter re-sort (MmFilter, 6.6 s loop) ───────────────────────────
+
+  /// Matching rows slide to their new slots: 400 ms `out`.
+  static const Duration resortSlide = Duration(milliseconds: 400);
+
+  /// Each row starts this much after the one before it, in list order.
+  static const Duration resortStagger = Duration(milliseconds: 30);
+
+  /// The stagger counts at most this many rows; later rows start with the
+  /// last one.
+  static const int resortStaggerCap = 8;
+
+  /// Rows that no longer match fade out in 150 ms and shrink to
+  /// [resortHiddenScale].
+  static const Duration resortFadeOut = Duration(milliseconds: 150);
+  static const double resortHiddenScale = 0.96;
+
+  /// Back to All: hidden rows fade and scale back in over 300 ms, starting
+  /// 100 ms after the slides start.
+  static const Duration resortFadeIn = Duration(milliseconds: 300);
+  static const Duration resortFadeInDelay = Duration(milliseconds: 100);
+
+  /// The whole re-sort: the last staggered slide plus its own length.
+  static const Duration resortTotal = Duration(milliseconds: 610);
+
+  // ── A10: empty arch (EvEmpty, 2.4 s loop) ───────────────────────────────
+
+  /// One loop of the dash march and the keystone bob.
+  static const Duration emptyLoop = Duration(milliseconds: 2400);
+
+  /// Default edge of the empty arch (board: 150 px).
+  static const double emptyArchSize = 150;
+
+  /// Dash pattern and outline stroke, in the arch's 100-unit view box.
+  static const double emptyDash = 4;
+  static const double emptyStroke = 1.6;
+
+  /// The dashes march this far per loop (view-box units, linear).
+  static const double emptyDashStep = 24;
+
+  /// The ghost keystone bobs between these offsets (view-box units, up is
+  /// negative): high at the loop's ends, low at its middle, ease in-out.
+  static const double emptyBobHigh = -10;
+  static const double emptyBobLow = -4;
+
+  /// The bob's easing (CSS `ease-in-out`).
+  static const Curve emptyBobCurve = Curves.easeInOut;
 }

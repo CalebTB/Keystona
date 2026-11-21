@@ -6,6 +6,7 @@ import '../../../../core/theme/aurora_sizes.dart';
 import '../../../../core/theme/aurora_spacing.dart';
 import '../../../../core/theme/aurora_typography.dart';
 import '../../../../core/widgets/aurora/aurora_button.dart';
+import '../../../../core/widgets/aurora/aurora_shake.dart';
 import '../../password_strength.dart';
 import '../../settings_copy.dart';
 import 'profile_password_field.dart';
@@ -21,6 +22,12 @@ class ProfilePasswordSection extends StatelessWidget {
     required this.currentController,
     required this.newController,
     required this.onChanged,
+    this.currentError,
+    this.newError,
+    this.currentShake,
+    this.newShake,
+    this.currentKey,
+    this.newKey,
   });
 
   final bool open;
@@ -28,6 +35,26 @@ class ProfilePasswordSection extends StatelessWidget {
   final TextEditingController currentController;
   final TextEditingController newController;
   final ValueChanged<String> onChanged;
+
+  /// Help lines for an invalid field (A6); null while it is fine.
+  final String? currentError;
+  final String? newError;
+
+  /// Shake a field when Save is tapped with it invalid (A6).
+  final AuroraShakeController? currentShake;
+  final AuroraShakeController? newShake;
+
+  /// Let the screen scroll a field into view.
+  final GlobalKey? currentKey;
+  final GlobalKey? newKey;
+
+  static Widget _shaken(
+    GlobalKey? key,
+    AuroraShakeController? shake,
+    Widget child,
+  ) => shake == null
+      ? child
+      : AuroraShake(key: key, controller: shake, child: child);
 
   @override
   Widget build(BuildContext context) {
@@ -78,21 +105,31 @@ class ProfilePasswordSection extends StatelessWidget {
         ),
         if (open) ...[
           SizedBox(height: a.of(AuroraSpacing.space5)),
-          ProfilePasswordField(
-            label: SettingsCopy.currentPassword,
-            controller: currentController,
-            onChanged: onChanged,
-            autofillHint: AutofillHints.password,
+          _shaken(
+            currentKey,
+            currentShake,
+            ProfilePasswordField(
+              label: SettingsCopy.currentPassword,
+              controller: currentController,
+              onChanged: onChanged,
+              errorText: currentError,
+              autofillHint: AutofillHints.password,
+            ),
           ),
           SizedBox(height: a.of(AuroraSpacing.space5)),
-          ProfilePasswordField(
-            label: SettingsCopy.newPassword,
-            controller: newController,
-            onChanged: onChanged,
-            helper: typed
-                ? PasswordStrength.label(score)
-                : SettingsCopy.passwordHelp,
-            autofillHint: AutofillHints.newPassword,
+          _shaken(
+            newKey,
+            newShake,
+            ProfilePasswordField(
+              label: SettingsCopy.newPassword,
+              controller: newController,
+              onChanged: onChanged,
+              errorText: newError,
+              helper: typed
+                  ? PasswordStrength.label(score)
+                  : SettingsCopy.passwordHelp,
+              autofillHint: AutofillHints.newPassword,
+            ),
           ),
           SizedBox(height: a.of(AuroraSpacing.space3)),
           ProfileStrengthBar(score: score),

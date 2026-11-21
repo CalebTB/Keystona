@@ -12,6 +12,8 @@ import 'package:keystona/features/settings/screens/settings_profile_screen.dart'
 import '../../support/fake_settings_repositories.dart';
 import '../../support/responsive_harness.dart';
 import '../../support/settings_screen_harness.dart';
+import '../../support/shake_probe.dart';
+import 'package:keystona/features/settings/settings_copy.dart';
 
 /// updateName waits on [gate] so a test can look at the optimistic state.
 class _GatedAccountRepository extends FakeAccountRepository {
@@ -66,9 +68,18 @@ void main() {
     await tester.pump();
     expect(saveEnabled(tester), isTrue);
 
+    // Emptying the name is a change that cannot be saved: Save stays tappable
+    // and shakes the name (A6) instead of writing.
+    final before = containerOf(tester).read(profileNameProvider);
     await tester.enterText(find.byType(TextField).first, '  ');
     await tester.pump();
-    expect(saveEnabled(tester), isFalse);
+    expect(saveEnabled(tester), isTrue);
+    await tester.tap(find.byType(SaveButton));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(find.text(SettingsHubCopy.nameMissing.toUpperCase()), findsOneWidget);
+    expect(shakeOffset(tester), isNot(0));
+    expect(containerOf(tester).read(profileNameProvider), before);
   });
 
   testWidgets('no Change photo, no Last changed; email is locked', (

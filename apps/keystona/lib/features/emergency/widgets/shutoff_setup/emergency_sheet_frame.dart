@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/motion/emergency_motion_scope.dart';
 import '../../../../core/theme/aurora_breakpoints.dart';
 import '../../../../core/theme/aurora_colors.dart';
+import '../../../../core/theme/aurora_motion.dart';
 import '../../../../core/theme/aurora_radius.dart';
 import '../../../../core/theme/aurora_scale.dart';
 import '../../../../core/theme/aurora_sizes.dart';
@@ -49,7 +50,9 @@ class EmergencySheetFrame extends StatelessWidget {
       backgroundColor: AuroraColors.paper,
       barrierColor: AuroraColors.scrim,
       constraints: AuroraBreakpoints.isTablet(context)
-          ? const BoxConstraints(maxWidth: AuroraBreakpoints.tabletSheetMaxWidth)
+          ? const BoxConstraints(
+              maxWidth: AuroraBreakpoints.tabletSheetMaxWidth,
+            )
           : null,
       shape: const RoundedRectangleBorder(borderRadius: AuroraRadius.sheetTop),
       builder: (sheetContext) => Padding(
@@ -105,7 +108,8 @@ class EmergencySheetFrame extends StatelessWidget {
               a.of(AuroraSpacing.screenPadH),
               a.of(AuroraSpacing.space8),
               a.of(AuroraSpacing.screenPadH),
-              a.of(AuroraSpacing.space10) + MediaQuery.paddingOf(context).bottom,
+              a.of(AuroraSpacing.space10) +
+                  MediaQuery.paddingOf(context).bottom,
             ),
             child: child,
           ),
@@ -173,7 +177,9 @@ class _Header extends StatelessWidget {
               child: SaveButton(
                 label: actionLabel,
                 onPressed: onAction,
-                status: busy && status == SaveStatus.idle ? SaveStatus.saving : status,
+                status: busy && status == SaveStatus.idle
+                    ? SaveStatus.saving
+                    : status,
                 compact: true,
               ),
             ),
@@ -182,4 +188,30 @@ class _Header extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Scrolls the first field of the [Form] under [formContext] that shows an
+/// error into view. Emergency: outline and help only, never a shake.
+void revealFirstFormError(BuildContext formContext) {
+  Element? hit;
+  void visit(Element e) {
+    if (hit != null) return;
+    final state = e is StatefulElement ? e.state : null;
+    if (state is FormFieldState && state.hasError) {
+      hit = e;
+      return;
+    }
+    e.visitChildren(visit);
+  }
+
+  (formContext as Element).visitChildren(visit);
+  final field = hit;
+  if (field == null) return;
+  Scrollable.ensureVisible(
+    field,
+    curve: AuroraMotion.out,
+    duration: EmergencyMotionScope.isInside(formContext)
+        ? Duration.zero
+        : AuroraMotion.of(formContext).jump(AuroraMotion.fade),
+  );
 }

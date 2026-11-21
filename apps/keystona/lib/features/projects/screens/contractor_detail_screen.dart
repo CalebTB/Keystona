@@ -36,6 +36,7 @@ import '../widgets/projdoc_online.dart';
 import '../widgets/projdoc_page.dart';
 import '../widgets/projdoc_text_action.dart';
 import '../widgets/projdoc_top_bar.dart';
+import '../../../core/theme/aurora_motion.dart';
 
 /// One contractor on one project (kit 5.18): contact actions, what was paid
 /// and what is still due, site info, notes that mention them, paperwork,
@@ -88,8 +89,8 @@ class _ContractorDetailScreenState
 
   Future<void> _edit(ProjectContractor c) async {
     if (!_online()) return;
-    final phases = ref.read(projdocPhasesProvider(_pid)).value ??
-        const <ProjectPhase>[];
+    final phases =
+        ref.read(projdocPhasesProvider(_pid)).value ?? const <ProjectPhase>[];
     await ContractorEditSheet.show(
       context,
       contractor: c,
@@ -126,6 +127,7 @@ class _ContractorDetailScreenState
       SnackbarService.showUndo(
         context,
         message: ContractorsCopy.removedSnack(ContractorPresenter.title(c)),
+        duration: AuroraMotion.undoDelete,
         onUndo: () => container
             .read(projectContractorsProvider(_pid).notifier)
             .restore(removed),
@@ -143,7 +145,8 @@ class _ContractorDetailScreenState
     final async = ref.watch(projectContractorsProvider(_pid));
     final phases =
         ref.watch(projdocPhasesProvider(_pid)).value ?? const <ProjectPhase>[];
-    final pool = ref.watch(contractorContactPoolProvider).value ??
+    final pool =
+        ref.watch(contractorContactPoolProvider).value ??
         const <EmergencyContact>[];
     final data = async.value;
     final contractor = data?.contractor(widget.contractorId);
@@ -200,13 +203,17 @@ class _ContractorDetailScreenState
     final links = ref.watch(projectDocumentsProvider(_pid)).value ?? const [];
     final alsoDid =
         ref.watch(contractorAlsoDidProvider(_pid, c.contactId)).value ??
-            const <String>[];
+        const <String>[];
     final payments = ContractorPresenter.paymentsOf(c, data.payments);
-    final hasContract = c.linkedDocumentId != null ||
-        links.any((l) => l.linkType == 'contract' && l.contactId == c.contactId);
+    final hasContract =
+        c.linkedDocumentId != null ||
+        links.any(
+          (l) => l.linkType == 'contract' && l.contactId == c.contactId,
+        );
 
     final site = [
-      if (_has(c.siteDays)) ContractorKeyValue(ContractorsCopy.days, c.siteDays!),
+      if (_has(c.siteDays))
+        ContractorKeyValue(ContractorsCopy.days, c.siteDays!),
       if (_has(c.siteHours))
         ContractorKeyValue(ContractorsCopy.hours, c.siteHours!),
       if (_has(c.siteNotes))
@@ -222,7 +229,8 @@ class _ContractorDetailScreenState
           ContractorsCopy.phone,
           ContactPresenter.formatPhone(phone),
         ),
-      if (email.isNotEmpty) ContractorKeyValue(ContractorsCopy.emailLabel, email),
+      if (email.isNotEmpty)
+        ContractorKeyValue(ContractorsCopy.emailLabel, email),
       if (_has(c.foundVia))
         ContractorKeyValue(ContractorsCopy.foundThem, c.foundVia!),
       if (alsoDid.isNotEmpty)
@@ -241,10 +249,15 @@ class _ContractorDetailScreenState
         done: ContractorPresenter.isDone(c, phases),
       ),
       ContractorActionRow(
-        onCall: phone.isEmpty ? null : () => ContractorContactActions.call(phone),
-        onText: phone.isEmpty ? null : () => ContractorContactActions.text(phone),
-        onEmail:
-            email.isEmpty ? null : () => ContractorContactActions.email(email),
+        onCall: phone.isEmpty
+            ? null
+            : () => ContractorContactActions.call(phone),
+        onText: phone.isEmpty
+            ? null
+            : () => ContractorContactActions.text(phone),
+        onEmail: email.isEmpty
+            ? null
+            : () => ContractorContactActions.email(email),
       ),
       ContractorProjectSection(
         projectId: _pid,

@@ -4,6 +4,7 @@ import '../../../core/theme/aurora_scale.dart';
 import '../../../core/theme/aurora_spacing.dart';
 import '../../../core/theme/aurora_typography.dart';
 import '../../../core/widgets/aurora/aurora_chip.dart';
+import '../../../core/widgets/aurora/aurora_glide_group.dart';
 
 /// A labeled single-choice chip row ("WHAT KIND", "WHO'S DOING IT"). Chips
 /// wrap onto the next line when they do not fit.
@@ -24,22 +25,21 @@ class ProjectChoiceChips<T> extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final a = context.aurora;
+    final labelOf = {for (final o in options) o.value: o.label};
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Semantics(header: true, child: Text(label, style: AuroraType.label)),
         SizedBox(height: a.of(AuroraSpacing.space3)),
-        Wrap(
+        AuroraGlideGroup<T>(
+          values: [for (final o in options) o.value],
+          selected: selected,
+          onChanged: onChanged,
           spacing: a.of(AuroraSpacing.space2),
           runSpacing: a.of(AuroraSpacing.space2),
-          children: [
-            for (final o in options)
-              FilterPill(
-                label: o.label,
-                selected: o.value == selected,
-                onTap: () => onChanged(o.value),
-              ),
-          ],
+          semanticLabelOf: (v) => labelOf[v] ?? '',
+          itemBuilder: (context, v, isSelected) =>
+              FilterPillFace(label: labelOf[v] ?? '', selected: isSelected),
         ),
       ],
     );

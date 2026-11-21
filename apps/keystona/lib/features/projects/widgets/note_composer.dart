@@ -10,12 +10,14 @@ import '../../../core/theme/aurora_sizes.dart';
 import '../../../core/theme/aurora_spacing.dart';
 import '../../../core/theme/aurora_typography.dart';
 import '../../../core/widgets/aurora/aurora_button.dart';
+import '../../../core/widgets/aurora/aurora_field_chrome.dart';
 import '../../../core/widgets/aurora/aurora_pressable.dart';
 import '../../../core/widgets/aurora/aurora_sheet.dart';
 import '../../../core/widgets/photo_picker.dart';
 import '../models/project_journal_note.dart';
 import '../models/project_phase.dart';
 import '../notes_copy.dart';
+import 'invalid_save_target.dart';
 
 /// What the composer collected for one post.
 class NoteDraft {
@@ -61,10 +63,13 @@ class _NoteComposerState extends State<NoteComposer> {
   String? _phaseId;
   bool _phaseTouched = false;
   SaveStatus _status = SaveStatus.idle;
+  final _slot = InvalidSaveSlot();
+  bool _showError = false;
 
   @override
   void dispose() {
     _text.dispose();
+    _slot.dispose();
     super.dispose();
   }
 
@@ -77,7 +82,7 @@ class _NoteComposerState extends State<NoteComposer> {
     return NotesCopy.noPhase;
   }
 
-  bool get _canPost => _text.text.trim().isNotEmpty && _status != SaveStatus.saving;
+  bool get _canPost => _status != SaveStatus.saving;
 
   Future<void> _pickPhoto() async {
     if (_photos.length >= AuroraPeopleSizes.maxNotePhotos) return;
@@ -103,6 +108,12 @@ class _NoteComposerState extends State<NoteComposer> {
   }
 
   Future<void> _post() async {
+    if (_text.text.trim().isEmpty) {
+      // A6: nothing to post. Outline the box, say why, shake it.
+      setState(() => _showError = true);
+      _slot.reveal(context);
+      return;
+    }
     try {
       await runSave(
         context,
@@ -139,82 +150,90 @@ class _NoteComposerState extends State<NoteComposer> {
   @override
   Widget build(BuildContext context) {
     final a = context.aurora;
-    return Container(
-      padding: a.all(AuroraSpacing.space6),
-      decoration: BoxDecoration(
-        borderRadius: AuroraRadius.xl,
-        border: Border.all(
-          color: AuroraColors.inkBorder,
-          width: AuroraBorders.regular,
+    return InvalidSaveTarget(
+      slot: _slot,
+      child: Container(
+        padding: a.all(AuroraSpacing.space6),
+        decoration: BoxDecoration(
+          borderRadius: AuroraRadius.xl,
+          border: Border.all(
+            color: _showError ? AuroraColors.coral : AuroraColors.inkBorder,
+            width: AuroraBorders.regular,
+          ),
         ),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          ConstrainedBox(
-            constraints: BoxConstraints(
-              minHeight: a.of(AuroraPeopleSizes.composerField),
-            ),
-            child: TextField(
-              controller: _text,
-              minLines: AuroraPeopleSizes.composerMinLines,
-              maxLines: AuroraPeopleSizes.composerLines,
-              maxLength: AuroraPeopleSizes.noteBodyMax,
-              textCapitalization: TextCapitalization.sentences,
-              style: AuroraType.input,
-              onChanged: (_) => setState(() {}),
-              decoration: InputDecoration(
-                isDense: true,
-                counterText: '',
-                border: InputBorder.none,
-                contentPadding: EdgeInsets.zero,
-                hintText: NotesCopy.composerHint,
-                hintStyle: AuroraType.input.copyWith(
-                  color: AuroraColors.inkPlaceholder,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            ConstrainedBox(
+              constraints: BoxConstraints(
+                minHeight: a.of(AuroraPeopleSizes.composerField),
+              ),
+              child: TextField(
+                controller: _text,
+                minLines: AuroraPeopleSizes.composerMinLines,
+                maxLines: AuroraPeopleSizes.composerLines,
+                maxLength: AuroraPeopleSizes.noteBodyMax,
+                textCapitalization: TextCapitalization.sentences,
+                style: AuroraType.input,
+                onChanged: (_) => setState(() => _showError = false),
+                decoration: InputDecoration(
+                  isDense: true,
+                  counterText: '',
+                  border: InputBorder.none,
+                  contentPadding: EdgeInsets.zero,
+                  hintText: NotesCopy.composerHint,
+                  hintStyle: AuroraType.input.copyWith(
+                    color: AuroraColors.inkPlaceholder,
+                  ),
                 ),
               ),
             ),
-          ),
-          SizedBox(height: a.of(AuroraSpacing.space4)),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              Expanded(
-                child: Wrap(
-                  spacing: a.of(AuroraSpacing.space3),
-                  runSpacing: a.of(AuroraSpacing.space3),
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    _PhotoButton(count: _photos.length, onTap: _pickPhoto),
-                    _KindButton(
-                      kind: _kind,
-                      onTap: () =>
-                          setState(() => _kind = ProjectNoteKinds.next(_kind)),
-                    ),
-                    AuroraPressable(
-                      onTap: _pickPhase,
-                      semanticLabel: NotesCopy.changePhase,
-                      enforceTouchTarget: true,
-                      child: Text(
-                        _phaseName.toUpperCase(),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: AuroraType.meta,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              SizedBox(width: a.of(AuroraSpacing.space4)),
-              SaveButton(
-                label: NotesCopy.post,
-                onPressed: _canPost ? _post : null,
-                status: _status,
-                compact: true,
-              ),
+            if (_showError) ...[
+              SizedBox(height: a.of(AuroraSpacing.space2)),
+              const AuroraFieldHelper(text: NotesCopy.addNote, isError: true),
             ],
-          ),
-        ],
+            SizedBox(height: a.of(AuroraSpacing.space4)),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                Expanded(
+                  child: Wrap(
+                    spacing: a.of(AuroraSpacing.space3),
+                    runSpacing: a.of(AuroraSpacing.space3),
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      _PhotoButton(count: _photos.length, onTap: _pickPhoto),
+                      _KindButton(
+                        kind: _kind,
+                        onTap: () => setState(
+                          () => _kind = ProjectNoteKinds.next(_kind),
+                        ),
+                      ),
+                      AuroraPressable(
+                        onTap: _pickPhase,
+                        semanticLabel: NotesCopy.changePhase,
+                        enforceTouchTarget: true,
+                        child: Text(
+                          _phaseName.toUpperCase(),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AuroraType.meta,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                SizedBox(width: a.of(AuroraSpacing.space4)),
+                SaveButton(
+                  label: NotesCopy.post,
+                  onPressed: _canPost ? _post : null,
+                  status: _status,
+                  compact: true,
+                ),
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }

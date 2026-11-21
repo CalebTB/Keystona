@@ -127,6 +127,9 @@ abstract final class SettingsHubCopy {
   static const String activeNow = 'ACTIVE NOW';
   static const String signOutOthers = 'Sign out of other devices';
   static const String signedOutOthers = 'Signed out of other devices'; // invented
+  static const String nameMissing = 'Add your name.';
+  static const String currentPasswordMissing = 'Enter your current password.';
+  static const String newPasswordShort = 'Use at least 8 characters.';
   static const String saved = 'Profile saved'; // invented
   static const String saveFailed = "Couldn't save your profile."; // invented
   static const String nameRequired = 'Enter your name'; // invented

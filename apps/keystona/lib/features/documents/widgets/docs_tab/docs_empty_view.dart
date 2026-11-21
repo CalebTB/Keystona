@@ -8,6 +8,7 @@ import '../../../../core/theme/aurora_sizes.dart';
 import '../../../../core/theme/aurora_spacing.dart';
 import '../../../../core/theme/aurora_typography.dart';
 import '../../../../core/widgets/aurora/aurora_button.dart';
+import '../../../../core/widgets/aurora/aurora_empty_arch.dart';
 import '../../docs_copy.dart';
 import 'docs_suggestion_row.dart';
 
@@ -105,24 +106,9 @@ class _Hero extends StatelessWidget {
       ),
       child: Column(
         children: [
-          Container(
-            width: a.of(AuroraSharedSizes.emptyIconCircle),
-            height: a.of(AuroraSharedSizes.emptyIconCircle),
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              border: Border.all(
-                color: AuroraColors.coral,
-                width: AuroraBorders.emphasis,
-              ),
-            ),
-            child: ExcludeSemantics(
-              child: Icon(
-                Icons.note_add_outlined,
-                size: a.of(AuroraSharedSizes.emptyIconGlyph),
-                color: AuroraColors.coral,
-              ),
-            ),
-          ),
+          // A10: the dotted arch in the slot of the kit's icon circle (Caleb,
+          // 2026-11-20: every empty state).
+          AuroraEmptyArch(size: a.of(AuroraSharedSizes.emptyIconCircle)),
           SizedBox(height: a.of(AuroraSpacing.space6)),
           Text(
             DocsCopy.emptyTitle,

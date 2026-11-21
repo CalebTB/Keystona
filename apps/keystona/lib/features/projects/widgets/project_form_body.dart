@@ -30,6 +30,7 @@ import 'project_form_budget.dart';
 import 'project_form_dates.dart';
 import 'project_form_header.dart';
 import 'project_form_link.dart';
+import 'invalid_save_target.dart';
 import 'project_form_phases.dart';
 import 'project_form_photo_row.dart';
 import 'project_link_sheet.dart';
@@ -61,6 +62,11 @@ class _ProjectFormBodyState extends ConsumerState<ProjectFormBody> {
   File? _cover;
   File? _before;
   SaveStatus _status = SaveStatus.idle;
+  final _formKey = GlobalKey<FormState>();
+  final _nameSlot = InvalidSaveSlot();
+  final _datesSlot = InvalidSaveSlot();
+  final _budgetSlot = InvalidSaveSlot();
+  bool _tried = false;
 
   bool get _editing => widget.existing != null;
 
@@ -68,6 +74,9 @@ class _ProjectFormBodyState extends ConsumerState<ProjectFormBody> {
   void dispose() {
     _name.dispose();
     _budget.dispose();
+    _nameSlot.dispose();
+    _datesSlot.dispose();
+    _budgetSlot.dispose();
     super.dispose();
   }
 
@@ -111,8 +120,22 @@ class _ProjectFormBodyState extends ConsumerState<ProjectFormBody> {
     });
   }
 
+  /// A6: Save was tapped with an invalid field. Show the errors, then shake
+  /// and scroll to the first invalid one. Nothing is saved.
+  void _rejectSave() {
+    setState(() => _tried = true);
+    _formKey.currentState?.validate();
+    final slot = !_v.hasName
+        ? _nameSlot
+        : !_v.datesValid
+        ? _datesSlot
+        : _budgetSlot;
+    slot.reveal(context);
+  }
+
   Future<void> _save() async {
-    if (_status == SaveStatus.saving || !_v.canSave) return;
+    if (_status == SaveStatus.saving) return;
+    if (!_v.canSave) return _rejectSave();
     if (!(ref.read(isOnlineProvider).value ?? true)) {
       SnackbarService.showWarning(context, ProjectsCopy.needsConnection);
       return;
@@ -243,7 +266,7 @@ class _ProjectFormBodyState extends ConsumerState<ProjectFormBody> {
                   ? ProjectsCopy.formTitleEdit
                   : ProjectsCopy.formTitleNew,
               onCancel: _leave,
-              onSave: _v.canSave && _status != SaveStatus.saving ? _save : null,
+              onSave: _status != SaveStatus.saving ? _save : null,
               status: _status,
             ),
             Expanded(
@@ -262,82 +285,101 @@ class _ProjectFormBodyState extends ConsumerState<ProjectFormBody> {
                       ),
                       child: Material(
                         type: MaterialType.transparency,
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            if (!_editing) ...[
-                              ProjectFormPhotoRow(
-                                cover: _cover,
-                                before: _before,
-                                onPickCover: () => _pickPhoto(cover: true),
-                                onPickBefore: () => _pickPhoto(cover: false),
+                        child: Form(
+                          key: _formKey,
+                          autovalidateMode: _tried
+                              ? AutovalidateMode.onUserInteraction
+                              : AutovalidateMode.disabled,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              if (!_editing) ...[
+                                ProjectFormPhotoRow(
+                                  cover: _cover,
+                                  before: _before,
+                                  onPickCover: () => _pickPhoto(cover: true),
+                                  onPickBefore: () => _pickPhoto(cover: false),
+                                ),
+                                gap,
+                              ],
+                              InvalidSaveTarget(
+                                slot: _nameSlot,
+                                child: AuroraTextField(
+                                  label: ProjectsCopy.nameLabel,
+                                  required: true,
+                                  controller: _name,
+                                  hintText: ProjectsCopy.nameHint,
+                                  maxLength: AuroraProjectSizes.nameMaxLength,
+                                  validator: (t) => (t ?? '').trim().isEmpty
+                                      ? ProjectsCopy.nameRequired
+                                      : null,
+                                  onChanged: (t) =>
+                                      setState(() => _v = _v.copyWith(name: t)),
+                                ),
                               ),
                               gap,
-                            ],
-                            AuroraTextField(
-                              label: ProjectsCopy.nameLabel,
-                              required: true,
-                              controller: _name,
-                              hintText: ProjectsCopy.nameHint,
-                              maxLength: AuroraProjectSizes.nameMaxLength,
-                              onChanged: (t) =>
-                                  setState(() => _v = _v.copyWith(name: t)),
-                            ),
-                            gap,
-                            ProjectChoiceChips<String>(
-                              label: ProjectsCopy.kindLabel,
-                              options: ProjectsCopy.kinds,
-                              selected: _v.kind,
-                              onChanged: (k) =>
-                                  setState(() => _v = _v.copyWith(kind: k)),
-                            ),
-                            gap,
-                            ProjectChoiceChips<String>(
-                              label: ProjectsCopy.whoLabel,
-                              options: ProjectsCopy.whos,
-                              selected: _v.who,
-                              onChanged: (w) =>
-                                  setState(() => _v = _v.copyWith(who: w)),
-                            ),
-                            gap,
-                            ProjectFormDates(
-                              start: _v.start,
-                              end: _v.end,
-                              onPickStart: () => _pickDate(start: true),
-                              onPickEnd: () => _pickDate(start: false),
-                              durationLabel: _v.durationLabel,
-                              errorLabel: _v.datesValid
-                                  ? null
-                                  : ProjectsCopy.endBeforeStart,
-                            ),
-                            gap,
-                            ProjectFormBudget(
-                              controller: _budget,
-                              cushion: _v.cushion,
-                              cushionHelp: _v.cushionHelp,
-                              showCushion: !_editing,
-                              error: _v.budgetValid
-                                  ? null
-                                  : ProjectsCopy.budgetInvalid,
-                              onTotalChanged: (t) => setState(
-                                () => _v = _v.copyWith(budgetText: t),
+                              ProjectChoiceChips<String>(
+                                label: ProjectsCopy.kindLabel,
+                                options: ProjectsCopy.kinds,
+                                selected: _v.kind,
+                                onChanged: (k) =>
+                                    setState(() => _v = _v.copyWith(kind: k)),
                               ),
-                              onCushion: (c) =>
-                                  setState(() => _v = _v.copyWith(cushion: c)),
-                            ),
-                            if (!_editing) ...[
                               gap,
-                              ProjectFormPhases(
-                                rows: _v.phaseRows,
-                                help: _v.phaseHelp,
+                              ProjectChoiceChips<String>(
+                                label: ProjectsCopy.whoLabel,
+                                options: ProjectsCopy.whos,
+                                selected: _v.who,
+                                onChanged: (w) =>
+                                    setState(() => _v = _v.copyWith(who: w)),
+                              ),
+                              gap,
+                              InvalidSaveTarget(
+                                slot: _datesSlot,
+                                child: ProjectFormDates(
+                                  start: _v.start,
+                                  end: _v.end,
+                                  onPickStart: () => _pickDate(start: true),
+                                  onPickEnd: () => _pickDate(start: false),
+                                  durationLabel: _v.durationLabel,
+                                  errorLabel: _v.datesValid
+                                      ? null
+                                      : ProjectsCopy.endBeforeStart,
+                                ),
+                              ),
+                              gap,
+                              InvalidSaveTarget(
+                                slot: _budgetSlot,
+                                child: ProjectFormBudget(
+                                  controller: _budget,
+                                  cushion: _v.cushion,
+                                  cushionHelp: _v.cushionHelp,
+                                  showCushion: !_editing,
+                                  error: _v.budgetValid
+                                      ? null
+                                      : ProjectsCopy.budgetInvalid,
+                                  onTotalChanged: (t) => setState(
+                                    () => _v = _v.copyWith(budgetText: t),
+                                  ),
+                                  onCushion: (c) => setState(
+                                    () => _v = _v.copyWith(cushion: c),
+                                  ),
+                                ),
+                              ),
+                              if (!_editing) ...[
+                                gap,
+                                ProjectFormPhases(
+                                  rows: _v.phaseRows,
+                                  help: _v.phaseHelp,
+                                ),
+                              ],
+                              gap,
+                              ProjectFormLink(
+                                label: _linkLabel(),
+                                onPick: _pickLink,
                               ),
                             ],
-                            gap,
-                            ProjectFormLink(
-                              label: _linkLabel(),
-                              onPick: _pickLink,
-                            ),
-                          ],
+                          ),
                         ),
                       ),
                     ),

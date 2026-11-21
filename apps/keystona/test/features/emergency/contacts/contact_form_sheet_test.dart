@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:keystona/core/motion/emergency_motion_scope.dart';
 import 'package:keystona/core/theme/aurora_motion.dart';
+import 'package:keystona/core/widgets/aurora/aurora_shake.dart';
 import 'package:keystona/features/subscription/models/free_limits.dart';
 import 'package:keystona/core/widgets/aurora/aurora_button.dart';
 import 'package:keystona/core/widgets/aurora/aurora_toggle_row.dart';
@@ -10,7 +12,9 @@ import 'package:keystona/features/emergency/widgets/contact_form_sheet.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../support/fake_emergency_repository.dart';
+import '../../../support/motion_harness.dart';
 import '../../../support/responsive_harness.dart';
+import '../../../support/shake_probe.dart';
 import 'contacts_harness.dart';
 
 Widget _form({void Function(String?)? onClose}) =>
@@ -50,20 +54,57 @@ void main() {
     wrap: contactsScope(repo: FakeEmergencyRepository()),
   );
 
-  testWidgets('Save is disabled until name and a valid phone', (t) async {
-    await _open(t, FakeEmergencyRepository());
-    expect(_saveEnabled(t), isFalse);
-    await t.enterText(find.widgetWithText(TextField, ContactsCopy.nameHint), 'Dana');
+  testWidgets('Save with a missing name or a short phone saves nothing, '
+      'shows help and shakes the first bad field', (t) async {
+    final repo = FakeEmergencyRepository();
+    final haptics = recordHaptics();
+    await _open(t, repo);
+    expect(_saveEnabled(t), isTrue);
+    await t.tap(find.byType(SaveButton));
     await t.pump();
-    expect(_saveEnabled(t), isFalse);
+    await t.pump(const Duration(milliseconds: 50));
+    expect(repo.contacts, isEmpty);
+    expect(find.text(ContactsCopy.nameMissing.toUpperCase()), findsOneWidget);
+    expect(find.text(ContactsCopy.phoneMissing.toUpperCase()), findsOneWidget);
+    // The name is first: only it moves.
+    expect(shakeOffset(t, index: 0), isNot(0));
+    expect(shakeOffset(t, index: 1), 0);
+    expect(haptics.played, isNotEmpty);
+    await t.pumpAndSettle();
+
+    await t.enterText(find.widgetWithText(TextField, ContactsCopy.nameHint), 'Dana');
     await t.enterText(find.widgetWithText(TextField, ContactsCopy.phoneHint), '256555');
     await t.pump();
-    expect(find.text(ContactsCopy.phoneNeeds(6)), findsOneWidget);
-    expect(_saveEnabled(t), isFalse);
+    expect(find.text(ContactsCopy.phoneNeeds(6)), findsWidgets);
+    await t.tap(find.byType(SaveButton));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 50));
+    expect(repo.contacts, isEmpty);
+    expect(shakeOffset(t, index: 1), isNot(0));
+    await t.pumpAndSettle();
+
     await t.enterText(find.widgetWithText(TextField, ContactsCopy.phoneHint), '2565550100');
     await t.pump();
     expect(find.text(ContactsCopy.phoneGood), findsOneWidget);
-    expect(_saveEnabled(t), isTrue);
+  });
+
+  testWidgets('inside Emergency the same Save shows help but never moves '
+      'or buzzes', (t) async {
+    final repo = FakeEmergencyRepository();
+    final haptics = recordHaptics();
+    await _open(
+      t,
+      repo,
+      form: EmergencyMotionScope(child: _form()),
+    );
+    await t.tap(find.byType(SaveButton));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 50));
+    expect(find.text(ContactsCopy.nameMissing.toUpperCase()), findsOneWidget);
+    expect(anyShaking(t), isFalse);
+    expect(find.byType(AuroraShake), findsWidgets);
+    expect(haptics.played, isEmpty);
+    expect(repo.contacts, isEmpty);
   });
 
   testWidgets('positions: Cancel at the left, Save at the right', (t) async {

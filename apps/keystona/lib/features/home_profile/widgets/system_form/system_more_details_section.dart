@@ -5,6 +5,7 @@ import '../../../../core/theme/aurora_home_b.dart';
 import '../../../../core/widgets/aurora/aurora_button.dart';
 import '../../../../core/widgets/aurora/aurora_form_section.dart';
 import '../../../../core/widgets/aurora/aurora_select_field.dart';
+import '../../../../core/widgets/aurora/aurora_shake.dart';
 import '../../../../core/widgets/aurora/aurora_text_field.dart';
 import '../../forms/system_form_controller.dart';
 import '../../models/system.dart';
@@ -15,9 +16,20 @@ import 'option_picker.dart';
 /// Edit mode only: what the kit's Add form leaves out (location, installer,
 /// price, status, specifications, warranty, notes).
 class SystemMoreDetailsSection extends StatelessWidget {
-  const SystemMoreDetailsSection({super.key, required this.form});
+  const SystemMoreDetailsSection({
+    super.key,
+    required this.form,
+    this.priceKey,
+    this.priceShake,
+  });
 
   final SystemFormController form;
+
+  /// A6: found by the screen to scroll a bad price into view.
+  final GlobalKey? priceKey;
+
+  /// A6: shakes the price when Save is tapped with a bad one.
+  final AuroraShakeController? priceShake;
 
   Future<void> _pickExpiry(BuildContext context) async {
     final now = DateTime.now();
@@ -28,6 +40,18 @@ class SystemMoreDetailsSection extends StatelessWidget {
       lastDate: DateTime(now.year + 30),
     );
     if (picked != null) form.setWarrantyExpiration(picked);
+  }
+
+  Widget _priceField() {
+    final field = AuroraTextField(
+      label: SystemsCopy.price,
+      controller: form.price,
+      keyboardType: const TextInputType.numberWithOptions(decimal: true),
+      helperText: form.priceInvalid ? SystemsCopy.priceInvalid : null,
+      validator: (_) => form.priceInvalid ? SystemsCopy.priceInvalid : null,
+    );
+    final c = priceShake;
+    return c == null ? field : AuroraShake(controller: c, child: field);
   }
 
   @override
@@ -48,12 +72,7 @@ class SystemMoreDetailsSection extends StatelessWidget {
           controller: form.installer,
           maxLength: AuroraHomeBSizes.fieldMaxLength,
         ),
-        AuroraTextField(
-          label: SystemsCopy.price,
-          controller: form.price,
-          keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          helperText: form.priceInvalid ? SystemsCopy.priceInvalid : null,
-        ),
+        KeyedSubtree(key: priceKey, child: _priceField()),
         AuroraSelectField(
           label: SystemsCopy.status,
           value: form.status.label,

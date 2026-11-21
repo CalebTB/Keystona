@@ -17,6 +17,8 @@ import 'package:keystona/services/label_scanner_service.dart';
 import '../../maintenance/form_reminders/form_reminders_support.dart'
     show testResponsiveLoaded;
 import 'c_support.dart';
+import '../../../support/shake_probe.dart';
+import 'package:keystona/features/home_profile/appliance_copy.dart';
 
 ScanPrefill scan() => ScanPrefill(
   kind: ItemKind.appliance,
@@ -95,7 +97,13 @@ void main() {
         findsOneWidget,
       );
 
+      // Save stays tappable with no name: it saves nothing, shows the help
+      // and shakes the name field (A6).
       await tester.tap(save('Save appliance'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(find.text(ApplianceCopy.nameRequired.toUpperCase()), findsOneWidget);
+      expect(shakeOffset(tester), isNot(0));
       await settle(tester);
       expect(repo.added, isEmpty);
 

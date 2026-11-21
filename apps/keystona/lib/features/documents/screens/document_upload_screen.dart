@@ -20,6 +20,7 @@ import '../providers/document_upload_provider.dart';
 import '../widgets/upload/upload_form_body.dart';
 import '../widgets/upload/upload_form_skeleton.dart';
 import '../widgets/upload/upload_header.dart';
+import '../widgets/upload/upload_invalid_fields.dart';
 import '../widgets/upload/upload_progress_bar.dart';
 import '../../../core/widgets/aurora/save_flow.dart';
 
@@ -43,6 +44,25 @@ class DocumentUploadScreen extends ConsumerStatefulWidget {
 }
 
 class _DocumentUploadScreenState extends ConsumerState<DocumentUploadScreen> {
+  final _invalid = UploadInvalidFields();
+
+  @override
+  void dispose() {
+    _invalid.dispose();
+    super.dispose();
+  }
+
+  /// Save: a form with something missing shakes the first such field and
+  /// saves nothing (A6); a ready one uploads.
+  void _save(DocumentUploadState state) {
+    final first = UploadInvalidFields.firstInvalid(state);
+    if (first == null) {
+      ref.read(documentUploadProvider.notifier).submit();
+      return;
+    }
+    _invalid.show(context, first);
+  }
+
   @override
   void initState() {
     super.initState();
@@ -89,7 +109,6 @@ class _DocumentUploadScreenState extends ConsumerState<DocumentUploadScreen> {
 
     final state = ref.watch(documentUploadProvider);
     final categories = ref.watch(documentCategoriesProvider);
-    final notifier = ref.read(documentUploadProvider.notifier);
     final renewId = widget.renewDocumentId;
     final renewal = renewId == null
         ? null
@@ -112,10 +131,10 @@ class _DocumentUploadScreenState extends ConsumerState<DocumentUploadScreen> {
                 children: [
                   UploadHeader(
                     onCancel: state.isSaving ? null : () => context.pop(),
-                    onSave: state.canSave && !state.isSaving
-                        ? notifier.submit
-                        : null,
-                    status: state.isSaving ? SaveStatus.saving : SaveStatus.idle,
+                    onSave: state.isSaving ? null : () => _save(state),
+                    status: state.isSaving
+                        ? SaveStatus.saving
+                        : SaveStatus.idle,
                   ),
                   if (state.isSaving)
                     UploadProgressBar(progress: state.progress),
@@ -139,7 +158,10 @@ class _DocumentUploadScreenState extends ConsumerState<DocumentUploadScreen> {
                             // so the form opens already filled in.
                             data: (list) => renewId != null && !state.isRenewal
                                 ? const UploadFormSkeleton()
-                                : UploadFormBody(categories: list),
+                                : UploadFormBody(
+                                    categories: list,
+                                    invalid: _invalid,
+                                  ),
                           ),
                   ),
                 ],

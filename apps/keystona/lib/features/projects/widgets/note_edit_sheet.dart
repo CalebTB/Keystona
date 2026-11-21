@@ -14,6 +14,7 @@ import '../models/project_phase.dart';
 import '../notes_copy.dart';
 import 'projdoc_sheet.dart';
 import 'projdoc_sheet_frame.dart';
+import 'invalid_save_target.dart';
 import 'projdoc_text_action.dart';
 import '../../../core/widgets/aurora/aurora_button.dart';
 
@@ -87,16 +88,21 @@ class _BodyState extends State<_Body> {
   late bool _pinned = widget.note.isPinned;
   bool _busy = false;
   SaveStatus _status = SaveStatus.idle;
+  final _formKey = GlobalKey<FormState>();
+  final _bodySlot = InvalidSaveSlot();
+  bool _tried = false;
 
   @override
   void dispose() {
     _title.dispose();
     _content.dispose();
+    _bodySlot.dispose();
     super.dispose();
   }
 
-  bool get _valid =>
-      _content.text.trim().isNotEmpty && !_busy && _status != SaveStatus.saving;
+  bool get _valid => _content.text.trim().isNotEmpty;
+
+  bool get _canTap => !_busy && _status != SaveStatus.saving;
 
   Future<void> _run(Future<bool> Function() action) async {
     setState(() => _busy = true);
@@ -109,7 +115,16 @@ class _BodyState extends State<_Body> {
     }
   }
 
+  /// A6: Save was tapped with an empty note. Show the error, then shake and
+  /// scroll to the field. Nothing is saved.
+  void _rejectSave() {
+    setState(() => _tried = true);
+    _formKey.currentState?.validate();
+    _bodySlot.reveal(context);
+  }
+
   Future<void> _save() async {
+    if (!_valid) return _rejectSave();
     try {
       await runSave(
         context,
@@ -186,71 +201,82 @@ class _BodyState extends State<_Body> {
       cancelLabel: NotesCopy.cancel,
       onCancel: widget.onClose,
       saveLabel: NotesCopy.save,
-      onSave: _valid ? _save : null,
+      onSave: _canTap ? _save : null,
       status: _status,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          AuroraTextField(label: NotesCopy.fieldTitle, controller: _title),
-          gap,
-          AuroraTextField(
-            label: NotesCopy.fieldBody,
-            controller: _content,
-            required: true,
-            maxLines: AuroraPeopleSizes.editorLines,
-            maxLength: AuroraPeopleSizes.noteBodyMax,
-            onChanged: (_) => setState(() {}),
-          ),
-          gap,
-          Wrap(
-            spacing: a.of(AuroraSpacing.space3),
-            runSpacing: a.of(AuroraSpacing.space3),
-            children: [
-              for (final k in ProjectNoteKinds.all)
-                FilterPill(
-                  label: k.label,
-                  selected: _kind == k.value,
-                  onTap: () => setState(() => _kind = k.value),
-                ),
-            ],
-          ),
-          gap,
-          _select(
-            NotesCopy.fieldPhase,
-            phaseOptions,
-            _phaseId,
-            (v) => setState(() => _phaseId = v),
-          ),
-          gap,
-          _select(
-            NotesCopy.fieldContractor,
-            widget.contractors,
-            _contactId,
-            (v) => setState(() => _contactId = v),
-          ),
-          gap,
-          _select(
-            NotesCopy.fieldDocument,
-            widget.documents,
-            _documentId,
-            (v) => setState(() => _documentId = v),
-          ),
-          gap,
-          AuroraToggleRow(
-            label: NotesCopy.pinField,
-            helperText: _pinned ? NotesCopy.pinOn : NotesCopy.pinOff,
-            value: _pinned,
-            onChanged: (v) => setState(() => _pinned = v),
-          ),
-          SizedBox(height: a.of(AuroraSpacing.space10)),
-          Center(
-            child: ProjdocTextAction(
-              label: NotesCopy.delete,
-              color: AuroraColors.coralDeep,
-              onTap: _busy ? null : () => _run(widget.onDelete),
+      child: Form(
+        key: _formKey,
+        autovalidateMode: _tried
+            ? AutovalidateMode.onUserInteraction
+            : AutovalidateMode.disabled,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            AuroraTextField(label: NotesCopy.fieldTitle, controller: _title),
+            gap,
+            InvalidSaveTarget(
+              slot: _bodySlot,
+              child: AuroraTextField(
+                label: NotesCopy.fieldBody,
+                controller: _content,
+                required: true,
+                maxLines: AuroraPeopleSizes.editorLines,
+                maxLength: AuroraPeopleSizes.noteBodyMax,
+                validator: (t) =>
+                    (t ?? '').trim().isEmpty ? NotesCopy.addNote : null,
+                onChanged: (_) => setState(() {}),
+              ),
             ),
-          ),
-        ],
+            gap,
+            Wrap(
+              spacing: a.of(AuroraSpacing.space3),
+              runSpacing: a.of(AuroraSpacing.space3),
+              children: [
+                for (final k in ProjectNoteKinds.all)
+                  FilterPill(
+                    label: k.label,
+                    selected: _kind == k.value,
+                    onTap: () => setState(() => _kind = k.value),
+                  ),
+              ],
+            ),
+            gap,
+            _select(
+              NotesCopy.fieldPhase,
+              phaseOptions,
+              _phaseId,
+              (v) => setState(() => _phaseId = v),
+            ),
+            gap,
+            _select(
+              NotesCopy.fieldContractor,
+              widget.contractors,
+              _contactId,
+              (v) => setState(() => _contactId = v),
+            ),
+            gap,
+            _select(
+              NotesCopy.fieldDocument,
+              widget.documents,
+              _documentId,
+              (v) => setState(() => _documentId = v),
+            ),
+            gap,
+            AuroraToggleRow(
+              label: NotesCopy.pinField,
+              helperText: _pinned ? NotesCopy.pinOn : NotesCopy.pinOff,
+              value: _pinned,
+              onChanged: (v) => setState(() => _pinned = v),
+            ),
+            SizedBox(height: a.of(AuroraSpacing.space10)),
+            Center(
+              child: ProjdocTextAction(
+                label: NotesCopy.delete,
+                color: AuroraColors.coralDeep,
+                onTap: _busy ? null : () => _run(widget.onDelete),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

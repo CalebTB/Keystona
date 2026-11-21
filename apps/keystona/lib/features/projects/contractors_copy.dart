@@ -140,6 +140,8 @@ abstract final class ContractorsCopy {
   static const paymentTitleNew = 'New payment'; // invented
   static const paymentTitleEdit = 'Edit payment'; // invented
   static const paymentLabel = 'What for';
+  static const addWhat = 'Say what it was for.';
+  static const addAmount = 'Add an amount.';
   static const paymentLabelHint = 'Deposit, balance'; // invented
   static const paymentAmount = 'Amount';
   static const paymentDue = 'Due on';

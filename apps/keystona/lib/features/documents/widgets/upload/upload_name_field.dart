@@ -14,12 +14,14 @@ class UploadNameField extends StatelessWidget {
     required this.onChanged,
     required this.edged,
     required this.enabled,
+    this.error,
   });
 
   final TextEditingController controller;
   final ValueChanged<String> onChanged;
   final bool edged;
   final bool enabled;
+  final String? error;
 
   @override
   Widget build(BuildContext context) {
@@ -27,6 +29,7 @@ class UploadNameField extends StatelessWidget {
       label: 'Name',
       isRequired: true,
       edged: edged,
+      error: error,
       child: TextField(
         controller: controller,
         enabled: enabled,

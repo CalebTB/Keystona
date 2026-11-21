@@ -9,6 +9,8 @@ abstract final class TaskFormCopy {
       "We couldn't load your home. Check your connection and try again.";
 
   static const String nameLabel = 'Task name';
+  static const String nameRequired = 'Add a name.';
+  static const String linkRequired = 'Pick a system or appliance.';
   static const String namePlaceholder = 'What needs doing?';
 
   static const String linkLabel = 'For which system or appliance';

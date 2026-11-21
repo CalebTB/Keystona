@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:keystona/core/providers/provider_retry.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:keystona/features/projects/models/project.dart';
@@ -136,6 +137,7 @@ Widget Function(Widget) projectsScope(
   List<Override> extraOverrides = const [],
 }) =>
     (child) => ProviderScope(
+          retry: noAutomaticRetry,
           overrides: [
             projectsRepositoryProvider.overrideWithValue(repos.projects),
             projectPhasesRepositoryProvider.overrideWithValue(repos.phases),

@@ -4,6 +4,7 @@ import '../../../../core/theme/aurora_home_b.dart';
 import '../../../../core/theme/aurora_scale.dart';
 import '../../../../core/theme/aurora_spacing.dart';
 import '../../../../core/widgets/aurora/aurora_select_field.dart';
+import '../../../../core/widgets/aurora/aurora_shake.dart';
 import '../../../../core/widgets/aurora/aurora_text_field.dart';
 import '../../forms/system_form_controller.dart';
 import '../../models/system.dart';
@@ -12,9 +13,20 @@ import 'option_picker.dart';
 
 /// CATEGORY and NAME, the two required fields.
 class SystemBasicsSection extends StatelessWidget {
-  const SystemBasicsSection({super.key, required this.form});
+  const SystemBasicsSection({
+    super.key,
+    required this.form,
+    this.nameKey,
+    this.nameShake,
+  });
 
   final SystemFormController form;
+
+  /// A6: found by the screen to scroll the empty name into view.
+  final GlobalKey? nameKey;
+
+  /// A6: shakes the name when Save is tapped without one.
+  final AuroraShakeController? nameShake;
 
   @override
   Widget build(BuildContext context) {
@@ -37,15 +49,26 @@ class SystemBasicsSection extends StatelessWidget {
           },
         ),
         SizedBox(height: a.of(AuroraSpacing.space6)),
-        AuroraTextField(
-          label: SystemsCopy.nameLabel,
-          controller: form.name,
-          required: true,
-          hintText: SystemsCopy.nameHint,
-          helperText: SystemsCopy.nameHelper,
-          maxLength: AuroraHomeBSizes.nameMaxLength,
+        _shaking(
+          nameShake,
+          KeyedSubtree(
+            key: nameKey,
+            child: AuroraTextField(
+              label: SystemsCopy.nameLabel,
+              controller: form.name,
+              required: true,
+              hintText: SystemsCopy.nameHint,
+              helperText: SystemsCopy.nameHelper,
+              maxLength: AuroraHomeBSizes.nameMaxLength,
+              validator: (v) =>
+                  (v ?? '').trim().isEmpty ? SystemsCopy.nameRequired : null,
+            ),
+          ),
         ),
       ],
     );
   }
 }
+
+Widget _shaking(AuroraShakeController? c, Widget child) =>
+    c == null ? child : AuroraShake(controller: c, child: child);

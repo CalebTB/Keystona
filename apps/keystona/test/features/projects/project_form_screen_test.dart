@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:keystona/core/router/app_router.dart';
 import 'package:keystona/core/widgets/aurora/aurora_button.dart';
+import 'package:keystona/core/widgets/aurora/aurora_shake.dart';
 import 'package:keystona/features/projects/projects_copy.dart';
 import 'package:keystona/features/projects/screens/project_form_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -26,7 +27,10 @@ Future<void> _openInRouter(
     initialLocation: '/form',
     routes: [
       GoRoute(path: '/form', builder: (_, _) => form),
-      GoRoute(path: AppRoutes.projects, builder: (_, _) => const Text(_listMarker)),
+      GoRoute(
+        path: AppRoutes.projects,
+        builder: (_, _) => const Text(_listMarker),
+      ),
       GoRoute(
         path: AppRoutes.projectDetail,
         builder: (_, _) => const Text(_detailMarker),
@@ -35,7 +39,9 @@ Future<void> _openInRouter(
   );
   addTearDown(router.dispose);
   await tester.pumpWidget(
-    projectsScope(repos, online: online)(MaterialApp.router(routerConfig: router)),
+    projectsScope(repos, online: online)(
+      MaterialApp.router(routerConfig: router),
+    ),
   );
   await tester.pumpAndSettle();
 }
@@ -48,6 +54,20 @@ Future<void> _type(WidgetTester t, String name) async {
 VoidCallback? _saveAction(WidgetTester t) =>
     t.widget<SaveButton>(find.byType(SaveButton)).onPressed;
 
+/// Horizontal offset of the first [AuroraShake] (non-zero mid-shake, A6).
+double _shakeDx(WidgetTester t) => t
+    .widget<Transform>(
+      find
+          .descendant(
+            of: find.byType(AuroraShake).first,
+            matching: find.byType(Transform),
+          )
+          .first,
+    )
+    .transform
+    .getTranslation()
+    .x;
+
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
@@ -57,12 +77,29 @@ void main() {
     wrap: projectsScope(ProjectsTestRepos()),
   );
 
-  testWidgets('Save is off until the project has a name', (t) async {
-    await _openInRouter(t, ProjectsTestRepos(), const ProjectFormScreen());
+  testWidgets('Save with no name shakes the field and saves nothing', (
+    t,
+  ) async {
+    final repos = ProjectsTestRepos();
+    await _openInRouter(t, repos, const ProjectFormScreen());
     expect(find.text(ProjectsCopy.formTitleNew), findsOneWidget);
-    expect(_saveAction(t), isNull);
-    await _type(t, 'Hall bath refresh');
     expect(_saveAction(t), isNotNull);
+    expect(find.text(ProjectsCopy.nameRequired.toUpperCase()), findsNothing);
+    t.widget<SaveButton>(find.byType(SaveButton)).onPressed!();
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 50));
+    expect(_shakeDx(t), isNot(0));
+    await t.pumpAndSettle();
+    expect(_shakeDx(t), 0);
+    expect(find.text(ProjectsCopy.nameRequired.toUpperCase()), findsOneWidget);
+    expect(find.text(_listMarker), findsNothing);
+    expect(find.text(_detailMarker), findsNothing);
+    await _type(t, 'Hall bath refresh');
+    expect(
+      find.text(ProjectsCopy.nameRequired.toUpperCase()),
+      findsNothing,
+      reason: 'the error clears once the name is typed',
+    );
   });
 
   testWidgets('Cancel is at the left edge, Save at the right', (t) async {
@@ -73,8 +110,9 @@ void main() {
     expect(save.dx, greaterThan(kViewports[1].size.width * 0.85));
   });
 
-  testWidgets('budget and cushion drive the help line and the phase amounts',
-      (t) async {
+  testWidgets('budget and cushion drive the help line and the phase amounts', (
+    t,
+  ) async {
     await _openInRouter(t, ProjectsTestRepos(), const ProjectFormScreen());
     expect(find.text(ProjectsCopy.roughNumber), findsOneWidget);
     await t.enterText(find.byType(TextField).at(3), '6500');
@@ -88,8 +126,10 @@ void main() {
     await t.pumpAndSettle();
     await t.tap(find.text('None'));
     await t.pump();
-    expect(find.text('\$0 SET ASIDE FOR SURPRISES · \$6,500 TO PLAN WITH'),
-        findsOneWidget);
+    expect(
+      find.text('\$0 SET ASIDE FOR SURPRISES · \$6,500 TO PLAN WITH'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('the kind changes the phase template', (t) async {
@@ -110,8 +150,9 @@ void main() {
     expect(find.text('Ground work'), findsOneWidget); // outdoor template
   });
 
-  testWidgets('Save creates the project with its phases and opens it',
-      (t) async {
+  testWidgets('Save creates the project with its phases and opens it', (
+    t,
+  ) async {
     final repos = ProjectsTestRepos();
     await _openInRouter(t, repos, const ProjectFormScreen());
     await _type(t, 'Hall bath refresh');
@@ -127,7 +168,9 @@ void main() {
     expect(find.text(_detailMarker), findsOneWidget);
   });
 
-  testWidgets('free plan at the limit: Save shows the upgrade sheet', (t) async {
+  testWidgets('free plan at the limit: Save shows the upgrade sheet', (
+    t,
+  ) async {
     final repos = ProjectsTestRepos();
     repos.seed(project('a', name: 'One'));
     repos.seed(project('b', name: 'Two', status: 'completed'));
@@ -183,11 +226,7 @@ void main() {
     testWidgets('loads the project from its id', (t) async {
       final repos = ProjectsTestRepos();
       repos.seed(project('bath', name: 'Primary bath'));
-      await _openInRouter(
-        t,
-        repos,
-        const ProjectFormScreen(projectId: 'bath'),
-      );
+      await _openInRouter(t, repos, const ProjectFormScreen(projectId: 'bath'));
       expect(find.text('Primary bath'), findsOneWidget);
     });
   });

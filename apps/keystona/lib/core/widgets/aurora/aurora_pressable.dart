@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/widgets.dart';
 
 import '../../theme/aurora_motion.dart';
@@ -21,6 +23,7 @@ class AuroraPressable extends StatefulWidget {
     this.selected,
     this.enforceTouchTarget = false,
     this.circle = false,
+    this.squeeze = false,
   });
 
   final Widget child;
@@ -33,6 +36,12 @@ class AuroraPressable extends StatefulWidget {
   /// A circle button: presses to [AuroraMotion.pressScaleCircle].
   final bool circle;
 
+  /// C13 stepper buttons: a tap squeezes the surface to
+  /// [AuroraMotionControls.squeezeScale] in 60 ms and back in 120 ms (it
+  /// holds while pressed), instead of the usual press scale. Reduce Motion:
+  /// no squeeze.
+  final bool squeeze;
+
   @override
   State<AuroraPressable> createState() => _AuroraPressableState();
 }
@@ -40,20 +49,46 @@ class AuroraPressable extends StatefulWidget {
 class _AuroraPressableState extends State<AuroraPressable> {
   bool _pressed = false;
 
+  /// Squeeze only: when the press began, so a quick tap still holds the
+  /// squeeze for its full 60 ms before it springs back.
+  Timer? _release;
+
   void _setPressed(bool value) {
+    if (widget.squeeze && !value && _pressed) {
+      _release?.cancel();
+      _release = Timer(AuroraMotionControls.squeezeIn, () {
+        if (mounted) setState(() => _pressed = false);
+      });
+      return;
+    }
+    _release?.cancel();
     if (_pressed != value && mounted) setState(() => _pressed = value);
+  }
+
+  @override
+  void dispose() {
+    _release?.cancel();
+    super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     final enabled = widget.onTap != null;
+    final motion = AuroraMotion.of(context);
+    final squeeze = widget.squeeze && motion.animates();
     Widget content = AnimatedScale(
       scale: _pressed
-          ? (widget.circle
+          ? (squeeze
+                ? AuroraMotionControls.squeezeScale
+                : widget.circle
                 ? AuroraMotion.pressScaleCircle
                 : AuroraMotion.pressScale)
           : 1,
-      duration: AuroraMotion.of(context).duration(AuroraMotion.press),
+      duration: squeeze
+          ? (_pressed
+                ? AuroraMotionControls.squeezeIn
+                : AuroraMotionControls.squeezeOut)
+          : motion.duration(AuroraMotion.press),
       curve: AuroraMotion.out,
       child: widget.child,
     );

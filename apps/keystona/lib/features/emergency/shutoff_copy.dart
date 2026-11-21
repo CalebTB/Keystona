@@ -1,6 +1,10 @@
 /// Copy for the shutoff detail screens and the Setup / Local sheets. Kit copy
 /// is exact; lines the kit does not draw are marked "invented".
 abstract final class ShutoffCopy {
+  static const String controlMissing = 'Add what this controls.';
+  static const String whereMissing = 'Add where it is.';
+  static const String ampsBad = 'Use a whole number of amps.';
+  static const String phoneBad = 'Use a 10-digit phone number.';
   static const backLabel = 'Emergency';
   static const edit = 'Edit';
   static const ready = 'READY';
@@ -8,16 +12,16 @@ abstract final class ShutoffCopy {
 
   // ── Detail headings ───────────────────────────────────────────────────────
   static String eyebrow(String type) => switch (type) {
-        'water' => 'WATER SHUTOFF',
-        'gas' => 'GAS SHUTOFF',
-        _ => 'ELECTRICAL PANEL',
-      };
+    'water' => 'WATER SHUTOFF',
+    'gas' => 'GAS SHUTOFF',
+    _ => 'ELECTRICAL PANEL',
+  };
 
   static String heading(String type) => switch (type) {
-        'water' => 'Turn off the water',
-        'gas' => 'Turn off the gas',
-        _ => 'Turn off the power',
-      };
+    'water' => 'Turn off the water',
+    'gas' => 'Turn off the gas',
+    _ => 'Turn off the power',
+  };
 
   static String stepLabel(int n) => 'Step $n';
   static const where = 'WHERE';
@@ -111,10 +115,10 @@ abstract final class ShutoffCopy {
 
   static const whereIsIt = 'WHERE IS IT';
   static String wherePlaceholder(String type) => switch (type) {
-        'water' => 'e.g. Basement, on the pipe left of the water heater',
-        'gas' => 'e.g. Outside, left side of the house at the gas meter',
-        _ => 'e.g. Garage, on the wall next to the side door',
-      };
+    'water' => 'e.g. Basement, on the pipe left of the water heater',
+    'gas' => 'e.g. Outside, left side of the house at the gas meter',
+    _ => 'e.g. Garage, on the wall next to the side door',
+  };
   static const whereHelp =
       'THIS IS WHAT YOU\'LL READ FIRST IN AN EMERGENCY — BE SPECIFIC';
 
@@ -186,12 +190,14 @@ abstract final class ShutoffCopy {
     'Irrigation',
     'Outdoor spigot',
   ];
-  static const localWherePlaceholder = 'e.g. Behind the toilet, low on the wall';
+  static const localWherePlaceholder =
+      'e.g. Behind the toilet, low on the wall';
   static const handle = 'HANDLE';
   static const handleOval = 'Oval knob';
   static const handleLever = 'Lever';
   static const handleWheel = 'Wheel';
-  static const localTurnHelp = 'RIGHTY-TIGHTY · LEVERS GO CROSSWISE TO THE PIPE';
+  static const localTurnHelp =
+      'RIGHTY-TIGHTY · LEVERS GO CROSSWISE TO THE PIPE';
   static const localNotesPlaceholder = 'e.g. Sticks a little — turn firmly';
   static const localPhoto = 'PHOTO';
   static const slotLocalWhere = 'WHERE IT IS';

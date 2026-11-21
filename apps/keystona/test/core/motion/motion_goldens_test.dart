@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:keystona/core/motion/motion_loop.dart';
 import 'package:keystona/core/theme/aurora_colors.dart';
 import 'package:keystona/core/theme/aurora_motion.dart';
 import 'package:keystona/core/widgets/aurora/aurora_pressable.dart';
@@ -28,6 +29,10 @@ Future<void> _golden(WidgetTester tester, String name) =>
     expectLater(find.byKey(_frame), matchesGoldenFile('../../goldens/motion/$name.png'));
 
 void main() {
+  // These tests watch loops run (see test/flutter_test_config.dart).
+  setUp(() => debugMotionLoopsEnabled = true);
+  tearDown(() => debugMotionLoopsEnabled = false);
+
   testWidgets('press at 0 / 50 / 100 ms', (tester) async {
     await tester.pumpWidget(
       _framed(

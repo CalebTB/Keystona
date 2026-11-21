@@ -9,6 +9,7 @@ import '../../../core/theme/aurora_motion.dart';
 import '../../../core/theme/aurora_scale.dart';
 import '../../../core/theme/aurora_spacing.dart';
 import '../../../core/widgets/aurora/aurora_sheet.dart';
+import '../../../core/widgets/aurora/aurora_shake.dart';
 import '../../../core/widgets/confirm_dialog.dart';
 import '../../../core/widgets/photo_picker.dart';
 import '../../../core/widgets/snackbar_service.dart';
@@ -80,6 +81,8 @@ class _ApplianceFormScreenState extends ConsumerState<ApplianceFormScreen> {
   bool _energyStar = false;
   final List<FormPhoto> _photos = [];
   SaveStatus _saveStatus = SaveStatus.idle;
+  final _nameShake = AuroraShakeController();
+  final _nameKey = GlobalKey();
 
   /// What the scan read, by field; a field wears the "from scan" edge while
   /// it still holds this.
@@ -201,6 +204,7 @@ class _ApplianceFormScreenState extends ConsumerState<ApplianceFormScreen> {
 
   @override
   void dispose() {
+    _nameShake.dispose();
     _c.dispose();
     super.dispose();
   }
@@ -335,9 +339,11 @@ class _ApplianceFormScreenState extends ConsumerState<ApplianceFormScreen> {
 
   Future<void> _save() async {
     if (_saveStatus == SaveStatus.saving) return;
-    if (!(_formKey.currentState?.validate() ?? false)) return;
     final data = _data();
-    if (!data.canSave) return;
+    if (!(_formKey.currentState?.validate() ?? false) || !data.canSave) {
+      _showInvalid();
+      return;
+    }
     final notifier = ref.read(appliancesProvider.notifier);
     final existing = _existing;
     String? createdId;
@@ -372,7 +378,24 @@ class _ApplianceFormScreenState extends ConsumerState<ApplianceFormScreen> {
     }
   }
 
-  Future<void> _finishSave(bool edited, String? id, ApplianceFormData data) async {
+  /// A6: the empty name shakes and scrolls into view; nothing is saved.
+  void _showInvalid() {
+    _nameShake.shake();
+    final field = _nameKey.currentContext;
+    if (field == null) return;
+    final m = AuroraMotion.of(context);
+    Scrollable.ensureVisible(
+      field,
+      curve: AuroraMotion.out,
+      duration: m.jump(AuroraMotion.fade),
+    );
+  }
+
+  Future<void> _finishSave(
+    bool edited,
+    String? id,
+    ApplianceFormData data,
+  ) async {
     if (!mounted) return;
     if (edited || id == null) {
       SnackbarService.showSuccess(context, ApplianceCopy.updated);
@@ -519,6 +542,8 @@ class _ApplianceFormScreenState extends ConsumerState<ApplianceFormScreen> {
               category: _category,
               name: _c.name,
               onPickCategory: _pickCategory,
+              nameShake: _nameShake,
+              nameKey: _nameKey,
             ),
             ApplianceIdentificationSection(
               brand: _c.brand,
@@ -581,7 +606,7 @@ class _ApplianceFormScreenState extends ConsumerState<ApplianceFormScreen> {
                   ? ApplianceCopy.saveEdit
                   : ApplianceCopy.save,
               onCancel: _back,
-              onSave: _data().canSave ? _save : null,
+              onSave: _save,
               status: _saveStatus,
               onDelete: _isEditing ? _delete : null,
             ),

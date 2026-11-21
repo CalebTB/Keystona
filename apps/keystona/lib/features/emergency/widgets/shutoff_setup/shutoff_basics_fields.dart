@@ -12,6 +12,7 @@ import 'segmented_choice.dart';
 class ShutoffBasicsFields extends StatelessWidget {
   const ShutoffBasicsFields({
     super.key,
+    this.whereValidator,
     required this.utilityType,
     required this.where,
     required this.tools,
@@ -37,6 +38,9 @@ class ShutoffBasicsFields extends StatelessWidget {
   /// Fields that belong right under WHERE IS IT (the electrical panel's).
   final Widget? afterWhere;
 
+  /// Help for the field when it is invalid; null while it is fine.
+  final String? Function(String?)? whereValidator;
+
   @override
   Widget build(BuildContext context) {
     final a = context.aurora;
@@ -48,6 +52,7 @@ class ShutoffBasicsFields extends StatelessWidget {
         AuroraTextField(
           label: ShutoffCopy.whereIsIt,
           controller: where,
+          validator: whereValidator,
           required: true,
           maxLines: 3,
           hintText: ShutoffCopy.wherePlaceholder(utilityType),

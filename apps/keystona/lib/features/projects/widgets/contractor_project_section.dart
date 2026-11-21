@@ -19,6 +19,7 @@ import 'contractor_payment_sheet.dart';
 import 'contractor_project_card.dart';
 import 'contractor_section.dart';
 import 'projdoc_online.dart';
+import '../../../core/theme/aurora_motion.dart';
 
 /// "On this project": the contractor's phase, the payment schedule with
 /// "Mark balance paid", and "Other payment" (an expense, not a contract
@@ -93,8 +94,8 @@ class _ContractorProjectSectionState
       suggestedLabel: existing != null
           ? existing.label
           : (widget.payments.isEmpty
-              ? ContractorsCopy.deposit
-              : ContractorsCopy.balance),
+                ? ContractorsCopy.deposit
+                : ContractorsCopy.balance),
       onSave: (v) async {
         try {
           if (existing == null) {
@@ -130,6 +131,7 @@ class _ContractorProjectSectionState
                   SnackbarService.showUndo(
                     messenger,
                     message: ContractorsCopy.paymentDeletedSnack(removed.label),
+                    duration: AuroraMotion.undoDelete,
                     onUndo: () => notifier.restorePayment(removed),
                   );
                 }

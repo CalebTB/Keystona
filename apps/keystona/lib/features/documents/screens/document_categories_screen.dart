@@ -48,6 +48,9 @@ class _DocumentCategoriesScreenState
 
   /// The category whose delete panel is open, and where its documents go.
   String? _confirmingId;
+
+  /// B4 / E4: the category just added (it grows in and flashes lime once).
+  String? _flashId;
   String? _moveToId;
 
   @override
@@ -87,9 +90,12 @@ class _DocumentCategoriesScreenState
     if (name.isEmpty || !lists.canAddMore) return;
     final notifier = ref.read(documentCategoriesProvider.notifier);
     try {
-      await notifier.create(name: name, icon: _icon);
+      final created = await notifier.create(name: name, icon: _icon);
       if (!mounted) return;
-      setState(_name.clear);
+      setState(() {
+        _name.clear();
+        _flashId = created.id;
+      });
     } catch (_) {
       if (mounted) SnackbarService.showError(context, CategoriesCopy.addFailed);
     }
@@ -221,6 +227,7 @@ class _DocumentCategoriesScreenState
             onPickMove: (id) => setState(() => _moveToId = id),
             onKeep: () => setState(() => _confirmingId = null),
             onConfirmDelete: _confirmDelete,
+            flashId: _flashId,
           ),
         ],
         gap,

@@ -8,6 +8,7 @@ import '../../../core/utils/validators.dart';
 import '../../../core/widgets/aurora/aurora_button.dart';
 import '../../../core/widgets/aurora/aurora_select_field.dart';
 import '../../../core/widgets/aurora/aurora_sheet.dart';
+import '../../../core/widgets/aurora/aurora_shake.dart';
 import '../../../core/widgets/aurora/aurora_text_field.dart';
 import '../../../core/widgets/snackbar_service.dart';
 import '../models/document.dart';
@@ -66,6 +67,8 @@ class _EditMetadataSheetState extends ConsumerState<EditMetadataSheet> {
   DateTime? _expiration;
   bool _saving = false;
   SaveStatus _status = SaveStatus.idle;
+  final _nameShake = AuroraShakeController();
+  final _nameKey = GlobalKey();
 
   @override
   void initState() {
@@ -79,6 +82,7 @@ class _EditMetadataSheetState extends ConsumerState<EditMetadataSheet> {
 
   @override
   void dispose() {
+    _nameShake.dispose();
     _name.dispose();
     _notes.dispose();
     super.dispose();
@@ -132,7 +136,11 @@ class _EditMetadataSheetState extends ConsumerState<EditMetadataSheet> {
       setState(() => _tags = [..._tags]..remove(tag));
 
   Future<void> _save() async {
-    if (!(_formKey.currentState?.validate() ?? false)) return;
+    if (!(_formKey.currentState?.validate() ?? false)) {
+      // A6: the bad name shakes; nothing is saved.
+      _nameShake.shake();
+      return;
+    }
     final notes = _notes.text.trim();
     final edit = DocumentEdit(
       name: _name.text.trim(),
@@ -175,12 +183,16 @@ class _EditMetadataSheetState extends ConsumerState<EditMetadataSheet> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            AuroraTextField(
-              label: 'Name',
-              controller: _name,
-              required: true,
-              maxLength: EditMetadataSheet.nameMaxLength,
-              validator: Validators.required,
+            AuroraShake(
+              key: _nameKey,
+              controller: _nameShake,
+              child: AuroraTextField(
+                label: 'Name',
+                controller: _name,
+                required: true,
+                maxLength: EditMetadataSheet.nameMaxLength,
+                validator: Validators.required,
+              ),
             ),
             gap,
             AuroraSelectField(

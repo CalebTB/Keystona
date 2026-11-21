@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/theme/aurora_colors.dart';
+import '../../../core/theme/aurora_motion.dart';
 import '../../../core/theme/aurora_scale.dart';
 import '../../../core/theme/aurora_spacing.dart';
 import '../../../core/widgets/aurora/aurora_button.dart';
@@ -43,6 +44,11 @@ class _InsuranceFormScreenState extends ConsumerState<InsuranceFormScreen> {
   bool _saving = false;
   SaveStatus _status = SaveStatus.idle;
   bool _presetRead = false;
+  final _formKey = GlobalKey<FormState>();
+  final _refs = InsuranceFieldRefs();
+
+  /// Once Save has been tapped, fields re-check as they are edited.
+  bool _tried = false;
 
   bool get _editing => widget.existingPolicy != null;
 
@@ -65,22 +71,43 @@ class _InsuranceFormScreenState extends ConsumerState<InsuranceFormScreen> {
     final extra = GoRouter.maybeOf(context) == null
         ? null
         : GoRouterState.of(context).extra;
-    if (extra is String &&
-        InsuranceCopy.kinds.any((k) => k.value == extra)) {
+    if (extra is String && InsuranceCopy.kinds.any((k) => k.value == extra)) {
       _form.setKind(extra);
     }
   }
 
   @override
   void dispose() {
+    _refs.dispose();
     _form.dispose();
     super.dispose();
   }
 
   void _close() => Navigator.of(context).maybePop();
 
+  /// A6: outline and help on each bad field; the first shakes (a no-op in
+  /// Emergency) and scrolls into view. Nothing is saved.
+  void _showInvalid(InsuranceField? first) {
+    setState(() => _tried = true);
+    _formKey.currentState?.validate();
+    if (first == null) return;
+    _refs.shake(first);
+    final field = _refs.contextOf(first);
+    if (field == null) return;
+    Scrollable.ensureVisible(
+      field,
+      curve: AuroraMotion.out,
+      duration: AuroraMotion.of(context).jump(AuroraMotion.fade),
+    );
+  }
+
   Future<void> _save() async {
-    if (_saving || !_form.isReady) return;
+    if (_saving) return;
+    final bad = InsuranceFieldRefs.firstInvalid(_form);
+    if (bad != null || !_form.isReady) {
+      _showInvalid(bad);
+      return;
+    }
     if (!InsuranceActions.canWrite(context, ref)) return;
     final notifier = ref.read(insurancePoliciesProvider.notifier);
     final data = _form.toColumns();
@@ -158,7 +185,7 @@ class _InsuranceFormScreenState extends ConsumerState<InsuranceFormScreen> {
                         ? InsuranceCopy.editTitle
                         : InsuranceCopy.addTitle,
                     onCancel: _close,
-                    onSave: _form.isReady && !_saving ? _save : null,
+                    onSave: _saving ? null : _save,
                     status: _status,
                   ),
                 ),
@@ -175,6 +202,9 @@ class _InsuranceFormScreenState extends ConsumerState<InsuranceFormScreen> {
                     ),
                     child: InsuranceFormBody(
                       controller: _form,
+                      formKey: _formKey,
+                      autovalidate: _tried,
+                      refs: _refs,
                       showScan: premium && !_editing,
                       onScan: _scan,
                       onPickPdf: _pickPdf,

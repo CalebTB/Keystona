@@ -22,6 +22,7 @@ import '../providers/phase_context_provider.dart';
 import '../providers/project_phases_provider.dart';
 import '../services/project_plan_service.dart';
 import '../services/project_status_service.dart';
+import '../widgets/invalid_save_target.dart';
 import '../widgets/phases/phase_budget_block.dart';
 import '../widgets/phases/phase_date_field.dart';
 import '../widgets/phases/phase_form_header.dart';
@@ -60,6 +61,10 @@ class PhaseFormScreen extends ConsumerStatefulWidget {
 class _PhaseFormScreenState extends ConsumerState<PhaseFormScreen> {
   late final PhaseFormController _form;
   SaveStatus _status = SaveStatus.idle;
+  final _formKey = GlobalKey<FormState>();
+  final _nameSlot = InvalidSaveSlot();
+  final _endSlot = InvalidSaveSlot();
+  bool _tried = false;
 
   @override
   void initState() {
@@ -79,6 +84,8 @@ class _PhaseFormScreenState extends ConsumerState<PhaseFormScreen> {
   @override
   void dispose() {
     _form.dispose();
+    _nameSlot.dispose();
+    _endSlot.dispose();
     super.dispose();
   }
 
@@ -98,8 +105,17 @@ class _PhaseFormScreenState extends ConsumerState<PhaseFormScreen> {
     isStart ? _form.setStart(picked) : _form.setEnd(picked);
   }
 
+  /// A6: Save was tapped with an invalid field. Show the error, then shake
+  /// and scroll to the first invalid one. Nothing is saved.
+  void _rejectSave() {
+    setState(() => _tried = true);
+    _formKey.currentState?.validate();
+    (_form.name.text.trim().isEmpty ? _nameSlot : _endSlot).reveal(context);
+  }
+
   Future<void> _save(ProjectPhase? existing) async {
-    if (!_form.canSave || _status == SaveStatus.saving) return;
+    if (_status == SaveStatus.saving) return;
+    if (!_form.canSave) return _rejectSave();
     if (!PhasesOnlineGuard.ensure(context, ref)) return;
     final notifier = ref.read(projectPhasesProvider(widget.projectId).notifier);
     final router = GoRouter.of(context);
@@ -182,7 +198,7 @@ class _PhaseFormScreenState extends ConsumerState<PhaseFormScreen> {
                 title: _editing ? PhasesCopy.editTitle : PhasesCopy.newTitle,
                 status: _status,
                 onCancel: () => context.pop(),
-                onSave: _form.canSave && _status != SaveStatus.saving
+                onSave: _status != SaveStatus.saving
                     ? () => _save(existing)
                     : null,
               ),
@@ -201,17 +217,25 @@ class _PhaseFormScreenState extends ConsumerState<PhaseFormScreen> {
                           a.of(AuroraSpacing.screenPadH),
                           a.of(AuroraSpacing.space10),
                         ),
-                        child: _FormBody(
-                          form: _form,
-                          phases: phases,
-                          existing: existing,
-                          spent: existing == null
-                              ? 0
-                              : figures.spentFor(existing.id),
-                          onPickDate: _pickDate,
-                          onDelete: existing == null
-                              ? null
-                              : () => _delete(existing),
+                        child: Form(
+                          key: _formKey,
+                          autovalidateMode: _tried
+                              ? AutovalidateMode.onUserInteraction
+                              : AutovalidateMode.disabled,
+                          child: _FormBody(
+                            nameSlot: _nameSlot,
+                            endSlot: _endSlot,
+                            form: _form,
+                            phases: phases,
+                            existing: existing,
+                            spent: existing == null
+                                ? 0
+                                : figures.spentFor(existing.id),
+                            onPickDate: _pickDate,
+                            onDelete: existing == null
+                                ? null
+                                : () => _delete(existing),
+                          ),
                         ),
                       ),
                     ),
@@ -228,6 +252,8 @@ class _PhaseFormScreenState extends ConsumerState<PhaseFormScreen> {
 
 class _FormBody extends StatelessWidget {
   const _FormBody({
+    required this.nameSlot,
+    required this.endSlot,
     required this.form,
     required this.phases,
     required this.existing,
@@ -236,6 +262,8 @@ class _FormBody extends StatelessWidget {
     required this.onDelete,
   });
 
+  final InvalidSaveSlot nameSlot;
+  final InvalidSaveSlot endSlot;
   final PhaseFormController form;
   final List<ProjectPhase> phases;
   final ProjectPhase? existing;
@@ -268,21 +296,29 @@ class _FormBody extends StatelessWidget {
       value: fmt(form.start),
       onTap: () => onPickDate(isStart: true),
     );
-    final endField = PhaseDateField(
-      label: PhasesCopy.endsLabel,
-      value: fmt(form.end),
-      error: form.endsBeforeStart,
-      onTap: () => onPickDate(isStart: false),
+    final endField = InvalidSaveTarget(
+      slot: endSlot,
+      child: PhaseDateField(
+        label: PhasesCopy.endsLabel,
+        value: fmt(form.end),
+        error: form.endsBeforeStart,
+        onTap: () => onPickDate(isStart: false),
+      ),
     );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        AuroraTextField(
-          label: PhasesCopy.nameLabel,
-          controller: form.name,
-          required: true,
-          hintText: PhasesCopy.namePlaceholder,
-          maxLength: PhaseFormController.nameMax,
+        InvalidSaveTarget(
+          slot: nameSlot,
+          child: AuroraTextField(
+            label: PhasesCopy.nameLabel,
+            controller: form.name,
+            required: true,
+            hintText: PhasesCopy.namePlaceholder,
+            maxLength: PhaseFormController.nameMax,
+            validator: (t) =>
+                (t ?? '').trim().isEmpty ? PhasesCopy.nameRequired : null,
+          ),
         ),
         SizedBox(height: a.of(AuroraSpacing.space7)),
         AuroraTextField(

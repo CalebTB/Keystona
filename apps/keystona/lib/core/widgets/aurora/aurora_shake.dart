@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 
+import '../../motion/emergency_motion_scope.dart';
 import '../../motion/haptics.dart';
 import '../../theme/aurora_motion.dart';
 import '../../theme/aurora_scale.dart';
@@ -50,6 +51,8 @@ class _AuroraShakeState extends State<AuroraShake>
   void _shake() {
     if (!mounted) return;
     AuroraHaptics.warning(context);
+    // R6: Emergency never animates; the red outline and help line remain.
+    if (EmergencyMotionScope.isInside(context)) return;
     if (AuroraMotion.of(context).reduceMotion) return;
     _c.forward(from: 0);
   }

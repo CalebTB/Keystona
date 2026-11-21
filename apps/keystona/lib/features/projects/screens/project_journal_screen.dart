@@ -35,6 +35,7 @@ import '../widgets/projdoc_header.dart';
 import '../widgets/projdoc_online.dart';
 import '../widgets/projdoc_page.dart';
 import '../widgets/projdoc_top_bar.dart';
+import '../../../core/theme/aurora_motion.dart';
 
 /// A project's notes (kit 5.19): a quick composer, filter chips, and cards
 /// with the kind, phase, photos and links to a contractor or document.
@@ -119,13 +120,12 @@ class _ProjectJournalScreenState extends ConsumerState<ProjectJournalScreen> {
 
   Future<void> _edit(ProjectJournalNote note) async {
     if (!_online()) return;
-    final phases = ref.read(projdocPhasesProvider(_pid)).value ??
-        const <ProjectPhase>[];
+    final phases =
+        ref.read(projdocPhasesProvider(_pid)).value ?? const <ProjectPhase>[];
     final contractors =
         ref.read(projectContractorsProvider(_pid)).value?.contractors ??
-            const [];
-    final links =
-        ref.read(projectDocumentsProvider(_pid)).value ?? const [];
+        const [];
+    final links = ref.read(projectDocumentsProvider(_pid)).value ?? const [];
     await NoteEditSheet.show(
       context,
       note: note,
@@ -159,6 +159,7 @@ class _ProjectJournalScreenState extends ConsumerState<ProjectJournalScreen> {
         SnackbarService.showUndo(
           messenger,
           message: NotesCopy.deletedSnack(NotePresenter.displayTitle(removed)),
+          duration: AuroraMotion.undoDelete,
           onUndo: () => notifier.restore(removed.id),
         );
       }
@@ -238,7 +239,8 @@ class _ProjectJournalScreenState extends ConsumerState<ProjectJournalScreen> {
         ),
       ];
     }
-    final photos = ref.watch(notePhotosProvider(_pid)).value ??
+    final photos =
+        ref.watch(notePhotosProvider(_pid)).value ??
         const <String, List<ProjectPhoto>>{};
     final withPhotos = {
       for (final e in photos.entries)
@@ -255,10 +257,10 @@ class _ProjectJournalScreenState extends ConsumerState<ProjectJournalScreen> {
   }
 
   String _emptyFilterText() => switch (_filter) {
-        NoteFilter.decisions => NotesCopy.filterEmptyDecisions,
-        NoteFilter.followUp => NotesCopy.filterEmptyFollowUp,
-        _ => NotesCopy.filterEmptyPhotos,
-      };
+    NoteFilter.decisions => NotesCopy.filterEmptyDecisions,
+    NoteFilter.followUp => NotesCopy.filterEmptyFollowUp,
+    _ => NotesCopy.filterEmptyPhotos,
+  };
 
   Widget _filters() {
     final a = context.aurora;
@@ -290,10 +292,12 @@ class _ProjectJournalScreenState extends ConsumerState<ProjectJournalScreen> {
     final a = context.aurora;
     final contractors =
         ref.watch(projectContractorsProvider(_pid)).value?.contractors ??
-            const [];
-    final links = ref.watch(projectDocumentsProvider(_pid)).value ??
+        const [];
+    final links =
+        ref.watch(projectDocumentsProvider(_pid)).value ??
         const <ProjectDocumentLink>[];
-    final items = ref.watch(projdocBudgetItemsProvider(_pid)).value ??
+    final items =
+        ref.watch(projdocBudgetItemsProvider(_pid)).value ??
         const <ProjectBudgetItem>[];
     final byReceipt = ProjdocPresenter.itemsByReceipt(items);
     return Column(
@@ -313,7 +317,9 @@ class _ProjectJournalScreenState extends ConsumerState<ProjectJournalScreen> {
                   if (c.contactId == n.contactId)
                     NoteLinkData(
                       ContractorPresenter.title(c),
-                      () => context.push(ProjectPeopleRoutes.contractor(_pid, c.id)),
+                      () => context.push(
+                        ProjectPeopleRoutes.contractor(_pid, c.id),
+                      ),
                     ),
                 for (final l in links)
                   if (l.documentId == n.documentId)

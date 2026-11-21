@@ -11,10 +11,12 @@ import '../../theme/aurora_typography.dart';
 import 'aurora_pressable.dart';
 
 /// Aurora switch — 51x31 track, 27 knob, cobalt when on, ink 16% when off.
-/// C13: the knob slides in [AuroraMotion.switchKnob] on the `out` curve and
-/// the track changes colour with it. Reduce Motion: the knob jumps and the
-/// track crossfades.
-class AuroraSwitch extends StatelessWidget {
+/// C13 (board MmControls): the track changes colour in 200 ms and the knob
+/// first stretches 7 px toward its travel direction (100 ms `out`), then slides
+/// to the other end while shrinking back (140 ms standard curve), 240 ms in
+/// all (the spec says 220; the board wins). Reduce Motion: the knob jumps and
+/// the track crossfades.
+class AuroraSwitch extends StatefulWidget {
   const AuroraSwitch({
     super.key,
     required this.value,
@@ -27,38 +29,139 @@ class AuroraSwitch extends StatelessWidget {
   final String? semanticLabel;
 
   @override
+  State<AuroraSwitch> createState() => _AuroraSwitchState();
+}
+
+class _AuroraSwitchState extends State<AuroraSwitch>
+    with SingleTickerProviderStateMixin {
+  static final Duration _total =
+      AuroraMotionControls.switchStretch + AuroraMotionControls.switchSlide;
+
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: _total,
+    value: 1,
+  );
+
+  /// Knob edges (left, right) at the start of the current run, and the
+  /// direction it travels, in track-inner logical px (unscaled).
+  double _fromLeft = 0;
+  double _fromRight = 0;
+  bool _toRight = false;
+
+  double get _inner => AuroraSizes.switchWidth - 2 * AuroraSizes.switchInset;
+  double get _knob => AuroraSizes.switchKnob;
+
+  @override
+  void initState() {
+    super.initState();
+    _toRight = widget.value;
+    _fromLeft = widget.value ? _inner - _knob : 0;
+    _fromRight = widget.value ? _inner : _knob;
+  }
+
+  /// Knob (left, right) edges at [ms] into the run.
+  (double, double) _edges(double ms) {
+    final stretchMs = AuroraMotionControls.switchStretch.inMilliseconds;
+    final slideMs = AuroraMotionControls.switchSlide.inMilliseconds;
+    final extra = AuroraMotionControls.switchStretchExtra;
+    final toLeft = _toRight ? _inner - _knob : 0.0;
+    final toRightEdge = _toRight ? _inner : _knob;
+    if (ms >= stretchMs + slideMs) return (toLeft, toRightEdge);
+    final lead0 = _toRight ? _fromRight : _fromLeft;
+    final trail0 = _toRight ? _fromLeft : _fromRight;
+    final dir = _toRight ? 1.0 : -1.0;
+    final leadTarget = _toRight ? toRightEdge : toLeft;
+    final trailTarget = _toRight ? toLeft : toRightEdge;
+    double lead;
+    double trail;
+    if (ms < stretchMs) {
+      final t = AuroraMotion.out.transform(ms / stretchMs);
+      lead = lead0 + dir * extra * t;
+      trail = trail0;
+    } else {
+      final t = AuroraMotionControls.standard.transform(
+        (ms - stretchMs) / slideMs,
+      );
+      lead = _lerp(lead0 + dir * extra, leadTarget, t);
+      trail = _lerp(trail0, trailTarget, t);
+    }
+    return _toRight ? (trail, lead) : (lead, trail);
+  }
+
+  static double _lerp(double a, double b, double t) => a + (b - a) * t;
+
+  @override
+  void didUpdateWidget(AuroraSwitch old) {
+    super.didUpdateWidget(old);
+    if (old.value == widget.value) return;
+    final (l, r) = _edges(_controller.value * _total.inMilliseconds);
+    _fromLeft = l;
+    _fromRight = r;
+    _toRight = widget.value;
+    if (AuroraMotion.of(context).animates()) {
+      _controller.forward(from: 0);
+    } else {
+      _controller.value = 1;
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final a = context.aurora;
-    final changed = onChanged;
+    final changed = widget.onChanged;
     final motion = AuroraMotion.of(context);
+    final knob = Container(
+      width: a.of(_knob),
+      height: a.of(AuroraSizes.switchKnob),
+      decoration: BoxDecoration(
+        color: AuroraColors.paper,
+        shape: BoxShape.circle,
+        boxShadow: AuroraShadows.knob,
+      ),
+    );
     return Semantics(
-      toggled: value,
-      label: semanticLabel,
+      toggled: widget.value,
+      label: widget.semanticLabel,
       child: AuroraPressable(
-        onTap: changed == null ? null : () => changed(!value),
+        onTap: changed == null ? null : () => changed(!widget.value),
         enforceTouchTarget: true,
         child: AnimatedContainer(
-          duration: motion.duration(AuroraMotion.switchKnob),
+          duration: motion.duration(AuroraMotionControls.switchTrack),
           curve: AuroraMotion.out,
           width: a.of(AuroraSizes.switchWidth),
           height: a.of(AuroraSizes.switchHeight),
           padding: EdgeInsets.all(a.of(AuroraSizes.switchInset)),
           decoration: BoxDecoration(
-            color: value ? AuroraColors.cobalt : AuroraColors.inkTrackOff,
+            color: widget.value
+                ? AuroraColors.cobalt
+                : AuroraColors.inkTrackOff,
             borderRadius: AuroraRadius.full,
           ),
-          child: AnimatedAlign(
-            duration: motion.jump(AuroraMotion.switchKnob),
-            curve: AuroraMotion.out,
-            alignment: value ? Alignment.centerRight : Alignment.centerLeft,
-            child: Container(
-              width: a.of(AuroraSizes.switchKnob),
-              height: a.of(AuroraSizes.switchKnob),
-              decoration: BoxDecoration(
-                color: AuroraColors.paper,
-                shape: BoxShape.circle,
-                boxShadow: AuroraShadows.knob,
-              ),
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: AnimatedBuilder(
+              animation: _controller,
+              child: knob,
+              builder: (context, child) {
+                final (left, right) = _edges(
+                  _controller.value * _total.inMilliseconds,
+                );
+                final scaleX = (right - left) / _knob;
+                return Transform(
+                  alignment: Alignment.centerLeft,
+                  transform: Matrix4.identity()
+                    ..translateByDouble(a.of(left), 0, 0, 1)
+                    ..scaleByDouble(scaleX, 1, 1, 1),
+                  child: child,
+                );
+              },
             ),
           ),
         ),

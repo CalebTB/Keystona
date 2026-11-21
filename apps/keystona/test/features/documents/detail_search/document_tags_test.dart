@@ -9,6 +9,7 @@ import 'package:keystona/features/documents/services/document_upload_repository.
 import 'package:keystona/features/documents/widgets/edit_metadata_sheet.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../../support/shake_probe.dart';
 import 'detail_search_support.dart';
 
 const _screen = DocumentDetailScreen(documentId: 'doc-1');
@@ -132,6 +133,30 @@ void main() {
 
       expect(docs.updates.single['tags'], ['furnace', '2021 install']);
       expect(find.text('#2021 install'), findsOneWidget);
+    });
+
+    testWidgets('Save with the name emptied saves nothing and shakes the '
+        'name (A6)', (tester) async {
+      final docs = DocumentsStore(fixtureDocument(tags: ['furnace']));
+      await openScreen(tester, _screen, detailOverrides(documents: docs));
+      await tester.pump();
+      await tester.tap(find.text('Edit'));
+      await tester.pumpAndSettle();
+
+      await tester.enterText(
+        find.descendant(
+          of: find.byType(EditMetadataSheet),
+          matching: find.byType(TextField),
+        ).first,
+        '',
+      );
+      await tester.pump();
+      await tester.tap(find.text('Save'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(docs.updates, isEmpty);
+      expect(find.byType(EditMetadataSheet), findsOneWidget);
+      expect(anyShaking(tester), isTrue);
     });
 
     testWidgets('removing every tag in the sheet saves an empty list', (

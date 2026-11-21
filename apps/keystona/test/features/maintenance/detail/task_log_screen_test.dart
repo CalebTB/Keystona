@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:keystona/core/widgets/aurora/aurora_button.dart';
+import 'package:keystona/core/widgets/aurora/aurora_shake.dart';
 import 'package:keystona/core/widgets/aurora/aurora_text_field.dart';
 import 'package:keystona/core/widgets/aurora/aurora_toggle_row.dart';
 import 'package:keystona/features/maintenance/models/task_log_draft.dart';
@@ -42,6 +43,20 @@ SaveButton _save(WidgetTester t) =>
 
 /// The whole labelled field (label, box and helper), by position.
 Finder _box(int index) => find.byType(AuroraTextField).at(index);
+
+/// Horizontal offset of the first [AuroraShake] (non-zero mid-shake, A6).
+double _shakeDx(WidgetTester t) => t
+    .widget<Transform>(
+      find
+          .descendant(
+            of: find.byType(AuroraShake).first,
+            matching: find.byType(Transform),
+          )
+          .first,
+    )
+    .transform
+    .getTranslation()
+    .x;
 
 void main() {
   group('layout', () {
@@ -151,23 +166,37 @@ void main() {
       expect(find.text('10 / 02 / 2026'), findsOneWidget);
     });
 
-    testWidgets('Save is off for a date that is not complete', (t) async {
-      await pumpTasks(t, _repo(), location: _logPath);
-      expect(_save(t).onPressed, isNotNull);
-      await t.enterText(_field(0), '1002');
-      await t.pump();
-      expect(_save(t).onPressed, isNull);
-      expect(find.text('USE MM / DD / YYYY'), findsOneWidget);
-    });
+    testWidgets(
+      'Save with a date that is not complete shakes it, saves nothing',
+      (t) async {
+        final repo = _repo();
+        await pumpTasks(t, repo, location: _logPath);
+        expect(_save(t).onPressed, isNotNull);
+        await t.enterText(_field(0), '1002');
+        await t.pump();
+        expect(_save(t).onPressed, isNotNull);
+        expect(find.text('USE MM / DD / YYYY'), findsOneWidget);
+        await t.tap(find.widgetWithText(SaveButton, 'Save'));
+        await t.pump();
+        await t.pump(const Duration(milliseconds: 50));
+        expect(_shakeDx(t), isNot(0));
+        await t.pumpAndSettle();
+        expect(repo.inserted, isEmpty);
+        expect(find.byType(TaskLogScreen), findsOneWidget);
+      },
+    );
 
     testWidgets('a future date cannot be saved', (t) async {
-      await pumpTasks(t, _repo(), location: _logPath);
+      final repo = _repo();
+      await pumpTasks(t, repo, location: _logPath);
       final d = daysFromToday(3);
       final text =
           '${d.month.toString().padLeft(2, '0')}${d.day.toString().padLeft(2, '0')}${d.year}';
       await t.enterText(_field(0), text);
       await t.pump();
-      expect(_save(t).onPressed, isNull);
+      await t.tap(find.widgetWithText(SaveButton, 'Save'));
+      await t.pumpAndSettle();
+      expect(repo.inserted, isEmpty);
       expect(find.text("CAN'T BE IN THE FUTURE"), findsOneWidget);
     });
 

@@ -6,11 +6,12 @@ import '../../../../core/theme/aurora_radius.dart';
 import '../../../../core/theme/aurora_scale.dart';
 import '../../../../core/theme/aurora_sizes.dart';
 import '../../../../core/theme/aurora_spacing.dart';
-import '../../../../core/widgets/aurora/aurora_pressable.dart';
+import '../../../../core/widgets/aurora/aurora_glide_group.dart';
 
 /// Pill segmented control of the This week panel (ink selected segment).
 /// Same look as the Projects one; kept in Home so the feature has no
-/// cross-feature widget dependency.
+/// cross-feature widget dependency. C13: the ink pill glides to the tapped
+/// segment.
 class HomeSegmentedControl extends StatelessWidget {
   const HomeSegmentedControl({
     super.key,
@@ -35,45 +36,32 @@ class HomeSegmentedControl extends StatelessWidget {
           width: AuroraBorders.regular,
         ),
       ),
-      child: Row(
-        children: [
-          for (var i = 0; i < labels.length; i++) ...[
-            if (i > 0) SizedBox(width: a.of(AuroraSpacing.space1)),
-            Expanded(
-              child: AuroraPressable(
-                onTap: () => onChanged(i),
-                selected: i == selected,
-                semanticLabel: labels[i],
-                child: Container(
-                  constraints: BoxConstraints(
-                    minHeight: a.of(AuroraHomeTabSizes.segmentHeight),
-                  ),
-                  alignment: Alignment.center,
-                  padding: EdgeInsets.symmetric(
-                    horizontal: a.of(AuroraSpacing.space2),
-                  ),
-                  decoration: BoxDecoration(
-                    borderRadius: AuroraRadius.full,
-                    color: i == selected
-                        ? AuroraColors.ink
-                        : AuroraStructure.transparent,
-                  ),
-                  child: Text(
-                    labels[i],
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    textAlign: TextAlign.center,
-                    style: AuroraHomeTabType.segment.copyWith(
-                      color: i == selected
-                          ? AuroraColors.paper
-                          : AuroraColors.inkSubtle,
-                    ),
-                  ),
-                ),
-              ),
+      child: AuroraGlideGroup<int>(
+        values: [for (var i = 0; i < labels.length; i++) i],
+        selected: selected,
+        onChanged: onChanged,
+        wrap: false,
+        spacing: a.of(AuroraSpacing.space1),
+        semanticLabelOf: (i) => labels[i],
+        itemBuilder: (context, i, isSelected) => Container(
+          constraints: BoxConstraints(
+            minHeight: a.of(AuroraHomeTabSizes.segmentHeight),
+          ),
+          alignment: Alignment.center,
+          padding: EdgeInsets.symmetric(horizontal: a.of(AuroraSpacing.space2)),
+          child: AuroraGlideLabel(
+            selected: isSelected,
+            selectedColor: AuroraColors.paper,
+            unselectedColor: AuroraColors.inkSubtle,
+            builder: (context, color) => Text(
+              labels[i],
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.center,
+              style: AuroraHomeTabType.segment.copyWith(color: color),
             ),
-          ],
-        ],
+          ),
+        ),
       ),
     );
   }

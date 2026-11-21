@@ -86,6 +86,7 @@ abstract final class PhasesCopy {
   static const cancel = 'Cancel';
   static const save = 'Save phase';
   static const nameLabel = 'Phase name';
+  static const nameRequired = 'Add a name.';
   static const namePlaceholder = 'e.g. Tile & fixtures';
   static const whatLabel = 'What happens';
   static const whatPlaceholder = 'What gets done in this phase';

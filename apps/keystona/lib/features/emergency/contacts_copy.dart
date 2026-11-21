@@ -53,6 +53,8 @@ abstract final class ContactsCopy {
   static const whatTheyDo = 'WHAT THEY DO';
   static const phoneLabel = 'PHONE';
   static const phoneHint = '(256) 555-0100';
+  static const nameMissing = 'Add a name.';
+  static const phoneMissing = 'Add a phone number.';
   static const phoneGood = 'LOOKS GOOD';
   static const addAfterHours = 'Add an after-hours number';
   static const afterHoursLabel = 'AFTER-HOURS NUMBER';
@@ -122,8 +124,7 @@ abstract final class ContactsCopy {
   );
 
   static const UpgradeSheetConfig pinSheet = UpgradeSheetConfig(
-    eyebrow:
-        'FREE PLAN · ${FreeLimits.pins} OF ${FreeLimits.pins} PINNED',
+    eyebrow: 'FREE PLAN · ${FreeLimits.pins} OF ${FreeLimits.pins} PINNED',
     headline: 'Pin more contacts',
     body:
         'Free can pin ${FreeLimits.pins} contacts to the Emergency page. '

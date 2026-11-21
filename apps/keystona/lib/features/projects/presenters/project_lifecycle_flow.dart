@@ -13,6 +13,7 @@ import '../providers/project_actions_provider.dart';
 import '../services/project_status_service.dart';
 import '../widgets/project_finish_sheet.dart';
 import 'project_routes.dart';
+import '../../../core/theme/aurora_motion.dart';
 
 /// What the project menu does: edit, start, hold, resume, finish, reopen and
 /// delete, each with its offline check, snackbar and Undo. Reads what it
@@ -58,7 +59,7 @@ class ProjectLifecycleFlow {
   }
 
   List<({String label, bool destructive, Future<void> Function() run})>
-      _menuItems() {
+  _menuItems() {
     final status = project.status;
     return [
       (label: ProjectsCopy.menuEdit, destructive: false, run: edit),
@@ -80,25 +81,17 @@ class ProjectLifecycleFlow {
     await context.push(ProjectRoutes.edit(project.id), extra: project);
   }
 
-  Future<void> start() => _move(
-        (a) => a.start(project.id),
-        ProjectsCopy.startedSnack,
-      );
+  Future<void> start() =>
+      _move((a) => a.start(project.id), ProjectsCopy.startedSnack);
 
-  Future<void> hold() => _move(
-        (a) => a.hold(project.id),
-        ProjectsCopy.heldSnack,
-      );
+  Future<void> hold() =>
+      _move((a) => a.hold(project.id), ProjectsCopy.heldSnack);
 
-  Future<void> resume() => _move(
-        (a) => a.resume(project.id),
-        ProjectsCopy.resumedSnack,
-      );
+  Future<void> resume() =>
+      _move((a) => a.resume(project.id), ProjectsCopy.resumedSnack);
 
-  Future<void> reopen() => _move(
-        (a) => a.reopen(project.id),
-        ProjectsCopy.reopenedSnack,
-      );
+  Future<void> reopen() =>
+      _move((a) => a.reopen(project.id), ProjectsCopy.reopenedSnack);
 
   Future<void> _move(
     Future<Object?> Function(ProjectActions actions) write,
@@ -173,6 +166,7 @@ class ProjectLifecycleFlow {
     SnackbarService.showUndo(
       context,
       message: ProjectsCopy.deletedSnack,
+      duration: AuroraMotion.undoDelete,
       onUndo: () async {
         try {
           await actions.restore(project.id);

@@ -37,17 +37,17 @@ abstract final class InsuranceCopy {
 
   /// "8 days" / "1 day" / "Today".
   static String daysValue(int days) => switch (days) {
-        0 => 'Today',
-        1 => '1 day',
-        _ => '$days days',
-      };
+    0 => 'Today',
+    1 => '1 day',
+    _ => '$days days',
+  };
 
   /// "Homeowners renews in 8 days" (invented wording for 0 and 1 day).
   static String nudgeTitle(String kind, int days) => switch (days) {
-        0 => '$kind renews today',
-        1 => '$kind renews tomorrow',
-        _ => '$kind renews in $days days',
-      };
+    0 => '$kind renews today',
+    1 => '$kind renews tomorrow',
+    _ => '$kind renews in $days days',
+  };
 
   /// Nudge body. Kit: "Last year it went up 11%. Worth getting one other
   /// quote." The price-history claim is dropped (no history); invented.
@@ -119,12 +119,15 @@ abstract final class InsuranceCopy {
   static const String agentPhone = 'AGENT PHONE';
   static const String optional = 'Optional';
   static const String remindLabel = 'REMIND ME BEFORE IT RENEWS';
-  static const String helpEmpty = 'WE’LL REMIND YOU TO SHOP AROUND BEFORE THIS DATE';
+  static const String helpEmpty =
+      'WE’LL REMIND YOU TO SHOP AROUND BEFORE THIS DATE';
   static const String amountInvalid = 'Numbers only'; // invented
+  static const String companyMissing = 'Add the company.';
+  static const String policyNumberMissing = 'Add the policy number.';
+  static const String renewsMissing = 'Add the renewal date.';
   static const String helpBadDate = 'USE MM / DD / YYYY';
-  static String helpReminder(int? days) => days == null
-      ? helpEmpty
-      : 'REMINDER SET FOR $days DAYS BEFORE';
+  static String helpReminder(int? days) =>
+      days == null ? helpEmpty : 'REMINDER SET FOR $days DAYS BEFORE';
 
   /// Invented: PDF link row (the kit form has none; the list needs it).
   static const String pdfLabel = 'POLICY PDF';

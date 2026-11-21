@@ -11,6 +11,7 @@ import 'core/motion/motion_scope.dart';
 import 'core/observability/sentry_init.dart';
 import 'core/router/app_router.dart';
 import 'core/theme/app_theme.dart';
+import 'core/widgets/aurora/aurora_skeleton_scope.dart';
 import 'features/auth/auth_copy.dart';
 import 'features/settings/widgets/delete/pending_deletion_restored_listener.dart';
 import 'features/subscription/providers/session_hooks_provider.dart';
@@ -40,7 +41,9 @@ Future<void> main() async {
       await Purchases.setLogLevel(
         AppConfig.isProduction ? LogLevel.error : LogLevel.debug,
       );
-      await Purchases.configure(PurchasesConfiguration(AppConfig.revenuecatKey));
+      await Purchases.configure(
+        PurchasesConfiguration(AppConfig.revenuecatKey),
+      );
     }
 
     // SentryWidget is required for user-interaction tracing. It is inside
@@ -51,9 +54,7 @@ Future<void> main() async {
         // Surface failures at once (error view + "Try again") instead of
         // holding the skeleton through Riverpod's automatic backoff retries.
         retry: noAutomaticRetry,
-        child: SentryWidget(
-          child: const KeystonaApp(),
-        ),
+        child: SentryWidget(child: const KeystonaApp()),
       ),
     );
   });
@@ -86,11 +87,13 @@ class KeystonaApp extends ConsumerWidget {
       // router: Home builds from frame 0 behind it and session restore is
       // never awaited. Emergency starts get no cover (R6).
       builder: (context, child) => MotionScope(
-        child: LaunchGate(
-          wordmark: AuthCopy.appName,
-          tagline: AuthCopy.tagline,
-          skip: _startsInEmergency(router),
-          child: PendingDeletionRestoredListener(child: child!),
+        child: AuroraSkeletonScope(
+          child: LaunchGate(
+            wordmark: AuthCopy.appName,
+            tagline: AuthCopy.tagline,
+            skip: _startsInEmergency(router),
+            child: PendingDeletionRestoredListener(child: child!),
+          ),
         ),
       ),
     );

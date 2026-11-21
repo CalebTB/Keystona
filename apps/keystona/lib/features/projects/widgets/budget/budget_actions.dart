@@ -8,6 +8,7 @@ import '../../models/project_budget_item.dart';
 import '../../providers/project_budget_provider.dart';
 import '../../providers/project_budget_repository_provider.dart';
 import '../../providers/projects_provider.dart';
+import '../../../../core/theme/aurora_motion.dart';
 
 /// Snackbars and Undo for budget writes. Each Undo works from a captured
 /// [ProviderContainer], so it still runs after the screen that started it
@@ -48,6 +49,7 @@ abstract final class BudgetActions {
       context,
       message: BudgetCopy.deleted(item.name),
       subtitle: BudgetFormat.money2(item.amount),
+      duration: AuroraMotion.undoDelete,
       onUndo: () => _run(context, container, item.projectId, () async {
         await repo.restoreItem(item.id);
       }),

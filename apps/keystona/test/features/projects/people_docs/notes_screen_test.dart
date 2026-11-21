@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:keystona/core/widgets/aurora/aurora_button.dart';
 import 'package:keystona/core/widgets/aurora/aurora_chip.dart';
+import 'package:keystona/core/widgets/aurora/aurora_shake.dart';
 import 'package:keystona/features/projects/notes_copy.dart';
 import 'package:keystona/features/projects/screens/project_journal_screen.dart';
 import 'package:keystona/features/projects/widgets/note_skeleton.dart';
@@ -16,29 +17,37 @@ PeopleDocsFakes _fakes({bool empty = false}) {
       notes: empty
           ? []
           : [
-              noteRow('n3',
-                  title: 'Grout: going with warm gray',
-                  content: 'Picked Warm Gray 165 with Mike.',
-                  kind: 'decided',
-                  pinned: true,
-                  phaseId: 'ph3',
-                  contactId: 'mt',
-                  date: DateTime(2026, 10, 4)),
-              noteRow('n2',
-                  title: 'Tile delivered, 2 boxes short',
-                  content: 'Stone & Tile Co. is reordering.',
-                  kind: 'follow_up',
-                  phaseId: 'ph3',
-                  date: DateTime(2026, 10, 1)),
-              noteRow('n1',
-                  title: 'Tiler started',
-                  content: 'Backer board up on the shower walls.',
-                  date: DateTime(2026, 9, 28)),
+              noteRow(
+                'n3',
+                title: 'Grout: going with warm gray',
+                content: 'Picked Warm Gray 165 with Mike.',
+                kind: 'decided',
+                pinned: true,
+                phaseId: 'ph3',
+                contactId: 'mt',
+                date: DateTime(2026, 10, 4),
+              ),
+              noteRow(
+                'n2',
+                title: 'Tile delivered, 2 boxes short',
+                content: 'Stone & Tile Co. is reordering.',
+                kind: 'follow_up',
+                phaseId: 'ph3',
+                date: DateTime(2026, 10, 1),
+              ),
+              noteRow(
+                'n1',
+                title: 'Tiler started',
+                content: 'Backer board up on the shower walls.',
+                date: DateTime(2026, 9, 28),
+              ),
             ],
     ),
-    phases: FakeProjectPhasesRepository(phases: [
-      phaseRow('ph3', 'Tile & fixtures', status: 'in_progress', order: 1),
-    ]),
+    phases: FakeProjectPhasesRepository(
+      phases: [
+        phaseRow('ph3', 'Tile & fixtures', status: 'in_progress', order: 1),
+      ],
+    ),
   );
 }
 
@@ -48,6 +57,20 @@ Future<void> _tapVisible(WidgetTester t, Finder f) async {
   await t.tap(f);
   await t.pumpAndSettle();
 }
+
+/// Horizontal offset of the first [AuroraShake] (non-zero mid-shake, A6).
+double _shakeDx(WidgetTester t) => t
+    .widget<Transform>(
+      find
+          .descendant(
+            of: find.byType(AuroraShake).first,
+            matching: find.byType(Transform),
+          )
+          .first,
+    )
+    .transform
+    .getTranslation()
+    .x;
 
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
@@ -72,12 +95,16 @@ void main() {
     expect(find.text('TILE & FIXTURES'), findsNWidgets(3));
   });
 
-  testWidgets('positions: Post at the right edge, camera at the left', (t) async {
+  testWidgets('positions: Post at the right edge, camera at the left', (
+    t,
+  ) async {
     await openScreen(t, const ProjectJournalScreen(projectId: pid), _fakes());
     final w = t.getSize(find.byType(ProjectJournalScreen)).width;
     expect(t.getRect(find.byType(SaveButton)).right, greaterThan(w - 40));
-    expect(t.getTopLeft(find.byIcon(Icons.photo_camera_outlined)).dx,
-        lessThan(w / 4));
+    expect(
+      t.getTopLeft(find.byIcon(Icons.photo_camera_outlined)).dx,
+      lessThan(w / 4),
+    );
   });
 
   testWidgets('filters narrow the list', (t) async {
@@ -93,28 +120,45 @@ void main() {
     expect(find.text('Grout: going with warm gray'), findsNothing);
   });
 
-  testWidgets('Post stays disabled until typed; kind cycles; first sentence is the title',
-      (t) async {
-    final fakes = _fakes(empty: true);
+  testWidgets(
+    'Post stays disabled until typed; kind cycles; first sentence is the title',
+    (t) async {
+      final fakes = _fakes(empty: true);
+      await openScreen(t, const ProjectJournalScreen(projectId: pid), fakes);
+      await t.tap(find.text(NotesCopy.post), warnIfMissed: false);
+      await t.pumpAndSettle();
+      expect(fakes.notes.notes, isEmpty);
+      await t.tap(find.text('NOTE'));
+      await t.pumpAndSettle();
+      expect(find.text('DECIDED'), findsOneWidget);
+      await t.enterText(
+        find.byType(TextField),
+        'Going with warm gray. Mike needs it by Wednesday.',
+      );
+      await t.pumpAndSettle();
+      await t.tap(find.text(NotesCopy.post));
+      await t.pumpAndSettle();
+      final saved = fakes.notes.notes.single;
+      expect(saved.noteKind, 'decided');
+      expect(saved.title, 'Going with warm gray');
+      expect(saved.content, 'Mike needs it by Wednesday.');
+      expect(find.text('Going with warm gray'), findsOneWidget);
+    },
+  );
+
+  testWidgets('Post with nothing typed shakes the composer and posts nothing', (
+    t,
+  ) async {
+    final fakes = _fakes();
     await openScreen(t, const ProjectJournalScreen(projectId: pid), fakes);
-    await t.tap(find.text(NotesCopy.post), warnIfMissed: false);
-    await t.pumpAndSettle();
-    expect(fakes.notes.notes, isEmpty);
-    await t.tap(find.text('NOTE'));
-    await t.pumpAndSettle();
-    expect(find.text('DECIDED'), findsOneWidget);
-    await t.enterText(
-      find.byType(TextField),
-      'Going with warm gray. Mike needs it by Wednesday.',
-    );
-    await t.pumpAndSettle();
+    final before = fakes.notes.notes.length;
     await t.tap(find.text(NotesCopy.post));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 50));
+    expect(_shakeDx(t), isNot(0));
     await t.pumpAndSettle();
-    final saved = fakes.notes.notes.single;
-    expect(saved.noteKind, 'decided');
-    expect(saved.title, 'Going with warm gray');
-    expect(saved.content, 'Mike needs it by Wednesday.');
-    expect(find.text('Going with warm gray'), findsOneWidget);
+    expect(find.text(NotesCopy.addNote.toUpperCase()), findsOneWidget);
+    expect(fakes.notes.notes.length, before);
   });
 
   testWidgets('open a card to pin it', (t) async {
@@ -152,10 +196,9 @@ void main() {
       fakes.notes.notes.firstWhere((n) => n.id == 'n1').deletedAt,
       isNotNull,
     );
-    await t.tap(find.descendant(
-      of: find.byType(SnackBar),
-      matching: find.text('Undo'),
-    ));
+    await t.tap(
+      find.descendant(of: find.byType(SnackBar), matching: find.text('Undo')),
+    );
     await t.pumpAndSettle();
     expect(fakes.notes.notes.firstWhere((n) => n.id == 'n1').deletedAt, isNull);
     expect(find.text('Tiler started'), findsOneWidget);
@@ -191,7 +234,11 @@ void main() {
   });
 
   testWidgets('loading shows the skeleton', (t) async {
-    await pumpLoadingFrame(t, const ProjectJournalScreen(projectId: pid), _fakes());
+    await pumpLoadingFrame(
+      t,
+      const ProjectJournalScreen(projectId: pid),
+      _fakes(),
+    );
     expect(find.byType(NoteSkeleton), findsOneWidget);
     await t.pumpAndSettle();
   });

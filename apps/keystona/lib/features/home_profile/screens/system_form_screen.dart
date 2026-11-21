@@ -9,6 +9,7 @@ import '../../../core/theme/aurora_motion.dart';
 import '../../../core/theme/aurora_scale.dart';
 import '../../../core/theme/aurora_spacing.dart';
 import '../../../core/widgets/aurora/aurora_button.dart';
+import '../../../core/widgets/aurora/aurora_shake.dart';
 import '../../../core/widgets/aurora/aurora_sheet.dart';
 import '../../../core/widgets/confirm_dialog.dart';
 import '../../../core/widgets/snackbar_service.dart';
@@ -73,6 +74,14 @@ class _SystemFormScreenState extends ConsumerState<SystemFormScreen> {
   Future<List<SuggestedTask>>? _tasks;
   bool _saving = false;
 
+  // A6: Save stays tappable; an invalid field shakes and scrolls into view.
+  final _formKey = GlobalKey<FormState>();
+  final _nameShake = AuroraShakeController();
+  final _priceShake = AuroraShakeController();
+  final _nameKey = GlobalKey();
+  final _priceKey = GlobalKey();
+  bool _showErrors = false;
+
   bool get _editing => widget.existingSystem != null;
 
   @override
@@ -98,6 +107,8 @@ class _SystemFormScreenState extends ConsumerState<SystemFormScreen> {
 
   @override
   void dispose() {
+    _nameShake.dispose();
+    _priceShake.dispose();
     _form.dispose();
     super.dispose();
   }
@@ -165,8 +176,28 @@ class _SystemFormScreenState extends ConsumerState<SystemFormScreen> {
     if (choice == 0) _form.removePhoto(photo);
   }
 
+  /// A6: outline the bad fields, shake the first and bring it into view.
+  /// Nothing is saved.
+  void _showInvalid() {
+    setState(() => _showErrors = true);
+    _formKey.currentState?.validate();
+    final nameBad = !_form.canSave;
+    (nameBad ? _nameShake : _priceShake).shake();
+    final field = (nameBad ? _nameKey : _priceKey).currentContext;
+    if (field == null) return;
+    Scrollable.ensureVisible(
+      field,
+      curve: AuroraMotion.out,
+      duration: AuroraMotion.of(context).jump(AuroraMotion.fade),
+    );
+  }
+
   Future<void> _save() async {
-    if (_saving || !_form.canSave || _form.priceInvalid) return;
+    if (_saving) return;
+    if (!_form.canSave || _form.priceInvalid) {
+      _showInvalid();
+      return;
+    }
     setState(() => _saving = true);
     try {
       if (_editing) {
@@ -283,67 +314,83 @@ class _SystemFormScreenState extends ConsumerState<SystemFormScreen> {
     return SystemFormPage(
       child: ListenableBuilder(
         listenable: _form,
-        builder: (context, _) => Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            SystemFormHeader(
-              backLabel: systemFormBackLabel(
-                editing: _editing,
-                name: widget.existingSystem?.name,
+        builder: (context, _) => Form(
+          key: _formKey,
+          autovalidateMode: _showErrors
+              ? AutovalidateMode.onUserInteraction
+              : AutovalidateMode.disabled,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              SystemFormHeader(
+                backLabel: systemFormBackLabel(
+                  editing: _editing,
+                  name: widget.existingSystem?.name,
+                ),
+                onBack: _back,
+                eyebrow: _editing
+                    ? SystemsCopy.eyebrowEdit
+                    : SystemsCopy.eyebrowNew,
+                title: _editing
+                    ? SystemsCopy.titleEdit(widget.existingSystem!.name)
+                    : SystemsCopy.titleNew,
               ),
-              onBack: _back,
-              eyebrow: _editing
-                  ? SystemsCopy.eyebrowEdit
-                  : SystemsCopy.eyebrowNew,
-              title: _editing
-                  ? SystemsCopy.titleEdit(widget.existingSystem!.name)
-                  : SystemsCopy.titleNew,
-            ),
-            if (!_editing && _form.scan.count > 0) ...[
+              if (!_editing && _form.scan.count > 0) ...[
+                SizedBox(height: a.of(AuroraSpacing.space8)),
+                ScanBanner(count: _form.scan.count, onRescan: _rescan),
+              ],
               SizedBox(height: a.of(AuroraSpacing.space8)),
-              ScanBanner(count: _form.scan.count, onRescan: _rescan),
+              SystemBasicsSection(
+                form: _form,
+                nameKey: _nameKey,
+                nameShake: _nameShake,
+              ),
+              SystemIdentificationSection(
+                form: _form,
+                onRescan: _editing ? null : _rescan,
+              ),
+              SystemInstallSection(
+                form: _form,
+                online: online,
+                showTasksSwitch: !_editing,
+                onOfflineTasks: () => SnackbarService.showInfo(
+                  context,
+                  SystemsCopy.addTasksOffline,
+                ),
+              ),
+              if (_form.showScanSpecs) SystemScanSpecsSection(form: _form),
+              if (_editing)
+                SystemMoreDetailsSection(
+                  form: _form,
+                  priceKey: _priceKey,
+                  priceShake: _priceShake,
+                )
+              else
+                SystemPhotosSection(
+                  photos: _form.photos,
+                  premium: premium,
+                  onAdd: _addPhoto,
+                  onPhotoTap: _photoTapped,
+                ),
+              gap,
+              SystemFormFooter(
+                saveLabel: _editing
+                    ? SystemsCopy.saveEdit
+                    : SystemsCopy.saveNew,
+                saving: _saving,
+                onCancel: _cancel,
+                onSave: _save,
+              ),
+              if (_editing) ...[
+                SizedBox(height: a.of(AuroraSpacing.space8)),
+                SecondaryButton(
+                  label: SystemsCopy.delete,
+                  onPressed: _saving ? null : _delete,
+                  expand: true,
+                ),
+              ],
             ],
-            SizedBox(height: a.of(AuroraSpacing.space8)),
-            SystemBasicsSection(form: _form),
-            SystemIdentificationSection(
-              form: _form,
-              onRescan: _editing ? null : _rescan,
-            ),
-            SystemInstallSection(
-              form: _form,
-              online: online,
-              showTasksSwitch: !_editing,
-              onOfflineTasks: () => SnackbarService.showInfo(
-                context,
-                SystemsCopy.addTasksOffline,
-              ),
-            ),
-            if (_form.showScanSpecs) SystemScanSpecsSection(form: _form),
-            if (_editing)
-              SystemMoreDetailsSection(form: _form)
-            else
-              SystemPhotosSection(
-                photos: _form.photos,
-                premium: premium,
-                onAdd: _addPhoto,
-                onPhotoTap: _photoTapped,
-              ),
-            gap,
-            SystemFormFooter(
-              saveLabel: _editing ? SystemsCopy.saveEdit : SystemsCopy.saveNew,
-              saving: _saving,
-              onCancel: _cancel,
-              onSave: _form.canSave && !_form.priceInvalid ? _save : null,
-            ),
-            if (_editing) ...[
-              SizedBox(height: a.of(AuroraSpacing.space8)),
-              SecondaryButton(
-                label: SystemsCopy.delete,
-                onPressed: _saving ? null : _delete,
-                expand: true,
-              ),
-            ],
-          ],
+          ),
         ),
       ),
     );

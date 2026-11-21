@@ -202,6 +202,7 @@ abstract final class ProjectsCopy {
   static const coverTag = 'COVER PHOTO';
   static const beforeTag = 'BEFORE PHOTO';
   static const nameLabel = 'Name';
+  static const nameRequired = 'Add a name.';
   static const nameHint = 'e.g. Hall bath refresh';
   static const kindLabel = 'WHAT KIND';
   static const whoLabel = 'WHO’S DOING IT';

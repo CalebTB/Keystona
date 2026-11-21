@@ -20,6 +20,7 @@ class UploadBoxField extends StatelessWidget {
     this.onTap,
     this.semanticLabel,
     this.helper,
+    this.error,
   });
 
   final String label;
@@ -33,6 +34,9 @@ class UploadBoxField extends StatelessWidget {
   final VoidCallback? onTap;
   final String? semanticLabel;
   final String? helper;
+
+  /// Red outline and this line instead of [helper] while set (A6).
+  final String? error;
   final Widget child;
 
   @override
@@ -40,7 +44,7 @@ class UploadBoxField extends StatelessWidget {
     final a = context.aurora;
     Widget box = UploadScanEdge(
       active: edged,
-      child: AuroraFieldBox(active: active, child: child),
+      child: AuroraFieldBox(active: active, error: error != null, child: child),
     );
     if (onTap != null) {
       box = AuroraPressable(
@@ -56,9 +60,9 @@ class UploadBoxField extends StatelessWidget {
         AuroraFieldLabel(label: label, isRequired: isRequired),
         SizedBox(height: a.of(AuroraSpacing.space2)),
         box,
-        if (helper != null) ...[
+        if (error != null || helper != null) ...[
           SizedBox(height: a.of(AuroraSpacing.space2)),
-          AuroraFieldHelper(text: helper!),
+          AuroraFieldHelper(text: error ?? helper!, isError: error != null),
         ],
       ],
     );

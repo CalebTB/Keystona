@@ -12,6 +12,7 @@ import 'breaker_editor.dart';
 class ShutoffElectricFields extends StatelessWidget {
   const ShutoffElectricFields({
     super.key,
+    this.ampsValidator,
     required this.amps,
     required this.mainWhere,
     required this.breakers,
@@ -25,6 +26,9 @@ class ShutoffElectricFields extends StatelessWidget {
   final VoidCallback onChanged;
   final ValueChanged<List<BreakerEntry>> onBreakers;
 
+  /// Help for the field when it is invalid; null while it is fine.
+  final String? Function(String?)? ampsValidator;
+
   @override
   Widget build(BuildContext context) {
     final a = context.aurora;
@@ -35,6 +39,7 @@ class ShutoffElectricFields extends StatelessWidget {
         AuroraTextField(
           label: ShutoffCopy.mainAmps,
           controller: amps,
+          validator: ampsValidator,
           keyboardType: TextInputType.number,
           hintText: ShutoffCopy.mainAmpsPlaceholder,
           onChanged: (_) => onChanged(),

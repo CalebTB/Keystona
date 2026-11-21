@@ -19,6 +19,7 @@ import 'package:keystona/features/subscription/providers/subscription_provider.d
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../support/responsive_harness.dart';
+import '../../../support/shake_probe.dart';
 import 'upload_test_support.dart';
 
 /// Starts a screen test from a given upload state.
@@ -195,7 +196,13 @@ void main() {
       find.text('PDF, JPG, PNG OR HEIC · UP TO 25 MB · SCAN READS IT FOR YOU'),
       findsOneWidget,
     );
+    // Save stays tappable: it uploads nothing, says what is missing and
+    // shakes the first missing field (A6).
     await tester.tap(_save);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(find.text(DocsCopy.uploadFileMissing.toUpperCase()), findsOneWidget);
+    expect(shakeOffset(tester), isNot(0));
     await tester.pumpAndSettle();
     expect(repo.calls, 0);
   });
@@ -256,7 +263,13 @@ void main() {
     await tester.enterText(find.byType(TextField).first, '');
     await tester.pump();
     expect(c.read(documentUploadProvider).canSave, isFalse);
+    // Save stays tappable: it uploads nothing, says what is missing and
+    // shakes the first missing field (A6).
     await tester.tap(_save);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(find.text(DocsCopy.uploadNameMissing.toUpperCase()), findsOneWidget);
+    expect(shakeOffset(tester), isNot(0));
     await tester.pumpAndSettle();
     expect(repo.calls, 0);
   });

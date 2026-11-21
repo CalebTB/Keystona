@@ -16,6 +16,7 @@ import '../providers/task_detail_provider.dart';
 import '../providers/task_form_providers.dart';
 import '../repositories/task_form_repository.dart';
 import '../task_form_copy.dart';
+import '../widgets/form/invalid_save_target.dart';
 import '../widgets/form/task_form_body.dart';
 import '../widgets/form/task_form_header.dart';
 import '../widgets/form/task_form_skeleton.dart';
@@ -67,6 +68,11 @@ class _TaskFormScreenState extends ConsumerState<TaskFormScreen> {
   /// True once the controllers hold the first answers.
   bool _seeded = false;
   SaveStatus _status = SaveStatus.idle;
+  final _formKey = GlobalKey<FormState>();
+  final _nameSlot = InvalidSaveSlot();
+  final _linkSlot = InvalidSaveSlot();
+  final _costSlot = InvalidSaveSlot();
+  bool _tried = false;
   bool get _saving =>
       _status == SaveStatus.saving || _status == SaveStatus.saved;
 
@@ -79,6 +85,9 @@ class _TaskFormScreenState extends ConsumerState<TaskFormScreen> {
     _notes.dispose();
     _cost.dispose();
     _supplies.dispose();
+    _nameSlot.dispose();
+    _linkSlot.dispose();
+    _costSlot.dispose();
     super.dispose();
   }
 
@@ -138,12 +147,26 @@ class _TaskFormScreenState extends ConsumerState<TaskFormScreen> {
     );
   }
 
+  /// A6: Save was tapped with an invalid field. Show the errors, then shake
+  /// and scroll to the first invalid one. Nothing is saved.
+  void _rejectSave(TaskDraft draft) {
+    setState(() => _tried = true);
+    _formKey.currentState?.validate();
+    final slot = !draft.hasName
+        ? _nameSlot
+        : !draft.hasLink
+        ? _linkSlot
+        : _costSlot;
+    slot.reveal(context);
+  }
+
   Future<void> _save(
     TaskDraft draft,
     String? propertyId,
     MaintenanceTask? existing,
   ) async {
-    if (_status == SaveStatus.saving || !draft.isReady) return;
+    if (_status == SaveStatus.saving) return;
+    if (!draft.isReady) return _rejectSave(draft);
     final repository = ref.read(taskFormRepositoryProvider);
     final container = ProviderScope.containerOf(context);
     try {
@@ -209,11 +232,10 @@ class _TaskFormScreenState extends ConsumerState<TaskFormScreen> {
       if (!_seeded) _seed(draft);
     }
 
+    // Save stays tappable while a field is invalid (A6: it shakes). It is off
+    // only while saving.
     final canSave =
-        draft != null &&
-        draft.isReady &&
-        !_saving &&
-        (_isEditing || propertyId != null);
+        draft != null && !_saving && (_isEditing || propertyId != null);
 
     return PopScope(
       canPop: !_saving,
@@ -276,6 +298,11 @@ class _TaskFormScreenState extends ConsumerState<TaskFormScreen> {
       suppliesController: _supplies,
       onChanged: _change,
       onPickDate: () => _pickDate(draft),
+      formKey: _formKey,
+      showErrors: _tried,
+      nameSlot: _nameSlot,
+      linkSlot: _linkSlot,
+      costSlot: _costSlot,
     );
   }
 }

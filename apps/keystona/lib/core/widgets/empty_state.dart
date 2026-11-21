@@ -6,6 +6,8 @@ import '../theme/aurora_sizes.dart';
 import '../theme/aurora_spacing.dart';
 import '../theme/aurora_typography.dart';
 import 'aurora/aurora_button.dart';
+import '../motion/emergency_motion_scope.dart';
+import 'aurora/aurora_empty_arch.dart';
 
 /// Pattern C — outlined icon circle + title + body + optional CTA.
 ///
@@ -28,6 +30,7 @@ class EmptyState extends StatelessWidget {
     this.accent = false,
     this.secondaryLabel,
     this.onSecondary,
+    this.arch = true,
   });
 
   /// Icon displayed in the outlined circle above the title.
@@ -54,6 +57,11 @@ class EmptyState extends StatelessWidget {
   /// Callback for the secondary pill.
   final VoidCallback? onSecondary;
 
+  /// A10: the animated empty arch (dotted outline, bobbing ghost keystone)
+  /// in the slot of the icon circle. On by default (Caleb, 2026-11-20: every
+  /// empty state). Inside Emergency the icon circle shows instead (R7).
+  final bool arch;
+
   @override
   Widget build(BuildContext context) {
     return _EmptyStateBody(
@@ -65,6 +73,7 @@ class EmptyState extends StatelessWidget {
       accent: accent,
       secondaryLabel: secondaryLabel,
       onSecondary: onSecondary,
+      arch: arch,
     );
   }
 }
@@ -75,6 +84,7 @@ class _EmptyStateBody extends StatelessWidget {
     required this.title,
     required this.subtitle,
     required this.accent,
+    required this.arch,
     this.actionLabel,
     this.onAction,
     this.secondaryLabel,
@@ -85,6 +95,7 @@ class _EmptyStateBody extends StatelessWidget {
   final String title;
   final String subtitle;
   final bool accent;
+  final bool arch;
   final String? actionLabel;
   final VoidCallback? onAction;
   final String? secondaryLabel;
@@ -109,26 +120,29 @@ class _EmptyStateBody extends StatelessWidget {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Container(
-                  width: a.of(AuroraSharedSizes.emptyIconCircle),
-                  height: a.of(AuroraSharedSizes.emptyIconCircle),
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    border: Border.all(
-                      color: ring,
-                      width: AuroraBorders.regular,
+                if (arch && !EmergencyMotionScope.isInside(context))
+                  AuroraEmptyArch(size: a.of(AuroraSharedSizes.emptyIconCircle))
+                else
+                  Container(
+                    width: a.of(AuroraSharedSizes.emptyIconCircle),
+                    height: a.of(AuroraSharedSizes.emptyIconCircle),
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                        color: ring,
+                        width: AuroraBorders.regular,
+                      ),
                     ),
-                  ),
-                  child: Center(
-                    child: ExcludeSemantics(
-                      child: Icon(
-                        icon,
-                        size: a.of(AuroraSharedSizes.emptyIconGlyph),
-                        color: tone,
+                    child: Center(
+                      child: ExcludeSemantics(
+                        child: Icon(
+                          icon,
+                          size: a.of(AuroraSharedSizes.emptyIconGlyph),
+                          color: tone,
+                        ),
                       ),
                     ),
                   ),
-                ),
                 SizedBox(height: a.of(AuroraSpacing.space7)),
                 Text(
                   title,

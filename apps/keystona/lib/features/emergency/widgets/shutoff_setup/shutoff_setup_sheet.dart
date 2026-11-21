@@ -88,34 +88,38 @@ class _ShutoffSetupSheetState extends ConsumerState<ShutoffSetupSheet> {
       )
       .toList();
   bool _saving = false;
+  final _formKey = GlobalKey<FormState>();
+
+  /// Once Save has been tapped, fields re-check as they are edited.
+  bool _tried = false;
   SaveStatus _status = SaveStatus.idle;
 
   bool get _electrical => widget.utilityType == 'electrical';
   bool get _editing => widget.detail?.shutoff.isComplete ?? false;
 
   List<String> get _slotTypes => [
-        ShutoffPhotoTypes.wide,
-        _electrical ? ShutoffPhotoTypes.panel : ShutoffPhotoTypes.closeup,
-      ];
+    ShutoffPhotoTypes.wide,
+    _electrical ? ShutoffPhotoTypes.panel : ShutoffPhotoTypes.closeup,
+  ];
 
   List<String> get _slotLabels => [
-        ShutoffCopy.slotWide,
-        _electrical ? ShutoffCopy.slotPanel : ShutoffCopy.slotCloseup,
-      ];
+    ShutoffCopy.slotWide,
+    _electrical ? ShutoffCopy.slotPanel : ShutoffCopy.slotCloseup,
+  ];
 
   ShutoffFormValues get _values => ShutoffFormValues(
-        type: widget.utilityType,
-        where: _where.text,
-        valve: _valve,
-        turn: _turn,
-        tools: _tools.text,
-        notes: _notes.text,
-        companyName: _company.text,
-        companyPhone: _phone.text,
-        mainAmps: _amps.text,
-        mainWhere: _mainWhere.text,
-        breakers: _breakers,
-      );
+    type: widget.utilityType,
+    where: _where.text,
+    valve: _valve,
+    turn: _turn,
+    tools: _tools.text,
+    notes: _notes.text,
+    companyName: _company.text,
+    companyPhone: _phone.text,
+    mainAmps: _amps.text,
+    mainWhere: _mainWhere.text,
+    breakers: _breakers,
+  );
 
   @override
   void dispose() {
@@ -133,7 +137,10 @@ class _ShutoffSetupSheetState extends ConsumerState<ShutoffSetupSheet> {
     super.dispose();
   }
 
-  void _changed() => setState(() {});
+  void _changed() {
+    setState(() {});
+    if (_tried) _formKey.currentState?.validate();
+  }
 
   Future<void> _pickPhoto(int index) async {
     final next = await ShutoffPhotoActions.change(context, ref, _photos[index]);
@@ -141,9 +148,24 @@ class _ShutoffSetupSheetState extends ConsumerState<ShutoffSetupSheet> {
     setState(() => _photos = [..._photos]..[index] = next);
   }
 
+  /// Outline and help on each bad field, scrolled into view. Never a shake or
+  /// haptic: Emergency does not animate.
+  void _showInvalid() {
+    setState(() => _tried = true);
+    _formKey.currentState?.validate();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final form = _formKey.currentContext;
+      if (mounted && form != null) revealFirstFormError(form);
+    });
+  }
+
   Future<void> _save() async {
     final values = _values;
-    if (!values.isValid || _saving) return;
+    if (_saving) return;
+    if (!values.isValid) {
+      _showInvalid();
+      return;
+    }
     final actions = ref.read(shutoffActionsProvider);
     final sheetNavigator = Navigator.of(context);
     var photoFailures = 0;
@@ -190,53 +212,65 @@ class _ShutoffSetupSheetState extends ConsumerState<ShutoffSetupSheet> {
     return EmergencySheetFrame(
       title: ShutoffCopy.setupTitle(widget.utilityType, editing: _editing),
       actionLabel: _editing ? ShutoffCopy.save : ShutoffCopy.markReady,
-      onAction: _values.isValid ? _save : null,
+      onAction: _saving ? null : _save,
       busy: _saving,
       status: _status,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          if (widget.utilityType == 'gas') ...[const _GasNote(), gap],
-          ShutoffBasicsFields(
-            utilityType: widget.utilityType,
-            where: _where,
-            tools: _tools,
-            notes: _notes,
-            valve: _valve,
-            turn: _turn,
-            onValve: (v) => setState(() => _valve = v),
-            onTurn: (v) => setState(() => _turn = v),
-            onChanged: _changed,
-            afterWhere: _electrical
-                ? ShutoffElectricFields(
-                    amps: _amps,
-                    mainWhere: _mainWhere,
-                    breakers: _breakers,
-                    onChanged: _changed,
-                    onBreakers: (list) => setState(() => _breakers = list),
-                  )
-                : null,
-          ),
-          if (widget.utilityType != 'water') ...[
-            gap,
-            ShutoffCompanyFields(
+      child: Form(
+        key: _formKey,
+        autovalidateMode: _tried
+            ? AutovalidateMode.onUserInteraction
+            : AutovalidateMode.disabled,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (widget.utilityType == 'gas') ...[const _GasNote(), gap],
+            ShutoffBasicsFields(
               utilityType: widget.utilityType,
-              name: _company,
-              phone: _phone,
+              where: _where,
+              tools: _tools,
+              notes: _notes,
+              valve: _valve,
+              turn: _turn,
+              onValve: (v) => setState(() => _valve = v),
+              onTurn: (v) => setState(() => _turn = v),
               onChanged: _changed,
+              whereValidator: (v) =>
+                  (v ?? '').trim().isEmpty ? ShutoffCopy.whereMissing : null,
+              afterWhere: _electrical
+                  ? ShutoffElectricFields(
+                      amps: _amps,
+                      mainWhere: _mainWhere,
+                      breakers: _breakers,
+                      onChanged: _changed,
+                      ampsValidator: (_) =>
+                          _values.ampsOk ? null : ShutoffCopy.ampsBad,
+                      onBreakers: (list) => setState(() => _breakers = list),
+                    )
+                  : null,
             ),
+            if (widget.utilityType != 'water') ...[
+              gap,
+              ShutoffCompanyFields(
+                utilityType: widget.utilityType,
+                name: _company,
+                phone: _phone,
+                onChanged: _changed,
+                phoneValidator: (_) =>
+                    _values.phoneOk ? null : ShutoffCopy.phoneBad,
+              ),
+            ],
+            gap,
+            ShutoffPhotosField(
+              title: ShutoffCopy.photos,
+              drafts: _photos,
+              labels: _slotLabels,
+              onSlotTap: _pickPhoto,
+              helper: ShutoffCopy.photosHelp,
+            ),
+            gap,
+            const EmergencyOfflineNote(),
           ],
-          gap,
-          ShutoffPhotosField(
-            title: ShutoffCopy.photos,
-            drafts: _photos,
-            labels: _slotLabels,
-            onSlotTap: _pickPhoto,
-            helper: ShutoffCopy.photosHelp,
-          ),
-          gap,
-          const EmergencyOfflineNote(),
-        ],
+        ),
       ),
     );
   }

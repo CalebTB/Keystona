@@ -33,11 +33,7 @@ import '../../../../core/widgets/aurora/save_flow.dart';
 /// ShutoffLocal (kit 2.11): adds a local shutoff (one fixture's valve) to the
 /// water shutoff, or edits and deletes one.
 class ShutoffLocalSheet extends ConsumerStatefulWidget {
-  const ShutoffLocalSheet({
-    super.key,
-    required this.detail,
-    this.existing,
-  });
+  const ShutoffLocalSheet({super.key, required this.detail, this.existing});
 
   /// The water shutoff the local belongs to, with its photos.
   final ShutoffDetail detail;
@@ -65,8 +61,9 @@ class ShutoffLocalSheet extends ConsumerStatefulWidget {
 }
 
 class _ShutoffLocalSheetState extends ConsumerState<ShutoffLocalSheet> {
-  late final ShutoffLocalValues _initial =
-      ShutoffLocalValues.from(widget.existing);
+  late final ShutoffLocalValues _initial = ShutoffLocalValues.from(
+    widget.existing,
+  );
   late final _control = TextEditingController(text: _initial.label);
   late final _where = TextEditingController(text: _initial.where);
   late final _notes = TextEditingController(text: _initial.notes);
@@ -74,13 +71,13 @@ class _ShutoffLocalSheetState extends ConsumerState<ShutoffLocalSheet> {
   late String? _turn = _initial.turn;
   late List<ShutoffPhotoDraft> _photos = [
     for (final type in _slotTypes)
-      ShutoffPhotoDraft.of(
-        type,
-        _existingPhotos,
-        widget.detail.photoUrls,
-      ),
+      ShutoffPhotoDraft.of(type, _existingPhotos, widget.detail.photoUrls),
   ];
   bool _saving = false;
+  final _formKey = GlobalKey<FormState>();
+
+  /// Once Save has been tapped, fields re-check as they are edited.
+  bool _tried = false;
   SaveStatus _status = SaveStatus.idle;
 
   static const _slotTypes = [ShutoffPhotoTypes.wide, ShutoffPhotoTypes.closeup];
@@ -96,12 +93,12 @@ class _ShutoffLocalSheetState extends ConsumerState<ShutoffLocalSheet> {
       : widget.detail.photosForLocal(widget.existing!.id);
 
   ShutoffLocalValues get _values => ShutoffLocalValues(
-        label: _control.text,
-        where: _where.text,
-        handle: _handle,
-        turn: _turn,
-        notes: _notes.text,
-      );
+    label: _control.text,
+    where: _where.text,
+    handle: _handle,
+    turn: _turn,
+    notes: _notes.text,
+  );
 
   @override
   void dispose() {
@@ -111,7 +108,10 @@ class _ShutoffLocalSheetState extends ConsumerState<ShutoffLocalSheet> {
     super.dispose();
   }
 
-  void _changed() => setState(() {});
+  void _changed() {
+    setState(() {});
+    if (_tried) _formKey.currentState?.validate();
+  }
 
   void _refresh() {
     ref
@@ -125,9 +125,24 @@ class _ShutoffLocalSheetState extends ConsumerState<ShutoffLocalSheet> {
     setState(() => _photos = [..._photos]..[index] = next);
   }
 
+  /// Outline and help on each bad field, scrolled into view. Never a shake or
+  /// haptic: Emergency does not animate.
+  void _showInvalid() {
+    setState(() => _tried = true);
+    _formKey.currentState?.validate();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final form = _formKey.currentContext;
+      if (mounted && form != null) revealFirstFormError(form);
+    });
+  }
+
   Future<void> _save() async {
     final values = _values;
-    if (!values.isValid || _saving) return;
+    if (_saving) return;
+    if (!values.isValid) {
+      _showInvalid();
+      return;
+    }
     final actions = ref.read(shutoffActionsProvider);
     final sheetNavigator = Navigator.of(context);
     var photoFailures = 0;
@@ -202,35 +217,45 @@ class _ShutoffLocalSheetState extends ConsumerState<ShutoffLocalSheet> {
     return EmergencySheetFrame(
       title: ShutoffCopy.localTitle(editing: _editing),
       actionLabel: ShutoffCopy.save,
-      onAction: _values.isValid ? _save : null,
+      onAction: _saving ? null : _save,
       busy: _saving,
       status: _status,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          const _ContextNote(),
-          gap,
-          ShutoffLocalFields(
-            control: _control,
-            where: _where,
-            notes: _notes,
-            handle: _handle,
-            turn: _turn,
-            onHandle: (v) => setState(() => _handle = v),
-            onTurn: (v) => setState(() => _turn = v),
-            onChanged: _changed,
-          ),
-          gap,
-          ShutoffPhotosField(
-            title: ShutoffCopy.localPhoto,
-            drafts: _photos,
-            labels: _slotLabels,
-            onSlotTap: _pickPhoto,
-          ),
-          if (_editing) ...[gap, _DeleteLink(onTap: _delete)],
-          gap,
-          const EmergencyOfflineNote(),
-        ],
+      child: Form(
+        key: _formKey,
+        autovalidateMode: _tried
+            ? AutovalidateMode.onUserInteraction
+            : AutovalidateMode.disabled,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const _ContextNote(),
+            gap,
+            ShutoffLocalFields(
+              control: _control,
+              where: _where,
+              notes: _notes,
+              handle: _handle,
+              turn: _turn,
+              onHandle: (v) => setState(() => _handle = v),
+              onTurn: (v) => setState(() => _turn = v),
+              onChanged: _changed,
+              controlValidator: (v) =>
+                  (v ?? '').trim().isEmpty ? ShutoffCopy.controlMissing : null,
+              whereValidator: (v) =>
+                  (v ?? '').trim().isEmpty ? ShutoffCopy.whereMissing : null,
+            ),
+            gap,
+            ShutoffPhotosField(
+              title: ShutoffCopy.localPhoto,
+              drafts: _photos,
+              labels: _slotLabels,
+              onSlotTap: _pickPhoto,
+            ),
+            if (_editing) ...[gap, _DeleteLink(onTap: _delete)],
+            gap,
+            const EmergencyOfflineNote(),
+          ],
+        ),
       ),
     );
   }

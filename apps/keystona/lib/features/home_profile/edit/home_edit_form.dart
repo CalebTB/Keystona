@@ -9,6 +9,9 @@ import '../home_profile_format.dart';
 import '../models/property.dart';
 import '../models/property_edits.dart';
 
+/// The fields that can be invalid, in screen order.
+enum HomeEditField { street, city, state, zip, year, sqft, lot, price }
+
 /// The state, validation and output of the HomeEdit form. Pure Dart apart from
 /// the text controllers it owns; [dispose] frees them.
 ///
@@ -96,7 +99,14 @@ class HomeEditForm extends ChangeNotifier {
   static const int _stateLetters = 2;
 
   List<TextEditingController> get _controllers => [
-    street, city, state, zip, year, sqft, lot, price,
+    street,
+    city,
+    state,
+    zip,
+    year,
+    sqft,
+    lot,
+    price,
   ];
 
   List<Object?> _values() => [
@@ -129,30 +139,68 @@ class HomeEditForm extends ChangeNotifier {
   bool get streetOk => street.text.trim().isNotEmpty;
   bool get cityOk => city.text.trim().isNotEmpty;
   bool get stateOk => RegExp(
-    r'^[A-Za-z]{' '$_stateLetters' r'}$',
+    r'^[A-Za-z]{'
+    '$_stateLetters'
+    r'}$',
   ).hasMatch(state.text.trim());
   bool get zipOk => RegExp(
-    r'^\d{' '${ClimateLookup.zipLength}' r'}$',
+    r'^\d{'
+    '${ClimateLookup.zipLength}'
+    r'}$',
   ).hasMatch(zip.text.trim());
 
   /// Blank is fine (optional); otherwise four digits in range.
   bool get yearOk {
     final text = year.text.trim();
     if (text.isEmpty) return true;
-    if (!RegExp(r'^\d{' '$_yearDigits' r'}$').hasMatch(text)) return false;
+    if (!RegExp(
+      r'^\d{'
+      '$_yearDigits'
+      r'}$',
+    ).hasMatch(text)) {
+      return false;
+    }
     final value = int.parse(text);
     return value > earliestYear && value <= _now.year;
   }
 
   bool get sqftOk => _blankOr(sqft.text, (t) => _digits.hasMatch(_strip(t)));
-  bool get lotOk => _blankOr(lot.text, (t) => HomeFormat.sqftFromAcres(t) != null);
+  bool get lotOk =>
+      _blankOr(lot.text, (t) => HomeFormat.sqftFromAcres(t) != null);
   bool get priceOk => _blankOr(price.text, (t) => _digits.hasMatch(_strip(t)));
 
   bool get valid =>
-      streetOk && cityOk && stateOk && zipOk && yearOk && sqftOk && lotOk && priceOk;
+      streetOk &&
+      cityOk &&
+      stateOk &&
+      zipOk &&
+      yearOk &&
+      sqftOk &&
+      lotOk &&
+      priceOk;
 
   /// Save is on when something changed and everything that changed is valid.
   bool get canSave => dirty && valid;
+
+  /// The one-line help for [field] when it is invalid, else null.
+  String? errorFor(HomeEditField field) => switch (field) {
+    HomeEditField.street => streetOk ? null : HomeEditCopy.streetBad,
+    HomeEditField.city => cityOk ? null : HomeEditCopy.cityBad,
+    HomeEditField.state => stateOk ? null : HomeEditCopy.stateHelpBad,
+    HomeEditField.zip => zipOk ? null : HomeEditCopy.zipHelpBad,
+    HomeEditField.year => yearOk ? null : HomeEditCopy.yearHelpBad,
+    HomeEditField.sqft => sqftOk ? null : HomeEditCopy.numbersBad,
+    HomeEditField.lot => lotOk ? null : HomeEditCopy.lotBad,
+    HomeEditField.price => priceOk ? null : HomeEditCopy.numbersBad,
+  };
+
+  /// The first invalid field in screen order, or null when all are valid.
+  HomeEditField? get firstInvalid {
+    for (final f in HomeEditField.values) {
+      if (errorFor(f) != null) return f;
+    }
+    return null;
+  }
 
   static bool _blankOr(String text, bool Function(String) ok) =>
       text.trim().isEmpty || ok(text.trim());
@@ -187,7 +235,12 @@ class HomeEditForm extends ChangeNotifier {
   }
 
   void stepBathrooms(int delta) {
-    final next = _step(bathrooms, delta * bathroomsStep, bathroomsMin, bathroomsMax);
+    final next = _step(
+      bathrooms,
+      delta * bathroomsStep,
+      bathroomsMin,
+      bathroomsMax,
+    );
     bathrooms = next;
     notifyListeners();
   }
@@ -253,7 +306,8 @@ class HomeEditForm extends ChangeNotifier {
     final zipText = zip.text.trim();
     final moved = zipText != initial.zipCode || stateText != initial.state;
     final zone = moved
-        ? (ClimateLookup.forZip(zipText, stateText)?.zone ?? initial.climateZone)
+        ? (ClimateLookup.forZip(zipText, stateText)?.zone ??
+              initial.climateZone)
         : initial.climateZone;
     final lotText = lot.text.trim();
     final priceText = _strip(price.text);

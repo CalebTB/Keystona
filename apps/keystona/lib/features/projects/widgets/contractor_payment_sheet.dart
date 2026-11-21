@@ -9,6 +9,7 @@ import '../presenters/projdoc_format.dart';
 import 'projdoc_date_field.dart';
 import 'projdoc_sheet.dart';
 import 'projdoc_sheet_frame.dart';
+import 'invalid_save_target.dart';
 import 'projdoc_text_action.dart';
 import '../../../core/theme/aurora_colors.dart';
 import '../../../core/widgets/aurora/aurora_button.dart';
@@ -86,22 +87,26 @@ class _PaymentBodyState extends State<_PaymentBody> {
   late DateTime? _paid = widget.existing?.paidOn;
   bool _busy = false;
   SaveStatus _status = SaveStatus.idle;
+  final _formKey = GlobalKey<FormState>();
+  final _firstSlot = InvalidSaveSlot();
+  final _amountSlot = InvalidSaveSlot();
+  bool _tried = false;
 
   @override
   void dispose() {
     _label.dispose();
     _amount.dispose();
     _method.dispose();
+    _firstSlot.dispose();
+    _amountSlot.dispose();
     super.dispose();
   }
 
   double? get _parsed => ProjdocFormat.parseMoney(_amount.text);
 
-  bool get _valid =>
-      _label.text.trim().isNotEmpty &&
-      (_parsed ?? 0) > 0 &&
-      !_busy &&
-      _status != SaveStatus.saving;
+  bool get _valid => _label.text.trim().isNotEmpty && (_parsed ?? 0) > 0;
+
+  bool get _canTap => !_busy && _status != SaveStatus.saving;
 
   Future<void> _run(Future<bool> Function() action) async {
     setState(() => _busy = true);
@@ -114,7 +119,16 @@ class _PaymentBodyState extends State<_PaymentBody> {
     }
   }
 
+  /// A6: Save was tapped with an invalid field. Show the error, then shake
+  /// and scroll to the first invalid one. Nothing is saved.
+  void _rejectSave() {
+    setState(() => _tried = true);
+    _formKey.currentState?.validate();
+    (_label.text.trim().isEmpty ? _firstSlot : _amountSlot).reveal(context);
+  }
+
   Future<void> _save() async {
+    if (!_valid) return _rejectSave();
     try {
       await runSave(
         context,
@@ -154,59 +168,77 @@ class _PaymentBodyState extends State<_PaymentBody> {
       cancelLabel: ContractorsCopy.cancel,
       onCancel: widget.onClose,
       saveLabel: ContractorsCopy.save,
-      onSave: _valid ? _save : null,
+      onSave: _canTap ? _save : null,
       status: _status,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          AuroraTextField(
-            label: ContractorsCopy.paymentLabel,
-            controller: _label,
-            required: true,
-            hintText: ContractorsCopy.paymentLabelHint,
-            onChanged: (_) => setState(() {}),
-          ),
-          gap,
-          AuroraTextField(
-            label: ContractorsCopy.paymentAmount,
-            controller: _amount,
-            required: true,
-            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            onChanged: (_) => setState(() {}),
-          ),
-          gap,
-          ProjdocDateField(
-            label: ContractorsCopy.paymentDue,
-            value: _due,
-            onChanged: (d) => setState(() => _due = d),
-            onClear: () => setState(() => _due = null),
-            clearLabel: ContractorsCopy.clearDate,
-          ),
-          gap,
-          ProjdocDateField(
-            label: ContractorsCopy.paymentPaid,
-            value: _paid,
-            onChanged: (d) => setState(() => _paid = d),
-            onClear: () => setState(() => _paid = null),
-            clearLabel: ContractorsCopy.clearDate,
-          ),
-          gap,
-          AuroraTextField(
-            label: ContractorsCopy.paymentMethod,
-            controller: _method,
-            hintText: ContractorsCopy.paymentMethodHint,
-          ),
-          if (onDelete != null) ...[
-            SizedBox(height: a.of(AuroraSpacing.space10)),
-            Center(
-              child: ProjdocTextAction(
-                label: ContractorsCopy.paymentDelete,
-                color: AuroraColors.coralDeep,
-                onTap: _busy ? null : () => _run(onDelete),
+      child: Form(
+        key: _formKey,
+        autovalidateMode: _tried
+            ? AutovalidateMode.onUserInteraction
+            : AutovalidateMode.disabled,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            InvalidSaveTarget(
+              slot: _firstSlot,
+              child: AuroraTextField(
+                label: ContractorsCopy.paymentLabel,
+                controller: _label,
+                required: true,
+                validator: (t) =>
+                    (t ?? '').trim().isEmpty ? ContractorsCopy.addWhat : null,
+                hintText: ContractorsCopy.paymentLabelHint,
+                onChanged: (_) => setState(() {}),
               ),
             ),
+            gap,
+            InvalidSaveTarget(
+              slot: _amountSlot,
+              child: AuroraTextField(
+                label: ContractorsCopy.paymentAmount,
+                controller: _amount,
+                required: true,
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
+                validator: (_) =>
+                    (_parsed ?? 0) > 0 ? null : ContractorsCopy.addAmount,
+                onChanged: (_) => setState(() {}),
+              ),
+            ),
+            gap,
+            ProjdocDateField(
+              label: ContractorsCopy.paymentDue,
+              value: _due,
+              onChanged: (d) => setState(() => _due = d),
+              onClear: () => setState(() => _due = null),
+              clearLabel: ContractorsCopy.clearDate,
+            ),
+            gap,
+            ProjdocDateField(
+              label: ContractorsCopy.paymentPaid,
+              value: _paid,
+              onChanged: (d) => setState(() => _paid = d),
+              onClear: () => setState(() => _paid = null),
+              clearLabel: ContractorsCopy.clearDate,
+            ),
+            gap,
+            AuroraTextField(
+              label: ContractorsCopy.paymentMethod,
+              controller: _method,
+              hintText: ContractorsCopy.paymentMethodHint,
+            ),
+            if (onDelete != null) ...[
+              SizedBox(height: a.of(AuroraSpacing.space10)),
+              Center(
+                child: ProjdocTextAction(
+                  label: ContractorsCopy.paymentDelete,
+                  color: AuroraColors.coralDeep,
+                  onTap: _busy ? null : () => _run(onDelete),
+                ),
+              ),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }

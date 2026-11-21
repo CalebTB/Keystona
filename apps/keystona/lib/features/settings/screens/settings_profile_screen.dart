@@ -3,11 +3,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/router/app_router.dart';
+import '../../../core/theme/aurora_motion.dart';
 import '../../../core/theme/aurora_scale.dart';
 import '../../../core/theme/aurora_settings_a.dart';
 import '../../../core/theme/aurora_settings_b.dart';
 import '../../../core/theme/aurora_spacing.dart';
 import '../../../core/widgets/aurora/aurora_button.dart';
+import '../../../core/widgets/aurora/aurora_shake.dart';
 import '../../../core/widgets/aurora/aurora_text_field.dart';
 import '../../../core/widgets/snackbar_service.dart';
 import '../hub_format.dart';
@@ -42,6 +44,16 @@ class _SettingsProfileScreenState extends ConsumerState<SettingsProfileScreen> {
   bool _passwordOpen = false;
   SaveStatus _status = SaveStatus.idle;
   bool _signingOutOthers = false;
+  final _formKey = GlobalKey<FormState>();
+  final _nameShake = AuroraShakeController();
+  final _currentShake = AuroraShakeController();
+  final _newShake = AuroraShakeController();
+  final _nameKey = GlobalKey();
+  final _currentKey = GlobalKey();
+  final _newKey = GlobalKey();
+
+  /// Once Save has been tapped, the help lines follow what is typed.
+  bool _tried = false;
 
   @override
   void initState() {
@@ -51,6 +63,9 @@ class _SettingsProfileScreenState extends ConsumerState<SettingsProfileScreen> {
 
   @override
   void dispose() {
+    _nameShake.dispose();
+    _currentShake.dispose();
+    _newShake.dispose();
     _name.dispose();
     _current.dispose();
     _next.dispose();
@@ -77,7 +92,45 @@ class _SettingsProfileScreenState extends ConsumerState<SettingsProfileScreen> {
       _current.text.isNotEmpty &&
       PasswordStrength.isValid(_next.text);
 
-  bool get _dirty => _nameChanged || _passwordReady;
+  /// The name differs from the saved one (an emptied name is a change that
+  /// cannot be saved).
+  bool get _nameEdited => _typedName != ref.read(profileNameProvider);
+
+  bool get _passwordAttempt =>
+      _passwordOpen && (_current.text.isNotEmpty || _next.text.isNotEmpty);
+
+  bool get _dirty => _nameEdited || _passwordAttempt;
+
+  String? get _nameError =>
+      _typedName.isEmpty ? SettingsHubCopy.nameMissing : null;
+
+  String? get _currentError => _passwordAttempt && _current.text.isEmpty
+      ? SettingsHubCopy.currentPasswordMissing
+      : null;
+
+  String? get _newError =>
+      _passwordAttempt && !PasswordStrength.isValid(_next.text)
+      ? SettingsHubCopy.newPasswordShort
+      : null;
+
+  /// A6: help on each bad field; the first shakes and scrolls into view.
+  void _showInvalid() {
+    setState(() => _tried = true);
+    _formKey.currentState?.validate();
+    final (shake, key) = _nameError != null
+        ? (_nameShake, _nameKey)
+        : _currentError != null
+        ? (_currentShake, _currentKey)
+        : (_newShake, _newKey);
+    shake.shake();
+    final field = key.currentContext;
+    if (field == null) return;
+    Scrollable.ensureVisible(
+      field,
+      curve: AuroraMotion.out,
+      duration: AuroraMotion.of(context).jump(AuroraMotion.fade),
+    );
+  }
 
   void _changed([String? _]) => setState(() {
     if (_status != SaveStatus.saving) _status = SaveStatus.idle;
@@ -93,6 +146,10 @@ class _SettingsProfileScreenState extends ConsumerState<SettingsProfileScreen> {
 
   Future<void> _save() async {
     if (_status == SaveStatus.saving || !_dirty) return;
+    if (_nameError != null || _currentError != null || _newError != null) {
+      _showInvalid();
+      return;
+    }
     final names = ref.read(profileNameProvider.notifier);
     final repository = ref.read(accountRepositoryProvider);
     final saveName = _nameChanged;
@@ -191,60 +248,79 @@ class _SettingsProfileScreenState extends ConsumerState<SettingsProfileScreen> {
     final saved = ref.watch(profileNameProvider);
     final gap = SizedBox(height: a.of(AuroraSpacing.space8));
     return SettingsPage(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          SettingsTopBar(
-            onBack: _back,
-            trailing: SaveButton(
-              label: SettingsCopy.save,
-              compact: true,
-              status: _status,
-              onPressed: (_dirty || _status != SaveStatus.idle) ? _save : null,
+      child: Form(
+        key: _formKey,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            SettingsTopBar(
+              onBack: _back,
+              trailing: SaveButton(
+                label: SettingsCopy.save,
+                compact: true,
+                status: _status,
+                onPressed: (_dirty || _status != SaveStatus.idle)
+                    ? _save
+                    : null,
+              ),
             ),
-          ),
-          const SettingsPageHeader(
-            eyebrow: SettingsCopy.eyebrow,
-            title: SettingsCopy.profileTitle,
-          ),
-          gap,
-          Align(
-            alignment: Alignment.centerLeft,
-            child: SettingsAvatar(
-              initial: HubFormat.initial(saved),
-              diameter: AuroraSettingsASizes.avatarLarge,
+            const SettingsPageHeader(
+              eyebrow: SettingsCopy.eyebrow,
+              title: SettingsCopy.profileTitle,
             ),
-          ),
-          gap,
-          AuroraTextField(
-            label: SettingsCopy.nameLabel,
-            controller: _name,
-            required: true,
-            maxLength: AuroraSettingsBRules.nameMax,
-            onChanged: _changed,
-          ),
-          gap,
-          ProfileLockedField(
-            label: SettingsCopy.emailLabel,
-            value: identity.email,
-            helper: SettingsCopy.emailLocked,
-          ),
-          if (identity.usesPassword) ...[
             gap,
-            ProfilePasswordSection(
-              open: _passwordOpen,
-              onToggle: _togglePassword,
-              currentController: _current,
-              newController: _next,
-              onChanged: _changed,
+            Align(
+              alignment: Alignment.centerLeft,
+              child: SettingsAvatar(
+                initial: HubFormat.initial(saved),
+                diameter: AuroraSettingsASizes.avatarLarge,
+              ),
+            ),
+            gap,
+            AuroraShake(
+              key: _nameKey,
+              controller: _nameShake,
+              child: AuroraTextField(
+                label: SettingsCopy.nameLabel,
+                controller: _name,
+                required: true,
+                maxLength: AuroraSettingsBRules.nameMax,
+                validator: (_) => _tried ? _nameError : null,
+                onChanged: (v) {
+                  _changed(v);
+                  if (_tried) _formKey.currentState?.validate();
+                },
+              ),
+            ),
+            gap,
+            ProfileLockedField(
+              label: SettingsCopy.emailLabel,
+              value: identity.email,
+              helper: SettingsCopy.emailLocked,
+            ),
+            if (identity.usesPassword) ...[
+              gap,
+              ProfilePasswordSection(
+                open: _passwordOpen,
+                onToggle: _togglePassword,
+                currentController: _current,
+                newController: _next,
+                onChanged: _changed,
+                currentError: _tried ? _currentError : null,
+                newError: _tried ? _newError : null,
+                currentShake: _currentShake,
+                newShake: _newShake,
+                currentKey: _currentKey,
+                newKey: _newKey,
+              ),
+            ],
+            gap,
+            ProfileDevicesCard(
+              busy: _signingOutOthers,
+              onSignOutOthers: _signOutOthers,
             ),
           ],
-          gap,
-          ProfileDevicesCard(
-            busy: _signingOutOthers,
-            onSignOutOthers: _signOutOthers,
-          ),
-        ],
+        ),
       ),
     );
   }

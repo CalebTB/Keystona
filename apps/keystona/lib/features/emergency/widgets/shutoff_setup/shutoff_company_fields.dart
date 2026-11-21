@@ -10,6 +10,7 @@ import '../../shutoff_copy.dart';
 class ShutoffCompanyFields extends StatelessWidget {
   const ShutoffCompanyFields({
     super.key,
+    this.phoneValidator,
     required this.utilityType,
     required this.name,
     required this.phone,
@@ -20,6 +21,9 @@ class ShutoffCompanyFields extends StatelessWidget {
   final TextEditingController name;
   final TextEditingController phone;
   final VoidCallback onChanged;
+
+  /// Help for the field when it is invalid; null while it is fine.
+  final String? Function(String?)? phoneValidator;
 
   @override
   Widget build(BuildContext context) {
@@ -38,9 +42,11 @@ class ShutoffCompanyFields extends StatelessWidget {
         ),
         SizedBox(height: a.of(AuroraSpacing.space8)),
         AuroraTextField(
-          label:
-              gas ? ShutoffCopy.gasCompanyPhone : ShutoffCopy.powerCompanyPhone,
+          label: gas
+              ? ShutoffCopy.gasCompanyPhone
+              : ShutoffCopy.powerCompanyPhone,
           controller: phone,
+          validator: phoneValidator,
           keyboardType: TextInputType.phone,
           hintText: ShutoffCopy.phonePlaceholder,
           onChanged: (_) => onChanged(),

@@ -261,9 +261,26 @@ Ships at launch, Premium (Caleb, 2026-11-18). Migrations `20261119120000-120200`
 - [ ] **Android has no address search.** It keeps the typed "street, city, ST 12345" fallback (`ParsedAddressSource`, with a hint under the field). Add a source (e.g. Google Places) when Android ships.
 - [ ] **Year built and square feet from public records** (kit OnbProperty, motion C11 "county records" tag): Apple Maps does not provide them. Needs a property-data provider; until then both fields are typed.
 
+## Motion P3 (feedback kit), built 2026-11-20
+
+- [ ] **Skeleton reveal on the other screens.** `AuroraSkeletonSwitcher` + `AuroraRevealItem` (C10) are wired on the Docs and Tasks tabs only. Each feature patch (P4–P9) wraps its own screens' loading/data swap; Home goes with P6.
+- [ ] **Swipe to delete only on Docs → Recent.** `AuroraSwipeToDelete` + `AuroraAnimatedRows` (B9) can go on other deletable lists in their feature patch. Tasks rows don't get it: their swipes are C7 (done / snooze, P5).
+- [ ] **B4 "saved row leads" only on Docs categories.** Use `AuroraRowEnterOnce` (lists that manage their own rows) or `AuroraAnimatedRows(flashKey:)` where a sheet saves into a list: budget lines, log service, phases, contacts (P5/P7).
+- [ ] **C9 re-sort only on Project → Documents.** Tasks has no filter chips in the kit. E5 (item page filters) reuses `AuroraResortList` in P8. Standalone `FilterPill`s outside a glide group (`item_filter_bar`, `notes_screen`) don't glide yet.
+- [ ] **Odometer is integers only.** The bathrooms stepper (2.5) stays plain text. In the budget expense field the odometer shows only while the field is unfocused. C1 (P5) reuses it for the Health score.
+- [ ] **Switch stretch on press.** The knob stretches as it toggles; the "stretch holds while the finger is down" variant isn't built.
+- [ ] **Empty arch size.** `EmptyState` draws the arch at the kit icon circle's 64 pt (same slot); the EvEmpty board draws it ~150 pt. Check on a device whether it reads at 64.
+- [ ] **Invalid Save:** the task edit form keeps Save enabled when nothing changed (an existing test saves an unchanged edit). The invalid-Save helper (`InvalidSaveSlot`) exists as a copy per feature; move it to core if a third feature needs it (needs OK).
+- [ ] **Unlink a document from a project** keeps the everyday 5 s Undo (nothing is deleted, only the link).
+- [x] **Undo audit (S2):** all 27 Undo sites restore server-side (RPC or repository); every delete now offers 10 s (five project deletes were at 5 s).
+- [x] **Shimmer package removed;** one `AuroraSkeletonScope` controller runs every skeleton, and only while one is on screen.
+- [x] **Motion loops in widget tests:** `test/flutter_test_config.dart` sets `debugMotionLoopsEnabled = false` so screens with a looping arch or pulse settle; loop tests opt back in.
+- [x] **Board over spec:** flash 1100 ms (spec 1000), switch 240 ms (spec 220), row insert 330 ms (spec 300). Undo after a delete stays 10 s (board shows 5 s; Caleb's decision).
+- [x] **Decisions (Caleb, 2026-11-20):** the dotted arch replaces the icon circle in every empty state (Emergency keeps the icon, R7); Save stays tappable when invalid and the bad field shakes (A6). Closes the P2 shake item.
+
 ## Motion P2 (arch + saving), built 2026-11-20
 
-- [ ] **Shake (A6) is built but not wired.** `AuroraShake` works, but every migrated form disables Save while invalid, so there's no tap-while-invalid moment to shake on. Decide per form whether Save stays tappable when invalid (the TrValidate board shows it tappable), then wrap the first bad field. The appliance form's `validate()` guard is the first candidate.
+- [x] **Shake (A6) is built but not wired.** Wired in P3. `AuroraShake` works, but every migrated form disables Save while invalid, so there's no tap-while-invalid moment to shake on. Decide per form whether Save stays tappable when invalid (the TrValidate board shows it tappable), then wrap the first bad field. The appliance form's `validate()` guard is the first candidate.
 - [ ] **Document upload Save is status-only.** `upload_header` shows `SaveStatus` mapped from `state.isSaving`, but the provider's `_onSaved` listener pops at once, so "Saved" never plays before leaving. Route it through `runSave` in P4, when the upload flow is reworked (D5).
 - [ ] **Nothing returns `SaveOutcome.queued` yet.** "Done · will sync" is built and tested, but the only durable queue is Home's Mark done, which isn't a `SaveButton`. Wire it in P5 (D9 extends the queue).
 - [ ] **Emergency deep links on a cold start.** `LaunchGate` skips the arch only when `defaultRouteName` or the router's initial path is `/emergency/**`. A link go_router resolves later would still play A2 over Emergency (R6). Check with a real notification or URL in P11.

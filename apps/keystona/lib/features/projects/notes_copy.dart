@@ -52,6 +52,7 @@ abstract final class NotesCopy {
   static const cancel = 'Cancel';
   static const fieldTitle = 'Title';
   static const fieldBody = 'Note';
+  static const addNote = 'Write a note.';
   static const fieldPhase = 'Phase';
   static const fieldContractor = 'Contractor'; // invented
   static const fieldDocument = 'Document'; // invented

@@ -14,6 +14,8 @@ import 'segmented_choice.dart';
 class ShutoffLocalFields extends StatelessWidget {
   const ShutoffLocalFields({
     super.key,
+    this.whereValidator,
+    this.controlValidator,
     required this.control,
     required this.where,
     required this.notes,
@@ -33,6 +35,12 @@ class ShutoffLocalFields extends StatelessWidget {
   final ValueChanged<String> onTurn;
   final VoidCallback onChanged;
 
+  /// Help for the field when it is invalid; null while it is fine.
+  final String? Function(String?)? controlValidator;
+
+  /// Help for the field when it is invalid; null while it is fine.
+  final String? Function(String?)? whereValidator;
+
   @override
   Widget build(BuildContext context) {
     final a = context.aurora;
@@ -43,6 +51,7 @@ class ShutoffLocalFields extends StatelessWidget {
         AuroraTextField(
           label: ShutoffCopy.control,
           controller: control,
+          validator: controlValidator,
           required: true,
           hintText: ShutoffCopy.controlPlaceholder,
           onChanged: (_) => onChanged(),
@@ -67,6 +76,7 @@ class ShutoffLocalFields extends StatelessWidget {
         AuroraTextField(
           label: ShutoffCopy.whereIsIt,
           controller: where,
+          validator: whereValidator,
           required: true,
           maxLines: 3,
           hintText: ShutoffCopy.localWherePlaceholder,

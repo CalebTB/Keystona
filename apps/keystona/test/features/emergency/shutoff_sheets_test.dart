@@ -17,6 +17,7 @@ import 'package:keystona/features/emergency/widgets/shutoff_setup/shutoff_setup_
 
 import '../../support/fake_emergency_repository.dart';
 import '../../support/responsive_harness.dart';
+import '../../support/shake_probe.dart';
 import 'emergency_test_data.dart';
 
 /// A page with one button that opens [open].
@@ -117,17 +118,20 @@ void main() {
       expect(find.text('Lever'), findsOneWidget);
     });
 
-    testWidgets('Mark as ready stays grey until WHERE IS IT is filled', (
-      tester,
-    ) async {
-      await _openSheet(tester, _setupHost('gas'), FakeEmergencyRepository());
-      expect(_saveEnabled(tester), isFalse);
+    testWidgets('Mark as ready with WHERE IS IT empty saves nothing and shows '
+        'help, with no shake', (tester) async {
+      final repo = FakeEmergencyRepository();
+      final before = repo.shutoffs.where((s) => s.isComplete).length;
+      await _openSheet(tester, _setupHost('gas'), repo);
+      expect(_saveEnabled(tester), isTrue);
+      await tester.tap(find.byType(SaveButton));
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(find.text(ShutoffCopy.whereMissing.toUpperCase()), findsOneWidget);
+      expect(repo.shutoffs.where((s) => s.isComplete).length, before);
+      expect(anyShaking(tester), isFalse);
       await tester.enterText(find.byType(TextField).first, 'At the meter');
       await tester.pump();
-      expect(_saveEnabled(tester), isTrue);
-      await tester.enterText(find.byType(TextField).first, '   ');
-      await tester.pump();
-      expect(_saveEnabled(tester), isFalse);
+      expect(find.text(ShutoffCopy.whereMissing.toUpperCase()), findsNothing);
     });
 
     testWidgets('saving sets up the shutoff, marks it ready and closes', (
@@ -290,10 +294,16 @@ void main() {
     ) async {
       final repo = populatedRepo();
       await openLocal(tester, repo);
-      expect(_saveEnabled(tester), isFalse);
+      expect(_saveEnabled(tester), isTrue);
+      await tester.tap(find.byType(SaveButton));
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(find.text(ShutoffCopy.controlMissing.toUpperCase()), findsOneWidget);
+      expect(find.text(ShutoffCopy.whereMissing.toUpperCase()), findsOneWidget);
+      expect(repo.locals.length, 2);
+      expect(anyShaking(tester), isFalse);
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Toilet'));
       await tester.pump();
-      expect(_saveEnabled(tester), isFalse);
       await tester.enterText(
         find.byType(TextField).at(1),
         'Behind the toilet',

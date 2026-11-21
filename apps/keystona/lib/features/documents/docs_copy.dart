@@ -82,6 +82,10 @@ abstract final class DocsCopy {
       'Saving replaces the old file with the new one.';
   static const String renewalDateHelp = 'Pick the new end date';
   static const String renewalSaved = 'Document renewed';
+  static const String uploadFileMissing = 'Add a file.';
+  static const String uploadNameMissing = 'Add a name.';
+  static const String uploadCategoryMissing = 'Pick a category.';
+  static const String uploadExpiryMissing = 'Pick an end date.';
   static const String renewalLoadError =
       "We couldn't load the document you're renewing. "
       'Check your connection and try again.';

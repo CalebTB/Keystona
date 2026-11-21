@@ -12,6 +12,7 @@ import '../../home_profile_format.dart';
 import '../shared/item_row_group.dart';
 import '../shared/mono_section_label.dart';
 import 'field_pair.dart';
+import 'home_edit_fields.dart';
 import 'stepper_row.dart';
 
 /// SIZE & AGE: year built, square feet, lot, garage, the three steppers (and
@@ -21,9 +22,11 @@ class SizeAgeSection extends StatelessWidget {
     super.key,
     required this.form,
     required this.onPickGarage,
+    this.fields,
   });
 
   final HomeEditForm form;
+  final HomeEditFields? fields;
   final VoidCallback onPickGarage;
 
   @override
@@ -38,26 +41,38 @@ class SizeAgeSection extends StatelessWidget {
           const MonoSectionLabel(HomeEditCopy.sizeAge),
           FieldPair(
             children: [
-              AuroraTextField(
-                label: HomeEditCopy.yearBuilt,
-                controller: form.year,
-                keyboardType: TextInputType.number,
-                helperText: form.yearHelp,
+              fields.wrapField(
+                HomeEditField.year,
+                AuroraTextField(
+                  label: HomeEditCopy.yearBuilt,
+                  controller: form.year,
+                  keyboardType: TextInputType.number,
+                  helperText: form.yearHelp,
+                  validator: (_) => form.errorFor(HomeEditField.year),
+                ),
               ),
-              AuroraTextField(
-                label: HomeEditCopy.squareFeet,
-                controller: form.sqft,
-                keyboardType: TextInputType.number,
+              fields.wrapField(
+                HomeEditField.sqft,
+                AuroraTextField(
+                  label: HomeEditCopy.squareFeet,
+                  controller: form.sqft,
+                  keyboardType: TextInputType.number,
+                  validator: (_) => form.errorFor(HomeEditField.sqft),
+                ),
               ),
             ],
           ),
           FieldPair(
             children: [
-              AuroraTextField(
-                label: HomeEditCopy.lot,
-                controller: form.lot,
-                keyboardType: const TextInputType.numberWithOptions(
-                  decimal: true,
+              fields.wrapField(
+                HomeEditField.lot,
+                AuroraTextField(
+                  label: HomeEditCopy.lot,
+                  controller: form.lot,
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
+                  validator: (_) => form.errorFor(HomeEditField.lot),
                 ),
               ),
               AuroraSelectField(

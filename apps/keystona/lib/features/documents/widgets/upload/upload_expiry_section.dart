@@ -20,6 +20,8 @@ class UploadExpirySection extends StatelessWidget {
     this.renewing = false,
     required this.onToggle,
     required this.onPickDate,
+    this.error,
+    this.wrapDate,
   });
 
   final bool expires;
@@ -31,6 +33,12 @@ class UploadExpirySection extends StatelessWidget {
   final bool renewing;
   final ValueChanged<bool> onToggle;
   final VoidCallback onPickDate;
+
+  /// Red outline and help on the date while it is missing (A6).
+  final String? error;
+
+  /// Wraps the date field so Save can shake it.
+  final Widget Function(Widget child)? wrapDate;
 
   @override
   Widget build(BuildContext context) {
@@ -58,39 +66,42 @@ class UploadExpirySection extends StatelessWidget {
                 ),
               ),
             ),
-            child: UploadBoxField(
-              label: 'Expires',
-              isRequired: true,
-              edged: dateEdged,
-              onTap: onPickDate,
-              semanticLabel: date == null
-                  ? 'Expires, pick a date'
-                  : 'Expires, ${UploadFormatters.fieldDate(date!)}',
-              helper: UploadFormatters.dateHelp(
-                date,
-                foundOnPage: foundOnPage,
-                renewing: renewing,
-              ),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      date == null
-                          ? 'MM/DD/YYYY'
-                          : UploadFormatters.fieldDate(date!),
-                      style: AuroraType.input.copyWith(
-                        color: date == null
-                            ? AuroraColors.inkPlaceholder
-                            : AuroraColors.ink,
+            child: (wrapDate ?? _same)(
+              UploadBoxField(
+                label: 'Expires',
+                error: error,
+                isRequired: true,
+                edged: dateEdged,
+                onTap: onPickDate,
+                semanticLabel: date == null
+                    ? 'Expires, pick a date'
+                    : 'Expires, ${UploadFormatters.fieldDate(date!)}',
+                helper: UploadFormatters.dateHelp(
+                  date,
+                  foundOnPage: foundOnPage,
+                  renewing: renewing,
+                ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        date == null
+                            ? 'MM/DD/YYYY'
+                            : UploadFormatters.fieldDate(date!),
+                        style: AuroraType.input.copyWith(
+                          color: date == null
+                              ? AuroraColors.inkPlaceholder
+                              : AuroraColors.ink,
+                        ),
                       ),
                     ),
-                  ),
-                  Icon(
-                    Icons.calendar_today_outlined,
-                    size: a.of(AuroraIconSizes.md),
-                    color: AuroraColors.inkSubtle,
-                  ),
-                ],
+                    Icon(
+                      Icons.calendar_today_outlined,
+                      size: a.of(AuroraIconSizes.md),
+                      color: AuroraColors.inkSubtle,
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -98,4 +109,6 @@ class UploadExpirySection extends StatelessWidget {
       ],
     );
   }
+
+  static Widget _same(Widget w) => w;
 }

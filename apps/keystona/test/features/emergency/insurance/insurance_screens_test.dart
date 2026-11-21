@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:keystona/core/motion/emergency_motion_scope.dart';
 import 'package:keystona/core/widgets/aurora/aurora_button.dart';
+import 'package:keystona/features/emergency/insurance_copy.dart';
 import 'package:keystona/features/emergency/cache/emergency_connectivity.dart';
 import 'package:keystona/features/emergency/providers/emergency_repository_provider.dart';
 import 'package:keystona/features/emergency/providers/insurance_provider.dart';
@@ -11,6 +13,7 @@ import 'package:keystona/services/providers/service_providers.dart';
 
 import '../../../support/fake_emergency_repository.dart';
 import '../../../support/responsive_harness.dart';
+import '../../../support/shake_probe.dart';
 import '../support/insurance_fixtures.dart';
 
 Widget Function(Widget) scope(
@@ -218,17 +221,25 @@ void main() {
       expect(t.getCenter(find.text('Add a policy')).dx, closeTo(width / 2, 4));
     });
 
-    testWidgets('Save stays disabled until company, number and date', (t) async {
+    testWidgets('Save with company, number or date missing saves nothing and '
+        'shows help; inside Emergency nothing moves', (t) async {
+      final repo = FakeEmergencyRepository();
       await pump(
         t,
-        const InsuranceFormScreen(),
-        scope(FakeEmergencyRepository()),
+        const EmergencyMotionScope(child: InsuranceFormScreen()),
+        scope(repo),
       );
-      expect(saveEnabled(t), isFalse);
+      expect(saveEnabled(t), isTrue);
+      await t.tap(find.byType(SaveButton));
+      await t.pump(const Duration(milliseconds: 50));
+      expect(repo.policies, isEmpty);
+      expect(find.text(InsuranceCopy.companyMissing.toUpperCase()), findsOneWidget);
+      expect(find.text(InsuranceCopy.policyNumberMissing.toUpperCase()), findsOneWidget);
+      expect(find.text(InsuranceCopy.renewsMissing.toUpperCase()), findsOneWidget);
+      expect(anyShaking(t), isFalse);
+      await t.pumpAndSettle();
       await t.enterText(field(0), 'Statewide Mutual');
       await t.enterText(field(1), 'FL-0912-334');
-      await t.pump();
-      expect(saveEnabled(t), isFalse);
       await t.enterText(field(5), '04 / 18 / 2027');
       await t.pump();
       expect(saveEnabled(t), isTrue);
