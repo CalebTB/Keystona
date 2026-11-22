@@ -15,6 +15,7 @@ import '../../models/category_icons.dart';
 import '../../models/docs_expiry.dart';
 import '../../models/docs_tab_data.dart';
 import '../docs_button_row.dart';
+import '../expiring/expiry_countdown.dart';
 
 /// The one coral-outlined card on the Docs tab: the document that needs
 /// action first, with Upload renewal / Remind me and a line for the next one.
@@ -60,7 +61,11 @@ class DocsExpiringCard extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              _IconTile(iconKey: item.categoryIcon),
+              ExpiryBell(
+                docId: item.id,
+                ring: !expiry.expired,
+                child: _IconTile(iconKey: item.categoryIcon),
+              ),
               Flexible(child: StatusBadge.overdue(DocsCopy.daysLeft(expiry))),
             ],
           ),

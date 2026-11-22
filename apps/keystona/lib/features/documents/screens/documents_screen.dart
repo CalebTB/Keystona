@@ -40,9 +40,32 @@ class DocumentsScreen extends ConsumerStatefulWidget {
 class _DocumentsScreenState extends ConsumerState<DocumentsScreen> {
   /// Pushes [location] and refreshes the tab when the user comes back, since
   /// the pushed screen may have added, edited or deleted documents.
-  Future<void> _push(String location) async {
+  Future<void> _push(String location, {bool landsRow = false}) async {
+    // C4: a screen that can add a document. The row that is new in Recent
+    // after it closes flashes lime ("the saved row leads").
+    _idsBefore = landsRow
+        ? {for (final d in ref.read(docsTabProvider).value?.recent ?? []) d.id}
+        : null;
     await context.push<void>(location);
     if (mounted) ref.invalidate(docsTabProvider);
+  }
+
+  /// Recent ids shown before the add flow opened; null when nothing landed.
+  Set<String>? _idsBefore;
+
+  /// The first Recent row that was not there before the add flow, if any.
+  String? _arrivedId(DocsTabData data) {
+    final before = _idsBefore;
+    if (before == null) return null;
+    for (final item in data.recent) {
+      if (!before.contains(item.id)) {
+        // Flash once: forget the baseline after this frame so a remount of
+        // the list does not flash again.
+        WidgetsBinding.instance.addPostFrameCallback((_) => _idsBefore = null);
+        return item.id;
+      }
+    }
+    return null;
   }
 
   Future<void> _refresh() async {
@@ -59,7 +82,7 @@ class _DocumentsScreenState extends ConsumerState<DocumentsScreen> {
       await UpgradeSheet.show(context, config: DocsCopy.limitSheet);
       return;
     }
-    await _push(AppRoutes.documentsUpload);
+    await _push(AppRoutes.documentsUpload, landsRow: true);
   }
 
   Future<void> _remind(DocsTabItem item) async {
@@ -96,11 +119,13 @@ class _DocumentsScreenState extends ConsumerState<DocumentsScreen> {
                   onAdd: () => _add(data.totalCount),
                   onSearch: () => _push(AppRoutes.documentsSearch),
                   onExpiring: () => _push(AppRoutes.documentsExpiring),
+                  arrivedId: _arrivedId(data),
                   onUploadRenewal: (item) => _push(
                     DocumentRenewal.location(
                       AppRoutes.documentsUpload,
                       item.id,
                     ),
+                    landsRow: true,
                   ),
                   onRemind: _remind,
                   onOpen: _openDocument,
@@ -126,9 +151,11 @@ class _Content extends StatelessWidget {
     required this.onUploadRenewal,
     required this.onRemind,
     required this.onOpen,
+    required this.arrivedId,
   });
 
   final DocsTabData data;
+  final String? arrivedId;
   final bool isPremium;
   final VoidCallback onAdd;
   final VoidCallback onSearch;
@@ -205,6 +232,7 @@ class _Content extends StatelessWidget {
             totalCount: data.totalCount,
             onOpen: onOpen,
             onSeeAll: () => onSearch(),
+            arrivedId: arrivedId,
           ),
         ),
         if (hintName != null) ...[

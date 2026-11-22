@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 
 import '../../../../../core/theme/aurora_colors.dart';
 import '../../../../../core/theme/aurora_docs_b.dart';
+import '../../../../../core/theme/aurora_motion.dart';
 import '../../../../../core/theme/aurora_radius.dart';
 import '../../../../../core/theme/aurora_scale.dart';
 import '../../../../../core/theme/aurora_sizes.dart';
@@ -15,7 +16,7 @@ import 'reading_step_row.dart';
 
 /// "Reading your document…": progress, the four steps with what each found,
 /// and the way out (kit: DocReading).
-class DocumentReadingCard extends StatelessWidget {
+class DocumentReadingCard extends StatefulWidget {
   const DocumentReadingCard({
     super.key,
     required this.reading,
@@ -42,9 +43,42 @@ class DocumentReadingCard extends StatelessWidget {
   final VoidCallback onSkip;
 
   @override
+  State<DocumentReadingCard> createState() => _DocumentReadingCardState();
+}
+
+class _DocumentReadingCardState extends State<DocumentReadingCard> {
+  /// Stages whose found value has landed (C5): the button waits for them all.
+  final Set<OcrStage> _landed = {};
+
+  /// When the next found value may light: they go 450 ms apart.
+  DateTime _nextSlot = DateTime.fromMillisecondsSinceEpoch(0);
+
+  Duration _claimSlot() {
+    final now = DateTime.now();
+    final start = _nextSlot.isAfter(now) ? _nextSlot : now;
+    _nextSlot = start.add(AuroraMotionUpload.scanFoundStagger);
+    return start.difference(now);
+  }
+
+  void _onLanded(OcrStage stage) {
+    if (mounted) setState(() => _landed.add(stage));
+  }
+
+  /// "Check what we found" enables once every found value has landed.
+  bool get _allRead =>
+      OcrStage.values.every((s) => _foundFor(s) == null || _landed.contains(s));
+
+  ScanReadingState get reading => widget.reading;
+
+  @override
   Widget build(BuildContext context) {
     final a = context.aurora;
     final failed = reading.isFailed;
+    final pageCount = widget.pageCount;
+    final onRetry = widget.onRetry;
+    final onSkip = widget.onSkip;
+    final onCheck = widget.onCheck;
+    final onBackground = widget.onBackground;
     return Semantics(
       container: true,
       label: 'Reading your document',
@@ -94,6 +128,8 @@ class DocumentReadingCard extends StatelessWidget {
                   title: stage.label,
                   state: _stateOf(stage),
                   found: _foundFor(stage),
+                  claimDelay: _claimSlot,
+                  onRevealed: () => _onLanded(stage),
                 ),
                 SizedBox(height: a.of(AuroraSpacing.space5)),
               ],
@@ -102,7 +138,7 @@ class DocumentReadingCard extends StatelessWidget {
                 PrimaryButton(
                   label: 'Check what we found',
                   expand: true,
-                  onPressed: onCheck,
+                  onPressed: _allRead ? onCheck : null,
                 )
               else
                 SecondaryButton(

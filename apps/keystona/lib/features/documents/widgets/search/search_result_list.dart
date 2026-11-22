@@ -6,6 +6,7 @@ import '../../../../core/theme/aurora_scale.dart';
 import '../../../../core/theme/aurora_sizes.dart';
 import '../../../../core/theme/aurora_spacing.dart';
 import '../../models/document_search_hit.dart';
+import '../peek/peekable.dart';
 import '../shared/docs_section_header.dart';
 import 'search_result_row.dart';
 
@@ -29,7 +30,9 @@ class SearchResultList extends StatelessWidget {
   /// "2 RESULTS IN WARRANTIES", "1 RESULT".
   static String label(int count, String? categoryName) {
     final base = '$count ${count == 1 ? 'RESULT' : 'RESULTS'}';
-    return categoryName == null ? base : '$base IN ${categoryName.toUpperCase()}';
+    return categoryName == null
+        ? base
+        : '$base IN ${categoryName.toUpperCase()}';
   }
 
   @override
@@ -59,10 +62,14 @@ class SearchResultList extends StatelessWidget {
                       thickness: AuroraBorders.hairline,
                       color: AuroraColors.inkBorder,
                     ),
-                  SearchResultRow(
-                    hit: hits[i],
-                    query: query,
-                    onTap: () => onOpen(hits[i]),
+                  Peekable(
+                    documentId: hits[i].id,
+                    title: hits[i].name,
+                    child: SearchResultRow(
+                      hit: hits[i],
+                      query: query,
+                      onTap: () => onOpen(hits[i]),
+                    ),
                   ),
                 ],
               ],

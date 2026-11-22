@@ -44,7 +44,8 @@ abstract final class PhasesCopy {
   static String unassigned(String amount) => '$amount UNASSIGNED';
   static String overPlan(String amount) => '$amount OVER';
   static const allAssigned = 'ALL ASSIGNED';
-  static const planNoBudget = 'Set a project budget to split it across phases.'; // invented
+  static const planNoBudget =
+      'Set a project budget to split it across phases.'; // invented
 
   // Notes under the list.
   static String orderClash(String first, String second) =>
@@ -73,9 +74,13 @@ abstract final class PhasesCopy {
       'Add the steps of this project in the order you will do them.';
   static const retry = 'Try again';
   static const loadError = 'We could not load the phases.';
-  static const needsConnection = 'Phases can be changed when you are back online.';
+  static const needsConnection =
+      'Phases can be changed when you are back online.';
   static const couldNotSave = 'Could not save the phase. Try again.';
   static const couldNotAdd = 'Could not add the phase. Try again.';
+
+  /// D7 board MxReorder `G12`.
+  static const orderSaved = 'Order saved · dates shifted';
   static const couldNotReorder = 'Could not move the phase. Try again.';
   static const couldNotDelete = 'Could not delete the phase. Try again.';
   static const couldNotRestore = 'Could not restore the phase. Try again.';
@@ -116,7 +121,8 @@ abstract final class PhasesCopy {
 
   static const helpPlannedOff =
       'PLANNED IS OFF — WORK ON THIS PHASE HAS STARTED';
-  static const helpSkip = 'STAYS IN THE LIST, CROSSED OUT · LEAVES THE PROGRESS BAR';
+  static const helpSkip =
+      'STAYS IN THE LIST, CROSSED OUT · LEAVES THE PROGRESS BAR';
   static String helpDone(String? next) => next == null
       ? 'MARKS IT FINISHED'
       : 'MARKS IT FINISHED · ${next.toUpperCase()} BECOMES THE NEXT PHASE';
@@ -126,6 +132,7 @@ abstract final class PhasesCopy {
   static const tagDone = 'DONE';
   static const tagNow = 'NOW';
   static const tagSkip = 'SKIP';
-  static const panelEmpty = 'No phases yet. Add the first step of the project.'; // invented
+  static const panelEmpty =
+      'No phases yet. Add the first step of the project.'; // invented
   static String soFar(String amount) => '$amount SO FAR';
 }

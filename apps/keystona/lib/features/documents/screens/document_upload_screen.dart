@@ -2,10 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../core/motion/haptics.dart';
+import '../../../core/dev/dev_switches.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/theme/aurora_colors.dart';
 import '../../../core/theme/aurora_scale.dart';
+import '../../../core/widgets/aurora/aurora_shake.dart';
 import '../../../core/widgets/error_view.dart';
 import '../../../core/widgets/snackbar_service.dart';
 import '../../../core/widgets/upgrade_sheet.dart';
@@ -17,6 +18,7 @@ import '../providers/document_categories_provider.dart';
 import '../providers/document_flow.dart';
 import '../providers/document_renewal_provider.dart';
 import '../providers/document_upload_provider.dart';
+import '../widgets/upload/upload_failed_row.dart';
 import '../widgets/upload/upload_form_body.dart';
 import '../widgets/upload/upload_form_skeleton.dart';
 import '../widgets/upload/upload_header.dart';
@@ -45,22 +47,77 @@ class DocumentUploadScreen extends ConsumerStatefulWidget {
 
 class _DocumentUploadScreenState extends ConsumerState<DocumentUploadScreen> {
   final _invalid = UploadInvalidFields();
+  final _failShake = AuroraShakeController();
+  SaveStatus _status = SaveStatus.idle;
+
+  /// D10: the save being run is a retry after a failure, so when it lands the
+  /// file card flashes lime.
+  bool _landed = false;
 
   @override
   void dispose() {
+    _failShake.dispose();
     _invalid.dispose();
     super.dispose();
   }
 
   /// Save: a form with something missing shakes the first such field and
-  /// saves nothing (A6); a ready one uploads.
-  void _save(DocumentUploadState state) {
+  /// saves nothing (A6); a ready one uploads. "Saved" holds before the pop
+  /// (B8), and a failed upload shows the amber bar with Try again (D10).
+  Future<void> _save(DocumentUploadState state) async {
     final first = UploadInvalidFields.firstInvalid(state);
-    if (first == null) {
-      ref.read(documentUploadProvider.notifier).submit();
+    if (first != null) {
+      _invalid.show(context, first);
       return;
     }
-    _invalid.show(context, first);
+    final notifier = ref.read(documentUploadProvider.notifier);
+    final retry = state.failure == UploadFailure.generic;
+    var savedId = '';
+    var wasRenewal = false;
+    try {
+      await runSave(
+        context,
+        onStatus: (s) {
+          if (!mounted) return;
+          setState(() {
+            _status = s;
+            if (s == SaveStatus.saved && retry) _landed = true;
+          });
+        },
+        save: () async {
+          final ok = await notifier.submit();
+          if (!ok) throw const _UploadNotSaved();
+          final done = ref.read(documentUploadProvider);
+          savedId = done.savedDocumentId ?? '';
+          wasRenewal = done.isRenewal;
+          return SaveOutcome.saved;
+        },
+        onDone: () => _finish(savedId, wasRenewal),
+      );
+    } on DevInducedFailure {
+      // The debug "fail next save" switch fired before any upload.
+      notifier.markFailed();
+    } on _UploadNotSaved {
+      // The state carries why: the amber bar, or the upgrade sheet.
+    } catch (_) {
+      notifier.markFailed();
+    }
+  }
+
+  void _finish(String id, bool renewal) {
+    if (!mounted) return;
+    SnackbarService.showSuccess(
+      context,
+      renewal ? DocsCopy.renewalSaved : 'Document saved',
+    );
+    DocumentFlow.reset(ref);
+    if (id.isEmpty) {
+      context.pop();
+      return;
+    }
+    context.pushReplacement(
+      AppRoutes.documentDetail.replaceFirst(':documentId', id),
+    );
   }
 
   @override
@@ -103,11 +160,11 @@ class _DocumentUploadScreenState extends ConsumerState<DocumentUploadScreen> {
   @override
   Widget build(BuildContext context) {
     ref.listen<DocumentUploadState>(documentUploadProvider, (prev, next) {
-      _onSaved(context, ref, prev, next);
       _onFailed(context, ref, prev, next);
     });
 
     final state = ref.watch(documentUploadProvider);
+    final failed = state.failure == UploadFailure.generic;
     final categories = ref.watch(documentCategoriesProvider);
     final renewId = widget.renewDocumentId;
     final renewal = renewId == null
@@ -132,12 +189,23 @@ class _DocumentUploadScreenState extends ConsumerState<DocumentUploadScreen> {
                   UploadHeader(
                     onCancel: state.isSaving ? null : () => context.pop(),
                     onSave: state.isSaving ? null : () => _save(state),
-                    status: state.isSaving
-                        ? SaveStatus.saving
-                        : SaveStatus.idle,
+                    status: _status,
                   ),
                   if (state.isSaving)
-                    UploadProgressBar(progress: state.progress),
+                    UploadProgressBar(progress: state.progress)
+                  else if (failed)
+                    AuroraShake(
+                      controller: _failShake,
+                      child: Column(
+                        children: [
+                          UploadProgressBar(
+                            progress: state.progress,
+                            failed: true,
+                          ),
+                          UploadFailedRow(onRetry: () => _save(state)),
+                        ],
+                      ),
+                    ),
                   Expanded(
                     child: renewal != null && renewal.hasError
                         ? ErrorView(
@@ -161,6 +229,7 @@ class _DocumentUploadScreenState extends ConsumerState<DocumentUploadScreen> {
                                 : UploadFormBody(
                                     categories: list,
                                     invalid: _invalid,
+                                    landed: _landed,
                                   ),
                           ),
                   ),
@@ -173,32 +242,6 @@ class _DocumentUploadScreenState extends ConsumerState<DocumentUploadScreen> {
     );
   }
 
-  void _onSaved(
-    BuildContext context,
-    WidgetRef ref,
-    DocumentUploadState? prev,
-    DocumentUploadState next,
-  ) {
-    if (prev?.phase == UploadPhase.success ||
-        next.phase != UploadPhase.success) {
-      return;
-    }
-    final id = next.savedDocumentId;
-    AuroraHaptics.medium(context);
-    SnackbarService.showSuccess(
-      context,
-      next.isRenewal ? DocsCopy.renewalSaved : 'Document saved',
-    );
-    DocumentFlow.reset(ref);
-    if (id == null) {
-      context.pop();
-      return;
-    }
-    context.pushReplacement(
-      AppRoutes.documentDetail.replaceFirst(':documentId', id),
-    );
-  }
-
   void _onFailed(
     BuildContext context,
     WidgetRef ref,
@@ -207,16 +250,18 @@ class _DocumentUploadScreenState extends ConsumerState<DocumentUploadScreen> {
   ) {
     final failure = next.failure;
     if (failure == null || failure == prev?.failure) return;
-    ref.read(documentUploadProvider.notifier).clearFailure();
     switch (failure) {
       case UploadFailure.limitReached:
+        ref.read(documentUploadProvider.notifier).clearFailure();
         UpgradeSheet.show(context, config: DocsCopy.limitSheet);
       case UploadFailure.generic:
-        SnackbarService.showError(
-          context,
-          'Upload failed',
-          subtitle: 'Your file is still here. Tap Save to try again.',
-        );
+        // D10: one shake; the amber bar and Try again stay until it is tried.
+        _failShake.shake();
     }
   }
+}
+
+/// A save that did not go through; the upload state says why.
+class _UploadNotSaved implements Exception {
+  const _UploadNotSaved();
 }

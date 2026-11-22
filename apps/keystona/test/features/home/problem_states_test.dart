@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:keystona/features/home/models/home_snapshot.dart';
 import 'package:keystona/features/home/providers/home_provider.dart';
 import 'package:keystona/features/home/providers/home_session_provider.dart';
+import 'package:keystona/features/home/providers/home_snapshot_overlay.dart';
 import 'package:keystona/features/home/providers/home_user_provider.dart';
 import 'package:keystona/features/home/widgets/away/home_returning_body.dart';
 import 'package:keystona/features/home/widgets/overdue/home_at_risk_body.dart';
@@ -17,10 +18,15 @@ import '../../support/responsive_harness.dart';
 
 /// A Home notifier that serves [snapshot] and records Mark done.
 class _FakeHome extends HomeNotifier {
-  _FakeHome(this.snapshot);
+  _FakeHome(this.snapshot, {this.live, this.fail = false});
 
   final HomeSnapshot snapshot;
   final List<String> done = [];
+
+  /// When set, a successful write drops the task from it (what the real
+  /// notifier does to the snapshot the screen watches).
+  final ValueNotifier<HomeSnapshot>? live;
+  final bool fail;
 
   @override
   Future<HomeSnapshot> build() async => snapshot;
@@ -28,6 +34,15 @@ class _FakeHome extends HomeNotifier {
   @override
   Future<HomeMarkDoneOutcome> markDone(String taskId) async {
     done.add(taskId);
+    if (fail) throw StateError('write failed');
+    final live = this.live;
+    if (live != null) {
+      live.value = HomeSnapshotOverlay.withoutTask(
+        live.value,
+        taskId,
+        snapshot.now,
+      );
+    }
     return HomeMarkDoneOutcome(
       taskId: taskId,
       completedOn: snapshot.now,
@@ -164,26 +179,55 @@ void main() {
       );
     });
 
-    testWidgets('Mark done: check, dim, collapse, then the write and Undo', (
-      tester,
-    ) async {
-      final home = _FakeHome(needs);
+    Widget liveBody(ValueNotifier<HomeSnapshot> live) => ValueListenableBuilder(
+      valueListenable: live,
+      builder: (_, s, _) => HomeNeedsAttentionBody(snapshot: s),
+    );
+
+    testWidgets(
+      'C1 Mark done: check and strike, then the write, then the fold',
+      (tester) async {
+        final live = ValueNotifier(needs);
+        final home = _FakeHome(needs, live: live);
+        await _pump(tester, liveBody(live), home);
+
+        await tester.tap(find.text('Mark done'));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 100));
+        expect(find.text('Done'), findsOneWidget, reason: 'the check');
+        expect(home.done, isEmpty, reason: 'the pip has not left yet');
+
+        await tester.pump(const Duration(milliseconds: 300));
+        expect(home.done, [
+          't-gutters',
+        ], reason: 'the write starts with the pip');
+        expect(
+          find.text('Done'),
+          findsOneWidget,
+          reason: 'the done row stays until it folds, though the list moved on',
+        );
+
+        await tester.pump(const Duration(milliseconds: 1500));
+        await tester.pump(const Duration(milliseconds: 400));
+        await tester.pump();
+        expect(find.text('Done'), findsNothing, reason: 'folded away');
+        expect(find.text('Marked done'), findsOneWidget);
+        expect(find.text('Undo'), findsOneWidget);
+      },
+    );
+
+    testWidgets('C1 a failed write rolls the row back (S1)', (tester) async {
+      final home = _FakeHome(needs, fail: true);
       await _pump(tester, HomeNeedsAttentionBody(snapshot: needs), home);
 
       await tester.tap(find.text('Mark done'));
       await tester.pump();
-      await tester.pump(const Duration(milliseconds: 100));
-      expect(find.text('Done'), findsOneWidget, reason: 'stage 1: the check');
-      expect(home.done, isEmpty, reason: 'nothing is written before the end');
-
-      await tester.pump(const Duration(milliseconds: 700));
-      expect(home.done, isEmpty, reason: 'still collapsing');
-
-      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pump(const Duration(milliseconds: 500));
       await tester.pump();
       expect(home.done, ['t-gutters']);
-      expect(find.text('Marked done'), findsOneWidget);
-      expect(find.text('Undo'), findsOneWidget);
+      expect(find.text('Mark done'), findsOneWidget, reason: 'row is back');
+      expect(find.text('Done'), findsNothing);
+      expect(find.text('Marked done'), findsNothing);
     });
   });
 

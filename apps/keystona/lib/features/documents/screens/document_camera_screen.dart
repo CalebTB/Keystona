@@ -12,6 +12,7 @@ import '../models/document_scan.dart';
 import '../providers/document_upload_services_provider.dart';
 import '../providers/scan_reading_provider.dart';
 import '../providers/scan_session_provider.dart';
+import '../widgets/upload/camera/camera_capture_moment.dart';
 import '../widgets/upload/camera/camera_controls.dart';
 import '../widgets/upload/camera/camera_frame_guides.dart';
 import '../widgets/upload/camera/camera_hint_pill.dart';
@@ -124,6 +125,7 @@ class _DocumentCameraScreenState extends ConsumerState<DocumentCameraScreen> {
           _CameraBody(
             session: session,
             ready: ready,
+            hunting: scanner.detectsEdges,
             onClose: _close,
             onFlash: _session.toggleFlash,
             onSmartChanged: _setSmart,
@@ -147,6 +149,7 @@ class _CameraBody extends StatelessWidget {
   const _CameraBody({
     required this.session,
     required this.ready,
+    required this.hunting,
     required this.onClose,
     required this.onFlash,
     required this.onSmartChanged,
@@ -156,6 +159,7 @@ class _CameraBody extends StatelessWidget {
 
   final ScanSessionState session;
   final bool ready;
+  final bool hunting;
   final VoidCallback onClose;
   final VoidCallback onFlash;
   final ValueChanged<bool> onSmartChanged;
@@ -193,7 +197,18 @@ class _CameraBody extends StatelessWidget {
                         child: SizedBox(
                           width: frameWidth,
                           height: frameWidth / AuroraCameraSizes.frameAspect,
-                          child: CameraFrameGuides(ready: ready),
+                          child: Stack(
+                            fit: StackFit.expand,
+                            children: [
+                              CameraCaptureMoment(
+                                page: session.pages.isEmpty
+                                    ? null
+                                    : session.pages.last,
+                                token: session.pages.length,
+                              ),
+                              CameraFrameGuides(ready: ready, hunting: hunting),
+                            ],
+                          ),
                         ),
                       ),
                     ),

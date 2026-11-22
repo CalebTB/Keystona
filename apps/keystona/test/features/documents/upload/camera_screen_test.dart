@@ -205,6 +205,8 @@ void main() {
       expect(find.text('Check what we found'), findsOneWidget);
       expect(find.text('Keep going in the background'), findsNothing);
 
+      // The button waits for every found value to land (C5).
+      await tester.pump(const Duration(seconds: 3));
       await tester.tap(find.text('Check what we found'));
       await tester.pumpAndSettle();
       expect(find.text('pages 1 found 4'), findsOneWidget);

@@ -7,13 +7,13 @@ import '../../../../core/theme/aurora_sizes.dart';
 import '../../../../core/theme/aurora_spacing.dart';
 import '../../../../core/theme/aurora_typography.dart';
 import '../../../../core/widgets/aurora/aurora_button.dart';
-import '../../../../core/widgets/aurora/aurora_chip.dart';
 import '../../../../core/widgets/aurora/aurora_pressable.dart';
 import '../../models/document_format.dart';
 import '../../models/expiring_document.dart';
 import '../../models/docs_expiry.dart';
 import '../../models/expiry_labels.dart';
 import '../../models/category_icons.dart';
+import 'expiry_countdown.dart';
 
 /// An upcoming end date: icon, name, who issued it, days left and the date.
 ///
@@ -58,21 +58,25 @@ class ExpiringDocumentCard extends StatelessWidget {
               ),
               child: Row(
                 children: [
-                  Container(
-                    width: tile,
-                    height: tile,
-                    decoration: BoxDecoration(
-                      borderRadius: AuroraRadius.tile,
-                      border: Border.all(
-                        color: AuroraColors.inkTileBorder,
-                        width: AuroraBorders.regular,
+                  ExpiryBell(
+                    docId: document.id,
+                    ring: urgent && !info.expired,
+                    child: Container(
+                      width: tile,
+                      height: tile,
+                      decoration: BoxDecoration(
+                        borderRadius: AuroraRadius.tile,
+                        border: Border.all(
+                          color: AuroraColors.inkTileBorder,
+                          width: AuroraBorders.regular,
+                        ),
                       ),
-                    ),
-                    child: ExcludeSemantics(
-                      child: Icon(
-                        CategoryIcons.forKey(document.categoryIcon),
-                        size: a.of(AuroraIconSizes.md),
-                        color: AuroraColors.ink,
+                      child: ExcludeSemantics(
+                        child: Icon(
+                          CategoryIcons.forKey(document.categoryIcon),
+                          size: a.of(AuroraIconSizes.md),
+                          color: AuroraColors.ink,
+                        ),
                       ),
                     ),
                   ),
@@ -91,7 +95,7 @@ class ExpiringDocumentCard extends StatelessWidget {
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
-                      _chip(info),
+                      ExpiryCountdownChip(docId: document.id, expiry: info),
                       SizedBox(height: a.of(AuroraSpacing.space1)),
                       Text(
                         DocumentFormat.shortDateUpper(document.expirationDate),
@@ -120,14 +124,5 @@ class ExpiringDocumentCard extends StatelessWidget {
         ],
       ),
     );
-  }
-
-  Widget _chip(DocsExpiry info) {
-    final label = ExpiryLabels.chip(info.days);
-    return switch (info.tone) {
-      DocsExpiryTone.urgent => StatusChip.overdue(label: label),
-      DocsExpiryTone.soon => StatusChip.dueSoon(label: label),
-      DocsExpiryTone.far => StatusChip.scheduled(label: label),
-    };
   }
 }

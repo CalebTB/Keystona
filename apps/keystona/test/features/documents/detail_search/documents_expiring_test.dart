@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/misc.dart' show Override;
+import 'package:keystona/features/documents/widgets/expiring/expiry_countdown.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:keystona/core/widgets/empty_state.dart';
 import 'package:keystona/core/widgets/error_view.dart';
@@ -106,8 +107,18 @@ void main() {
             _top(tester, find.text('Halden washer warranty')),
         isTrue,
       );
-      expect(find.text('8 DAYS'), findsOneWidget);
-      expect(find.text('32 DAYS'), findsOneWidget);
+      expect(
+        find.byWidgetPredicate(
+          (w) => w is ExpiryCountdownChip && w.expiry.days == 8,
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.byWidgetPredicate(
+          (w) => w is ExpiryCountdownChip && w.expiry.days == 32,
+        ),
+        findsOneWidget,
+      );
       expect(find.text('2 MONTHS'), findsOneWidget);
       expect(find.text('INSURANCE · STATEWIDE MUTUAL'), findsOneWidget);
     },

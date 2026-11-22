@@ -44,9 +44,15 @@ void main() {
   group('layout', () {
     for (final viewport in activeViewports) {
       for (final scale in scalesFor(viewport)) {
-        testWidgets('loaded and opened @ ${viewport.name}, text x$scale',
-            (tester) async {
-          await _pump(tester, PhasesHarness(), viewport: viewport, scale: scale);
+        testWidgets('loaded and opened @ ${viewport.name}, text x$scale', (
+          tester,
+        ) async {
+          await _pump(
+            tester,
+            PhasesHarness(),
+            viewport: viewport,
+            scale: scale,
+          );
           expect(tester.takeException(), isNull);
           await _open(tester, 'Tile & fixtures');
           expect(tester.takeException(), isNull);
@@ -69,8 +75,9 @@ void main() {
   });
 
   group('positions', () {
-    testWidgets('Reorder at the right edge, title and eyebrow at the left',
-        (tester) async {
+    testWidgets('Reorder at the right edge, title and eyebrow at the left', (
+      tester,
+    ) async {
       await _pump(tester, PhasesHarness());
       final width = kViewports[1].size.width;
       // The pill (not its label) sits against the right screen padding.
@@ -80,25 +87,30 @@ void main() {
       );
       expect(tester.getTopRight(pill).dx, greaterThan(width - 40));
       expect(tester.getTopLeft(find.text('Phases')).dx, lessThan(40));
-      expect(tester.getTopLeft(find.text('PRIMARY BATH RENOVATION')).dx, lessThan(40));
+      expect(
+        tester.getTopLeft(find.text('PRIMARY BATH RENOVATION')).dx,
+        lessThan(40),
+      );
       expect(find.text('Phase 3 of 5 · Tile & fixtures'), findsOneWidget);
       expect(find.text(r'$1,500 UNASSIGNED'), findsOneWidget);
       final chip = tester.getTopRight(find.text(r'$1,500 UNASSIGNED'));
       expect(chip.dx, greaterThan(width - 60));
     });
 
-    testWidgets('open row: status control spans the row, buttons at the bottom',
-        (tester) async {
-      await _pump(tester, PhasesHarness());
-      await _open(tester, 'Tile & fixtures');
-      final planned = tester.getCenter(find.text('Planned'));
-      final skip = tester.getCenter(find.text('Skip'));
-      expect(skip.dx, greaterThan(planned.dx));
-      final edit = tester.getCenter(find.text('Edit details'));
-      final delete = tester.getCenter(find.text('Delete'));
-      expect(delete.dx, greaterThan(edit.dx));
-      expect(delete.dy, greaterThan(skip.dy));
-    });
+    testWidgets(
+      'open row: status control spans the row, buttons at the bottom',
+      (tester) async {
+        await _pump(tester, PhasesHarness());
+        await _open(tester, 'Tile & fixtures');
+        final planned = tester.getCenter(find.text('Planned'));
+        final skip = tester.getCenter(find.text('Skip'));
+        expect(skip.dx, greaterThan(planned.dx));
+        final edit = tester.getCenter(find.text('Edit details'));
+        final delete = tester.getCenter(find.text('Delete'));
+        expect(delete.dx, greaterThan(edit.dx));
+        expect(delete.dy, greaterThan(skip.dy));
+      },
+    );
   });
 
   group('states', () {
@@ -137,27 +149,41 @@ void main() {
   });
 
   group('actions', () {
-    testWidgets('Skip crosses the phase out and keeps it in the list',
-        (tester) async {
+    testWidgets('Skip crosses the phase out and keeps it in the list', (
+      tester,
+    ) async {
       final h = PhasesHarness();
       await _pump(tester, h);
       await _open(tester, 'Paint & trim');
       await _tap(tester, find.text('Skip'));
-      expect(h.phasesRepo.phases.firstWhere((p) => p.id == 'paint').status, 'cancelled');
+      expect(
+        h.phasesRepo.phases.firstWhere((p) => p.id == 'paint').status,
+        'cancelled',
+      );
       expect(find.text('SKIP'), findsOneWidget);
       expect(find.text('Phase 3 of 4 · Tile & fixtures'), findsOneWidget);
     });
 
-    testWidgets('a second Active phase asks to mark the first one done',
-        (tester) async {
+    testWidgets('a second Active phase asks to mark the first one done', (
+      tester,
+    ) async {
       final h = PhasesHarness();
       await _pump(tester, h);
       await _open(tester, 'Paint & trim');
       await _tap(tester, find.text('Active'));
-      expect(find.textContaining('is still active. Mark it done?'), findsOneWidget);
+      expect(
+        find.textContaining('is still active. Mark it done?'),
+        findsOneWidget,
+      );
       await _tap(tester, find.text('Mark it done'));
-      expect(h.phasesRepo.phases.firstWhere((p) => p.id == 'tile').status, 'completed');
-      expect(h.phasesRepo.phases.firstWhere((p) => p.id == 'paint').status, 'in_progress');
+      expect(
+        h.phasesRepo.phases.firstWhere((p) => p.id == 'tile').status,
+        'completed',
+      );
+      expect(
+        h.phasesRepo.phases.firstWhere((p) => p.id == 'paint').status,
+        'in_progress',
+      );
     });
 
     testWidgets('Keep both active dismisses the question', (tester) async {
@@ -167,10 +193,15 @@ void main() {
       await _tap(tester, find.text('Active'));
       await _tap(tester, find.text('Keep both active'));
       expect(find.text('Mark it done'), findsNothing);
-      expect(h.phasesRepo.phases.firstWhere((p) => p.id == 'tile').status, 'in_progress');
+      expect(
+        h.phasesRepo.phases.firstWhere((p) => p.id == 'tile').status,
+        'in_progress',
+      );
     });
 
-    testWidgets('finishing the last phase calls onAllDone once', (tester) async {
+    testWidgets('finishing the last phase calls onAllDone once', (
+      tester,
+    ) async {
       final phases = [
         for (final p in kPhases())
           p.id == 'final'
@@ -178,24 +209,35 @@ void main() {
               : p.copyWith(status: 'completed'),
       ];
       var calls = 0;
-      await _pump(tester, PhasesHarness(phases: phases), onAllDone: () => calls++);
+      await _pump(
+        tester,
+        PhasesHarness(phases: phases),
+        onAllDone: () => calls++,
+      );
       await _open(tester, 'Final walkthrough');
       await _tap(tester, find.text('Done').last);
       expect(calls, 1);
     });
 
-    testWidgets('delete removes the phase and Undo brings it back',
-        (tester) async {
+    testWidgets('delete removes the phase and Undo brings it back', (
+      tester,
+    ) async {
       final h = PhasesHarness();
       await _pump(tester, h);
       await _open(tester, 'Final walkthrough');
       await _tap(tester, find.text('Delete'));
       expect(find.text('Deleted “Final walkthrough”'), findsOneWidget);
       expect(find.text('ITS BUDGET ITEMS STAY ON THE PROJECT'), findsOneWidget);
-      expect(h.phasesRepo.phases.firstWhere((p) => p.id == 'final').deletedAt, isNotNull);
+      expect(
+        h.phasesRepo.phases.firstWhere((p) => p.id == 'final').deletedAt,
+        isNotNull,
+      );
       expect(find.text('Final walkthrough'), findsNothing);
       await _tap(tester, find.text('Undo'));
-      expect(h.phasesRepo.phases.firstWhere((p) => p.id == 'final').deletedAt, isNull);
+      expect(
+        h.phasesRepo.phases.firstWhere((p) => p.id == 'final').deletedAt,
+        isNull,
+      );
       expect(find.text('Final walkthrough'), findsOneWidget);
     });
 
@@ -216,8 +258,12 @@ void main() {
       final h = PhasesHarness();
       await _pump(tester, h);
       await _tap(tester, find.text('Reorder'));
-      expect(find.text('Drag the handle to move a phase. Dates stay with the phase.'),
-          findsOneWidget);
+      expect(
+        find.text(
+          'Drag the handle to move a phase. Dates stay with the phase.',
+        ),
+        findsOneWidget,
+      );
       final gesture = await tester.startGesture(
         tester.getCenter(find.byType(ReorderableDragStartListener).first),
       );
@@ -226,7 +272,13 @@ void main() {
       await gesture.moveBy(const Offset(0, 20));
       await tester.pump();
       await gesture.up();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 600));
+      // D7: the lime "Order saved" chip shows after the save, then goes.
+      expect(find.text('Order saved · dates shifted'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 4));
       await tester.pumpAndSettle();
+      expect(find.text('Order saved · dates shifted'), findsNothing);
       final order = [...h.phasesRepo.phases]
         ..sort((a, b) => a.sortOrder.compareTo(b.sortOrder));
       expect(order.first.id, 'plumb');
@@ -235,14 +287,21 @@ void main() {
       expect(find.text('Done'), findsOneWidget);
     });
 
-    testWidgets('offline: a status change says so and changes nothing',
-        (tester) async {
+    testWidgets('offline: a status change says so and changes nothing', (
+      tester,
+    ) async {
       final h = PhasesHarness(online: false);
       await _pump(tester, h);
       await _open(tester, 'Paint & trim');
       await _tap(tester, find.text('Skip'));
-      expect(find.text('Phases can be changed when you are back online.'), findsOneWidget);
-      expect(h.phasesRepo.phases.firstWhere((p) => p.id == 'paint').status, 'planning');
+      expect(
+        find.text('Phases can be changed when you are back online.'),
+        findsOneWidget,
+      );
+      expect(
+        h.phasesRepo.phases.firstWhere((p) => p.id == 'paint').status,
+        'planning',
+      );
     });
 
     testWidgets('Edit details opens PhaseEdit for that phase', (tester) async {

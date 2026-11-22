@@ -1,17 +1,19 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/theme/aurora_motion.dart';
+import '../../../../core/motion/haptics.dart';
 import '../../../../core/theme/aurora_scale.dart';
 import '../../../../core/theme/aurora_spacing.dart';
-import '../../../../core/theme/aurora_tasks_a.dart';
 import '../../../../core/theme/aurora_typography.dart';
 import '../../models/tasks_year_data.dart';
 import '../../tasks_copy.dart';
 import '../tasks_tab/task_row_tile.dart';
 import '../tasks_tab/tasks_group_section.dart';
-import '../tasks_tab/tasks_search_field.dart';
 import 'year_back_header.dart';
 import 'year_chart.dart';
+import 'year_copy.dart';
+import 'year_month_pager.dart';
+import 'year_system_field.dart';
+import 'year_systems.dart';
 import 'year_month_section.dart';
 
 /// All tasks: overdue first, the year at a glance, then one month at a time.
@@ -23,6 +25,10 @@ class TasksYearContent extends StatelessWidget {
     required this.selected,
     required this.onSelect,
     required this.onQuery,
+    required this.systems,
+    required this.allCount,
+    required this.system,
+    required this.onSystem,
   });
 
   final TasksYearData data;
@@ -30,14 +36,16 @@ class TasksYearContent extends StatelessWidget {
   final ValueChanged<int> onSelect;
   final ValueChanged<String> onQuery;
 
-  void _swipe(DragEndDetails details) {
-    final velocity = details.primaryVelocity ?? 0;
-    if (velocity < -AuroraTasksA.swipeVelocity &&
-        selected < data.months.length - 1) {
-      onSelect(selected + 1);
-    } else if (velocity > AuroraTasksA.swipeVelocity && selected > 0) {
-      onSelect(selected - 1);
-    }
+  /// Systems for the picker, and the chosen one (D1).
+  final List<YearSystem> systems;
+  final int allCount;
+  final String? system;
+  final ValueChanged<String?> onSystem;
+
+  void _select(BuildContext context, int index) {
+    if (index == selected) return;
+    AuroraHaptics.selection(context);
+    onSelect(index);
   }
 
   @override
@@ -52,9 +60,19 @@ class TasksYearContent extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        YearBackHeader(eyebrow: TasksCopy.yearEyebrow(data.openCount)),
+        YearBackHeader(
+          eyebrow: system == null
+              ? TasksCopy.yearEyebrow(data.openCount)
+              : YearCopy.systemEyebrow(system!, data.openCount),
+        ),
         gap,
-        TasksSearchField(onChanged: onQuery),
+        YearSystemField(
+          systems: systems,
+          allCount: allCount,
+          picked: system,
+          onPick: onSystem,
+          onQuery: onQuery,
+        ),
         if (data.overdue.isNotEmpty) ...[
           gap,
           TasksGroupSection(
@@ -67,24 +85,17 @@ class TasksYearContent extends StatelessWidget {
           ),
         ],
         gap,
-        YearChart(data: data, selected: selected, onSelect: onSelect),
+        YearChart(
+          data: data,
+          selected: selected,
+          onSelect: (i) => _select(context, i),
+        ),
         gap,
-        GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onHorizontalDragEnd: _swipe,
-          child: AnimatedSwitcher(
-            duration: AuroraMotion.of(context).duration(AuroraMotion.standard),
-            switchInCurve: AuroraMotion.out,
-            switchOutCurve: AuroraMotion.inn,
-            layoutBuilder: (current, previous) => Stack(
-              alignment: Alignment.topCenter,
-              children: [...previous, ?current],
-            ),
-            child: YearMonthSection(
-              key: ValueKey(data.months[selected].month),
-              month: data.months[selected],
-            ),
-          ),
+        YearMonthPager(
+          count: data.months.length,
+          selected: selected,
+          onSelect: (i) => _select(context, i),
+          pageBuilder: (_, i) => YearMonthSection(month: data.months[i]),
         ),
         SizedBox(height: a.of(AuroraSpacing.space4)),
         Text(

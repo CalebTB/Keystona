@@ -684,3 +684,463 @@ abstract final class AuroraMotionControls {
   /// The bob's easing (CSS `ease-in-out`).
   static const Curve emptyBobCurve = Curves.easeInOut;
 }
+
+// ═══ Docs upload and scan (P4a: C4, C5, D5, D10) ═══
+
+/// Motion values for the Docs upload and scan track (P4a). Each value names
+/// the board it was read from; durations and curves live in `AuroraMotion`.
+abstract final class AuroraMotionUpload {
+  /// D5 (MxUpload): the lime fill over the file thumbnail is rgba(.85).
+  static const double thumbFillOpacity = 0.85;
+
+  /// D10 (MxFailed): "Try again" row, reason text weight (amber, 600).
+  static const FontWeight failedReasonWeight = FontWeight.w600;
+
+  // ── C5 Smart Scan reading (MmSmartScan) ────────────────────────────────
+
+  /// Each found value lights and travels 450 ms after the one before it.
+  static const Duration scanFoundStagger = Duration(milliseconds: 450);
+
+  /// A found value's flight to its field: 450 ms, `AuroraMotion.out`
+  /// (r2 runs 14.6% to 20.3% of the 7.4 s loop, about 420 ms).
+  static const Duration scanFoundTravel = Duration(milliseconds: 450);
+
+  /// The READ tag pops in with `AuroraMotion.overshoot` (r4: 3.4% of 7.4 s).
+  static const Duration scanReadPop = Duration(milliseconds: 250);
+
+  /// The READ tag starts at this scale (r4: scale .6).
+  static const double scanReadFromScale = 0.6;
+
+  /// Where a found value starts, above its field, in logical pixels at the
+  /// 390 pt reference width (the board flies it up from the page).
+  static const double scanFoundFromDy = -14;
+
+  // ── C4 Doc scan, in the camera (MmScan, 7.6 s loop) ────────────────────
+
+  /// The corners hunt for the page: how far outside the page they sit at each
+  /// stop, in logical pixels (d2 insets -26, -14, -22, -10 against the -3 they
+  /// rest at).
+  static const List<double> scanHuntOut = <double>[23, 11, 19, 7];
+
+  /// When each hunt stop is reached (d2: 0, 4.6%, 7.9%, 11.2% of 7.6 s).
+  static const List<double> scanHuntAt = <double>[0, 350, 600, 850];
+
+  /// One hunt pass before it starts over (d2 snaps at 14.5%, 1.1 s).
+  static const Duration scanHunt = Duration(milliseconds: 1100);
+
+  /// The corners snap onto the page and turn lime (d2, overshoot).
+  static const Duration scanSnap = Duration(milliseconds: 250);
+
+  /// The soft shutter flash (d4: .9 to 0 in about 290 ms, `out`).
+  static const Duration scanShutter = Duration(milliseconds: 290);
+
+  /// Peak of the shutter flash (d4).
+  static const double scanShutterPeak = 0.9;
+
+  /// The page straightens (d1: 26.3% to 32.2% of 7.6 s = 450 ms, `out`).
+  static const Duration scanStraighten = Duration(milliseconds: 450);
+
+  /// The captured page starts tilted: rotateX 22 deg, rotate -7 deg, scale
+  /// .92 (d1), and ends flat at scale 1.18.
+  static const double scanTiltX = 22 * 3.1415926535897932 / 180;
+  static const double scanTiltZ = -7 * 3.1415926535897932 / 180;
+  static const double scanFromScale = 0.92;
+  static const double scanToScale = 1.18;
+
+  /// Perspective depth of the tilt (d1: perspective(700px)); the entry is
+  /// 1 / 700 for a `Matrix4` perspective term.
+  static const double scanPerspective = 0.0014;
+
+  /// The page snapshot is decoded this wide, never the full-resolution photo
+  /// (spec C4: the preview and the full image stay off the animation path).
+  static const int scanPageCacheWidth = 480;
+}
+
+// ═══ Docs browse and view (P4b: C3, D3, D4) ═══
+
+/// P4b tokens: Docs browse and view motion (C3 warranty countdown, D4
+/// viewer, D3 peek). Each value cites the board it came from.
+abstract final class AuroraMotionDocs {
+  // ── C3: warranty countdown (MmWarranty, 7.2 s loop) ──────────────────────
+
+  /// The bell on the document tile wobbles once: 4 steps of 1.111% x 7.2 s
+  /// (`w6` 17.778% to 21.111%).
+  static const Duration bellRing = Duration(milliseconds: 320);
+
+  /// Bell wobble angles in degrees, evenly spaced across [bellRing]
+  /// (`w6`: 0, 18, -14, 9, 0). Pivot is 50% x 10% of the tile.
+  static const List<double> bellAngles = <double>[0, 18, -14, 9, 0];
+
+  /// Pivot of the wobble (board `transform-origin: 50% 10%`).
+  static const Alignment bellPivot = Alignment(0, -0.8);
+
+  /// The chip changes colour over 200 ms (board caption "color change
+  /// 200 ms"), the same as [AuroraMotion.standard].
+  static const Duration chipColor = AuroraMotion.standard;
+
+  // ── D4: viewer (MxViewer) ────────────────────────────────────────────────
+
+  /// Pages kept decoded either side of the current one.
+  static const int pageWindow = 1;
+
+  /// Largest pinch scale.
+  static const double maxZoom = 4;
+
+  /// Page dots: a resting dot is 7 px, the current one stretches to 18 px
+  /// (board `D5`-`D7`: width 7 to 18). Multiply by `context.aurora`.
+  static const double dotSize = 7;
+  static const double dotLong = 18;
+  static const double dotGap = 6;
+
+  /// Double-tap at fit zooms to this scale around the tap (the board only
+  /// draws the spring back to fit, from 1.9; the spring is the same).
+  static const double doubleTapZoom = 2;
+
+  /// Background pdfx paints behind a rendered page (white paper).
+  static const String pdfPageBackground = '#FFFFFF';
+
+  /// Below this scale the page counts as fit (swipe pages, not pan).
+  static const double fitEpsilon = 1.01;
+
+  // ── D3: peek (MxPeek) ────────────────────────────────────────────────────
+
+  /// The preview grows out of the row with a small overshoot (`C1`
+  /// 14.595% to 20.27% of 7.4 s, `cubic-bezier(.2,1.25,.35,1)`).
+  static const Duration peekGrow = Duration(milliseconds: 420);
+
+  /// Blur / scrim fade in (`C2` 14.19% to 18.9%).
+  static const Duration peekScrimIn = Duration(milliseconds: 350);
+
+  /// The preview grows to full screen on a pop (`C1` 35.135% to 40.541%,
+  /// ease out).
+  static const Duration peekPop = Duration(milliseconds: 400);
+
+  /// Let go or Back: the preview shrinks into its row (`C1` 62.162% to
+  /// 68.243%, `cubic-bezier(.4,0,.2,1)`). The board's Back is 450 ms.
+  static const Duration peekShrink = Duration(milliseconds: 450);
+  static const Curve peekShrinkCurve = Cubic(0.4, 0, 0.2, 1);
+
+  /// The caption under the preview fades in (`C5`, 200 ms).
+  static const Duration peekCaption = Duration(milliseconds: 200);
+
+  /// Pop: the board holds the open preview for 1.1 s (`C1` 20.27% to
+  /// 35.135%) before "press a little harder". iOS has no force touch on new
+  /// phones, so continuing to hold for this long is the pop; letting go
+  /// earlier shrinks back.
+  static const Duration peekHold = Duration(milliseconds: 1100);
+
+  /// Board geometry on the 390 x 844 phone: preview 320 x 440 at radius 22
+  /// from a 350 x 64 row at radius 18, full screen at radius 36.
+  static const double peekWidthFraction = 320 / 390;
+  static const double peekHeight = 440;
+  static const double peekRadius = 22;
+  static const double peekRowRadius = 18;
+  static const double peekFullRadius = 36;
+
+  /// Spec §3: blur sigma never above 12.
+  static const double peekBlurSigma = 12;
+
+  /// Scrim opacity when blur is off (spec §3: 35% ink).
+  static const double peekScrimOpacity = 0.35;
+}
+
+// ═══ Tasks check-off, swipe and menu (P5: C1, C7, D2) ═══
+
+/// Track P5a (Tasks motion): C1 Home Health goes up, C7 swipe tasks and D2
+/// long-press. Every value is read off its board (`design/motion/`) by
+/// keyframe % x loop length; the board wins over the spec summary.
+abstract final class AuroraMotionTasks {
+  // ── C1 · MmHealth (6.6 s loop; the tap is at 1000 ms) ──────────────────
+
+  /// Check circle pops 0 -> 1 on `overshoot` (15.15% -> 18.5%).
+  static const Duration checkPop = Duration(milliseconds: 220);
+
+  /// Title strikes through, left to right on `out` (16.67% -> 20%); starts
+  /// 100 ms after the tap.
+  static const Duration strike = Duration(milliseconds: 220);
+  static const Duration strikeDelay = Duration(milliseconds: 100);
+
+  /// The pip leaves the check 320 ms after the tap (20% = 1320 ms).
+  static const Duration pipDelay = Duration(milliseconds: 320);
+
+  /// Pip flight: spec 550 ms (board 520 ms in two segments).
+  static const Duration pipFlight = Duration(milliseconds: 550);
+
+  /// Pip scale: starts small, 1.15 at the middle, 0.8 on arrival (a4).
+  static const double pipScaleStart = 0.6;
+  static const double pipScaleMid = 1.15;
+  static const double pipScaleEnd = 0.8;
+
+  /// Pip size and olive ring (a4: 14 px, 2 px).
+  static const double pipSize = 14;
+  static const double pipRing = 2;
+
+  /// How far above the straight line the quadratic's control point sits (a4:
+  /// the path's middle is 59 px above the chord, so the control is 118 px).
+  static const double pipArcLift = 118;
+
+  /// Where the pip starts inside the completing block, as fractions of its
+  /// width and from its bottom edge (the Mark done button / the check).
+  static const double pipOriginX = 0.25;
+  static const double pipOriginFromBottom = 28;
+
+  /// With a Health card on screen the fold waits for the score (a8 starts
+  /// 1750 ms after the tap); without one it follows the strike.
+  static const Duration foldDelayWithPip = Duration(milliseconds: 1750);
+  static const Duration foldDelay = Duration(milliseconds: 300);
+
+  /// The done row folds away (41.67% -> 46.97%) on the standard curve.
+  static const Duration fold = Duration(milliseconds: 350);
+
+  /// "+N" chip: pops on `overshoot` (250 ms), holds 1500 ms, fades 200 ms.
+  static const Duration chipPop = Duration(milliseconds: 250);
+  static const Duration chipHold = Duration(milliseconds: 1500);
+  static const Duration chipOut = Duration(milliseconds: 200);
+  static const double chipRise = 8;
+
+  /// (.4, 0, .2, 1): the board's ease-in-out for folds and settles.
+  static const Curve standard = Cubic(0.4, 0.0, 0.2, 1.0);
+
+  // ── C7 · MmSwipeTask (8.6 s loop) ──────────────────────────────────────
+
+  /// Drag distance, as a fraction of the row width, past which the action
+  /// icon pops (g3 pops halfway through a 176 px drag on a 358 px row).
+  static const double swipeThreshold = 0.25;
+
+  /// The action icon pops 0.7 -> 1.15 on `overshoot` (150 ms).
+  static const double swipeIconRest = 0.7;
+  static const double swipeIconPopped = 1.15;
+  static const Duration swipeIconPop = Duration(milliseconds: 150);
+
+  /// Done: the row flies off the right edge on `inn` (250 ms) and the list
+  /// closes (350 ms, `standard`).
+  static const Duration swipeFlyOff = Duration(milliseconds: 250);
+  static const Duration swipeClose = Duration(milliseconds: 350);
+
+  /// Snooze: left drag stops at 150 px (g5) before the row springs back.
+  static const double swipeSnoozeReach = 150;
+
+  /// Snooze return dates the picker offers, in days.
+  static const List<int> snoozeDays = <int>[1, 3, 7, 14];
+
+  // ── D2 · MxContextMenu (7.2 s loop) ────────────────────────────────────
+
+  /// Squeeze to 97% on `out` (11.1% -> 14.6%, 250 ms), then lift to 103%
+  /// with a shadow on `overshoot` (14.6% -> 18.75%, 300 ms).
+  static const double squeezeScale = 0.97;
+  static const double liftScale = 1.03;
+  static const Duration squeeze = Duration(milliseconds: 250);
+  static const Duration lift = Duration(milliseconds: 300);
+
+  /// The rest of the screen blurs in as the lift lands (16.7% -> 20.1%); the
+  /// sigma stays the Tasks one (`AuroraTasksA.blurSigma`, under 12).
+  static const Duration blurIn = Duration(milliseconds: 250);
+
+  /// Menu grows from the row: scale 0.6 -> 1 on `overshoot` (17.4% -> 21.5%).
+  static const double menuStartScale = 0.6;
+  static const Duration menuGrow = Duration(milliseconds: 300);
+
+  /// The dim scrim used instead of the blur when the blur group is off.
+  static const double scrimOpacity = 0.35;
+}
+
+// ═══ All tasks year (P5: C8, D1) ═══
+
+/// Motion retrofit, track P5b: All tasks · Your year (C8, D1) and Premium
+/// unlocked (D12). Every value is read off the board named beside it
+/// (keyframe % x loop length). Curves and haptics live in `AuroraMotion`.
+abstract final class AuroraMotionYear {
+  // ─── C8 · MmCalendar (loop 9.2 s) ───────────────────────────────────────────
+
+  /// First bar starts rising this long after the chart appears (2.717 %).
+  static const Duration barRiseDelay = Duration(milliseconds: 250);
+
+  /// One bar's rise, with the overshoot curve (2.717 to 7.065 %).
+  static const Duration barRise = Duration(milliseconds: 400);
+
+  /// Gap between one bar and the next (0.381 %).
+  static const Duration barStagger = Duration(milliseconds: 35);
+
+  /// Counts start fading in this long after the chart appears (5.435 %).
+  static const Duration countDelay = Duration(milliseconds: 500);
+
+  /// A count's fade (5.435 to 8.152 %).
+  static const Duration countFade = Duration(milliseconds: 250);
+
+  /// Bar fill, letter and count weight change on select (16.304 to 18.261 %).
+  static const Duration selectFill = Duration(milliseconds: 180);
+
+  /// The month list slides to the picked month (16.304 to 20.217 %). The spec
+  /// summary says 300 ms; the board is 360 ms and wins.
+  static const Duration monthSlide = Duration(milliseconds: 360);
+
+  /// A drag past this share of the width commits to the next month.
+  static const double swipeCommit = 0.4;
+
+  /// Drag resistance past the first or last month.
+  static const double edgeResistance = 0.25;
+
+  // ─── D1 · MxPickSystem (loop 8.6 s) ─────────────────────────────────────────
+
+  /// Each suggestion drops in this long after the one above (0.581 %).
+  static const Duration suggestionStagger = Duration(milliseconds: 50);
+
+  /// A suggestion's drop and fade (2.907 %).
+  static const Duration suggestionIn = Duration(milliseconds: 250);
+
+  /// Suggestions beyond this many appear without a delay.
+  static const int suggestionStaggerCap = 8;
+
+  /// Suggestions drop from this far above (board: 6 px).
+  static const double suggestionRise = 6;
+
+  /// Bars re-count one after another, this far apart (0.233 %).
+  static const Duration recountStagger = Duration(milliseconds: 20);
+
+  /// A bar's re-count (25 to 29.07 %).
+  static const Duration recount = Duration(milliseconds: 350);
+}
+
+/// Premium unlocked (P9: D12).
+abstract final class AuroraMotionPremium {
+  // ─── D12 · MxPremium (loop 7.6 s; times are from the start of the unlock) ───
+
+  /// Each row's lock pops open this long after the row above (280 ms).
+  static const Duration unlockStagger = Duration(milliseconds: 280);
+
+  /// The shackle lifts and tilts (11.842 to 13.421 %).
+  static const Duration unlockLift = Duration(milliseconds: 120);
+
+  /// The lock then shrinks away (13.421 to 15.132 %, 130 ms), starting here.
+  static const Duration unlockLockOutAt = Duration(milliseconds: 120);
+  static const Duration unlockLockOut = Duration(milliseconds: 130);
+
+  /// The lime check pops in (14.474 to 17.368 %).
+  static const Duration unlockCheckAt = Duration(milliseconds: 200);
+  static const Duration unlockCheck = Duration(milliseconds: 220);
+
+  /// The name goes from gray to navy (13.816 to 16.447 %).
+  static const Duration unlockNameAt = Duration(milliseconds: 150);
+  static const Duration unlockName = Duration(milliseconds: 200);
+
+  /// "Premium is on" pops in this long after the first lock moves
+  /// (32.895 to 36.184 %, 250 ms).
+  static const Duration unlockChipAt = Duration(milliseconds: 1600);
+  static const Duration unlockChip = Duration(milliseconds: 250);
+
+  /// The renewal line fades in (36.842 to 40.789 %, 300 ms).
+  static const Duration unlockRenewAt = Duration(milliseconds: 1900);
+  static const Duration unlockRenew = Duration(milliseconds: 300);
+
+  /// Shackle lift: up 5 px, tilted 18 degrees. Lock shrinks to 0.6; the check
+  /// grows from 0.4; the chip from 0.6.
+  static const double unlockLiftUp = 5;
+  static const double unlockTiltTurns = -18 / 360;
+  static const double unlockLockEndScale = 0.6;
+  static const double unlockCheckFromScale = 0.4;
+  static const double unlockChipFromScale = 0.6;
+
+  /// Rows in the unlocked list (board: five).
+  static const int unlockRows = 5;
+
+  /// Lock and check tile, and the glyph inside it (board: 22 and 14).
+  static const double unlockTile = 22;
+  static const double unlockGlyph = 14;
+
+  /// Renewal date the debug gallery's replay shows (a year out).
+  static const Duration demoRenewIn = Duration(days: 365);
+}
+
+// ═══ Offline task check-off (P5: D9) ═══
+
+/// Track P5-D9 (offline tasks). Read off `design/motion/MxOffline.dc.html`
+/// (8.4 s loop, keyframe % x 8400 ms); the board wins over the spec summary.
+abstract final class AuroraMotionOffline {
+  /// Waiting dots (`wdots`): 1 s ease-in-out loop, opacity .25 -> 1 -> .25,
+  /// the three dots 150 ms apart.
+  static const Duration dotsPeriod = Duration(milliseconds: 1000);
+  static const Duration dotsStagger = Duration(milliseconds: 150);
+  static const double dotMinOpacity = 0.25;
+
+  /// Dot size, gap and ink opacity.
+  static const double dotSize = 5;
+  static const double dotGap = 3;
+  static const double dotInkOpacity = 0.6;
+
+  /// Each queued change is sent 300 ms after the one before ("300 ms apart").
+  static const Duration drainGap = Duration(milliseconds: 300);
+
+  /// Dots fade out (50.6% -> 51.8% = 100 ms) as the lime check pops in
+  /// (50.6% -> 53.2% = 220 ms) on `overshoot`, from scale .4.
+  static const Duration dotsOut = Duration(milliseconds: 100);
+  static const Duration limePop = Duration(milliseconds: 220);
+  static const double limeStartScale = 0.4;
+  static const double limeRestScale = 1;
+
+  /// The `ease-in-out` of the dots' fade.
+  static const Curve dotsCurve = Curves.easeInOut;
+
+  /// The lime check at the row's right edge (board: 22 px circle).
+  static const double limeSize = 22;
+  static const double limeGlyph = 12;
+
+  /// The "waiting" row and its dots slot are as wide as the lime check.
+  static const double slotWidth = 22;
+
+  /// After the last ack the row folds (C1 fold) and the list refetches.
+  static const Duration settle = Duration(milliseconds: 800);
+
+  /// Banner (J1..J5): slides up 20 px and fades in over 300 ms on `out`; the
+  /// copy swaps with a 100 ms crossfade; "All synced" holds 700 ms, then the
+  /// banner leaves in 250 ms on `inn`.
+  static const Duration bannerIn = Duration(milliseconds: 300);
+  static const Duration bannerSwap = Duration(milliseconds: 100);
+  static const Duration bannerHold = Duration(milliseconds: 700);
+  static const Duration bannerOut = Duration(milliseconds: 250);
+  static const double bannerRise = 20;
+
+  /// Banner chrome (board: 40 px tall, 12 px radius, 13.5 px bold).
+  static const double bannerHeight = 40;
+  static const double bannerRadius = 12;
+  static const double bannerFont = 13.5;
+}
+
+// ═══ Projects (P7: C2, C6, D6, D7) ═══
+
+/// Motion values for the Projects track (P7). Each value cites its board.
+abstract final class AuroraMotionProjects {
+  /// C6 (MmBeforeAfter): double-tap sends the divider back to the middle
+  /// (board rests at 50%).
+  static const double sliderCenter = 0.5;
+
+  /// C6: the glide to the middle; the board's 1.0 s sweeps run on
+  /// `cubic-bezier(.4,0,.2,1)` over ~0.9 s, the re-centre is the short last leg.
+  static const Duration sliderCenterDuration = Duration(milliseconds: 300);
+
+  /// D7 (MxReorder `G5`): the held row lifts to 104% (`scale(1.04)`) on the
+  /// overshoot curve in 10.3% to 14.1% of the loop.
+  static const double reorderLiftScale = 1.04;
+
+  /// D7: how long the lift takes (board `G5`, ~3.8% of 26 s is the settle; the
+  /// spec's 220 ms step is used for the lift too).
+  static const Duration reorderLift = Duration(milliseconds: 220);
+
+  /// D7 (MxReorder `G12`): "Order saved · dates shifted" stays this long
+  /// after the save before it fades (the board holds it to the end of the loop).
+  static const Duration orderSavedHold = Duration(milliseconds: 3000);
+
+  /// C2 (MmBudget `c4`, spec C2): the bar grows to its new fraction, the
+  /// total counts up and the tone colour crosses over in this time.
+  static const Duration budgetGrow = Duration(milliseconds: 500);
+
+  /// C2 (MmBudget `c13`): the "$X over" chip pops in from this scale on the
+  /// overshoot curve.
+  static const double budgetChipStartScale = 0.6;
+
+  /// C2: the chip's settled scale.
+  static const double budgetChipEndScale = 1;
+
+  /// D6 (MxNewProject, spec D6): each phase drops in this long after the
+  /// one before it.
+  static const Duration phaseStagger = Duration(milliseconds: 140);
+}

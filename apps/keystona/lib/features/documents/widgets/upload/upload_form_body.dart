@@ -6,7 +6,9 @@ import '../../../../core/theme/aurora_docs_b.dart';
 import '../../../../core/theme/aurora_sizes.dart';
 import '../../../../core/theme/aurora_typography.dart';
 import '../../../../core/theme/aurora_scale.dart';
+import '../../../../core/theme/aurora_radius.dart';
 import '../../../../core/theme/aurora_spacing.dart';
+import '../../../../core/widgets/aurora/aurora_flash.dart';
 import '../../../../core/widgets/aurora/aurora_field_chrome.dart';
 import '../../../../core/widgets/aurora/aurora_form_section.dart';
 import '../../../../core/widgets/aurora/aurora_text_field.dart';
@@ -33,12 +35,20 @@ import 'upload_tags_field.dart';
 
 /// The scrolling form: file, name, category, expiry, details.
 class UploadFormBody extends ConsumerStatefulWidget {
-  const UploadFormBody({super.key, required this.categories, this.invalid});
+  const UploadFormBody({
+    super.key,
+    required this.categories,
+    this.invalid,
+    this.landed = false,
+  });
 
   final List<DocumentCategory> categories;
 
   /// Shakes and help lines for a Save tapped with something missing (A6).
   final UploadInvalidFields? invalid;
+
+  /// D10: a retried upload just landed; the file card flashes lime.
+  final bool landed;
 
   @override
   ConsumerState<UploadFormBody> createState() => _UploadFormBodyState();
@@ -136,17 +146,22 @@ class _UploadFormBodyState extends ConsumerState<UploadFormBody> {
         UploadSectionHeader(title: 'File', trailing: _planLabel(isPremium)),
         SizedBox(height: a.of(AuroraSpacing.space6)),
         if (state.hasFile) ...[
-          UploadFileCard(
-            label: state.fileLabel,
-            mimeType: state.mimeType,
-            sizeBytes: state.fileSizeBytes,
-            preview: state.previewFile,
-            onRemove: enabled
-                ? () {
-                    _notifier.removeFile();
-                    _name.clear();
-                  }
-                : null,
+          AuroraFlash(
+            active: widget.landed,
+            borderRadius: AuroraRadius.xl,
+            child: UploadFileCard(
+              label: state.fileLabel,
+              mimeType: state.mimeType,
+              sizeBytes: state.fileSizeBytes,
+              preview: state.previewFile,
+              uploadProgress: state.isSaving ? state.progress : null,
+              onRemove: enabled
+                  ? () {
+                      _notifier.removeFile();
+                      _name.clear();
+                    }
+                  : null,
+            ),
           ),
           if (state.scanDetailCount > 0) ...[
             SizedBox(height: a.of(AuroraSpacing.space6)),

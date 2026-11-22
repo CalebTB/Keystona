@@ -1,15 +1,18 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/aurora_colors.dart';
+import '../../../../core/theme/aurora_motion.dart';
 import '../../../../core/theme/aurora_home_tab_a.dart';
 import '../../../../core/theme/aurora_radius.dart';
 import '../../../../core/theme/aurora_scale.dart';
 import '../../../../core/theme/aurora_sizes.dart';
 import '../../../../core/theme/aurora_spacing.dart';
 import '../../../../core/theme/aurora_typography.dart';
+import '../../../../core/widgets/aurora/aurora_odometer.dart';
 import '../../../../core/widgets/aurora/aurora_pressable.dart';
 import '../../home_copy.dart';
 import '../../services/home_score_service.dart';
+import '../overdue/health_pip.dart';
 import 'home_rings_painter.dart';
 
 /// The coral Home Health card: rings, score (or the dash), trend, the three
@@ -149,10 +152,7 @@ class _ScoreRow extends StatelessWidget {
                     crossAxisAlignment: WrapCrossAlignment.end,
                     spacing: a.of(AuroraHomeTabSizes.heroNumberGap),
                     children: [
-                      Text(
-                        score.number?.toString() ?? '—',
-                        style: AuroraType.scoreNumber,
-                      ),
+                      _ScoreNumber(number: score.number),
                       if (trend != null)
                         Text(trend, style: AuroraHomeTabType.heroTrend),
                     ],
@@ -274,6 +274,142 @@ class _AgingChip extends StatelessWidget {
         SizedBox(width: a.of(AuroraHomeTabSizes.agingGap)),
         Text('$count AGING', style: AuroraHomeTabType.heroChip),
       ],
+    );
+  }
+}
+
+/// The big score. It rolls like an odometer when the server's number changes
+/// (C1) and a lime "+N" chip pops beside it when it went up. It is the
+/// target the completing task's pip flies to ([HealthPipTarget]). The dash
+/// (no score yet) is plain text.
+class _ScoreNumber extends StatefulWidget {
+  const _ScoreNumber({required this.number});
+
+  final int? number;
+
+  @override
+  State<_ScoreNumber> createState() => _ScoreNumberState();
+}
+
+class _ScoreNumberState extends State<_ScoreNumber>
+    with SingleTickerProviderStateMixin {
+  final GlobalKey _key = GlobalKey();
+  late final AnimationController _chip;
+  int _delta = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _chip = AnimationController(
+      vsync: this,
+      duration:
+          AuroraMotionTasks.chipPop +
+          AuroraMotionTasks.chipHold +
+          AuroraMotionTasks.chipOut,
+    );
+    HealthPipTarget.register(_key);
+  }
+
+  @override
+  void didUpdateWidget(_ScoreNumber old) {
+    super.didUpdateWidget(old);
+    final before = old.number;
+    final after = widget.number;
+    if (before == null || after == null || after <= before) return;
+    _delta = after - before;
+    _chip.forward(from: 0);
+  }
+
+  @override
+  void dispose() {
+    HealthPipTarget.unregister(_key);
+    _chip.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final a = context.aurora;
+    final number = widget.number;
+    if (number == null) {
+      return KeyedSubtree(
+        key: _key,
+        child: Text('—', style: AuroraType.scoreNumber),
+      );
+    }
+    final reduce = !AuroraMotion.of(context).animates();
+    final total = _chip.duration!.inMilliseconds;
+    double at(Duration d) => d.inMilliseconds / total;
+    final popEnd = at(AuroraMotionTasks.chipPop);
+    final outStart = at(AuroraMotionTasks.chipPop + AuroraMotionTasks.chipHold);
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.end,
+      children: [
+        AnimatedBuilder(
+          animation: _chip,
+          builder: (context, _) {
+            final t = _chip.value;
+            if (!_chip.isAnimating || _delta == 0) {
+              return const SizedBox.shrink();
+            }
+            final pop = reduce
+                ? (t / popEnd).clamp(0.0, 1.0)
+                : Interval(
+                    0,
+                    popEnd,
+                    curve: AuroraMotion.overshoot,
+                  ).transform(t);
+            final out = Interval(
+              outStart,
+              1,
+              curve: AuroraMotion.inn,
+            ).transform(t);
+            final rise = reduce ? 0.0 : (1 - pop) * AuroraMotionTasks.chipRise;
+            return Opacity(
+              opacity: (pop.clamp(0.0, 1.0)) * (1 - out),
+              child: Padding(
+                padding: EdgeInsets.only(
+                  right: a.of(AuroraHomeTabSizes.heroNumberGap),
+                ),
+                child: Transform.translate(
+                  offset: Offset(0, a.of(rise)),
+                  child: _DeltaChip(delta: _delta),
+                ),
+              ),
+            );
+          },
+        ),
+        KeyedSubtree(
+          key: _key,
+          child: AuroraOdometer(value: number, style: AuroraType.scoreNumber),
+        ),
+      ],
+    );
+  }
+}
+
+class _DeltaChip extends StatelessWidget {
+  const _DeltaChip({required this.delta});
+
+  final int delta;
+
+  @override
+  Widget build(BuildContext context) {
+    final a = context.aurora;
+    return Container(
+      padding: EdgeInsets.symmetric(
+        horizontal: a.of(AuroraSpacing.space3),
+        vertical: a.of(AuroraSpacing.space1),
+      ),
+      decoration: const BoxDecoration(
+        color: AuroraColors.lime,
+        borderRadius: AuroraRadius.full,
+      ),
+      child: Text(
+        '+$delta',
+        style: AuroraHomeTabType.heroChip.copyWith(color: AuroraColors.olive),
+      ),
     );
   }
 }

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/motion/motion_flags.dart';
+import '../../../../core/theme/aurora_motion.dart';
 import '../../../../core/theme/aurora_colors.dart';
 import '../../../../core/theme/aurora_radius.dart';
 import '../../../../core/theme/aurora_scale.dart';
@@ -13,7 +15,7 @@ import 'year_chart_column.dart';
 
 /// "YOUR YEAR": twelve month columns (count, bar, letter) with season captions
 /// under them. Tapping a column selects that month.
-class YearChart extends StatelessWidget {
+class YearChart extends StatefulWidget {
   const YearChart({
     super.key,
     required this.data,
@@ -26,7 +28,40 @@ class YearChart extends StatelessWidget {
   final ValueChanged<int> onSelect;
 
   @override
+  State<YearChart> createState() => _YearChartState();
+}
+
+class _YearChartState extends State<YearChart>
+    with SingleTickerProviderStateMixin {
+  /// One controller for all twelve bars and counts (C8); each column reads
+  /// its own `Interval` of it.
+  late final AnimationController _entrance = AnimationController(
+    vsync: this,
+    duration: YearChartColumn.entranceDuration(AuroraTasksA.monthsShown),
+  );
+  bool _started = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_started) return;
+    _started = true;
+    if (AuroraMotion.of(context).animates(MotionGroup.chart)) {
+      _entrance.forward();
+    } else {
+      _entrance.value = 1;
+    }
+  }
+
+  @override
+  void dispose() {
+    _entrance.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final data = widget.data;
     final a = context.aurora;
     final max = data.maxCount;
     return Container(
@@ -75,11 +110,13 @@ class YearChart extends StatelessWidget {
               for (var i = 0; i < data.months.length; i++)
                 Expanded(
                   child: YearChartColumn(
+                    index: i,
+                    entrance: _entrance,
                     month: data.months[i].month,
                     count: data.months[i].count,
                     fraction: max == 0 ? 0 : data.months[i].count / max,
-                    selected: i == selected,
-                    onTap: () => onSelect(i),
+                    selected: i == widget.selected,
+                    onTap: () => widget.onSelect(i),
                   ),
                 ),
             ],

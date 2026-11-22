@@ -1,8 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/theme/aurora_colors.dart';
+import '../../../core/theme/aurora_motion.dart';
+import '../../../core/theme/aurora_radius.dart';
 import '../../../services/providers/service_providers.dart';
 import '../../../core/theme/aurora_projects_phases.dart';
 import '../../../core/theme/aurora_scale.dart';
@@ -55,6 +59,16 @@ class PhasesScreen extends ConsumerStatefulWidget {
 
 class _PhasesScreenState extends ConsumerState<PhasesScreen> {
   bool _reordering = false;
+  bool _orderSaved = false;
+  Timer? _savedTimer;
+  final GlobalKey _reorderKey = GlobalKey();
+
+  @override
+  void dispose() {
+    _savedTimer?.cancel();
+    super.dispose();
+  }
+
   String? _openId;
 
   /// Set when a phase was made Active while another one still was: the open
@@ -76,15 +90,16 @@ class _PhasesScreenState extends ConsumerState<PhasesScreen> {
   }
 
   void _toggleOpen(String id) => setState(() {
-        _openId = _openId == id ? null : id;
-        _conflictOtherId = null;
-      });
+    _openId = _openId == id ? null : id;
+    _conflictOtherId = null;
+  });
 
   void _toggleReorder() => setState(() {
-        _reordering = !_reordering;
-        _openId = null;
-        _conflictOtherId = null;
-      });
+    _reordering = !_reordering;
+    _orderSaved = false;
+    _openId = null;
+    _conflictOtherId = null;
+  });
 
   void _failed(String message) {
     if (mounted) SnackbarService.showError(context, message);
@@ -146,6 +161,12 @@ class _PhasesScreenState extends ConsumerState<PhasesScreen> {
     ids.insert(to, ids.removeAt(from));
     try {
       await _notifier.reorder(ids);
+      if (!mounted) return;
+      setState(() => _orderSaved = true);
+      _savedTimer?.cancel();
+      _savedTimer = Timer(AuroraMotionProjects.orderSavedHold, () {
+        if (mounted) setState(() => _orderSaved = false);
+      });
     } catch (_) {
       _failed(PhasesCopy.couldNotReorder);
     }
@@ -157,9 +178,9 @@ class _PhasesScreenState extends ConsumerState<PhasesScreen> {
   }
 
   void _edit(ProjectPhase phase) => context.push<void>(
-        PhasesPaths.edit(widget.projectId, phase.id),
-        extra: phase,
-      );
+    PhasesPaths.edit(widget.projectId, phase.id),
+    extra: phase,
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -187,6 +208,8 @@ class _PhasesScreenState extends ConsumerState<PhasesScreen> {
         phases: phasesAsync.value!,
         topBar: topBar,
         reordering: _reordering,
+        orderSaved: _orderSaved,
+        reorderKey: _reorderKey,
         openId: _openId,
         conflictOtherId: _conflictOtherId,
         projectId: widget.projectId,
@@ -207,7 +230,8 @@ class _PhasesScreenState extends ConsumerState<PhasesScreen> {
           Expanded(
             child: ErrorView(
               message: PhasesCopy.loadError,
-              onRetry: () => ref.invalidate(projectPhasesProvider(widget.projectId)),
+              onRetry: () =>
+                  ref.invalidate(projectPhasesProvider(widget.projectId)),
             ),
           ),
         ],
@@ -300,6 +324,8 @@ class _Content extends ConsumerWidget {
     required this.phases,
     required this.topBar,
     required this.reordering,
+    required this.orderSaved,
+    required this.reorderKey,
     required this.openId,
     required this.conflictOtherId,
     required this.projectId,
@@ -318,6 +344,8 @@ class _Content extends ConsumerWidget {
   final List<ProjectPhase> phases;
   final Widget topBar;
   final bool reordering;
+  final bool orderSaved;
+  final GlobalKey reorderKey;
   final String? openId;
   final String? conflictOtherId;
   final String projectId;
@@ -335,11 +363,12 @@ class _Content extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final a = context.aurora;
     final figures =
-        ref.watch(phaseBudgetProvider(projectId)).value ?? PhaseBudgetFigures.empty;
+        ref.watch(phaseBudgetProvider(projectId)).value ??
+        PhaseBudgetFigures.empty;
     final templates = project == null
         ? const <PhaseTemplate>[]
         : ref.watch(phaseTemplatesProvider(project!.projectType)).value ??
-            const <PhaseTemplate>[];
+              const <PhaseTemplate>[];
     final gap = SizedBox(height: a.of(AuroraSpacing.space8));
     final counted = ProjectStatusService.counted(phases);
     final taken = {for (final p in phases) p.name.toLowerCase()};
@@ -355,8 +384,10 @@ class _Content extends ConsumerWidget {
         .map((t) => t.label)
         .firstOrNull;
     final clash = PhasesRules.clashNote(phases);
-    final conflictName =
-        phases.where((p) => p.id == conflictOtherId).map((p) => p.name).firstOrNull;
+    final conflictName = phases
+        .where((p) => p.id == conflictOtherId)
+        .map((p) => p.name)
+        .firstOrNull;
     final budget = project?.estimatedBudget ?? figures.total;
     final planned = PhasesRules.plannedTotal(phases);
 
@@ -401,6 +432,7 @@ class _Content extends ConsumerWidget {
                   p.id: PhasesRules.phaseMoney(p, figures.spentFor(p.id)),
               },
               reordering: reordering,
+              listKey: reorderKey,
               openId: openId,
               onToggle: onToggle,
               onStatus: onStatus,
@@ -411,10 +443,8 @@ class _Content extends ConsumerWidget {
               onConflictMarkDone: onConflictMarkDone,
               onConflictKeepBoth: onConflictKeepBoth,
             ),
-            if (clash != null) ...[
-              gap,
-              PhasesClashNote(text: clash),
-            ],
+            if (reordering) _OrderSavedChip(visible: orderSaved),
+            if (clash != null) ...[gap, PhasesClashNote(text: clash)],
           ] else ...[
             Text(PhasesCopy.emptyTitle, style: AuroraType.h2),
             SizedBox(height: a.of(AuroraSpacing.space2)),
@@ -461,6 +491,59 @@ class _ReorderHint extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// D7 (MxReorder `G12`): the lime "Order saved · dates shifted" chip under the
+/// list after a reorder saves.
+class _OrderSavedChip extends StatelessWidget {
+  const _OrderSavedChip({required this.visible});
+
+  final bool visible;
+
+  @override
+  Widget build(BuildContext context) {
+    final a = context.aurora;
+    final motion = AuroraMotion.of(context);
+    return AnimatedSize(
+      duration: motion.jump(AuroraMotion.row),
+      curve: AuroraMotion.out,
+      alignment: Alignment.topLeft,
+      child: AnimatedOpacity(
+        opacity: visible ? 1 : 0,
+        duration: motion.duration(AuroraMotion.row),
+        curve: AuroraMotion.out,
+        child: visible
+            ? Padding(
+                padding: EdgeInsets.only(top: a.of(AuroraSpacing.space5)),
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: Semantics(
+                    liveRegion: true,
+                    child: DecoratedBox(
+                      decoration: const BoxDecoration(
+                        color: AuroraColors.lime,
+                        borderRadius: AuroraRadius.full,
+                      ),
+                      child: Padding(
+                        padding: a.symmetric(
+                          horizontal: AuroraSpacing.space4,
+                          vertical: AuroraSpacing.space2,
+                        ),
+                        child: Text(
+                          PhasesCopy.orderSaved,
+                          style: AuroraType.chip.copyWith(
+                            color: AuroraColors.oliveDeep,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              )
+            : const SizedBox(width: double.infinity),
+      ),
     );
   }
 }

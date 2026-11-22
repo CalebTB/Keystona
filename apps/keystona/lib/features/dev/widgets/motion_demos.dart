@@ -18,6 +18,7 @@ import '../../../core/widgets/aurora/aurora_toggle_row.dart';
 import '../../documents/widgets/docs_tab/pulse_dot.dart';
 import '../../home/widgets/overdue/completion_collapse.dart';
 import '../../home/widgets/setup/setup_pulse_dot.dart';
+import '../../subscription/widgets/premium/premium_unlocked_view.dart';
 
 /// The animations rebuilt in P0, each live on this screen.
 class MotionDemos extends StatelessWidget {
@@ -43,6 +44,10 @@ class MotionDemos extends StatelessWidget {
         _Tile(
           label: 'A2 every open (tap to replay)',
           child: _LaunchDemo(LaunchKind.everyDay),
+        ),
+        _Tile(
+          label: 'D12 Premium unlocked (tap to replay)',
+          child: _PremiumUnlockDemo(),
         ),
       ],
     );
@@ -252,6 +257,49 @@ class _LaunchDemo extends StatelessWidget {
         );
       },
       child: ArchMark(size: side, tone: ArchTone.paper),
+    );
+  }
+}
+
+/// Replays D12 (Premium unlocked) full screen. RevenueCat is not set up yet,
+/// so this stands in for the server-confirmed flip that plays it for real.
+class _PremiumUnlockDemo extends StatelessWidget {
+  const _PremiumUnlockDemo();
+
+  @override
+  Widget build(BuildContext context) {
+    final a = context.aurora;
+    return AuroraPressable(
+      semanticLabel: 'Replay Premium unlocked',
+      enforceTouchTarget: true,
+      onTap: () {
+        final navigator = Navigator.of(context, rootNavigator: true);
+        navigator.push(
+          CupertinoPageRoute<void>(
+            builder: (_) => CupertinoPageScaffold(
+              backgroundColor: AuroraColors.paper,
+              child: SafeArea(
+                child: SingleChildScrollView(
+                  padding: a.all(AuroraSpacing.space8),
+                  child: PremiumUnlockedView(
+                    expiresAt: DateTime.now().add(
+                      AuroraMotionPremium.demoRenewIn,
+                    ),
+                    willRenew: true,
+                    onManage: () {},
+                    onClose: navigator.pop,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+      child: Icon(
+        CupertinoIcons.lock_open,
+        size: a.of(AuroraIconSizes.xl),
+        color: AuroraColors.ink,
+      ),
     );
   }
 }

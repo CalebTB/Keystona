@@ -7,7 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:keystona/core/router/app_router.dart';
 import 'package:keystona/core/widgets/aurora/aurora_button.dart';
-import 'package:keystona/core/widgets/aurora/aurora_chip.dart';
+import 'package:keystona/features/documents/widgets/expiring/expiry_countdown.dart';
 import 'package:keystona/features/documents/docs_copy.dart';
 import 'package:keystona/features/documents/models/docs_tab_data.dart';
 import 'package:keystona/features/documents/models/document_format.dart';
@@ -225,7 +225,7 @@ void main() {
       await _settle(tester);
       final width = tester.view.physicalSize.width;
       final name = tester.getRect(find.text('Homeowners insurance policy'));
-      final chip = tester.getRect(find.byType(StatusChip));
+      final chip = tester.getRect(find.byType(ExpiryCountdownChip));
       final button = tester.getRect(find.byType(PrimaryButton));
       expect(chip.left, greaterThan(name.right));
       expect(chip.right, greaterThan(width * 0.8));
@@ -267,7 +267,10 @@ void main() {
         overrides: [
           ...renewalOverrides(renewals: renewals),
           expiringDocumentsRepositoryProvider.overrideWithValue(
-            _MovingExpiring(() => [_exp('old-1', 'Policy', days)], expiringFetches),
+            _MovingExpiring(
+              () => [_exp('old-1', 'Policy', days)],
+              expiringFetches,
+            ),
           ),
         ],
       );

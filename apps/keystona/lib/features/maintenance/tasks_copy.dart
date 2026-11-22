@@ -322,4 +322,14 @@ abstract final class TasksCopy {
   static String manageWhere(String systemName) => '$systemName → Manage';
 
   static const String saveError = 'That didn’t save. Please try again.';
+
+  // ─── Offline (D9) ───────────────────────────────────────────────────────────
+  static const String queuedMeta = 'Done · will sync when you’re online';
+  static const String syncedMeta = 'Done · synced';
+  static const String offlineBanner = 'Offline · your changes will sync';
+  static String syncingBanner(int n) =>
+      'Back online · syncing $n ${n == 1 ? 'change' : 'changes'}';
+  static const String allSynced = 'All synced';
+  static const String syncRejected = 'Couldn’t sync · Try again';
+  static const String waitingSemantics = 'Waiting to sync';
 }

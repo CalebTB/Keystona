@@ -261,6 +261,28 @@ Ships at launch, Premium (Caleb, 2026-11-18). Migrations `20261119120000-120200`
 - [ ] **Android has no address search.** It keeps the typed "street, city, ST 12345" fallback (`ParsedAddressSource`, with a hint under the field). Add a source (e.g. Google Places) when Android ships.
 - [ ] **Year built and square feet from public records** (kit OnbProperty, motion C11 "county records" tag): Apple Maps does not provide them. Needs a property-data provider; until then both fields are typed.
 
+## Motion P4 / P5 / P7 / P9 (feature tracks), built 2026-11-21
+
+- [ ] **D11 recap, D14 Home Health chart, E6 weekly note: no screens exist.** Build their motion when the screens are built.
+- [ ] **C12 reminder → task** needs Sprint 8 (parked).
+- [ ] **C4 fly into the Docs tab** (tab bump + badge) and **D5 offline banner above the tab bar** need the app shell. The D9 sync banner sits inline at the top of the Tasks tab; the board puts it above the tab bar (12 pt sides, 96 pt from the bottom). Needs a router/shell OK.
+- [ ] **No upload queue:** D5 "a waiting upload keeps its percent in amber and resumes" and D10 "Save for later" are not built. Offline uploads still fail and offer Try again.
+- [ ] **Renewal uploads have no byte progress:** `document_renewal_repository.dart` still uses `uploadBinary`; move it to `StreamedStorageUpload`.
+- [ ] **D3 Back doesn't shrink into the row:** the viewer pops with its normal transition (needs a route-level shared element). "Press harder" is a 1.1 s continued hold.
+- [ ] **C3 tone ramp follows the kit** (coral ≤ 30 d, amber ≤ 90 d), not the board's amber 30 d → deeper amber 14 d → coral 3 d; "Let it end" not built (kit draws Upload renewal / Remind me). The bell is a wobble on the category tile, once per document per session.
+- [ ] **C5 has no scan line:** a moving line while waiting would be fake progress (S7), and the kit's reading card has no page to draw it on.
+- [ ] **C1 leftovers for P6 (Home):** the Health card's 2.5 % pulse on pip arrival; no pip on "Do this next"; when overdue goes 2 → 1 the card swaps to "Do this next" and that row skips its fold. The score roll is 300 ms (board) vs the spec's 600 ms; the Tasks-tab strike is instant, not a 220 ms sweep. On the Tasks tab the quick-done sheet now opens ~650 ms after the tap (after the fold).
+- [ ] **D2:** the result written on the row in amber only exists for snooze; the squeeze/lift plays inside the overlay after it opens (the row itself doesn't lift first). Blur sigma stays 6.
+- [ ] **D7:** the per-slot tick is estimated (ReorderableListView reports no slot changes); step-aside is Flutter's fixed ~200 ms (spec 220).
+- [ ] **C2:** the receipt shrinking into the bar isn't built (needs positions across two screens). Over budget stays coral (kit) where the board/spec say amber.
+- [ ] **D6 reduced to the kit:** only the New Project sheet's phase list staggers in; the kit draws no budget ring and no next-action screen.
+- [ ] **D12 behaviour change:** buy/restore no longer close the paywall on the store callback; they wait for the subscription state to flip to Premium (S10). A restore whose server state stays free now stays on the paywall. Check with RevenueCat once it's set up.
+- [ ] **D9:** offline check-offs skip the quick-done sheet (log details can't be sent). Home and the Tasks tab both replay the queue; whichever runs first drains. Home hides queued tasks, so only Tasks rows show the dots.
+- [ ] **Not watched on the simulator or a phone yet.** Rows are in `design/motion/TEST_CHECKLIST.md` (D5 … D6).
+- [x] **Decisions (Caleb, 2026-11-21):** A12 dropped (no arch doorway; the kit's flat before/after tiles stay). A13 parked until a real server verification step exists (don't play the seal on publish). D8 skipped: no multi-photo capture flow.
+- [x] **Fixed on the way:** "Force next upload to fail" was never read (now consumed by the upload); document upload Save now holds Saved before popping (P2 leftover); `SaveOutcome.queued` still unused by a SaveButton (D9 queues from rows, not a form). Streamed upload refreshes an expired session before the REST call. Lazy `late final AnimationController`s in `task_swipe_row` / `completion_collapse` crashed on unmount; now created in `initState`.
+- [x] **Tokens folded** into `aurora_motion.dart` as `AuroraMotionUpload`, `AuroraMotionDocs`, `AuroraMotionTasks`, `AuroraMotionYear`, `AuroraMotionOffline`, `AuroraMotionProjects`, `AuroraMotionPremium`.
+
 ## Motion P3 (feedback kit), built 2026-11-20
 
 - [ ] **Skeleton reveal on the other screens.** `AuroraSkeletonSwitcher` + `AuroraRevealItem` (C10) are wired on the Docs and Tasks tabs only. Each feature patch (P4–P9) wraps its own screens' loading/data swap; Home goes with P6.
@@ -281,7 +303,7 @@ Ships at launch, Premium (Caleb, 2026-11-18). Migrations `20261119120000-120200`
 ## Motion P2 (arch + saving), built 2026-11-20
 
 - [x] **Shake (A6) is built but not wired.** Wired in P3. `AuroraShake` works, but every migrated form disables Save while invalid, so there's no tap-while-invalid moment to shake on. Decide per form whether Save stays tappable when invalid (the TrValidate board shows it tappable), then wrap the first bad field. The appliance form's `validate()` guard is the first candidate.
-- [ ] **Document upload Save is status-only.** `upload_header` shows `SaveStatus` mapped from `state.isSaving`, but the provider's `_onSaved` listener pops at once, so "Saved" never plays before leaving. Route it through `runSave` in P4, when the upload flow is reworked (D5).
+- [x] **Document upload Save is status-only.** Fixed in P4 (runSave, Saved holds before the pop). `upload_header` shows `SaveStatus` mapped from `state.isSaving`, but the provider's `_onSaved` listener pops at once, so "Saved" never plays before leaving. Route it through `runSave` in P4, when the upload flow is reworked (D5).
 - [ ] **Nothing returns `SaveOutcome.queued` yet.** "Done · will sync" is built and tested, but the only durable queue is Home's Mark done, which isn't a `SaveButton`. Wire it in P5 (D9 extends the queue).
 - [ ] **Emergency deep links on a cold start.** `LaunchGate` skips the arch only when `defaultRouteName` or the router's initial path is `/emergency/**`. A link go_router resolves later would still play A2 over Emergency (R6). Check with a real notification or URL in P11.
 - [ ] **Small things:** in a narrow pill, "Done · will sync" and "Saved" scale down to fit (not ideal in 36 pt sheet headers; consider a wider min width). The in-button arch holds still after it builds; it doesn't float like A3. Check the launch → A1/A2 hand-off on a device and the app-switcher arch, including Face ID prompts.

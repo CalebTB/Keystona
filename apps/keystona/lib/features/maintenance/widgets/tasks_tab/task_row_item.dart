@@ -26,6 +26,9 @@ class TaskRowItem extends StatelessWidget {
     this.chip,
     this.late = false,
     this.done = false,
+    this.checkScale = 1,
+    this.snoozed = false,
+    this.trailing,
   });
 
   final String name;
@@ -41,6 +44,15 @@ class TaskRowItem extends StatelessWidget {
   final bool late;
   final bool done;
 
+  /// Pop scale of the check circle while the row checks off (C1).
+  final double checkScale;
+
+  /// The row was just snoozed: its date shows in amber (C7).
+  final bool snoozed;
+
+  /// Replaces the chip and date (the offline waiting dots / lime check).
+  final Widget? trailing;
+
   final String checkLabel;
   final VoidCallback onToggle;
   final VoidCallback onTap;
@@ -54,6 +66,7 @@ class TaskRowItem extends StatelessWidget {
     // meta line and only the date stays at the edge.
     final chipBelow = showChip && a.textScale >= AuroraTasksA.stackTextScale;
     final hasTrailing = (showChip && !chipBelow) || date != null;
+    final extra = trailing;
     return ConstrainedBox(
       constraints: BoxConstraints(
         minHeight: a.minControl(AuroraTasksA.rowMinHeight),
@@ -66,6 +79,7 @@ class TaskRowItem extends StatelessWidget {
             semanticLabel: checkLabel,
             done: done,
             overdue: late,
+            scale: checkScale,
           ),
           SizedBox(width: a.of(AuroraSpacing.space2)),
           Expanded(
@@ -113,12 +127,16 @@ class TaskRowItem extends StatelessWidget {
                         ],
                       ),
                     ),
-                    if (hasTrailing) ...[
+                    if (extra != null) ...[
+                      SizedBox(width: a.of(AuroraTasksA.rowGap)),
+                      extra,
+                    ] else if (hasTrailing) ...[
                       SizedBox(width: a.of(AuroraTasksA.rowGap)),
                       _Trailing(
                         chip: showChip && !chipBelow ? chip : null,
                         late: late,
                         date: date,
+                        snoozed: snoozed,
                       ),
                     ],
                   ],
@@ -135,11 +153,17 @@ class TaskRowItem extends StatelessWidget {
 /// The chip (when it fits beside the title) and the date at a row's right
 /// edge.
 class _Trailing extends StatelessWidget {
-  const _Trailing({required this.chip, required this.late, required this.date});
+  const _Trailing({
+    required this.chip,
+    required this.late,
+    required this.date,
+    required this.snoozed,
+  });
 
   final String? chip;
   final bool late;
   final String? date;
+  final bool snoozed;
 
   @override
   Widget build(BuildContext context) {
@@ -158,7 +182,9 @@ class _Trailing extends StatelessWidget {
             child: Text(
               date!,
               textAlign: TextAlign.end,
-              style: AuroraType.rowDate,
+              style: snoozed
+                  ? AuroraType.rowDate.copyWith(color: AuroraColors.amber)
+                  : AuroraType.rowDate,
             ),
           ),
       ],

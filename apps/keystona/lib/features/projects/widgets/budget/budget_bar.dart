@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/aurora_colors.dart';
+import '../../../../core/theme/aurora_motion.dart';
 import '../../../../core/theme/aurora_projects_budget.dart';
 import '../../../../core/theme/aurora_radius.dart';
 import '../../../../core/theme/aurora_scale.dart';
@@ -44,10 +45,27 @@ class BudgetBar extends StatelessWidget {
           borderRadius: AuroraRadius.full,
           child: Align(
             alignment: Alignment.centerLeft,
-            child: FractionallySizedBox(
-              widthFactor: fraction.clamp(0, AuroraBudgetSizes.barFull),
-              heightFactor: 1,
-              child: ColoredBox(color: BudgetPalette.fill(tone)),
+            // C2: a new expense grows the bar and may turn it over budget;
+            // the first build draws the end state (no begin value to play).
+            child: TweenAnimationBuilder<double>(
+              tween: Tween<double>(
+                end: fraction.clamp(0, AuroraBudgetSizes.barFull).toDouble(),
+              ),
+              duration: AuroraMotion.of(
+                context,
+              ).jump(AuroraMotionProjects.budgetGrow),
+              curve: AuroraMotion.out,
+              builder: (_, width, _) => FractionallySizedBox(
+                widthFactor: width,
+                heightFactor: 1,
+                child: TweenAnimationBuilder<Color?>(
+                  tween: ColorTween(end: BudgetPalette.fill(tone)),
+                  duration: AuroraMotion.of(
+                    context,
+                  ).duration(AuroraMotionProjects.budgetGrow),
+                  builder: (_, color, _) => ColoredBox(color: color!),
+                ),
+              ),
             ),
           ),
         ),

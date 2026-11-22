@@ -41,7 +41,7 @@ class OverdueLead extends StatelessWidget {
   Widget build(BuildContext context) {
     final a = context.aurora;
     final description = task.description;
-    final dim = 1 - progress.dim * (1 - AuroraHomeTabCOpacity.completedDim);
+    final dim = 1 - progress.strike * (1 - AuroraHomeTabCOpacity.completedDim);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -72,7 +72,7 @@ class OverdueLead extends StatelessWidget {
                   Text(
                     task.name,
                     style: AuroraHomeTabCType.leadTitle.copyWith(
-                      decoration: progress.dim > 0
+                      decoration: progress.strike > 0
                           ? TextDecoration.lineThrough
                           : null,
                     ),

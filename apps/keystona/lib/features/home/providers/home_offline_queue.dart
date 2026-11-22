@@ -1,7 +1,10 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' show PostgrestException;
 
+import '../../../core/theme/aurora_motion.dart';
 import '../services/home_format.dart';
 
 /// A "Mark done" tapped while offline, waiting to sync.
@@ -35,7 +38,48 @@ class QueuedCompletion {
       taskId == id && HomeFormat.daysBetween(completedOn, day) == 0;
 }
 
-/// Offline "Mark done" queue (D5): a small JSON list in SharedPreferences,
+/// Thrown (or any `PostgrestException`) when the server answered no to a
+/// queued change: it is dropped from the queue, not retried.
+class QueueRejection implements Exception {
+  const QueueRejection([this.reason]);
+
+  final String? reason;
+
+  @override
+  String toString() => 'QueueRejection($reason)';
+}
+
+enum QueueEventKind {
+  /// Added to the queue.
+  enqueued,
+
+  /// Taken out without a send (Undo) or after an ack.
+  removed,
+
+  /// A drain starts; [QueueEvent.count] is how many entries it will send.
+  drainStart,
+
+  /// The server acknowledged this entry (lime).
+  acked,
+
+  /// The server rejected this entry; it is dropped.
+  rejected,
+
+  /// A drain is over; [QueueEvent.count] is how many were acknowledged.
+  drainEnd,
+}
+
+/// A change to a user's queue, for the rows and the banner (D9).
+class QueueEvent {
+  const QueueEvent(this.kind, this.userId, {this.taskId, this.count = 0});
+
+  final QueueEventKind kind;
+  final String userId;
+  final String? taskId;
+  final int count;
+}
+
+/// Offline "Mark done" queue (D5, D9): a small JSON list in SharedPreferences,
 /// one list per signed-in user, idempotent on task id plus completion day.
 /// Nothing else is queued; other writes are blocked while offline.
 class HomeOfflineQueue {
@@ -43,6 +87,20 @@ class HomeOfflineQueue {
 
   final SharedPreferences _prefs;
   final String userId;
+
+  static final StreamController<QueueEvent> _events =
+      StreamController<QueueEvent>.broadcast();
+
+  /// Every change to any queue; filter on [QueueEvent.userId].
+  static Stream<QueueEvent> get events => _events.stream;
+
+  static final Set<String> _draining = <String>{};
+
+  void _emit(QueueEventKind kind, {String? taskId, int count = 0}) {
+    if (_events.hasListener) {
+      _events.add(QueueEvent(kind, userId, taskId: taskId, count: count));
+    }
+  }
 
   static String keyFor(String userId) => 'home_offline_queue_$userId';
 
@@ -84,6 +142,7 @@ class HomeOfflineQueue {
         queuedAt: now ?? DateTime.now(),
       ),
     ]);
+    _emit(QueueEventKind.enqueued, taskId: taskId);
     return true;
   }
 
@@ -93,21 +152,45 @@ class HomeOfflineQueue {
       for (final q in all())
         if (!q.sameAs(taskId, day)) q,
     ]);
+    _emit(QueueEventKind.removed, taskId: taskId);
   }
 
-  /// Sends every entry with [send], oldest first. An entry leaves the queue
-  /// only after its send succeeded; a failure keeps it (and the rest still
-  /// run). Returns how many synced.
-  Future<int> replay(Future<void> Function(QueuedCompletion) send) async {
+  /// Sends every entry with [send], oldest first, [gap] apart while someone
+  /// listens to [events] (the rows animate). An entry leaves the queue only
+  /// after its send succeeded; a rejection ([QueueRejection] or a
+  /// `PostgrestException`) drops it; any other failure keeps it (the rest
+  /// still run). Returns how many synced. A second call while one is running
+  /// for this user returns 0.
+  Future<int> replay(
+    Future<void> Function(QueuedCompletion) send, {
+    Duration gap = AuroraMotionOffline.drainGap,
+  }) async {
+    if (!_draining.add(userId)) return 0;
     var synced = 0;
-    for (final q in all()) {
-      try {
-        await send(q);
-        await remove(q.taskId, q.completedOn);
-        synced++;
-      } catch (_) {
-        // Stays queued; the next reconnect retries it.
+    try {
+      final entries = all();
+      if (entries.isEmpty) return 0;
+      _emit(QueueEventKind.drainStart, count: entries.length);
+      var first = true;
+      for (final q in entries) {
+        if (!first && _events.hasListener) await Future<void>.delayed(gap);
+        first = false;
+        try {
+          await send(q);
+          synced++;
+          _emit(QueueEventKind.acked, taskId: q.taskId);
+          await remove(q.taskId, q.completedOn);
+        } catch (e) {
+          if (e is QueueRejection || e is PostgrestException) {
+            await remove(q.taskId, q.completedOn);
+            _emit(QueueEventKind.rejected, taskId: q.taskId);
+          }
+          // Anything else stays queued; the next reconnect retries it.
+        }
       }
+    } finally {
+      _draining.remove(userId);
+      _emit(QueueEventKind.drainEnd, count: synced);
     }
     return synced;
   }

@@ -38,8 +38,8 @@ class OverdueCard extends StatefulWidget {
   final List<HomeTask> tasks;
   final DateTime today;
 
-  /// Writes the completion (and shows Undo). Called after the check, dim
-  /// and collapse stages have played.
+  /// Writes the completion (and shows Undo). Called when the C1 pip leaves,
+  /// 320 ms after the check; the row folds once it returns.
   final Future<void> Function(HomeTask task) onMarkDone;
   final ValueChanged<HomeTask> onSnooze;
   final ValueChanged<HomeTask> onOpen;
@@ -55,30 +55,60 @@ class OverdueCard extends StatefulWidget {
 }
 
 class _OverdueCardState extends State<OverdueCard> {
-  /// Ids whose completion is playing or being written.
+  /// Ids whose C1 check-off is playing or being written.
   final Set<String> _completing = {};
+
+  /// Ids whose write is still in flight (the fold waits for it).
+  final Set<String> _writing = {};
+
+  /// The task being checked off. The write drops it from [OverdueCard.tasks]
+  /// before the fold has played, so the card keeps drawing it until then.
+  HomeTask? _ghost;
 
   void _start(HomeTask task) {
     if (_completing.contains(task.id)) return;
-    setState(() => _completing.add(task.id));
+    setState(() {
+      _completing.add(task.id);
+      _ghost = task;
+    });
   }
 
-  Future<void> _finish(HomeTask task) async {
+  /// The pip has left: write now. The score rolls when the server's number
+  /// arrives; if the write fails the task is back in the list and the row
+  /// returns (S1).
+  Future<void> _write(HomeTask task) async {
+    setState(() => _writing.add(task.id));
     try {
       await widget.onMarkDone(task);
+      // The list the screen watches updates a frame after the write.
+      await WidgetsBinding.instance.endOfFrame;
     } finally {
-      if (mounted) setState(() => _completing.remove(task.id));
+      if (mounted) {
+        final stillOpen = widget.tasks.any((t) => t.id == task.id);
+        setState(() {
+          _writing.remove(task.id);
+          if (stillOpen) _clear(task.id);
+        });
+      }
     }
+  }
+
+  void _clear(String id) {
+    _completing.remove(id);
+    if (_ghost?.id == id) _ghost = null;
   }
 
   @override
   Widget build(BuildContext context) {
     final a = context.aurora;
     final tasks = widget.tasks;
-    if (tasks.isEmpty) return const SizedBox.shrink();
-    final lead = tasks.first;
-    final rows = tasks.skip(1).take(OverdueCard.maxRows).toList();
-    final more = tasks.length - 1 - rows.length;
+    final ghost = _ghost;
+    final showGhost = ghost != null && !tasks.any((t) => t.id == ghost.id);
+    if (tasks.isEmpty && !showGhost) return const SizedBox.shrink();
+    final lead = showGhost ? ghost : tasks.first;
+    final rest = showGhost ? tasks : tasks.skip(1).toList();
+    final rows = rest.take(OverdueCard.maxRows).toList();
+    final more = rest.length - rows.length;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -101,7 +131,10 @@ class _OverdueCardState extends State<OverdueCard> {
                 CompletionCollapse(
                   key: ValueKey(lead.id),
                   completing: _completing.contains(lead.id),
-                  onCompleted: () => _finish(lead),
+                  flyPip: true,
+                  holdFold: _writing.contains(lead.id),
+                  onLaunch: () => _write(lead),
+                  onCompleted: () => setState(() => _clear(lead.id)),
                   builder: (context, progress) => OverdueLead(
                     task: lead,
                     today: widget.today,

@@ -32,26 +32,35 @@ void main() {
   });
 
   group('content', () {
-    testWidgets('prices, SAVE %, per-month and the timeline come from the offer', (
-      t,
-    ) async {
-      await pumpScoped(t, const PremiumScreen(), overrides: subscriptionOverrides());
-      expect(find.text('Keep the whole record.'), findsOneWidget);
-      expect(find.text(r'$79.99'), findsOneWidget);
-      expect(find.text(r'$9.99'), findsOneWidget);
-      expect(find.text('SAVE 33%'), findsOneWidget);
-      expect(find.text(r'$6.67 A MONTH · BILLED ONCE'), findsOneWidget);
-      expect(find.text('CANCEL ANY TIME'), findsOneWidget);
-      expect(find.text('TODAY'), findsOneWidget);
-      expect(find.text('DAY 27'), findsOneWidget);
-      expect(find.text(r'$79.99 for the year'), findsOneWidget);
-      expect(find.text('Start my free month'), findsOneWidget);
-    });
+    testWidgets(
+      'prices, SAVE %, per-month and the timeline come from the offer',
+      (t) async {
+        await pumpScoped(
+          t,
+          const PremiumScreen(),
+          overrides: subscriptionOverrides(),
+        );
+        expect(find.text('Keep the whole record.'), findsOneWidget);
+        expect(find.text(r'$79.99'), findsOneWidget);
+        expect(find.text(r'$9.99'), findsOneWidget);
+        expect(find.text('SAVE 33%'), findsOneWidget);
+        expect(find.text(r'$6.67 A MONTH · BILLED ONCE'), findsOneWidget);
+        expect(find.text('CANCEL ANY TIME'), findsOneWidget);
+        expect(find.text('TODAY'), findsOneWidget);
+        expect(find.text('DAY 27'), findsOneWidget);
+        expect(find.text(r'$79.99 for the year'), findsOneWidget);
+        expect(find.text('Start my free month'), findsOneWidget);
+      },
+    );
 
     testWidgets('choosing monthly changes the charge line and the fine print', (
       t,
     ) async {
-      await pumpScoped(t, const PremiumScreen(), overrides: subscriptionOverrides());
+      await pumpScoped(
+        t,
+        const PremiumScreen(),
+        overrides: subscriptionOverrides(),
+      );
       await t.ensureVisible(find.text('Monthly'));
       await t.pumpAndSettle();
       await t.tap(find.text('Monthly'));
@@ -77,7 +86,9 @@ void main() {
       expect(find.textContaining('Free for 30 days'), findsNothing);
     });
 
-    testWidgets('no store keys: a calm message, no prices, no crash', (t) async {
+    testWidgets('no store keys: a calm message, no prices, no crash', (
+      t,
+    ) async {
       final repo = FakeSubscriptionRepository(
         offerValue: PaywallOffer.unavailable,
       );
@@ -120,7 +131,11 @@ void main() {
 
   group('positions', () {
     testWidgets('close at the top left, Restore at the top right', (t) async {
-      await pumpScoped(t, const PremiumScreen(), overrides: subscriptionOverrides());
+      await pumpScoped(
+        t,
+        const PremiumScreen(),
+        overrides: subscriptionOverrides(),
+      );
       final close = t.getTopLeft(find.byIcon(Icons.close_rounded));
       final restore = t.getTopRight(find.text('Restore'));
       expect(close.dx, lessThan(_viewport.size.width * 0.15));
@@ -128,23 +143,32 @@ void main() {
       expect((close.dy - restore.dy).abs(), lessThan(24));
     });
 
-    testWidgets('the call to action is full width, the price sits at the right', (
-      t,
-    ) async {
-      await pumpScoped(t, const PremiumScreen(), overrides: subscriptionOverrides());
-      final cta = find.widgetWithText(PrimaryButton, 'Start my free month');
-      await t.ensureVisible(cta);
-      await t.pumpAndSettle();
-      expect(t.getSize(cta).width, greaterThan(_viewport.size.width * 0.8));
-      expect(t.getTopRight(find.text(r'$79.99')).dx,
-          greaterThan(_viewport.size.width * 0.85));
-      expect(t.getTopLeft(find.text('Yearly')).dx,
-          lessThan(_viewport.size.width * 0.3));
-    });
+    testWidgets(
+      'the call to action is full width, the price sits at the right',
+      (t) async {
+        await pumpScoped(
+          t,
+          const PremiumScreen(),
+          overrides: subscriptionOverrides(),
+        );
+        final cta = find.widgetWithText(PrimaryButton, 'Start my free month');
+        await t.ensureVisible(cta);
+        await t.pumpAndSettle();
+        expect(t.getSize(cta).width, greaterThan(_viewport.size.width * 0.8));
+        expect(
+          t.getTopRight(find.text(r'$79.99')).dx,
+          greaterThan(_viewport.size.width * 0.85),
+        );
+        expect(
+          t.getTopLeft(find.text('Yearly')).dx,
+          lessThan(_viewport.size.width * 0.3),
+        );
+      },
+    );
   });
 
   group('purchase and restore', () {
-    testWidgets('buy: purchases the chosen plan, then closes the paywall', (
+    testWidgets('buy: purchases the chosen plan, then shows Premium is on', (
       t,
     ) async {
       final repo = FakeSubscriptionRepository();
@@ -164,7 +188,11 @@ void main() {
       await t.pumpAndSettle();
       expect(repo.purchases, [PlanChoice.monthly]);
       expect(repo.syncCalls, 1);
-      expect(find.text('settings route'), findsOneWidget);
+      // The server-confirmed state flipped: the unlock screen replaces the
+      // paywall (D12) instead of closing it.
+      expect(find.text('PREMIUM IS ON'), findsOneWidget);
+      expect(find.text('Keep the whole record.'), findsNothing);
+      expect(find.text('settings route'), findsNothing);
     });
 
     testWidgets('cancelling the store sheet shows nothing and stays put', (
@@ -205,25 +233,49 @@ void main() {
       expect(find.text('Keep the whole record.'), findsOneWidget);
     });
 
-    testWidgets('Restore: success closes, nothing found says so', (t) async {
-      final repo = FakeSubscriptionRepository()..restoreResult = false;
+    testWidgets(
+      'Restore: success waits for the server, nothing found says so',
+      (t) async {
+        final repo = FakeSubscriptionRepository()..restoreResult = false;
+        await pumpRouted(
+          t,
+          const PremiumScreen(),
+          overrides: subscriptionOverrides(subscription: repo),
+        );
+        await t.tap(find.text('Restore'));
+        await t.pumpAndSettle();
+        expect(find.text('No purchases to restore'), findsOneWidget);
+        expect(repo.restoreCalls, 1);
+
+        repo.restoreResult = true;
+        await t.pump(const Duration(seconds: 10));
+        await t.tap(find.text('Restore'));
+        await t.pumpAndSettle();
+        expect(repo.restoreCalls, 2);
+        expect(repo.syncCalls, 1);
+        // The store answered but the server state is still free: no unlock yet.
+        expect(find.text('PREMIUM IS ON'), findsNothing);
+        expect(find.text('Keep the whole record.'), findsOneWidget);
+        repo.emit(SettingsFixtures.storeTrialDay4);
+        await t.pumpAndSettle();
+        expect(find.text('PREMIUM IS ON'), findsOneWidget);
+      },
+    );
+
+    testWidgets('opening an account that is already Premium plays nothing', (
+      t,
+    ) async {
       await pumpRouted(
         t,
         const PremiumScreen(),
-        overrides: subscriptionOverrides(subscription: repo),
+        overrides: subscriptionOverrides(
+          subscription: FakeSubscriptionRepository(
+            state: SettingsFixtures.storeTrialDay4,
+          ),
+        ),
       );
-      await t.tap(find.text('Restore'));
-      await t.pumpAndSettle();
-      expect(find.text('No purchases to restore'), findsOneWidget);
-      expect(repo.restoreCalls, 1);
-
-      repo.restoreResult = true;
-      await t.pump(const Duration(seconds: 10));
-      await t.tap(find.text('Restore'));
-      await t.pumpAndSettle();
-      expect(repo.restoreCalls, 2);
-      expect(repo.syncCalls, 1);
-      expect(find.text('settings route'), findsOneWidget);
+      expect(find.text('PREMIUM IS ON'), findsNothing);
+      expect(find.text('You have Premium'), findsOneWidget);
     });
 
     testWidgets('the close button leaves the paywall', (t) async {

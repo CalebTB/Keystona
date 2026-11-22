@@ -2,10 +2,12 @@ import 'dart:ui';
 
 import 'package:flutter/material.dart';
 
+import '../../../../../core/motion/haptics.dart';
+import '../../../../../core/motion/motion_flags.dart';
 import '../../../../../core/theme/aurora_colors.dart';
+import '../../../../../core/theme/aurora_motion.dart';
 import '../../../../../core/theme/aurora_scale.dart';
 import '../../../../../core/theme/aurora_shadows.dart';
-import '../../../../../core/theme/aurora_motion.dart';
 import '../../../../../core/theme/aurora_sizes.dart';
 import '../../../../../core/theme/aurora_spacing.dart';
 import '../../../../../core/theme/aurora_tasks_a.dart';
@@ -31,8 +33,45 @@ class TaskMenuOverlay extends StatefulWidget {
   State<TaskMenuOverlay> createState() => _TaskMenuOverlayState();
 }
 
-class _TaskMenuOverlayState extends State<TaskMenuOverlay> {
+class _TaskMenuOverlayState extends State<TaskMenuOverlay>
+    with SingleTickerProviderStateMixin {
   bool _frequencyOpen = false;
+
+  /// D2 entrance (board MxContextMenu): the row squeezes then lifts to 103%
+  /// with its shadow, the rest blurs, the menu grows from the row.
+  late final AnimationController _in = AnimationController(
+    vsync: this,
+    duration: AuroraMotionTasks.lift + AuroraMotionTasks.menuGrow,
+  );
+  bool _started = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_started) return;
+    _started = true;
+    AuroraHaptics.light(context);
+    if (AuroraMotion.of(context).animates()) {
+      _in.forward();
+    } else {
+      _in.value = 1;
+    }
+  }
+
+  @override
+  void dispose() {
+    _in.dispose();
+    super.dispose();
+  }
+
+  double _span(Duration from, Duration length, Curve curve) {
+    final total = _in.duration!.inMilliseconds;
+    return Interval(
+      from.inMilliseconds / total,
+      (from + length).inMilliseconds / total,
+      curve: curve,
+    ).transform(_in.value);
+  }
 
   void _choose(TaskMenuChoice choice) => Navigator.of(context).pop(choice);
 
@@ -45,7 +84,7 @@ class _TaskMenuOverlayState extends State<TaskMenuOverlay> {
       next == null ? null : TasksCopy.comesBack(next, widget.today),
     );
 
-    final menu = DecoratedBox(
+    final menuBox = DecoratedBox(
       decoration: const BoxDecoration(
         color: AuroraColors.paper,
         borderRadius: BorderRadius.all(
@@ -79,7 +118,9 @@ class _TaskMenuOverlayState extends State<TaskMenuOverlay> {
                 onTap: () => setState(() => _frequencyOpen = !_frequencyOpen),
                 trailing: AnimatedRotation(
                   turns: _frequencyOpen ? 0.5 : 0,
-                  duration: AuroraMotion.of(context).jump(AuroraMotion.standard),
+                  duration: AuroraMotion.of(
+                    context,
+                  ).jump(AuroraMotion.standard),
                   curve: AuroraMotion.out,
                   child: Icon(
                     Icons.expand_more,
@@ -125,20 +166,92 @@ class _TaskMenuOverlayState extends State<TaskMenuOverlay> {
       ),
     );
 
+    final menu = AnimatedBuilder(
+      animation: _in,
+      child: menuBox,
+      builder: (context, child) {
+        final grow = _span(
+          Duration.zero,
+          AuroraMotionTasks.menuGrow,
+          AuroraMotion.overshoot,
+        );
+        final fade = _span(
+          Duration.zero,
+          AuroraMotionTasks.menuGrow ~/ 2,
+          AuroraMotion.out,
+        );
+        return Opacity(
+          opacity: fade,
+          child: Transform.scale(
+            alignment: Alignment.topCenter,
+            scale:
+                AuroraMotionTasks.menuStartScale +
+                (1 - AuroraMotionTasks.menuStartScale) * grow,
+            child: child,
+          ),
+        );
+      },
+    );
+    final preview = AnimatedBuilder(
+      animation: _in,
+      child: IgnorePointer(
+        child: TaskMenuPreview(task: task, today: widget.today),
+      ),
+      builder: (context, child) {
+        final lift = _span(
+          Duration.zero,
+          AuroraMotionTasks.lift,
+          AuroraMotion.overshoot,
+        );
+        final scale =
+            AuroraMotionTasks.squeezeScale +
+            (AuroraMotionTasks.liftScale - AuroraMotionTasks.squeezeScale) *
+                lift;
+        return Transform.scale(
+          scale: scale / AuroraTasksA.liftScale,
+          child: child,
+        );
+      },
+    );
+    final blurOn = AuroraMotion.of(context).groupEnabled(MotionGroup.blur);
+
+    Widget behind(Widget child) => AnimatedBuilder(
+      animation: _in,
+      child: child,
+      builder: (context, child) {
+        final t = _span(
+          Duration.zero,
+          AuroraMotionTasks.blurIn,
+          AuroraMotion.out,
+        );
+        if (!blurOn) {
+          // One dim scrim instead of the blur.
+          return ColoredBox(
+            color: AuroraColors.ink.withValues(
+              alpha: AuroraMotionTasks.scrimOpacity * t,
+            ),
+            child: child,
+          );
+        }
+        return BackdropFilter(
+          filter: ImageFilter.blur(
+            sigmaX: AuroraTasksA.blurSigma * t,
+            sigmaY: AuroraTasksA.blurSigma * t,
+          ),
+          child: ColoredBox(color: AuroraTasksA.menuScrim, child: child),
+        );
+      },
+    );
+
     return Semantics(
       scopesRoute: true,
       explicitChildNodes: true,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: () => Navigator.of(context).pop(),
-        child: BackdropFilter(
-          filter: ImageFilter.blur(
-            sigmaX: AuroraTasksA.blurSigma,
-            sigmaY: AuroraTasksA.blurSigma,
-          ),
-          child: ColoredBox(
-            color: AuroraTasksA.menuScrim,
-            child: SafeArea(
+        child: behind(
+          Builder(
+            builder: (context) => SafeArea(
               child: LayoutBuilder(
                 builder: (context, constraints) => SingleChildScrollView(
                   child: ConstrainedBox(
@@ -159,12 +272,7 @@ class _TaskMenuOverlayState extends State<TaskMenuOverlay> {
                             mainAxisSize: MainAxisSize.min,
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
-                              IgnorePointer(
-                                child: TaskMenuPreview(
-                                  task: task,
-                                  today: widget.today,
-                                ),
-                              ),
+                              preview,
                               SizedBox(height: a.of(AuroraSpacing.space9)),
                               menu,
                               SizedBox(height: a.of(AuroraSpacing.space9)),

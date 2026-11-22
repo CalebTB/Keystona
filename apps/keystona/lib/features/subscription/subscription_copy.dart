@@ -100,6 +100,11 @@ abstract final class SubscriptionCopy {
   static const String alreadyPremiumBody =
       'Every limit is lifted. Your plan and billing details are on your plan page.';
   static const String alreadyPremiumCta = 'See your plan';
+  static const String premiumOn = 'PREMIUM IS ON';
+  static const String premiumOnTitle = 'Thanks — you’re all set.';
+  static const String premiumRenews = 'Renews';
+  static const String premiumEnds = 'Ends';
+  static const String premiumManage = 'Manage';
   static const String welcome = 'Welcome to Premium';
   static const String restored = 'Premium restored';
   static const String nothingToRestore = 'No purchases to restore';

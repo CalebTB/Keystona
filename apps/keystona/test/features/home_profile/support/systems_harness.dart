@@ -82,7 +82,10 @@ List<Override> homeOverrides({
   itemServiceLogRepositoryProvider.overrideWithValue(
     log ?? FakeItemServiceLogRepository(),
   ),
-  ...tasksOverrides(tasks ?? FakeMaintenanceTasksRepository(const [])),
+  ...tasksOverrides(
+    tasks ?? FakeMaintenanceTasksRepository(const []),
+    overrideOnline: false,
+  ),
 ];
 
 /// Where a route was pushed, with its `extra`.

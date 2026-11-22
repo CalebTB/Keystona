@@ -1,22 +1,19 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:photo_view/photo_view.dart';
 
 import '../../../../core/theme/aurora_colors.dart';
 import '../../providers/document_repositories_provider.dart';
 import 'document_viewer_message.dart';
+import 'zoomable_page.dart';
 import '../../../../core/theme/aurora_arch.dart';
 import '../../../../core/widgets/aurora/aurora_loader.dart';
 
-/// Pinch-to-zoom image from the private bucket, on the ink media ground.
+/// Pinch and double-tap zoomable image (D4) from the private bucket, on the ink media ground.
 class DocumentImageView extends ConsumerStatefulWidget {
   const DocumentImageView({super.key, required this.filePath});
 
   final String filePath;
-
-  /// How far past "fills the screen" the image can be zoomed.
-  static const double maxZoom = 4;
 
   @override
   ConsumerState<DocumentImageView> createState() => _DocumentImageViewState();
@@ -37,9 +34,7 @@ class _DocumentImageViewState extends ConsumerState<DocumentImageView> {
       future: _url,
       builder: (context, snapshot) {
         if (snapshot.connectionState != ConnectionState.done) {
-          return const Center(
-            child: AuroraLoader(tone: ArchTone.ink),
-          );
+          return const Center(child: AuroraLoader(tone: ArchTone.ink));
         }
         final url = snapshot.data;
         if (snapshot.hasError || url == null) {
@@ -48,14 +43,19 @@ class _DocumentImageViewState extends ConsumerState<DocumentImageView> {
             text: 'Preview unavailable',
           );
         }
-        return PhotoView(
-          imageProvider: CachedNetworkImageProvider(
-            url,
-            cacheKey: widget.filePath,
+        return ColoredBox(
+          color: AuroraColors.ink,
+          child: ZoomablePage(
+            child: SizedBox.expand(
+              child: Image(
+                image: CachedNetworkImageProvider(
+                  url,
+                  cacheKey: widget.filePath,
+                ),
+                fit: BoxFit.contain,
+              ),
+            ),
           ),
-          minScale: PhotoViewComputedScale.contained,
-          maxScale: PhotoViewComputedScale.covered * DocumentImageView.maxZoom,
-          backgroundDecoration: const BoxDecoration(color: AuroraColors.ink),
         );
       },
     );

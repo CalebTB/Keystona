@@ -12,6 +12,7 @@ import 'package:keystona/features/maintenance/models/task_progress.dart';
 import 'package:keystona/features/maintenance/providers/maintenance_repository_provider.dart';
 import 'package:keystona/features/maintenance/providers/tasks_today_provider.dart';
 import 'package:keystona/features/maintenance/repositories/maintenance_tasks_repository.dart';
+import 'package:keystona/services/providers/service_providers.dart';
 
 import '../../../support/responsive_harness.dart';
 
@@ -193,9 +194,15 @@ class FakeMaintenanceTasksRepository implements MaintenanceTasksRepository {
 List<Override> tasksOverrides(
   FakeMaintenanceTasksRepository repository, {
   DateTime? today,
+  Stream<bool>? online,
+  // Harnesses that already override isOnlineProvider pass false.
+  bool overrideOnline = true,
 }) => [
   maintenanceTasksRepositoryProvider.overrideWithValue(repository),
   tasksTodayProvider.overrideWithValue(today ?? kToday),
+  // Online unless a test says otherwise (offline check-offs are queued).
+  if (overrideOnline)
+    isOnlineProvider.overrideWith((ref) => online ?? Stream<bool>.value(true)),
 ];
 
 /// Routes the screen under test at `/` and records where it navigates.
@@ -254,6 +261,10 @@ void phoneSurface(WidgetTester tester) {
 Future<void> settle(WidgetTester tester) async {
   await tester.pump();
   await tester.pump(const Duration(seconds: 1));
+  // The C1 check-off chains strike -> fold -> sheet; each needs a frame.
+  for (var i = 0; i < 3; i++) {
+    await tester.pump(const Duration(milliseconds: 400));
+  }
 }
 
 Future<void> tapAndSettle(WidgetTester tester, Finder finder) async {

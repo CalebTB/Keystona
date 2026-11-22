@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/theme/aurora_colors.dart';
 import '../../../../core/theme/aurora_docs_b.dart';
+import '../../../../core/theme/aurora_motion.dart';
 import '../../../../core/theme/aurora_radius.dart';
 import '../../../../core/theme/aurora_scale.dart';
 import '../../../../core/theme/aurora_sizes.dart';
@@ -21,6 +22,7 @@ class UploadFileCard extends StatelessWidget {
     required this.sizeBytes,
     required this.onRemove,
     this.preview,
+    this.uploadProgress,
   });
 
   final String label;
@@ -29,6 +31,10 @@ class UploadFileCard extends StatelessWidget {
 
   /// First page image; null shows a file glyph (a picked PDF).
   final File? preview;
+
+  /// D5: while uploading, 0.0 to 1.0 of the real bytes sent fills the
+  /// thumbnail with lime from the bottom. Null when not uploading.
+  final double? uploadProgress;
 
   /// Null while saving, when the file can no longer be changed.
   final VoidCallback? onRemove;
@@ -47,7 +53,7 @@ class UploadFileCard extends StatelessWidget {
       ),
       child: Row(
         children: [
-          _Thumbnail(preview: preview),
+          _Thumbnail(preview: preview, progress: uploadProgress),
           SizedBox(width: a.of(AuroraSpacing.space6)),
           Expanded(
             child: Column(
@@ -88,9 +94,10 @@ class UploadFileCard extends StatelessWidget {
 }
 
 class _Thumbnail extends StatelessWidget {
-  const _Thumbnail({required this.preview});
+  const _Thumbnail({required this.preview, required this.progress});
 
   final File? preview;
+  final double? progress;
 
   @override
   Widget build(BuildContext context) {
@@ -115,9 +122,13 @@ class _Thumbnail extends StatelessWidget {
           width: AuroraBorders.regular,
         ),
       ),
-      child: preview == null
-          ? glyph
-          : Image.file(
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          if (preview == null)
+            Center(child: glyph)
+          else
+            Image.file(
               preview!,
               fit: BoxFit.cover,
               width: double.infinity,
@@ -128,6 +139,22 @@ class _Thumbnail extends StatelessWidget {
                       .round(),
               errorBuilder: (_, _, _) => glyph,
             ),
+          if (progress != null)
+            Align(
+              alignment: Alignment.bottomCenter,
+              child: FractionallySizedBox(
+                heightFactor: progress!.clamp(0.0, 1.0),
+                widthFactor: 1,
+                child: ColoredBox(
+                  key: const ValueKey('upload-thumb-fill'),
+                  color: AuroraColors.lime.withValues(
+                    alpha: AuroraMotionUpload.thumbFillOpacity,
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
     );
   }
 }

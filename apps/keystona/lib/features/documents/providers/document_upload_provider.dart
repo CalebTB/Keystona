@@ -8,6 +8,7 @@ import '../models/document_category.dart';
 import '../models/document_ocr.dart';
 import '../models/document_scan.dart';
 import '../models/document_tags.dart';
+import '../../../core/dev/dev_switches.dart';
 import '../models/document_upload_state.dart';
 import '../models/renewal_source.dart';
 import '../../subscription/providers/subscription_provider.dart';
@@ -258,14 +259,15 @@ class DocumentUploadNotifier extends _$DocumentUploadNotifier {
   /// a renewal puts the new file and end date on the existing document. On
   /// failure the form stays as it was, with [DocumentUploadState.failure] set,
   /// so Save can be tried again.
-  Future<void> submit() async {
+  /// Returns true when the document was saved.
+  Future<bool> submit() async {
     final file = state.file;
     final categoryId = state.categoryId;
     if (!state.canSave ||
         state.isSaving ||
         file == null ||
         categoryId == null) {
-      return;
+      return false;
     }
     final renewal = state.renewal;
     final link = state.link;
@@ -282,12 +284,18 @@ class DocumentUploadNotifier extends _$DocumentUploadNotifier {
     final enforceLimit = !ref.read(isPremiumProvider);
     final expirationDate = state.expires ? state.expirationDate : null;
 
+    final devFail = ref
+        .read(devSwitchesProvider.notifier)
+        .consumeFailure(DevFailure.upload);
+
     state = state.copyWith(
       phase: UploadPhase.uploading,
       progress: 0,
       failure: null,
     );
     try {
+      // The debug "force next upload to fail" switch (D10).
+      if (devFail) throw const DevInducedFailure();
       final String savedId;
       if (renewal == null) {
         final saved = await uploads.upload(
@@ -326,7 +334,7 @@ class DocumentUploadNotifier extends _$DocumentUploadNotifier {
         );
         savedId = renewal.id;
       }
-      if (!ref.mounted) return;
+      if (!ref.mounted) return true;
       state = state.copyWith(
         phase: UploadPhase.success,
         progress: 1,
@@ -334,20 +342,29 @@ class DocumentUploadNotifier extends _$DocumentUploadNotifier {
       );
       invalidateDocumentLists(ref.invalidate);
       if (renewal != null) ref.invalidate(documentDetailProvider(renewal.id));
+      return true;
     } on DocumentLimitException {
-      if (!ref.mounted) return;
+      if (!ref.mounted) return false;
       state = state.copyWith(
         phase: UploadPhase.editing,
         failure: UploadFailure.limitReached,
       );
     } catch (_) {
-      if (!ref.mounted) return;
+      if (!ref.mounted) return false;
+      // The progress stays where it stopped: the amber bar shows how far.
       state = state.copyWith(
         phase: UploadPhase.editing,
         failure: UploadFailure.generic,
       );
     }
+    return false;
   }
+
+  /// A failure that came from outside the upload (the debug switch).
+  void markFailed() => state = state.copyWith(
+    phase: UploadPhase.editing,
+    failure: UploadFailure.generic,
+  );
 
   /// Clears a shown failure so it is not reported twice.
   void clearFailure() => state = state.copyWith(failure: null);

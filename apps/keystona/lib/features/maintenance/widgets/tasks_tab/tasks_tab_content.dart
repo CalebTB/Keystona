@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/widgets/aurora/aurora_reveal.dart';
+import '../../../home/widgets/offline/offline_sync_banner.dart';
 import '../../../../core/theme/aurora_colors.dart';
 import '../../../../core/theme/aurora_scale.dart';
 import '../../../../core/theme/aurora_spacing.dart';
@@ -50,6 +51,7 @@ class TasksTabContent extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        const OfflineSyncBanner(),
         AuroraRevealItem(
           index: 0,
           child: TasksHeader(

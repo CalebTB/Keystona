@@ -14,12 +14,16 @@ class TaskCheckButton extends StatelessWidget {
     required this.semanticLabel,
     this.done = false,
     this.overdue = false,
+    this.scale = 1,
   });
 
   final VoidCallback onTap;
   final String semanticLabel;
   final bool done;
   final bool overdue;
+
+  /// Pop scale of the circle while it checks off (C1).
+  final double scale;
 
   @override
   Widget build(BuildContext context) {
@@ -34,22 +38,25 @@ class TaskCheckButton extends StatelessWidget {
       selected: done,
       semanticLabel: semanticLabel,
       enforceTouchTarget: true,
-      child: Container(
-        width: a.of(AuroraTasksA.checkCircle),
-        height: a.of(AuroraTasksA.checkCircle),
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          color: done ? AuroraColors.olive : null,
-          border: Border.all(color: ring, width: AuroraTasksA.checkBorder),
+      child: Transform.scale(
+        scale: scale,
+        child: Container(
+          width: a.of(AuroraTasksA.checkCircle),
+          height: a.of(AuroraTasksA.checkCircle),
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: done ? AuroraColors.olive : null,
+            border: Border.all(color: ring, width: AuroraTasksA.checkBorder),
+          ),
+          child: done
+              ? Icon(
+                  Icons.check,
+                  size: a.of(AuroraTasksA.checkGlyph),
+                  color: AuroraColors.lime,
+                )
+              : null,
         ),
-        child: done
-            ? Icon(
-                Icons.check,
-                size: a.of(AuroraTasksA.checkGlyph),
-                color: AuroraColors.lime,
-              )
-            : null,
       ),
     );
   }

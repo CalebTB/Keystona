@@ -7,7 +7,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:keystona/core/dev/dev_switches.dart';
+import 'package:keystona/core/theme/aurora_colors.dart';
+import 'package:keystona/core/theme/aurora_motion.dart';
 import 'package:keystona/core/widgets/aurora/aurora_button.dart';
+import 'package:keystona/features/documents/widgets/upload/upload_failed_row.dart';
 import 'package:keystona/core/widgets/aurora/aurora_pressable.dart';
 import 'package:keystona/core/widgets/aurora/aurora_toggle_row.dart';
 import 'package:keystona/features/documents/models/document_category.dart';
@@ -378,22 +382,84 @@ void main() {
     expect(repo.last?.name, 'furnace');
   });
 
-  testWidgets('a failed upload keeps the form and Save tries again', (
+  testWidgets('progress fills the file thumbnail with lime from real bytes', (
     tester,
   ) async {
-    final repo = FakeUploadRepository()..error = Exception('offline');
+    final gate = Completer<void>();
+    final repo = FakeUploadRepository()..gate = gate;
+    final c = _pickedContainer(repo: repo);
+    await _pumpFlow(tester, container: c);
+    expect(find.byKey(const ValueKey('upload-thumb-fill')), findsNothing);
+    await tester.tap(_save);
+    await tester.pump();
+    await tester.pump();
+    final fill = find.byKey(const ValueKey('upload-thumb-fill'));
+    expect(fill, findsOneWidget);
+    final thumb = find.ancestor(
+      of: fill,
+      matching: find.byType(FractionallySizedBox),
+    );
+    expect(tester.widget<FractionallySizedBox>(thumb).heightFactor, 0.4);
+    gate.complete();
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('Saved holds before the screen closes', (tester) async {
+    final gate = Completer<void>();
+    final repo = FakeUploadRepository()..gate = gate;
+    final c = _pickedContainer(repo: repo);
+    await _pumpFlow(tester, container: c);
+    await tester.tap(_save);
+    await tester.pump();
+    await tester.pump();
+    gate.complete();
+    await tester.pump();
+    await tester.pump(AuroraMotion.saveHold ~/ 2);
+    expect(find.text('New document.'), findsOneWidget);
+    expect(find.text('detail doc-1'), findsNothing);
+    await tester.pumpAndSettle();
+    expect(find.text('detail doc-1'), findsOneWidget);
+  });
+
+  testWidgets('a failed upload: amber bar, generic reason, Try again lands', (
+    tester,
+  ) async {
+    final repo = FakeUploadRepository()
+      ..error = Exception('storage 500: bucket policy detail');
     final c = _pickedContainer(repo: repo);
     await _pumpFlow(tester, container: c);
     await tester.tap(_save);
     await tester.pumpAndSettle();
-    expect(find.text('Upload failed'), findsOneWidget);
+    expect(find.text(UploadFailedRow.reason), findsOneWidget);
+    expect(find.textContaining('bucket'), findsNothing);
+    expect(find.text('Save for later'), findsNothing);
+    final bar = tester.widget<LinearProgressIndicator>(
+      find.byType(LinearProgressIndicator),
+    );
+    expect(bar.color, AuroraColors.amber);
     expect(find.text('New document.'), findsOneWidget);
     expect(find.text('PDF · 1.4 MB · JUST NOW'), findsOneWidget);
     repo.error = null;
-    await tester.tap(_save);
+    await tester.tap(find.text(UploadFailedRow.retryLabel));
     await tester.pumpAndSettle();
     expect(find.text('detail doc-1'), findsOneWidget);
     expect(repo.calls, 2);
+  });
+
+  testWidgets('the debug switch fails the next upload before it starts', (
+    tester,
+  ) async {
+    final repo = FakeUploadRepository();
+    final c = _pickedContainer(repo: repo);
+    await _pumpFlow(tester, container: c);
+    c.read(devSwitchesProvider.notifier).arm(DevFailure.upload, armed: true);
+    await tester.tap(_save);
+    await tester.pumpAndSettle();
+    expect(find.text(UploadFailedRow.reason), findsOneWidget);
+    expect(repo.calls, 0);
+    await tester.tap(find.text(UploadFailedRow.retryLabel));
+    await tester.pumpAndSettle();
+    expect(find.text('detail doc-1'), findsOneWidget);
   });
 
   testWidgets('the header shows where this document puts the user', (

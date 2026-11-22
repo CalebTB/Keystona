@@ -30,7 +30,7 @@ DocumentOcrService documentOcrService(Ref ref) => RemoteDocumentOcrService(
 /// Stores a new document. Override in tests so nothing reaches Supabase.
 @Riverpod(keepAlive: true)
 DocumentUploadRepository documentUploadRepository(Ref ref) =>
-    const SupabaseDocumentUploadRepository();
+    SupabaseDocumentUploadRepository();
 
 /// The address a user can forward documents to.
 ///

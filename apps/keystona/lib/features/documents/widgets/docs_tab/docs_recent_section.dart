@@ -18,6 +18,7 @@ import '../../docs_copy.dart';
 import '../../models/docs_tab_data.dart';
 import '../../providers/document_removal.dart';
 import '../document_row.dart';
+import '../peek/peekable.dart';
 
 /// "RECENTLY ADDED": the newest documents in one bordered list.
 ///
@@ -32,12 +33,16 @@ class DocsRecentSection extends ConsumerStatefulWidget {
     required this.totalCount,
     required this.onOpen,
     required this.onSeeAll,
+    this.arrivedId,
   });
 
   final List<DocsTabItem> items;
   final int totalCount;
   final ValueChanged<DocsTabItem> onOpen;
   final VoidCallback onSeeAll;
+
+  /// A row that just landed from an upload (C4): it flashes lime.
+  final String? arrivedId;
 
   @override
   ConsumerState<DocsRecentSection> createState() => _DocsRecentSectionState();
@@ -167,7 +172,7 @@ class _DocsRecentSectionState extends ConsumerState<DocsRecentSection> {
             child: AuroraAnimatedRows<DocsTabItem>(
               items: visible,
               keyOf: (item) => item.id,
-              flashKey: _flashId,
+              flashKey: _flashId ?? widget.arrivedId,
               slidOutKeys: _slidOut,
               divider: const Divider(
                 height: AuroraBorders.hairline,
@@ -178,11 +183,15 @@ class _DocsRecentSectionState extends ConsumerState<DocsRecentSection> {
                 key: ValueKey(item.id),
                 confirm: _confirm,
                 onDeleted: () => _onDeleted(item),
-                child: DocumentRow(
-                  name: item.name,
-                  meta: DocsCopy.rowMeta(item.categoryName, item.createdAt),
-                  expirationDate: item.expirationDate,
-                  onTap: () => widget.onOpen(item),
+                child: Peekable(
+                  documentId: item.id,
+                  title: item.name,
+                  child: DocumentRow(
+                    name: item.name,
+                    meta: DocsCopy.rowMeta(item.categoryName, item.createdAt),
+                    expirationDate: item.expirationDate,
+                    onTap: () => widget.onOpen(item),
+                  ),
                 ),
               ),
             ),

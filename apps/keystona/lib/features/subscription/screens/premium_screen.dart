@@ -21,6 +21,7 @@ import '../widgets/premium/premium_close_bar.dart';
 import '../widgets/premium/premium_feature_list.dart';
 import '../widgets/premium/premium_header.dart';
 import '../widgets/premium/premium_purchase_section.dart';
+import '../widgets/premium/premium_unlocked_view.dart';
 
 /// SettingsPremium (6.5): the paywall. A full-screen modal with a close
 /// button at the left and Restore at the right.
@@ -34,6 +35,13 @@ class PremiumScreen extends ConsumerStatefulWidget {
 class _PremiumScreenState extends ConsumerState<PremiumScreen> {
   PlanChoice _plan = PlanChoice.yearly;
   bool _busy = false;
+
+  /// Set when the server-confirmed state flips from free to Premium while
+  /// this screen is open (S10): the unlock plays once and stays up.
+  bool _unlocked = false;
+
+  /// The account was seen as free while this screen was open.
+  bool _sawFree = false;
 
   void _close() {
     if (context.canPop()) {
@@ -67,13 +75,18 @@ class _PremiumScreenState extends ConsumerState<PremiumScreen> {
         return; // The user closed the store sheet: not an error.
       case PaywallResult.purchased:
       case PaywallResult.restored:
+        ref.invalidate(accountSummaryProvider);
+        ref.invalidate(customerInfoStreamProvider);
+        // The store said yes, the server has not necessarily. This screen saw
+        // the account as free, so wait: the unlock plays when the server
+        // state flips (`_onState`), never on this callback.
+        if (_unlocked || _sawFree) return;
+        // Already Premium when the screen opened (a restore): nothing to play.
         final bought = outcome.result == PaywallResult.purchased;
         SnackbarService.showSuccess(
           context,
           bought ? SubscriptionCopy.welcome : SubscriptionCopy.restored,
         );
-        ref.invalidate(accountSummaryProvider);
-        ref.invalidate(customerInfoStreamProvider);
         _close();
       case PaywallResult.nothingToRestore:
         SnackbarService.showInfo(
@@ -96,6 +109,19 @@ class _PremiumScreenState extends ConsumerState<PremiumScreen> {
     }
   }
 
+  void _onState(
+    AsyncValue<SubscriptionState>? before,
+    AsyncValue<SubscriptionState> now,
+  ) {
+    // Only a real flip counts: the previous value must be known and free.
+    // An account that opens already Premium (previous loading) never plays.
+    if (now.value?.isPremium == false) _sawFree = true;
+    final wasFree = before?.value?.isPremium == false;
+    if (wasFree && now.value?.isPremium == true && !_unlocked) {
+      setState(() => _unlocked = true);
+    }
+  }
+
   Future<void> _refresh() async {
     ref.invalidate(paywallOfferProvider);
     await ref.read(paywallOfferProvider.future);
@@ -104,6 +130,8 @@ class _PremiumScreenState extends ConsumerState<PremiumScreen> {
   @override
   Widget build(BuildContext context) {
     final a = context.aurora;
+    ref.listen(subscriptionStateProvider, _onState);
+    final state = ref.watch(subscriptionStateProvider).value;
     return Scaffold(
       backgroundColor: AuroraColors.paper,
       body: Stack(
@@ -125,31 +153,43 @@ class _PremiumScreenState extends ConsumerState<PremiumScreen> {
                           a.of(AuroraSpacing.space8),
                           a.of(AuroraSpacing.space9),
                         ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          spacing: a.of(AuroraSubSizes.paywallGap),
-                          children: [
-                            PremiumCloseBar(
-                              onClose: _close,
-                              onRestore: _busy ? null : _restore,
-                            ),
-                            Padding(
-                              padding: EdgeInsets.only(
-                                top: a.of(AuroraSubSizes.paywallHeaderTop),
+                        child: _unlocked
+                            ? PremiumUnlockedView(
+                                expiresAt: state?.expiresAt,
+                                willRenew: state?.willRenew ?? true,
+                                onManage: () => ref
+                                    .read(subscriptionRepositoryProvider)
+                                    .manage(),
+                                onClose: _close,
+                              )
+                            : Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                spacing: a.of(AuroraSubSizes.paywallGap),
+                                children: [
+                                  PremiumCloseBar(
+                                    onClose: _close,
+                                    onRestore: _busy ? null : _restore,
+                                  ),
+                                  Padding(
+                                    padding: EdgeInsets.only(
+                                      top: a.of(
+                                        AuroraSubSizes.paywallHeaderTop,
+                                      ),
+                                    ),
+                                    child: const PremiumHeader(),
+                                  ),
+                                  const PremiumFeatureList(),
+                                  PremiumPurchaseSection(
+                                    plan: _plan,
+                                    busy: _busy,
+                                    onPlanChanged: (p) =>
+                                        setState(() => _plan = p),
+                                    onBuy: _buy,
+                                    onClose: _close,
+                                    onSeePlan: _seePlan,
+                                  ),
+                                ],
                               ),
-                              child: const PremiumHeader(),
-                            ),
-                            const PremiumFeatureList(),
-                            PremiumPurchaseSection(
-                              plan: _plan,
-                              busy: _busy,
-                              onPlanChanged: (p) => setState(() => _plan = p),
-                              onBuy: _buy,
-                              onClose: _close,
-                              onSeePlan: _seePlan,
-                            ),
-                          ],
-                        ),
                       ),
                     ),
                   ),

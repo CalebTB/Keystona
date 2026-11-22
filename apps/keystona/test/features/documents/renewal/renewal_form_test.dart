@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:keystona/features/documents/widgets/upload/upload_failed_row.dart';
 import 'package:go_router/go_router.dart';
 import 'package:keystona/core/widgets/aurora/aurora_button.dart';
 import 'package:keystona/core/widgets/aurora/aurora_toggle_row.dart';
@@ -53,8 +54,9 @@ TextField _nameField(WidgetTester tester) => tester.widget<TextField>(
   find.byWidgetPredicate((w) => w is TextField && w.maxLines == 1).first,
 );
 
-void _pickFile(ProviderContainer c) =>
-    c.read(documentUploadProvider.notifier).setPickedFile(
+void _pickFile(ProviderContainer c) => c
+    .read(documentUploadProvider.notifier)
+    .setPickedFile(
       file: File('/nonexistent/renewal.pdf'),
       mimeType: 'application/pdf',
       sizeBytes: 10,
@@ -106,7 +108,10 @@ void main() {
       );
       expect(banner.contains(line.topLeft), isTrue);
       expect(banner.contains(line.bottomRight), isTrue);
-      expect(tester.getRect(find.byIcon(Icons.autorenew)).right, lessThan(line.left));
+      expect(
+        tester.getRect(find.byIcon(Icons.autorenew)).right,
+        lessThan(line.left),
+      );
       // The replace-the-file line sits under the renewing line.
       final replaces = tester.getRect(find.text(DocsCopy.renewalReplacesFile));
       expect(replaces.top, greaterThanOrEqualTo(line.bottom - 1));
@@ -166,10 +171,7 @@ void main() {
       expect(state.expirationDate, isNull);
       expect(state.expires, isTrue);
       expect(find.text('MM/DD/YYYY'), findsOneWidget);
-      expect(
-        find.text(DocsCopy.renewalDateHelp.toUpperCase()),
-        findsOneWidget,
-      );
+      expect(find.text(DocsCopy.renewalDateHelp.toUpperCase()), findsOneWidget);
       expect(find.text('Save'), findsOneWidget);
     });
 
@@ -261,15 +263,20 @@ void main() {
       expect(after.notes, kInsurance.notes);
     });
 
-    test('smart scan fills the date but never the carried-over details', () async {
-      final c = renewalContainer();
-      await c.read(documentUploadProvider.notifier).applyScanResult(fullResult());
-      final s = c.read(documentUploadProvider);
-      expect(s.expirationDate, DateTime(2031, 3, 15));
-      expect(s.name, kInsurance.name);
-      expect(s.categoryId, 'c-insurance');
-      expect(s.link?.id, 'sys-1');
-    });
+    test(
+      'smart scan fills the date but never the carried-over details',
+      () async {
+        final c = renewalContainer();
+        await c
+            .read(documentUploadProvider.notifier)
+            .applyScanResult(fullResult());
+        final s = c.read(documentUploadProvider);
+        expect(s.expirationDate, DateTime(2031, 3, 15));
+        expect(s.name, kInsurance.name);
+        expect(s.categoryId, 'c-insurance');
+        expect(s.link?.id, 'sys-1');
+      },
+    );
   });
 
   group('saving', () {
@@ -317,7 +324,9 @@ void main() {
 
     test('a plain add at the free limit is still blocked', () async {
       final uploads = FakeUploadRepository()..used = FreeLimits.documents;
-      final c = ProviderContainer(overrides: renewalOverrides(uploads: uploads));
+      final c = ProviderContainer(
+        overrides: renewalOverrides(uploads: uploads),
+      );
       addTearDown(c.dispose);
       c.read(documentUploadProvider.notifier)
         ..setPickedFile(
@@ -328,33 +337,41 @@ void main() {
         )
         ..useDefaultCategory(kCategories);
       await c.read(documentUploadProvider.notifier).submit();
-      expect(c.read(documentUploadProvider).failure, UploadFailure.limitReached);
+      expect(
+        c.read(documentUploadProvider).failure,
+        UploadFailure.limitReached,
+      );
       expect(uploads.enforced, isTrue);
     });
 
-    test('a failed renewal keeps the form so Save can be tried again', () async {
-      final renewals = FakeRenewalRepository(renewError: Exception('offline'));
-      final c = renewalContainer(renewals: renewals);
-      final notifier = c.read(documentUploadProvider.notifier)
-        ..setExpirationDate(_newEnd);
+    test(
+      'a failed renewal keeps the form so Save can be tried again',
+      () async {
+        final renewals = FakeRenewalRepository(
+          renewError: Exception('offline'),
+        );
+        final c = renewalContainer(renewals: renewals);
+        final notifier = c.read(documentUploadProvider.notifier)
+          ..setExpirationDate(_newEnd);
 
-      await notifier.submit();
+        await notifier.submit();
 
-      var s = c.read(documentUploadProvider);
-      expect(s.failure, UploadFailure.generic);
-      expect(s.phase, UploadPhase.editing);
-      expect(s.hasFile, isTrue);
-      expect(s.expirationDate, _newEnd);
-      expect(s.notes, kInsurance.notes);
-      expect(renewals.renewed, isEmpty);
+        var s = c.read(documentUploadProvider);
+        expect(s.failure, UploadFailure.generic);
+        expect(s.phase, UploadPhase.editing);
+        expect(s.hasFile, isTrue);
+        expect(s.expirationDate, _newEnd);
+        expect(s.notes, kInsurance.notes);
+        expect(renewals.renewed, isEmpty);
 
-      renewals.renewError = null;
-      notifier.clearFailure();
-      await notifier.submit();
-      s = c.read(documentUploadProvider);
-      expect(s.phase, UploadPhase.success);
-      expect(renewals.renewed, hasLength(1));
-    });
+        renewals.renewError = null;
+        notifier.clearFailure();
+        await notifier.submit();
+        s = c.read(documentUploadProvider);
+        expect(s.phase, UploadPhase.success);
+        expect(renewals.renewed, hasLength(1));
+      },
+    );
 
     testWidgets('the screen goes to the SAME document and says it renewed', (
       tester,
@@ -370,14 +387,18 @@ void main() {
 
       await tester.tap(find.byType(SaveButton));
       await tester.pump();
+      // Saved holds (AuroraMotion.saveHold) before the pop, then the pop runs.
       await tester.pump(const Duration(seconds: 1));
+      await tester.pumpAndSettle();
 
       expect(find.text('detail old-1'), findsOneWidget);
       expect(find.text(DocsCopy.renewalSaved), findsOneWidget);
       expect(renewals.renewed.single.request.documentId, 'old-1');
     });
 
-    testWidgets('a failed save shows the upload-failed message', (tester) async {
+    testWidgets('a failed save shows the upload-failed message', (
+      tester,
+    ) async {
       final renewals = FakeRenewalRepository(renewError: Exception('offline'));
       final c = await _open(
         tester,
@@ -391,7 +412,8 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(seconds: 1));
 
-      expect(find.text('Upload failed'), findsOneWidget);
+      // D10: the failure shows in place (generic reason + Try again).
+      expect(find.text(UploadFailedRow.reason), findsOneWidget);
       expect(find.byType(UploadRenewalBanner), findsOneWidget);
       expect(find.text('detail old-1'), findsNothing);
     });
@@ -413,7 +435,10 @@ void main() {
       addTearDown(tester.view.reset);
       final router = GoRouter(
         routes: [
-          GoRoute(path: '/', builder: (_, _) => const Scaffold(body: Text('HOME'))),
+          GoRoute(
+            path: '/',
+            builder: (_, _) => const Scaffold(body: Text('HOME')),
+          ),
           GoRoute(path: '/renew', builder: (_, _) => _renewScreen),
           GoRoute(
             path: '/add',

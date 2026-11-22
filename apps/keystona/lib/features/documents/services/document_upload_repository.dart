@@ -1,6 +1,6 @@
 import 'dart:io';
 
-import 'package:supabase_flutter/supabase_flutter.dart' show FileOptions;
+import 'package:http/http.dart' as http;
 import 'package:uuid/uuid.dart';
 
 import '../../../services/supabase_service.dart';
@@ -51,14 +51,77 @@ abstract interface class DocumentUploadRepository {
   });
 }
 
+/// The storage endpoint refused or dropped the file. Carries no server text
+/// (S8: error copy in motion stays generic).
+class StorageUploadException implements Exception {
+  const StorageUploadException(this.statusCode);
+
+  /// HTTP status, or null when the connection failed.
+  final int? statusCode;
+
+  @override
+  String toString() => 'StorageUploadException($statusCode)';
+}
+
+/// Streams one file to Supabase Storage and reports the bytes actually handed
+/// to the socket (D5, S7): the storage client has no progress callback.
+abstract final class StreamedStorageUpload {
+  static Future<void> post({
+    required http.Client client,
+    required Uri url,
+    required Map<String, String> headers,
+    required File file,
+    required int length,
+    required void Function(int sent, int total) onBytes,
+  }) async {
+    final request = http.StreamedRequest('POST', url)
+      ..contentLength = length
+      ..headers.addAll(headers);
+    var sent = 0;
+    final counted = file.openRead().map((chunk) {
+      sent += chunk.length;
+      onBytes(sent, length);
+      return chunk;
+    });
+    final response = client.send(request);
+    // Not awaited here: the request only completes once the body is written.
+    // A failed file read leaves the body short; the send then fails below.
+    request.sink
+        .addStream(counted)
+        .catchError((Object _) {})
+        .whenComplete(request.sink.close)
+        .ignore();
+    final http.StreamedResponse streamed;
+    try {
+      streamed = await response;
+    } catch (_) {
+      throw const StorageUploadException(null);
+    }
+    await streamed.stream.drain<void>();
+    if (streamed.statusCode < 200 || streamed.statusCode >= 300) {
+      throw StorageUploadException(streamed.statusCode);
+    }
+  }
+}
+
 /// [DocumentUploadRepository] backed by Supabase.
 class SupabaseDocumentUploadRepository implements DocumentUploadRepository {
-  const SupabaseDocumentUploadRepository({
+  SupabaseDocumentUploadRepository({
     this.quota = const SupabaseDocumentQuotaRepository(),
-  });
+    http.Client? httpClient,
+  }) : _http = httpClient;
 
   /// Counts the documents that use up the free plan.
   final DocumentQuotaRepository quota;
+
+  /// Injected in tests; null uses a client per upload.
+  final http.Client? _http;
+
+  // Progress bands: the bytes own most of the bar (D5, S7).
+  static const double _afterProperty = 0.02;
+  static const double _afterQuota = 0.04;
+  static const double _bytesFrom = 0.08;
+  static const double _bytesTo = 0.92;
 
   static const String _bucket = 'documents';
   static const String _columns =
@@ -78,7 +141,7 @@ class SupabaseDocumentUploadRepository implements DocumentUploadRepository {
     if (user == null) throw StateError('Not signed in');
 
     // 1. property_id first.
-    onProgress(0.05);
+    onProgress(0);
     final propertyRow = await client
         .from('properties')
         .select('id')
@@ -91,7 +154,7 @@ class SupabaseDocumentUploadRepository implements DocumentUploadRepository {
     final propertyId = propertyRow['id'] as String;
 
     // 2. Free plan gate.
-    onProgress(0.1);
+    onProgress(_afterProperty);
     if (enforceFreeLimit) {
       final used = await quota.usedFor(propertyId);
       if (DocumentQuota.isFull(used)) {
@@ -100,29 +163,53 @@ class SupabaseDocumentUploadRepository implements DocumentUploadRepository {
     }
 
     // 3. Shrink big photos.
-    onProgress(0.2);
-    final uploadFile = await UploadFiles.prepare(request.file, request.mimeType);
+    onProgress(_afterQuota);
+    final uploadFile = await UploadFiles.prepare(
+      request.file,
+      request.mimeType,
+    );
 
-    // 4. File to the private bucket.
-    onProgress(0.4);
+    // 4. File to the private bucket, counting the bytes as they leave.
+    onProgress(_bytesFrom);
     final path =
         '${user.id}/$propertyId/${const Uuid().v4()}${UploadFiles.extension(request.mimeType)}';
-    await client.storage
-        .from(_bucket)
-        .uploadBinary(
-          path,
-          await uploadFile.readAsBytes(),
-          fileOptions: FileOptions(contentType: request.mimeType),
-        );
+    final length = await uploadFile.length();
+    // A direct REST call doesn't refresh the token itself.
+    var session = client.auth.currentSession;
+    if (session == null || session.isExpired) {
+      session = (await client.auth.refreshSession()).session;
+    }
+    if (session == null) throw StateError('Not signed in');
+    final httpClient = _http ?? http.Client();
+    try {
+      await StreamedStorageUpload.post(
+        client: httpClient,
+        url: Uri.parse('${client.storage.url}/object/$_bucket/$path'),
+        headers: {
+          'Authorization': 'Bearer ${session.accessToken}',
+          'apikey': client.storage.headers['apikey'] ?? '',
+          'content-type': request.mimeType,
+          'x-upsert': 'false',
+        },
+        file: uploadFile,
+        length: length,
+        onBytes: (sent, total) => onProgress(
+          _bytesFrom +
+              (_bytesTo - _bytesFrom) * (total == 0 ? 1 : sent / total),
+        ),
+      );
+    } finally {
+      if (_http == null) httpClient.close();
+    }
 
     // 5. The row. user_id has no database default.
-    onProgress(0.8);
+    onProgress(_bytesTo);
     final row = insertRow(
       request,
       userId: user.id,
       propertyId: propertyId,
       path: path,
-      fileSizeBytes: await uploadFile.length(),
+      fileSizeBytes: length,
     );
     // The server's free-limit trigger (KL001) becomes a DocumentLimitException.
     final Map<String, dynamic> response;

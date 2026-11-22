@@ -16,9 +16,25 @@ class DocumentFileViewer extends StatelessWidget {
 
   final Document document;
 
-  /// Pushes the viewer as a full-screen dialog route.
-  static Future<void> open(BuildContext context, Document document) {
-    return Navigator.of(context).push(
+  /// Pushes the viewer as a full-screen dialog route. [instant] cuts in with
+  /// no transition, for the peek (D3) that has already grown to full screen.
+  static Future<void> open(
+    BuildContext context,
+    Document document, {
+    bool instant = false,
+  }) {
+    final navigator = Navigator.of(context);
+    if (instant) {
+      return navigator.push(
+        PageRouteBuilder<void>(
+          opaque: true,
+          transitionDuration: Duration.zero,
+          reverseTransitionDuration: Duration.zero,
+          pageBuilder: (_, _, _) => DocumentFileViewer(document: document),
+        ),
+      );
+    }
+    return navigator.push(
       MaterialPageRoute<void>(
         fullscreenDialog: true,
         builder: (_) => DocumentFileViewer(document: document),
@@ -45,11 +61,11 @@ class DocumentFileViewer extends StatelessWidget {
       body: mime.contains('pdf')
           ? DocumentPdfView(filePath: document.filePath)
           : mime.startsWith('image/')
-              ? DocumentImageView(filePath: document.filePath)
-              : const DocumentViewerMessage(
-                  icon: Icons.insert_drive_file_outlined,
-                  text: 'Preview not available',
-                ),
+          ? DocumentImageView(filePath: document.filePath)
+          : const DocumentViewerMessage(
+              icon: Icons.insert_drive_file_outlined,
+              text: 'Preview not available',
+            ),
     );
   }
 }
