@@ -7,6 +7,7 @@ import '../../../core/router/app_router.dart';
 import '../../../core/router/shell/docs_fly_controller.dart';
 import '../../../core/theme/aurora_colors.dart';
 import '../../../core/theme/aurora_scale.dart';
+import '../../../core/widgets/aurora/aurora_reveal.dart';
 import '../../../core/widgets/aurora/aurora_shake.dart';
 import '../../../core/widgets/error_view.dart';
 import '../../../core/widgets/snackbar_service.dart';
@@ -221,24 +222,29 @@ class _DocumentUploadScreenState extends ConsumerState<DocumentUploadScreen> {
                             onRetry: () =>
                                 ref.invalidate(renewalSourceProvider(renewId!)),
                           )
-                        : categories.when(
-                            loading: () => const UploadFormSkeleton(),
-                            error: (_, _) => ErrorView(
-                              message:
-                                  'We could not load your categories. '
-                                  'Check your connection and try again.',
-                              onRetry: () =>
-                                  ref.invalidate(documentCategoriesProvider),
+                        : categories.hasError && categories.value == null
+                        ? ErrorView(
+                            message:
+                                'We could not load your categories. '
+                                'Check your connection and try again.',
+                            onRetry: () =>
+                                ref.invalidate(documentCategoriesProvider),
+                          )
+                        // A renewal waits for the old document's details so
+                        // the form opens already filled in.
+                        : AuroraSkeletonSwitcher(
+                            loading:
+                                categories.value == null ||
+                                (renewId != null && !state.isRenewal),
+                            skeleton: const UploadFormSkeleton(),
+                            child: AuroraRevealItem(
+                              index: 0,
+                              child: UploadFormBody(
+                                categories: categories.value ?? const [],
+                                invalid: _invalid,
+                                landed: _landed,
+                              ),
                             ),
-                            // A renewal waits for the old document's details
-                            // so the form opens already filled in.
-                            data: (list) => renewId != null && !state.isRenewal
-                                ? const UploadFormSkeleton()
-                                : UploadFormBody(
-                                    categories: list,
-                                    invalid: _invalid,
-                                    landed: _landed,
-                                  ),
                           ),
                   ),
                 ],

@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/router/app_router.dart';
 import '../../../core/widgets/aurora/aurora_arch_refresh.dart';
+import '../../../core/widgets/aurora/aurora_reveal.dart';
 import '../../../core/theme/aurora_colors.dart';
 import '../../../core/theme/aurora_projects_shell.dart';
 import '../../../core/theme/aurora_scale.dart';
@@ -87,20 +88,29 @@ class ProjectNextStepsScreen extends ConsumerWidget {
                             name: ProjectsCopy.nextStepsTitle,
                           ),
                           SizedBox(height: a.of(AuroraSpacing.space8)),
-                          if (entries == null)
-                            const ProjectDetailSkeleton()
-                          else if (entries.isEmpty)
-                            const EmptyState(
-                              icon: CupertinoIcons.checkmark_alt_circle,
-                              title: ProjectsCopy.nextStepsEmpty,
-                              subtitle: ProjectsCopy.nextStepsEmptyBody,
-                            )
-                          else
-                            ProjectGroupCard(
-                              children: [
-                                for (final e in entries) _Row(entry: e),
-                              ],
-                            ),
+                          AuroraSkeletonSwitcher(
+                            loading: entries == null,
+                            skeleton: const ProjectDetailSkeleton(),
+                            child: entries == null
+                                ? const SizedBox.shrink()
+                                : AuroraRevealItem(
+                                    index: 0,
+                                    child: entries.isEmpty
+                                        ? const EmptyState(
+                                            icon: CupertinoIcons
+                                                .checkmark_alt_circle,
+                                            title: ProjectsCopy.nextStepsEmpty,
+                                            subtitle: ProjectsCopy
+                                                .nextStepsEmptyBody,
+                                          )
+                                        : ProjectGroupCard(
+                                            children: [
+                                              for (final e in entries)
+                                                _Row(entry: e),
+                                            ],
+                                          ),
+                                  ),
+                          ),
                         ],
                       ),
                     ),

@@ -134,6 +134,8 @@ void main() {
     expect(repo.queries.length, before + 1);
     expect(repo.queries.last.text, 'man');
     expect(find.text('2 RESULTS'), findsOneWidget);
+    // The skeleton fades out over the revealed results (C10).
+    await tester.pump(const Duration(milliseconds: 300));
     expect(find.byType(SearchSkeleton), findsNothing);
   });
 

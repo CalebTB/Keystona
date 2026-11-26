@@ -9,6 +9,7 @@ import '../../../core/theme/aurora_scale.dart';
 import '../../../core/theme/aurora_spacing.dart';
 import '../../../core/theme/aurora_tasks_b.dart';
 import '../../../core/widgets/confirm_dialog.dart';
+import '../../../core/widgets/aurora/aurora_reveal.dart';
 import '../../../core/widgets/error_view.dart';
 import '../../../core/widgets/snackbar_service.dart';
 import '../models/maintenance_task.dart';
@@ -197,25 +198,9 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
     final detail = async.value;
     return Scaffold(
       backgroundColor: AuroraColors.paper,
-      body: detail != null
-          ? _content(detail)
-          : async.hasError
-          ? _error()
-          : _loading(),
+      body: detail == null && async.hasError ? _error() : _content(detail),
     );
   }
-
-  Widget _loading() => TaskScrollPage(
-    onRefresh: _refresh,
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        TaskTopBar(backLabel: 'Tasks', onBack: _back),
-        SizedBox(height: context.aurora.of(AuroraSpacing.space7)),
-        const TaskDetailSkeleton(),
-      ],
-    ),
-  );
 
   Widget _error() => SafeArea(
     bottom: false,
@@ -238,14 +223,17 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
     ),
   );
 
-  Widget _content(TaskDetail detail) {
+  /// The page for [detail]; null while it loads (skeleton, then C10 reveal).
+  Widget _content(TaskDetail? detail) {
     final today = TaskDates.dateOnly(DateTime.now());
-    final view = TaskDetailView.of(
-      detail,
-      today: today,
-      dueBeforeDone: _dueBeforeDone,
-    );
-    final parent = detail.parent;
+    final view = detail == null
+        ? null
+        : TaskDetailView.of(
+            detail,
+            today: today,
+            dueBeforeDone: _dueBeforeDone,
+          );
+    final parent = detail?.parent;
     return TaskScrollPage(
       onRefresh: _refresh,
       child: Column(
@@ -254,30 +242,55 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
           TaskTopBar(
             backLabel: 'Tasks',
             onBack: _back,
-            trailing: TaskTextAction(
-              label: 'Edit',
-              onTap: () => _edit(detail.task),
-            ),
+            trailing: detail == null
+                ? null
+                : TaskTextAction(
+                    label: 'Edit',
+                    onTap: () => _edit(detail.task),
+                  ),
           ),
-          SizedBox(height: context.aurora.of(AuroraTasksB.headerAfterBar)),
-          TaskDetailBody(
-            detail: detail,
-            view: view,
-            today: today,
-            busy: _busy,
-            actions: TaskDetailActions(
-              onMarkDone: () => _markDone(detail.task),
-              onNotNow: () => _notNow(detail.task),
-              onAddDetails: _addDetails,
-              onUndo: () => _undoDone(detail),
-              onOpenHistory: () =>
-                  context.push(_route(AppRoutes.maintenanceTaskHistory)),
-              onDelete: _delete,
-              onEdit: () => _edit(detail.task),
-              onOpenParent: parent == null || parent.id == null
-                  ? null
-                  : () => _openParent(parent),
+          AuroraSkeletonSwitcher(
+            loading: detail == null,
+            skeleton: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                SizedBox(height: context.aurora.of(AuroraSpacing.space7)),
+                const TaskDetailSkeleton(),
+              ],
             ),
+            child: detail == null || view == null
+                ? const SizedBox.shrink()
+                : Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      SizedBox(
+                        height: context.aurora.of(AuroraTasksB.headerAfterBar),
+                      ),
+                      AuroraRevealItem(
+                        index: 0,
+                        child: TaskDetailBody(
+                          detail: detail,
+                          view: view,
+                          today: today,
+                          busy: _busy,
+                          actions: TaskDetailActions(
+                            onMarkDone: () => _markDone(detail.task),
+                            onNotNow: () => _notNow(detail.task),
+                            onAddDetails: _addDetails,
+                            onUndo: () => _undoDone(detail),
+                            onOpenHistory: () => context.push(
+                              _route(AppRoutes.maintenanceTaskHistory),
+                            ),
+                            onDelete: _delete,
+                            onEdit: () => _edit(detail.task),
+                            onOpenParent: parent == null || parent.id == null
+                                ? null
+                                : () => _openParent(parent),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
           ),
         ],
       ),

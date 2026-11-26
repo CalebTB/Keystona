@@ -17,6 +17,7 @@ class BudgetBar extends StatelessWidget {
     required this.fraction,
     required this.tone,
     this.hero = false,
+    this.trackKey,
   });
 
   final double fraction;
@@ -24,6 +25,9 @@ class BudgetBar extends StatelessWidget {
 
   /// The taller bar under the overview total.
   final bool hero;
+
+  /// Key on the track, so a flight can find where the fill ends (C2).
+  final GlobalKey? trackKey;
 
   @override
   Widget build(BuildContext context) {
@@ -33,6 +37,7 @@ class BudgetBar extends StatelessWidget {
     );
     return ExcludeSemantics(
       child: Container(
+        key: trackKey,
         height: height,
         decoration: BoxDecoration(
           borderRadius: AuroraRadius.full,

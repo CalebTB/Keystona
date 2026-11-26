@@ -112,12 +112,22 @@ void main() {
     expect(find.byType(FilterPill), findsNWidgets(4));
     await t.tap(find.text(NotesCopy.filterDecisions));
     await t.pumpAndSettle();
-    expect(find.text('Grout: going with warm gray'), findsOneWidget);
-    expect(find.text('Tiler started'), findsNothing);
+    // C9: rows that do not match stay built but hidden (no taps, no space).
+    expect(
+      find.text('Grout: going with warm gray').hitTestable(),
+      findsOneWidget,
+    );
+    expect(find.text('Tiler started').hitTestable(), findsNothing);
     await t.tap(find.text(NotesCopy.filterFollowUp));
     await t.pumpAndSettle();
-    expect(find.text('Tile delivered, 2 boxes short'), findsOneWidget);
-    expect(find.text('Grout: going with warm gray'), findsNothing);
+    expect(
+      find.text('Tile delivered, 2 boxes short').hitTestable(),
+      findsOneWidget,
+    );
+    expect(
+      find.text('Grout: going with warm gray').hitTestable(),
+      findsNothing,
+    );
   });
 
   testWidgets(

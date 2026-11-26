@@ -3,9 +3,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/theme/aurora_colors.dart';
+import '../../../core/theme/aurora_projects_people_docs.dart';
 import '../../../core/theme/aurora_scale.dart';
 import '../../../core/theme/aurora_spacing.dart';
 import '../../../core/theme/aurora_typography.dart';
+import '../../../core/widgets/aurora/aurora_reveal.dart';
+import '../../../core/widgets/aurora/aurora_row_transition.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../../core/widgets/error_view.dart';
 import '../../../core/widgets/snackbar_service.dart';
@@ -49,6 +52,9 @@ class _ProjectContractorsScreenState
     extends ConsumerState<ProjectContractorsScreen> {
   /// The contractor rated during this visit, so its card stays to change it.
   String? _ratedId;
+
+  /// The contractor just linked: the row grows in and flashes lime (B4).
+  String? _newId;
 
   String get _pid => widget.projectId;
 
@@ -97,6 +103,7 @@ class _ProjectContractorsScreenState
     try {
       final created = await notifier.link(contactId);
       if (!mounted) return;
+      setState(() => _newId = created.id);
       SnackbarService.showSuccess(
         context,
         ContractorsCopy.linkedSnack(ContractorPresenter.title(created)),
@@ -205,17 +212,36 @@ class _ProjectContractorsScreenState
         ),
       ];
     }
-    if (data == null) return const [ContractorSkeleton()];
+    return [
+      AuroraSkeletonSwitcher(
+        loading: data == null,
+        skeleton: const ContractorSkeleton(),
+        child: data == null
+            ? const SizedBox.shrink()
+            : _loaded(data, phases, pool),
+      ),
+    ];
+  }
+
+  Widget _loaded(
+    ContractorsData data,
+    List<ProjectPhase> phases,
+    List<EmergencyContact> pool,
+  ) {
+    final gap = SizedBox(
+      height: context.aurora.of(AuroraPeopleSizes.sectionGap),
+    );
     if (data.contractors.isEmpty) {
-      return [
-        EmptyState(
+      return AuroraRevealItem(
+        index: 0,
+        child: EmptyState(
           icon: Icons.engineering_outlined,
           title: ContractorsCopy.emptyTitle,
           subtitle: ContractorsCopy.emptyBody,
           actionLabel: ContractorsCopy.emptyAction,
           onAction: () => _add(data),
         ),
-      ];
+      );
     }
     final pinned = {
       for (final c in pool)
@@ -226,19 +252,33 @@ class _ProjectContractorsScreenState
       phases,
       keep: _ratedId,
     );
-    return [
-      ProjdocGroupCard(
-        children: [
-          for (final c in data.contractors)
-            _row(c, data, phases, pinned.contains(c.contactId)),
-        ],
-      ),
-      if (prompt != null) _prompt(prompt, phases),
-      Text(
-        ContractorsCopy.sharedListNote,
-        style: AuroraType.meta.copyWith(color: AuroraColors.inkSecondary),
-      ),
-    ];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        AuroraRevealItem(
+          index: 0,
+          child: ProjdocGroupCard(
+            children: [
+              for (final c in data.contractors)
+                AuroraRowEnterOnce(
+                  key: ValueKey(c.id),
+                  active: c.id == _newId,
+                  child: _row(c, data, phases, pinned.contains(c.contactId)),
+                ),
+            ],
+          ),
+        ),
+        if (prompt != null) ...[gap, _prompt(prompt, phases)],
+        gap,
+        AuroraRevealItem(
+          index: 1,
+          child: Text(
+            ContractorsCopy.sharedListNote,
+            style: AuroraType.meta.copyWith(color: AuroraColors.inkSecondary),
+          ),
+        ),
+      ],
+    );
   }
 
   Widget _row(

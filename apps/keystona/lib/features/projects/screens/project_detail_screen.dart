@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/router/app_router.dart';
 import '../../../core/widgets/aurora/aurora_arch_refresh.dart';
+import '../../../core/widgets/aurora/aurora_reveal.dart';
 import '../../../core/theme/aurora_colors.dart';
 import '../../../core/theme/aurora_projects_shell.dart';
 import '../../../core/theme/aurora_scale.dart';
@@ -201,13 +202,17 @@ class _ProjectDetailScreenState extends ConsumerState<ProjectDetailScreen> {
                                 ),
                             ],
                           ),
-                          data == null
-                              ? const ProjectDetailSkeleton()
-                              : _Body(
-                                  data: data,
-                                  doneSteps: _doneSteps,
-                                  onToggleStep: _toggleStep,
-                                ),
+                          AuroraSkeletonSwitcher(
+                            loading: data == null,
+                            skeleton: const ProjectDetailSkeleton(),
+                            child: data == null
+                                ? const SizedBox.shrink()
+                                : _Body(
+                                    data: data,
+                                    doneSteps: _doneSteps,
+                                    onToggleStep: _toggleStep,
+                                  ),
+                          ),
                         ],
                       ),
                     ),
@@ -242,18 +247,28 @@ class _Body extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        ProjectDetailHeader(
-          eyebrow: view.eyebrow,
-          name: view.name,
-          meta: view.meta,
+        AuroraRevealItem(
+          index: 0,
+          child: ProjectDetailHeader(
+            eyebrow: view.eyebrow,
+            name: view.name,
+            meta: view.meta,
+          ),
         ),
         gap,
-        ProjectDetailCover(
-          imageUrl: data.coverUrl,
-          cacheKey: data.project.coverPhotoPath,
-          onAddPhoto: () => context.push(ProjectRoutes.photos(data.project.id)),
+        AuroraRevealItem(
+          index: 1,
+          child: ProjectDetailCover(
+            imageUrl: data.coverUrl,
+            cacheKey: data.project.coverPhotoPath,
+            onAddPhoto: () =>
+                context.push(ProjectRoutes.photos(data.project.id)),
+          ),
         ),
-        if (view.hasSummary) ...[gap, ProjectSummaryCard(view: view)],
+        if (view.hasSummary) ...[
+          gap,
+          AuroraRevealItem(index: 2, child: ProjectSummaryCard(view: view)),
+        ],
         if (step != null) ...[
           gap,
           ProjectNextStepRow(
@@ -264,13 +279,19 @@ class _Body extends StatelessWidget {
           ),
         ],
         gap,
-        ProjectDetailTabs(
-          project: data.project,
-          phaseCount: data.phaseCount,
-          photoCount: data.photoCount,
+        AuroraRevealItem(
+          index: 4,
+          child: ProjectDetailTabs(
+            project: data.project,
+            phaseCount: data.phaseCount,
+            photoCount: data.photoCount,
+          ),
         ),
         gap,
-        ProjectMoreSection(project: data.project),
+        AuroraRevealItem(
+          index: 5,
+          child: ProjectMoreSection(project: data.project),
+        ),
       ],
     );
   }

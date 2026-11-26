@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/theme/aurora_colors.dart';
 import '../../../core/theme/aurora_projects_people_docs.dart';
+import '../../../core/widgets/aurora/aurora_reveal.dart';
 import '../../../core/theme/aurora_scale.dart';
 import '../../../core/theme/aurora_spacing.dart';
 import '../../../core/widgets/error_view.dart';
@@ -172,15 +173,37 @@ class _ContractorDetailScreenState
             message: ContractorsCopy.loadError,
             onRetry: _notifier.refresh,
           )
-        else if (data == null)
-          const ContractorSkeleton()
-        else if (contractor == null)
-          const ErrorView(
-            title: ContractorsCopy.notFoundTitle,
-            message: ContractorsCopy.notFoundBody,
-          )
         else
-          ..._content(project?.name, contractor, data, phases, pool),
+          AuroraSkeletonSwitcher(
+            loading: data == null,
+            skeleton: const ContractorSkeleton(),
+            child: data == null
+                ? const SizedBox.shrink()
+                : contractor == null
+                ? const ErrorView(
+                    title: ContractorsCopy.notFoundTitle,
+                    message: ContractorsCopy.notFoundBody,
+                  )
+                : _stack(
+                    _content(project?.name, contractor, data, phases, pool),
+                  ),
+          ),
+      ],
+    );
+  }
+
+  /// The blocks of the loaded page, with the page's gap and the C10 reveal.
+  Widget _stack(List<Widget> blocks) {
+    final gap = SizedBox(
+      height: context.aurora.of(AuroraPeopleSizes.sectionGap),
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (var i = 0; i < blocks.length; i++) ...[
+          if (i > 0) gap,
+          AuroraRevealItem(index: i, child: blocks[i]),
+        ],
       ],
     );
   }

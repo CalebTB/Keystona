@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/aurora_colors.dart';
+import '../../../../core/theme/aurora_motion.dart';
 import '../../../../core/theme/aurora_typography.dart';
 import '../../models/document.dart';
 import 'document_image_view.dart';
+import 'peek_viewer_route.dart';
 import 'document_pdf_view.dart';
 import 'document_viewer_message.dart';
 
@@ -17,20 +19,24 @@ class DocumentFileViewer extends StatelessWidget {
   final Document document;
 
   /// Pushes the viewer as a full-screen dialog route. [instant] cuts in with
-  /// no transition, for the peek (D3) that has already grown to full screen.
+  /// no transition, for the peek (D3) that has already grown to full screen;
+  /// its Back shrinks into the row that [rowRect] measures (or fades when that
+  /// returns null).
   static Future<void> open(
     BuildContext context,
     Document document, {
     bool instant = false,
+    Rect? Function()? rowRect,
   }) {
     final navigator = Navigator.of(context);
     if (instant) {
       return navigator.push(
-        PageRouteBuilder<void>(
-          opaque: true,
-          transitionDuration: Duration.zero,
-          reverseTransitionDuration: Duration.zero,
-          pageBuilder: (_, _, _) => DocumentFileViewer(document: document),
+        PeekViewerRoute(
+          builder: (_) => DocumentFileViewer(document: document),
+          rowRect: rowRect ?? () => null,
+          shrink: AuroraMotion.of(
+            context,
+          ).duration(AuroraMotionDocs.peekShrink),
         ),
       );
     }

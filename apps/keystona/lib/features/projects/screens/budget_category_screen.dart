@@ -2,8 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../core/theme/aurora_scale.dart';
-import '../../../core/theme/aurora_spacing.dart';
+import '../../../core/widgets/aurora/aurora_reveal.dart';
 import '../../../core/widgets/snackbar_service.dart';
 import '../../../services/providers/service_providers.dart';
 import '../budget_copy.dart';
@@ -69,23 +68,22 @@ class _BudgetCategoryScreenState extends ConsumerState<BudgetCategoryScreen> {
   }
 
   void _addExpense() => BudgetExpenseSheet.show(
-        context,
-        projectId: widget.projectId,
-        defaultCategory: widget.category,
-      );
+    context,
+    projectId: widget.projectId,
+    defaultCategory: widget.category,
+  );
 
   void _editLine(ProjectBudgetItem item) => BudgetExpenseSheet.show(
-        context,
-        projectId: widget.projectId,
-        existing: item,
-      );
+    context,
+    projectId: widget.projectId,
+    existing: item,
+  );
 
   Future<void> _cover(CoverOffer offer) async {
     final online = ref.read(isOnlineProvider).value ?? true;
     if (!BudgetActions.requireOnline(context, online: online)) return;
     final container = ProviderScope.containerOf(context);
-    final notifier =
-        ref.read(projectBudgetProvider(widget.projectId).notifier);
+    final notifier = ref.read(projectBudgetProvider(widget.projectId).notifier);
     try {
       await notifier.moveBudget(
         from: _contingency,
@@ -119,21 +117,21 @@ class _BudgetCategoryScreenState extends ConsumerState<BudgetCategoryScreen> {
         actionLabel: model == null
             ? null
             : receipt
-                ? BudgetCopy.add
-                : BudgetCopy.edit,
+            ? BudgetCopy.add
+            : BudgetCopy.edit,
         onAction: model == null
             ? null
             : receipt
-                ? _addExpense
-                : () => BudgetEditSheet.show(
-                      context,
-                      projectId: widget.projectId,
-                      data: data!,
-                    ),
+            ? _addExpense
+            : () => BudgetEditSheet.show(
+                context,
+                projectId: widget.projectId,
+                data: data!,
+              ),
       ),
       onRefresh: () =>
           ref.read(projectBudgetProvider(widget.projectId).notifier).refresh(),
-      padBody: data != null,
+      padBody: !(data == null && async.hasError),
       body: _body(async, data, model),
     );
   }
@@ -143,27 +141,26 @@ class _BudgetCategoryScreenState extends ConsumerState<BudgetCategoryScreen> {
     BudgetData? data,
     BudgetCategoryModel? model,
   ) {
-    if (data == null || model == null) {
-      if (async.hasError) {
-        return BudgetErrorBody(
-          error: async.error!,
-          onRetry: () => ref.invalidate(projectBudgetProvider(widget.projectId)),
-        );
-      }
-      return Padding(
-        padding: EdgeInsets.symmetric(
-          horizontal: context.aurora.of(AuroraSpacing.screenPadH),
-        ),
-        child: const BudgetSkeleton(),
+    if (data == null && async.hasError) {
+      return BudgetErrorBody(
+        error: async.error!,
+        onRetry: () => ref.invalidate(projectBudgetProvider(widget.projectId)),
       );
     }
-    return BudgetCategoryBody(
-      model: model,
-      projectName: data.project.name,
-      trips: data.trips,
-      onEditLine: _editLine,
-      onAddExpense: _addExpense,
-      onCover: () => _cover(model.cover!),
+    return AuroraSkeletonSwitcher(
+      loading: data == null || model == null,
+      skeleton: const BudgetSkeleton(),
+      child: data == null || model == null
+          ? const SizedBox.shrink()
+          : BudgetCategoryBody(
+              model: model,
+              projectId: widget.projectId,
+              projectName: data.project.name,
+              trips: data.trips,
+              onEditLine: _editLine,
+              onAddExpense: _addExpense,
+              onCover: () => _cover(model.cover!),
+            ),
     );
   }
 }

@@ -42,6 +42,7 @@ import '../widgets/system_detail/system_lifespan_card.dart';
 import '../widgets/system_detail/system_status_chip.dart';
 import '../widgets/system_detail/system_warranty_card.dart';
 import '../widgets/system_detail/warranty_check_card.dart';
+import '../../../core/widgets/aurora/aurora_reveal.dart';
 
 /// System detail (kit: SystemDetail). Route: `/home/systems/:systemId`.
 class SystemDetailScreen extends ConsumerStatefulWidget {
@@ -118,32 +119,38 @@ class _SystemDetailScreenState extends ConsumerState<SystemDetailScreen> {
   @override
   Widget build(BuildContext context) {
     final detail = ref.watch(systemDetailProvider(widget.systemId));
-    return detail.when(
-      loading: () => RemindersPage(
-        onRefresh: _refresh,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            DetailTopBar(onBack: _back),
-            SizedBox(height: context.aurora.of(AuroraSpacing.space5)),
-            const SystemDetailSkeleton(),
-          ],
-        ),
-      ),
-      error: (_, _) => RemindersCenteredPage(
+    if (detail.hasError) {
+      return RemindersCenteredPage(
         backLabel: SystemsCopy.systemsBack,
         onBack: _back,
         child: ErrorView(
           message: SystemsCopy.loadDetailError,
           onRetry: () => ref.invalidate(systemDetailProvider(widget.systemId)),
         ),
+      );
+    }
+    final data = detail.value;
+    return RemindersPage(
+      onRefresh: _refresh,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          DetailTopBar(
+            onBack: _back,
+            onEdit: data == null ? null : () => _edit(data.system),
+          ),
+          SizedBox(height: context.aurora.of(AuroraSpacing.space5)),
+          AuroraSkeletonSwitcher(
+            loading: data == null,
+            skeleton: const SystemDetailSkeleton(),
+            child: data == null ? const SizedBox.shrink() : _content(data),
+          ),
+        ],
       ),
-      data: _content,
     );
   }
 
   Widget _content(SystemDetail detail) {
-    final a = context.aurora;
     final system = detail.system;
     final today = TaskSchedule.dayOf(DateTime.now());
     final yearBuilt = ref.watch(propertyBriefProvider).value?.yearBuilt;
@@ -165,13 +172,13 @@ class _SystemDetailScreenState extends ConsumerState<SystemDetailScreen> {
         .map((t) => SystemDetailView.nextUp(t, today))
         .toList();
 
-    return RemindersPage(
-      onRefresh: _refresh,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          DetailTopBar(onBack: _back, onEdit: () => _edit(system)),
-          SizedBox(height: a.of(AuroraSpacing.space5)),
+    var next = 0;
+    Widget reveal(Widget child) =>
+        AuroraRevealItem(index: next++, child: child);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        reveal(
           ItemHero(
             eyebrow: SystemsCopy.detailEyebrow(system.category),
             statusChip: SystemStatusChip(
@@ -193,6 +200,8 @@ class _SystemDetailScreenState extends ConsumerState<SystemDetailScreen> {
                 context.push(_route(AppRoutes.homeSystemPhotos)),
             onPhotoTap: () => context.push(_route(AppRoutes.homeSystemPhotos)),
           ),
+        ),
+        reveal(
           DetailSection(
             label: SystemsCopy.lifespanSection,
             child: SystemLifespanCard(
@@ -201,7 +210,9 @@ class _SystemDetailScreenState extends ConsumerState<SystemDetailScreen> {
               now: today,
             ),
           ),
-          if (nextUp.isNotEmpty)
+        ),
+        if (nextUp.isNotEmpty)
+          reveal(
             DetailSection(
               label: '${SystemsCopy.nextUpSection} · ${nextUp.length}',
               child: ItemNextUpList(
@@ -222,12 +233,16 @@ class _SystemDetailScreenState extends ConsumerState<SystemDetailScreen> {
                 onAll: () => context.push(_route(AppRoutes.homeSystemTasks)),
               ),
             ),
-          ..._warranty(system, docs, today),
-          if (identification.isNotEmpty)
+          ),
+        for (final w in _warranty(system, docs, today)) reveal(w),
+        if (identification.isNotEmpty)
+          reveal(
             DetailSection(
               label: SystemsCopy.identificationSection,
               child: ItemKeyValueCard(rows: identification),
             ),
+          ),
+        reveal(
           DetailSection(
             label: SystemsCopy.historySection(history.length),
             trailing: total == null
@@ -239,7 +254,9 @@ class _SystemDetailScreenState extends ConsumerState<SystemDetailScreen> {
               onEntryTap: (id) => _editEntry(log, id),
             ),
           ),
-          if (docs.isNotEmpty)
+        ),
+        if (docs.isNotEmpty)
+          reveal(
             DetailSection(
               label: '${SystemsCopy.documentsSection} · ${docs.length}',
               child: ItemDocumentsCard(
@@ -249,8 +266,8 @@ class _SystemDetailScreenState extends ConsumerState<SystemDetailScreen> {
                 ),
               ),
             ),
-        ],
-      ),
+          ),
+      ],
     );
   }
 

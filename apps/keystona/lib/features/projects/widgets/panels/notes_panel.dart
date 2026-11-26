@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/widgets/aurora/aurora_reveal.dart';
 import '../../models/project.dart';
 import '../../notes_copy.dart';
 import '../../presenters/note_presenter.dart';
@@ -21,15 +22,20 @@ class NotesPanel extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final async = ref.watch(projectJournalProvider(project.id));
     final notes = async.value;
-    if (notes == null && !async.hasError) return const ProjdocMoreSkeleton();
+    final loading = notes == null && !async.hasError;
     final summary = notes == null
         ? NotesCopy.panelError
         : (NotePresenter.panelSummary(notes) ?? NotesCopy.panelEmpty);
-    return ProjdocMoreRow(
+    final row = ProjdocMoreRow(
       icon: Icons.sticky_note_2_outlined,
       title: NotesCopy.title,
       summary: summary,
       onTap: () => context.push(ProjectPeopleRoutes.notes(project.id)),
+    );
+    return AuroraSkeletonSwitcher(
+      loading: loading,
+      skeleton: const ProjdocMoreSkeleton(),
+      child: row,
     );
   }
 }

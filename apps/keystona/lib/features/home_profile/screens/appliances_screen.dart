@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/theme/aurora_scale.dart';
 import '../../../core/theme/aurora_spacing.dart';
+import '../../../core/widgets/aurora/aurora_reveal.dart';
 import '../../../core/widgets/error_view.dart';
 import '../appliance_copy.dart';
 import '../models/appliance.dart';
@@ -82,66 +83,64 @@ class _AppliancesScreenState extends ConsumerState<AppliancesScreen> {
     );
     final gap = SizedBox(height: context.aurora.of(AuroraSpacing.space7));
 
-    return appliances.when(
-      loading: () => ItemPage(
-        onRefresh: _refresh,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            topBar,
-            gap,
-            const ItemHeader(
-              eyebrow: ApplianceCopy.listTitle,
-              title: ApplianceCopy.listTitle,
-            ),
-            gap,
-            const ItemSkeleton(
-              heights: [
-                AuroraHomeCSizes.skeletonRow,
-                AuroraHomeCSizes.skeletonRow,
-                AuroraHomeCSizes.skeletonRow,
-              ],
-            ),
-          ],
-        ),
-      ),
-      error: (_, _) => ItemPage(
+    if (appliances.hasError) {
+      return ItemPage(
         onRefresh: _refresh,
         fill: ErrorView(
           message: ApplianceCopy.listLoadError,
           onRetry: () => ref.invalidate(appliancesProvider),
         ),
         child: topBar,
-      ),
-      data: (all) => ItemPage(
-        onRefresh: _refresh,
-        fill: all.isEmpty
-            ? AppliancesEmptyState(onAdd: _add, onScan: _scan)
-            : null,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            topBar,
-            gap,
-            if (all.isEmpty)
-              const ItemHeader(
-                eyebrow: ApplianceCopy.listTitle,
-                title: ApplianceCopy.listTitle,
-              )
-            else
-              _Content(
-                all: all,
-                category: _category,
-                sort: _sort,
-                today: widget.today,
-                onCategory: (c) => setState(() => _category = c),
-                onSort: (i) => setState(() => _sort = ApplianceSort.values[i]),
-                onOpen: _open,
-                onSuggest: _suggest,
-                onScan: _scan,
-              ),
-          ],
-        ),
+      );
+    }
+    final all = appliances.value;
+    const header = ItemHeader(
+      eyebrow: ApplianceCopy.listTitle,
+      title: ApplianceCopy.listTitle,
+    );
+
+    return ItemPage(
+      onRefresh: _refresh,
+      fill: all != null && all.isEmpty
+          ? AppliancesEmptyState(onAdd: _add, onScan: _scan)
+          : null,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          topBar,
+          gap,
+          AuroraSkeletonSwitcher(
+            loading: all == null,
+            skeleton: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                header,
+                gap,
+                const ItemSkeleton(
+                  heights: [
+                    AuroraHomeCSizes.skeletonRow,
+                    AuroraHomeCSizes.skeletonRow,
+                    AuroraHomeCSizes.skeletonRow,
+                  ],
+                ),
+              ],
+            ),
+            child: all == null || all.isEmpty
+                ? header
+                : _Content(
+                    all: all,
+                    category: _category,
+                    sort: _sort,
+                    today: widget.today,
+                    onCategory: (c) => setState(() => _category = c),
+                    onSort: (i) =>
+                        setState(() => _sort = ApplianceSort.values[i]),
+                    onOpen: _open,
+                    onSuggest: _suggest,
+                    onScan: _scan,
+                  ),
+          ),
+        ],
       ),
     );
   }
@@ -187,45 +186,61 @@ class _Content extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        ItemHeader(
-          eyebrow: ApplianceList.eyebrow(address, all, now: now),
-          title: ApplianceCopy.listTitle,
+        AuroraRevealItem(
+          index: 0,
+          child: ItemHeader(
+            eyebrow: ApplianceList.eyebrow(address, all, now: now),
+            title: ApplianceCopy.listTitle,
+          ),
         ),
         gap,
-        ItemFilterBar<ApplianceCategory?>(
-          horizontalInset: 0,
-          options: [
-            ItemFilterOption(
-              value: null,
-              label: ApplianceCopy.allChip(all.length),
-            ),
-            for (final c in ApplianceList.categories(all))
-              ItemFilterOption(value: c, label: c.label),
-          ],
-          selected: category,
-          onSelected: onCategory,
-          shownCount: shown.length,
-          sortLabels: [for (final s in ApplianceSort.values) s.label],
-          sortIndex: sort.index,
-          onSortChanged: onSort,
+        AuroraRevealItem(
+          index: 1,
+          child: ItemFilterBar<ApplianceCategory?>(
+            horizontalInset: 0,
+            options: [
+              ItemFilterOption(
+                value: null,
+                label: ApplianceCopy.allChip(all.length),
+              ),
+              for (final c in ApplianceList.categories(all))
+                ItemFilterOption(value: c, label: c.label),
+            ],
+            selected: category,
+            onSelected: onCategory,
+            shownCount: shown.length,
+            sortLabels: [for (final s in ApplianceSort.values) s.label],
+            sortIndex: sort.index,
+            onSortChanged: onSort,
+          ),
         ),
         SizedBox(height: a.of(AuroraSpacing.space3)),
-        ApplianceRows(
-          appliances: shown,
-          taskCounts: counts,
-          today: now,
-          onOpen: onOpen,
+        AuroraRevealItem(
+          index: 2,
+          child: ApplianceRows(
+            appliances: ApplianceList.shown(all, sort: sort, now: now),
+            shownIds: {for (final s in shown) s.id},
+            taskCounts: counts,
+            today: now,
+            onOpen: onOpen,
+          ),
         ),
         gap,
-        ApplianceSuggestions(
-          suggestions: ApplianceSuggestion.oftenForgotten,
-          onPick: onSuggest,
+        AuroraRevealItem(
+          index: 3,
+          child: ApplianceSuggestions(
+            suggestions: ApplianceSuggestion.oftenForgotten,
+            onPick: onSuggest,
+          ),
         ),
         gap,
-        DashedActionButton(
-          icon: Icons.photo_camera_outlined,
-          label: ApplianceCopy.scanToAdd,
-          onTap: onScan,
+        AuroraRevealItem(
+          index: 4,
+          child: DashedActionButton(
+            icon: Icons.photo_camera_outlined,
+            label: ApplianceCopy.scanToAdd,
+            onTap: onScan,
+          ),
         ),
       ],
     );

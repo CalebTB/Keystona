@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/widgets/aurora/aurora_arch_refresh.dart';
+import '../../../core/widgets/aurora/aurora_reveal.dart';
 import '../../../core/theme/aurora_colors.dart';
 import '../../../core/theme/aurora_scale.dart';
 import '../../../core/theme/aurora_spacing.dart';
@@ -160,27 +161,44 @@ class _ProjectPhotosScreenState extends ConsumerState<ProjectPhotosScreen> {
     List<ProjectJournalNote> notes,
     Project? project,
   ) {
-    final a = context.aurora;
-    if (list == null) {
+    if (list == null && photos.hasError) {
       return [
-        photos.hasError
-            ? ErrorView(
-                message: PhotosCopy.loadError,
-                onRetry: () => ref.invalidate(projectPhotosProvider(_id)),
-              )
-            : const PhotosSkeleton(),
+        ErrorView(
+          message: PhotosCopy.loadError,
+          onRetry: () => ref.invalidate(projectPhotosProvider(_id)),
+        ),
       ];
     }
+    return [
+      AuroraSkeletonSwitcher(
+        loading: list == null,
+        skeleton: const PhotosSkeleton(),
+        child: list == null
+            ? const SizedBox.shrink()
+            : _loaded(list, pairs, phases, notes, project),
+      ),
+    ];
+  }
+
+  Widget _loaded(
+    List<ProjectPhoto> list,
+    List<PhotoPair> pairs,
+    List<ProjectPhase> phases,
+    List<ProjectJournalNote> notes,
+    Project? project,
+  ) {
+    final a = context.aurora;
     if (list.isEmpty) {
-      return [
-        EmptyState(
+      return AuroraRevealItem(
+        index: 0,
+        child: EmptyState(
           icon: Icons.photo_camera_outlined,
           title: PhotosCopy.emptyTitle,
           subtitle: PhotosCopy.emptySubtitle,
           actionLabel: PhotosCopy.emptyAction,
           onAction: () => PhotoActions.add(context, _id),
         ),
-      ];
+      );
     }
     final start = PhotoGroupingService.projectStart(
       actualStart: project?.actualStartDate,
@@ -193,41 +211,50 @@ class _ProjectPhotosScreenState extends ConsumerState<ProjectPhotosScreen> {
       phases: phases,
       start: start,
     );
-    return [
-      PhotoSegmentedControl(
-        labels: [
-          PhotosCopy.viewGrid,
-          PhotosCopy.pairsTab(rows.length),
-          PhotosCopy.viewTimeline,
-        ],
-        selected: _view,
-        onChanged: (i) => setState(() => _view = i),
-      ),
-      SizedBox(height: a.of(AuroraSpacing.space8)),
-      switch (_view) {
-        _pairs => PhotosPairsView(
-          rows: rows,
-          onOpen: _openPair,
-          onMake: () => context.push(PhotoPaths.pairNew(_id)),
-        ),
-        _timeline => PhotosTimelineView(
-          days: PhotoGroupingService.days(
-            photos: list,
-            phases: phases,
-            pairs: pairs,
-            notes: notes,
-            start: start,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        AuroraRevealItem(
+          index: 0,
+          child: PhotoSegmentedControl(
+            labels: [
+              PhotosCopy.viewGrid,
+              PhotosCopy.pairsTab(rows.length),
+              PhotosCopy.viewTimeline,
+            ],
+            selected: _view,
+            onChanged: (i) => setState(() => _view = i),
           ),
-          onPhotoTap: _openPhoto,
         ),
-        _ => PhotosGridView(
-          sections: PhotoGroupingService.sections(list, phases),
-          expanded: _expanded,
-          onPhotoTap: _openPhoto,
-          onMore: (s) => setState(() => _expanded.add(s.id)),
-          onAdd: (_) => PhotoActions.add(context, _id),
+        SizedBox(height: a.of(AuroraSpacing.space8)),
+        AuroraRevealItem(
+          index: 1,
+          child: switch (_view) {
+            _pairs => PhotosPairsView(
+              rows: rows,
+              onOpen: _openPair,
+              onMake: () => context.push(PhotoPaths.pairNew(_id)),
+            ),
+            _timeline => PhotosTimelineView(
+              days: PhotoGroupingService.days(
+                photos: list,
+                phases: phases,
+                pairs: pairs,
+                notes: notes,
+                start: start,
+              ),
+              onPhotoTap: _openPhoto,
+            ),
+            _ => PhotosGridView(
+              sections: PhotoGroupingService.sections(list, phases),
+              expanded: _expanded,
+              onPhotoTap: _openPhoto,
+              onMore: (s) => setState(() => _expanded.add(s.id)),
+              onAdd: (_) => PhotoActions.add(context, _id),
+            ),
+          },
         ),
-      },
-    ];
+      ],
+    );
   }
 }

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/aurora_scale.dart';
 import '../../../../core/theme/aurora_spacing.dart';
 import '../../../../core/theme/aurora_tasks_c.dart';
+import '../../../../core/widgets/aurora/aurora_reveal.dart';
 import '../../models/reminder_groups.dart';
 import '../../models/reminder_item.dart';
 import '../../reminders_copy.dart';
@@ -21,6 +22,8 @@ class HomeRemindersBody extends StatelessWidget {
     required this.onPickFrequency,
     required this.onEdit,
     required this.onDelete,
+    required this.onConfirmDelete,
+    required this.onDeleteConfirmed,
     required this.onAdd,
   });
 
@@ -29,6 +32,8 @@ class HomeRemindersBody extends StatelessWidget {
   final void Function(ReminderItem item) onPickFrequency;
   final void Function(ReminderItem item) onEdit;
   final void Function(ReminderItem item) onDelete;
+  final Future<bool> Function(ReminderItem item) onConfirmDelete;
+  final void Function(ReminderItem item) onDeleteConfirmed;
   final VoidCallback onAdd;
 
   @override
@@ -46,28 +51,46 @@ class HomeRemindersBody extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        RemindersHeader(
-          eyebrow: eyebrow,
-          title: RemindersCopy.homeTitle,
-          blurb: RemindersCopy.homeBlurb,
+        AuroraRevealItem(
+          index: 0,
+          child: RemindersHeader(
+            eyebrow: eyebrow,
+            title: RemindersCopy.homeTitle,
+            blurb: RemindersCopy.homeBlurb,
+          ),
         ),
         SizedBox(height: a.of(AuroraSpacing.space8)),
-        ReminderStatTiles(on: on, off: house.length - on, yours: mine.length),
-        for (final group in groups) ...[
+        AuroraRevealItem(
+          index: 1,
+          child: ReminderStatTiles(
+            on: on,
+            off: house.length - on,
+            yours: mine.length,
+          ),
+        ),
+        for (var i = 0; i < groups.length; i++) ...[
           section,
-          HouseGroupSection(
-            group: group,
-            climateZone: data.climateZone,
-            onToggle: onToggle,
-            onPickFrequency: onPickFrequency,
+          AuroraRevealItem(
+            index: 2 + i,
+            child: HouseGroupSection(
+              group: groups[i],
+              climateZone: data.climateZone,
+              onToggle: onToggle,
+              onPickFrequency: onPickFrequency,
+            ),
           ),
         ],
         section,
-        YoursSection(
-          items: mine,
-          onEdit: onEdit,
-          onDelete: onDelete,
-          onAdd: onAdd,
+        AuroraRevealItem(
+          index: 2 + groups.length,
+          child: YoursSection(
+            items: mine,
+            onEdit: onEdit,
+            onDelete: onDelete,
+            onConfirmDelete: onConfirmDelete,
+            onDeleteConfirmed: onDeleteConfirmed,
+            onAdd: onAdd,
+          ),
         ),
         section,
         const ReminderInfoCard(

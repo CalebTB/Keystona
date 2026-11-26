@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/widgets/aurora/aurora_reveal.dart';
 import '../../contractors_copy.dart';
 import '../../models/project.dart';
 import '../../presenters/contractor_presenter.dart';
@@ -22,16 +23,21 @@ class ContractorsPanel extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final async = ref.watch(projectContractorsProvider(project.id));
     final data = async.value;
-    if (data == null && !async.hasError) return const ProjdocMoreSkeleton();
+    final loading = data == null && !async.hasError;
     final summary = data == null
         ? ContractorsCopy.panelError
         : (ContractorPresenter.panelSummary(data.contractors) ??
             ContractorsCopy.panelEmpty);
-    return ProjdocMoreRow(
+    final row = ProjdocMoreRow(
       icon: Icons.groups_outlined,
       title: ContractorsCopy.title,
       summary: summary,
       onTap: () => context.push(ProjectPeopleRoutes.contractors(project.id)),
+    );
+    return AuroraSkeletonSwitcher(
+      loading: loading,
+      skeleton: const ProjdocMoreSkeleton(),
+      child: row,
     );
   }
 }

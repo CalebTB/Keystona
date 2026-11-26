@@ -1,3 +1,4 @@
+import 'package:keystona/core/widgets/aurora/aurora_reveal.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:keystona/core/widgets/aurora/aurora_arch_refresh.dart';
@@ -188,6 +189,8 @@ void main() {
       wrap: projectsScope(repos),
     );
     expect(find.byType(ProjectDetailSkeleton), findsOneWidget);
+    // C10: the skeleton hands over to the content through the switcher.
+    expect(find.byType(AuroraSkeletonSwitcher), findsOneWidget);
     slow.gate.complete();
     await t.pumpAndSettle();
     expect(find.byType(ProjectDetailSkeleton), findsNothing);

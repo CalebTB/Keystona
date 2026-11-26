@@ -53,8 +53,10 @@ void _tall(WidgetTester tester) {
   addTearDown(tester.view.reset);
 }
 
+/// Data arrives, then the C10 reveal starts a frame later and plays out.
 Future<void> _settle(WidgetTester tester) async {
   await tester.pump();
+  await tester.pump(const Duration(seconds: 1));
   await tester.pump(const Duration(seconds: 1));
 }
 
@@ -108,6 +110,11 @@ void main() {
       await tester.pump();
       expect(find.byType(CategoriesSkeleton), findsOneWidget);
       repo.gate!.complete();
+      // C10: the skeleton fades out over the revealed list, then goes.
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(find.byType(CategoriesSkeleton), findsOneWidget);
+      expect(find.text('Your categories'), findsOneWidget);
       await _settle(tester);
       expect(find.byType(CategoriesSkeleton), findsNothing);
       expect(find.text('Your categories'), findsOneWidget);

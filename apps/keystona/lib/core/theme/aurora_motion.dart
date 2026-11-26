@@ -1410,3 +1410,17 @@ abstract final class AuroraMotionShell {
   static const double badgeOutsetRight = 9;
   static const double badgeOutsetTop = 6;
 }
+
+/// C2 (spec row C2, board MmBudget): the receipt that came with an expense
+/// shrinks into the end of the budget bar before the bar grows.
+abstract final class AuroraMotionBudgetFly {
+  /// Spec C2: "receipt shrinks into the end of the bar (500 ms)".
+  static const Duration duration = Duration(milliseconds: 500);
+
+  /// The receipt starts to fade this far into the flight (0..1); it is gone
+  /// when it lands.
+  static const double fadeFrom = 0.6;
+
+  /// Width the snapshot is decoded at: a thumbnail, never the full photo.
+  static const int snapshotCacheWidth = 96;
+}

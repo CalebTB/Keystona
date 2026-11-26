@@ -13,6 +13,7 @@ import '../../../core/widgets/aurora/aurora_chip.dart';
 import '../../../core/widgets/aurora/aurora_glide_group.dart';
 import '../../../core/widgets/aurora/aurora_pressable.dart';
 import '../../../core/widgets/aurora/aurora_resort_list.dart';
+import '../../../core/widgets/aurora/aurora_reveal.dart';
 import '../../../core/widgets/aurora/aurora_sheet.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../../core/widgets/error_view.dart';
@@ -255,7 +256,19 @@ class _ProjectDocumentsScreenState
         ),
       ];
     }
-    if (links == null) return const [ProjdocSkeleton()];
+    return [
+      AuroraSkeletonSwitcher(
+        loading: links == null,
+        skeleton: const ProjdocSkeleton(),
+        child: links == null ? const SizedBox.shrink() : _loaded(links),
+      ),
+    ];
+  }
+
+  Widget _loaded(List<ProjectDocumentLink> links) {
+    final gap = SizedBox(
+      height: context.aurora.of(AuroraPeopleSizes.sectionGap),
+    );
     final items =
         ref.watch(projdocBudgetItemsProvider(_pid)).value ??
         const <ProjectBudgetItem>[];
@@ -263,19 +276,27 @@ class _ProjectDocumentsScreenState
         ref.watch(projdocMissingProvider(_pid)).value ??
         const <MissingPaperwork>[];
     final shown = ProjdocPresenter.matching(links, _filter);
-    return [
-      if (missing.isNotEmpty) _missingCard(missing, items),
-      if (links.isEmpty)
-        EmptyState(
-          icon: Icons.folder_open_outlined,
-          title: ProjectDocumentsCopy.emptyTitle,
-          subtitle: ProjectDocumentsCopy.emptyBody,
-          actionLabel: ProjectDocumentsCopy.emptyAction,
-          onAction: _link,
-        )
-      else
-        _filtersAndGroups(links, shown, items),
-    ];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (missing.isNotEmpty) ...[
+          AuroraRevealItem(index: 0, child: _missingCard(missing, items)),
+          gap,
+        ],
+        AuroraRevealItem(
+          index: 1,
+          child: links.isEmpty
+              ? EmptyState(
+                  icon: Icons.folder_open_outlined,
+                  title: ProjectDocumentsCopy.emptyTitle,
+                  subtitle: ProjectDocumentsCopy.emptyBody,
+                  actionLabel: ProjectDocumentsCopy.emptyAction,
+                  onAction: _link,
+                )
+              : _filtersAndGroups(links, shown, items),
+        ),
+      ],
+    );
   }
 
   Widget _missingCard(

@@ -6,6 +6,7 @@ import '../../../core/router/app_router.dart';
 import '../../../core/theme/aurora_scale.dart';
 import '../../../core/theme/aurora_spacing.dart';
 import '../../../core/widgets/empty_state.dart';
+import '../../../core/widgets/aurora/aurora_reveal.dart';
 import '../../../core/widgets/error_view.dart';
 import '../../../core/widgets/upgrade_sheet.dart';
 import '../../../services/providers/service_providers.dart';
@@ -72,39 +73,43 @@ class _HomeLifespanScreenState extends ConsumerState<HomeLifespanScreen> {
         ],
       ),
     );
-    return overview.when(
-      loading: () => framed(const LifespanSkeleton()),
-      error: (_, _) => framed(
+    if (overview.hasError) {
+      return framed(
         ErrorView(
           message: HomeLifespanCopy.loadError,
           onRetry: () => ref.invalidate(homeProfileProvider),
         ),
+      );
+    }
+    final data = overview.value;
+    if (data != null && data.items.isEmpty) {
+      return framed(
+        EmptyState(
+          icon: Icons.hourglass_empty,
+          title: HomeLifespanCopy.emptyTitle,
+          subtitle: HomeLifespanCopy.emptyBody,
+          actionLabel: HomeLifespanCopy.emptyAction,
+          onAction: () => context.push(AppRoutes.homeScan),
+        ),
+        refreshable: true,
+      );
+    }
+    return framed(
+      AuroraSkeletonSwitcher(
+        loading: data == null,
+        skeleton: const LifespanSkeleton(),
+        child: data == null
+            ? const SizedBox.shrink()
+            : LifespanContent(
+                data: data.lifespan,
+                tab: _tab,
+                onTab: (tab) => setState(() => _tab = tab),
+                onOpen: _open,
+                premium: ref.watch(isPremiumProvider),
+                onUnlock: _unlock,
+              ),
       ),
-      data: (data) {
-        if (data.items.isEmpty) {
-          return framed(
-            EmptyState(
-              icon: Icons.hourglass_empty,
-              title: HomeLifespanCopy.emptyTitle,
-              subtitle: HomeLifespanCopy.emptyBody,
-              actionLabel: HomeLifespanCopy.emptyAction,
-              onAction: () => context.push(AppRoutes.homeScan),
-            ),
-            refreshable: true,
-          );
-        }
-        return framed(
-          LifespanContent(
-            data: data.lifespan,
-            tab: _tab,
-            onTab: (tab) => setState(() => _tab = tab),
-            onOpen: _open,
-            premium: ref.watch(isPremiumProvider),
-            onUnlock: _unlock,
-          ),
-          refreshable: true,
-        );
-      },
+      refreshable: true,
     );
   }
 }

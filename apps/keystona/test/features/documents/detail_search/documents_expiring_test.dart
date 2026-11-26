@@ -93,8 +93,8 @@ void main() {
       // Default range is 90 days: two bands, the 117-day bond is hidden.
       expect(find.text('NEXT 30 DAYS'), findsOneWidget);
       expect(find.text('NEXT 90 DAYS'), findsOneWidget);
-      expect(find.text('LATER'), findsNothing);
-      expect(find.text('Termite bond'), findsNothing);
+      expect(find.text('LATER').hitTestable(), findsNothing);
+      expect(find.text('Termite bond').hitTestable(), findsNothing);
 
       expect(
         _top(tester, find.text('NEXT 30 DAYS')) <
@@ -150,17 +150,18 @@ void main() {
     await _open(tester, _repo());
     await tester.pump();
 
+    // Bands stay in the tree and slide (C9); a hidden one is not hit-testable.
     await tester.tap(find.text('30 days'));
-    await tester.pump();
-    expect(find.text('NEXT 30 DAYS'), findsOneWidget);
-    expect(find.text('NEXT 90 DAYS'), findsNothing);
-    expect(find.text('Halden washer warranty'), findsNothing);
+    await tester.pumpAndSettle();
+    expect(find.text('NEXT 30 DAYS').hitTestable(), findsOneWidget);
+    expect(find.text('NEXT 90 DAYS').hitTestable(), findsNothing);
+    expect(find.text('Halden washer warranty').hitTestable(), findsNothing);
 
     await tester.tap(find.text('All'));
-    await tester.pump();
-    expect(find.text('NEXT 90 DAYS'), findsOneWidget);
-    expect(find.text('LATER'), findsOneWidget);
-    expect(find.text('Termite bond'), findsOneWidget);
+    await tester.pumpAndSettle();
+    expect(find.text('NEXT 90 DAYS').hitTestable(), findsOneWidget);
+    expect(find.text('LATER').hitTestable(), findsOneWidget);
+    expect(find.text('Termite bond').hitTestable(), findsOneWidget);
     expect(find.text('1 YEAR'), findsNothing);
   });
 
@@ -202,7 +203,7 @@ void main() {
     await tester.pump();
 
     expect(find.text('Nothing ends in the next 90 days.'), findsOneWidget);
-    expect(find.text('Termite bond'), findsNothing);
+    expect(find.text('Termite bond').hitTestable(), findsNothing);
   });
 
   testWidgets('keeps the footer about reminders', (tester) async {

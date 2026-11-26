@@ -284,14 +284,15 @@ void main() {
       );
       await t.tap(find.text(ProjectDocumentsCopy.chipWarranties));
       await t.pumpAndSettle();
-      expect(find.text('Vanity faucet warranty'), findsOneWidget);
-      expect(find.text('Ace Supply receipt'), findsNothing);
+      // C9: rows that do not match stay built but hidden.
+      expect(find.text('Vanity faucet warranty').hitTestable(), findsOneWidget);
+      expect(find.text('Ace Supply receipt').hitTestable(), findsNothing);
       await t.tap(find.text(ProjectDocumentsCopy.chipAll));
       await t.pumpAndSettle();
       await t.enterText(find.byType(TextField).first, 'faucet');
       await t.pumpAndSettle();
-      expect(find.text('Ace Supply receipt'), findsNothing);
-      expect(find.text('Vanity faucet warranty'), findsOneWidget);
+      expect(find.text('Ace Supply receipt').hitTestable(), findsNothing);
+      expect(find.text('Vanity faucet warranty').hitTestable(), findsOneWidget);
     });
 
     testWidgets(

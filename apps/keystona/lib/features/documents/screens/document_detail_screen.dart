@@ -7,6 +7,7 @@ import '../../../core/theme/aurora_colors.dart';
 import '../../../core/theme/aurora_docs_c.dart';
 import '../../../core/theme/aurora_scale.dart';
 import '../../../core/theme/aurora_spacing.dart';
+import '../../../core/widgets/aurora/aurora_reveal.dart';
 import '../../../core/widgets/error_view.dart';
 import '../../../core/widgets/snackbar_service.dart';
 import '../models/document.dart';
@@ -63,7 +64,9 @@ class _DocumentDetailScreenState extends ConsumerState<DocumentDetailScreen> {
       if (url == null) throw StateError('no url');
       await actions.share(url: url, title: document.name);
     } catch (_) {
-      if (mounted) SnackbarService.showError(context, "Couldn't share document.");
+      if (mounted) {
+        SnackbarService.showError(context, "Couldn't share document.");
+      }
     }
   }
 
@@ -75,7 +78,9 @@ class _DocumentDetailScreenState extends ConsumerState<DocumentDetailScreen> {
         throw StateError('cannot open');
       }
     } catch (_) {
-      if (mounted) SnackbarService.showError(context, "Couldn't open download.");
+      if (mounted) {
+        SnackbarService.showError(context, "Couldn't open download.");
+      }
     }
   }
 
@@ -92,7 +97,10 @@ class _DocumentDetailScreenState extends ConsumerState<DocumentDetailScreen> {
       await _notifier.replaceFile();
     } catch (_) {
       if (mounted) {
-        SnackbarService.showInfo(context, "Replacing a file isn't available yet.");
+        SnackbarService.showInfo(
+          context,
+          "Replacing a file isn't available yet.",
+        );
       }
     }
   }
@@ -120,12 +128,18 @@ class _DocumentDetailScreenState extends ConsumerState<DocumentDetailScreen> {
 
   void _openLink(DocumentLinkEntry entry) {
     final path = switch (entry.type) {
-      DocumentLinkType.project =>
-        AppRoutes.projectDetail.replaceFirst(':projectId', entry.id),
-      DocumentLinkType.appliance =>
-        AppRoutes.homeApplianceDetail.replaceFirst(':applianceId', entry.id),
-      DocumentLinkType.system =>
-        AppRoutes.homeSystemDetail.replaceFirst(':systemId', entry.id),
+      DocumentLinkType.project => AppRoutes.projectDetail.replaceFirst(
+        ':projectId',
+        entry.id,
+      ),
+      DocumentLinkType.appliance => AppRoutes.homeApplianceDetail.replaceFirst(
+        ':applianceId',
+        entry.id,
+      ),
+      DocumentLinkType.system => AppRoutes.homeSystemDetail.replaceFirst(
+        ':systemId',
+        entry.id,
+      ),
     };
     context.push(path);
   }
@@ -149,51 +163,58 @@ class _DocumentDetailScreenState extends ConsumerState<DocumentDetailScreen> {
   @override
   Widget build(BuildContext context) {
     final detail = ref.watch(documentDetailProvider(widget.documentId));
+    final document = detail.value;
     return Scaffold(
       backgroundColor: AuroraColors.paper,
       body: SafeArea(
         bottom: false,
-        child: detail.when(
-          loading: () => _page(
-            topBar: DocumentDetailTopBar(onBack: _back),
-            child: const DocumentDetailSkeleton(),
-          ),
-          error: (_, _) => Column(
-            children: [
-              Padding(
-                padding: context.aurora.symmetric(
-                  horizontal: AuroraSpacing.screenPadH,
-                  vertical: AuroraSpacing.screenPadTop,
+        child: document == null && detail.hasError
+            ? Column(
+                children: [
+                  Padding(
+                    padding: context.aurora.symmetric(
+                      horizontal: AuroraSpacing.screenPadH,
+                      vertical: AuroraSpacing.screenPadTop,
+                    ),
+                    child: DocumentDetailTopBar(onBack: _back),
+                  ),
+                  Expanded(
+                    child: ErrorView(
+                      message: "Couldn't load this document.",
+                      onRetry: () => ref.invalidate(
+                        documentDetailProvider(widget.documentId),
+                      ),
+                    ),
+                  ),
+                ],
+              )
+            : _page(
+                topBar: DocumentDetailTopBar(
+                  onBack: _back,
+                  onShare: document == null ? null : () => _share(document),
+                  onEdit: document == null ? null : () => _edit(document),
                 ),
-                child: DocumentDetailTopBar(onBack: _back),
-              ),
-              Expanded(
-                child: ErrorView(
-                  message: "Couldn't load this document.",
-                  onRetry: () =>
-                      ref.invalidate(documentDetailProvider(widget.documentId)),
+                child: AuroraSkeletonSwitcher(
+                  loading: document == null,
+                  skeleton: const DocumentDetailSkeleton(),
+                  child: document == null
+                      ? const SizedBox.shrink()
+                      : AuroraRevealItem(
+                          index: 0,
+                          child: DocumentDetailBody(
+                            document: document,
+                            onOpenFile: () =>
+                                DocumentFileViewer.open(context, document),
+                            onClaim: _call,
+                            onOpenLink: _openLink,
+                            onEdit: () => _edit(document),
+                            onDownload: _download,
+                            onReplace: _replace,
+                            onDelete: _deleting ? null : _delete,
+                          ),
+                        ),
                 ),
               ),
-            ],
-          ),
-          data: (document) => _page(
-            topBar: DocumentDetailTopBar(
-              onBack: _back,
-              onShare: () => _share(document),
-              onEdit: () => _edit(document),
-            ),
-            child: DocumentDetailBody(
-              document: document,
-              onOpenFile: () => DocumentFileViewer.open(context, document),
-              onClaim: _call,
-              onOpenLink: _openLink,
-              onEdit: () => _edit(document),
-              onDownload: _download,
-              onReplace: _replace,
-              onDelete: _deleting ? null : _delete,
-            ),
-          ),
-        ),
       ),
     );
   }

@@ -4,10 +4,13 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/theme/aurora_colors.dart';
 import '../../../core/theme/aurora_scale.dart';
+import '../../../core/theme/aurora_sizes.dart';
 import '../../../core/theme/aurora_spacing.dart';
 import '../../../core/theme/aurora_typography.dart';
 import '../../../core/widgets/aurora/aurora_button.dart';
 import '../../../core/widgets/aurora/aurora_chip.dart';
+import '../../../core/widgets/aurora/aurora_resort_list.dart';
+import '../../../core/widgets/aurora/aurora_reveal.dart';
 import '../../../core/widgets/aurora/aurora_text_field.dart';
 import '../../../core/widgets/error_view.dart';
 import '../../../core/widgets/snackbar_service.dart';
@@ -206,10 +209,14 @@ class _ProjectLinkDocsScreenState extends ConsumerState<ProjectLinkDocsScreen> {
             message: ProjectDocumentsCopy.loadError,
             onRetry: () => ref.invalidate(projdocCandidatesProvider(_pid)),
           )
-        else if (all == null)
-          const ProjdocSkeleton()
         else
-          _list(all),
+          AuroraSkeletonSwitcher(
+            loading: all == null,
+            skeleton: const ProjdocSkeleton(),
+            child: all == null
+                ? const SizedBox.shrink()
+                : AuroraRevealItem(index: 0, child: _list(all)),
+          ),
         gap,
         PrimaryButton(
           label: count == 0
@@ -248,26 +255,50 @@ class _ProjectLinkDocsScreenState extends ConsumerState<ProjectLinkDocsScreen> {
 
   Widget _list(List<ProjectDocumentCandidate> all) {
     final shown = _visible(all);
-    if (shown.isEmpty) {
-      return Text(
-        all.isEmpty
-            ? ProjectDocumentsCopy.noDocuments
-            : ProjectDocumentsCopy.noMatch,
-        style: AuroraType.body,
-      );
-    }
-    return ProjdocGroupCard(
+    final shownIds = {for (final d in shown) d.id};
+    final firstId = shown.isEmpty ? null : shown.first.id;
+    // C9: every candidate stays in the tree, the search and chip decide which
+    // show and the list re-sorts instead of rebuilding.
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        for (final d in shown)
-          ProjdocLinkRow(
-            icon: ProjdocIcons.forLinkType(d.suggestedLinkType),
-            name: d.name,
-            meta: _meta(d),
-            checked: _selected.contains(d.id),
-            locked: d.alreadyLinked,
-            onTap: () => setState(() {
-              if (!_selected.add(d.id)) _selected.remove(d.id);
-            }),
+        if (shown.isEmpty)
+          Text(
+            all.isEmpty
+                ? ProjectDocumentsCopy.noDocuments
+                : ProjectDocumentsCopy.noMatch,
+            style: AuroraType.body,
+          ),
+        if (shown.isNotEmpty)
+          ProjdocGroupCard(
+            children: [
+              AuroraResortList<ProjectDocumentCandidate>(
+                items: all,
+                keyOf: (d) => d.id,
+                isVisible: (d) => shownIds.contains(d.id),
+                builder: (context, d) => Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (d.id != firstId)
+                      const Divider(
+                        height: AuroraBorders.hairline,
+                        thickness: AuroraBorders.hairline,
+                        color: AuroraColors.inkBorder,
+                      ),
+                    ProjdocLinkRow(
+                      icon: ProjdocIcons.forLinkType(d.suggestedLinkType),
+                      name: d.name,
+                      meta: _meta(d),
+                      checked: _selected.contains(d.id),
+                      locked: d.alreadyLinked,
+                      onTap: () => setState(() {
+                        if (!_selected.add(d.id)) _selected.remove(d.id);
+                      }),
+                    ),
+                  ],
+                ),
+              ),
+            ],
           ),
       ],
     );

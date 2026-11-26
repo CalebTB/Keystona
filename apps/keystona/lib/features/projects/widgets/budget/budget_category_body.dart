@@ -4,6 +4,7 @@ import '../../../../core/theme/aurora_colors.dart';
 import '../../../../core/theme/aurora_scale.dart';
 import '../../../../core/theme/aurora_spacing.dart';
 import '../../../../core/theme/aurora_typography.dart';
+import '../../../../core/widgets/aurora/aurora_reveal.dart';
 import '../../budget_copy.dart';
 import '../../budget_format.dart';
 import '../../models/project_budget_item.dart';
@@ -12,9 +13,8 @@ import 'budget_add_link.dart';
 import 'budget_category_model.dart';
 import 'budget_chart.dart';
 import 'budget_cover_card.dart';
-import 'budget_expense_row.dart';
+import 'budget_expense_list.dart';
 import 'budget_hero.dart';
-import 'budget_list_card.dart';
 import 'budget_tone_pill.dart';
 import 'receipt/budget_receipt_view.dart';
 
@@ -24,6 +24,7 @@ class BudgetCategoryBody extends StatelessWidget {
   const BudgetCategoryBody({
     super.key,
     required this.model,
+    required this.projectId,
     required this.projectName,
     required this.trips,
     required this.onEditLine,
@@ -32,6 +33,7 @@ class BudgetCategoryBody extends StatelessWidget {
   });
 
   final BudgetCategoryModel model;
+  final String projectId;
   final String projectName;
   final List<ProjectTrip> trips;
   final ValueChanged<ProjectBudgetItem> onEditLine;
@@ -46,63 +48,83 @@ class BudgetCategoryBody extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _Title(model: model),
+        AuroraRevealItem(index: 0, child: _Title(model: model)),
         SizedBox(height: a.of(AuroraSpacing.space8)),
         if (model.receiptMode)
-          BudgetReceiptView(
-            projectName: projectName,
-            categoryLabel: model.label,
-            items: model.items,
-            trips: trips,
-            budget: model.planned,
-            onEditLine: onEditLine,
+          AuroraRevealItem(
+            index: 1,
+            child: BudgetReceiptView(
+              projectName: projectName,
+              categoryLabel: model.label,
+              items: model.items,
+              trips: trips,
+              budget: model.planned,
+              onEditLine: onEditLine,
+            ),
           )
         else ...[
-          BudgetHero(
-            amount: BudgetFormat.money(model.spent),
-            ofLabel: model.planned > 0
-                ? BudgetCopy.of(BudgetFormat.money(model.planned))
-                : BudgetCopy.noBudgetSet,
-            fraction: 0,
-            tone: model.tone,
-            meta: model.meta,
-            showBar: false,
-          ),
-          gap,
-          BudgetChart(
-            data: model.chart,
-            compact: true,
-            semanticLabel:
-                '${model.label}: ${BudgetFormat.money(model.spent)} ${BudgetCopy.of(BudgetFormat.money(model.planned))}',
-          ),
-          SizedBox(height: a.of(AuroraSpacing.space3)),
-          Text(model.chartNote, style: AuroraType.meta),
-          gap,
-          if (model.items.isNotEmpty)
-            BudgetListCard(
-              children: [
-                for (final item in model.items)
-                  BudgetExpenseRow(item: item, onTap: () => onEditLine(item)),
-              ],
-            )
-          else
-            Text(
-              model.emptyText,
-              style: AuroraType.bodyLg.copyWith(color: AuroraColors.inkBody),
+          AuroraRevealItem(
+            index: 1,
+            child: BudgetHero(
+              amount: BudgetFormat.money(model.spent),
+              ofLabel: model.planned > 0
+                  ? BudgetCopy.of(BudgetFormat.money(model.planned))
+                  : BudgetCopy.noBudgetSet,
+              fraction: 0,
+              tone: model.tone,
+              meta: model.meta,
+              showBar: false,
             ),
+          ),
+          gap,
+          AuroraRevealItem(
+            index: 2,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                BudgetChart(
+                  data: model.chart,
+                  compact: true,
+                  semanticLabel:
+                      '${model.label}: ${BudgetFormat.money(model.spent)} ${BudgetCopy.of(BudgetFormat.money(model.planned))}',
+                ),
+                SizedBox(height: a.of(AuroraSpacing.space3)),
+                Text(model.chartNote, style: AuroraType.meta),
+              ],
+            ),
+          ),
+          gap,
+          AuroraRevealItem(
+            index: 3,
+            child: model.items.isNotEmpty
+                ? BudgetExpenseList(
+                    projectId: projectId,
+                    items: model.items,
+                    onOpen: onEditLine,
+                  )
+                : Text(
+                    model.emptyText,
+                    style: AuroraType.bodyLg.copyWith(
+                      color: AuroraColors.inkBody,
+                    ),
+                  ),
+          ),
         ],
         if (cover != null) ...[
           gap,
-          BudgetCoverCard(
-            title: cover.title,
-            body: cover.body,
-            buttonLabel: cover.button,
-            onCover: onCover,
+          AuroraRevealItem(
+            index: 4,
+            child: BudgetCoverCard(
+              title: cover.title,
+              body: cover.body,
+              buttonLabel: cover.button,
+              onCover: onCover,
+            ),
           ),
         ],
         if (!model.receiptMode) ...[
           gap,
-          BudgetAddLink(onTap: onAddExpense),
+          AuroraRevealItem(index: 5, child: BudgetAddLink(onTap: onAddExpense)),
         ],
       ],
     );
@@ -126,7 +148,10 @@ class _Title extends StatelessWidget {
           spacing: a.of(AuroraSpacing.space4),
           runSpacing: a.of(AuroraSpacing.space2),
           children: [
-            Text(BudgetCopy.categoryEyebrow(model.label), style: AuroraType.label),
+            Text(
+              BudgetCopy.categoryEyebrow(model.label),
+              style: AuroraType.label,
+            ),
             if (chip != null && !model.receiptMode)
               BudgetTonePill(label: chip, tone: model.chipTone),
           ],

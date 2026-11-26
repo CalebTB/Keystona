@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/theme/aurora_colors.dart';
 import '../../../core/theme/aurora_scale.dart';
+import '../../../core/widgets/aurora/aurora_reveal.dart';
 import '../../../core/widgets/error_view.dart';
 import '../../../core/widgets/snackbar_service.dart';
 import '../models/maintenance_task.dart';
@@ -281,28 +282,36 @@ class _TaskFormScreenState extends ConsumerState<TaskFormScreen> {
         onRetry: () => ref.invalidate(taskFormContextProvider),
       );
     }
-    if (data == null || draft == null) return const TaskFormSkeleton();
-    if (data.propertyId == null && !_isEditing) {
+    if (data != null && data.propertyId == null && !_isEditing) {
       return ErrorView(
         message: TaskFormCopy.loadError,
         onRetry: () => ref.invalidate(taskFormContextProvider),
       );
     }
-    return TaskFormBody(
-      draft: draft,
-      options: data.options,
-      today: _today,
-      nameController: _name,
-      notesController: _notes,
-      costController: _cost,
-      suppliesController: _supplies,
-      onChanged: _change,
-      onPickDate: () => _pickDate(draft),
-      formKey: _formKey,
-      showErrors: _tried,
-      nameSlot: _nameSlot,
-      linkSlot: _linkSlot,
-      costSlot: _costSlot,
+    return AuroraSkeletonSwitcher(
+      loading: data == null || draft == null,
+      skeleton: const TaskFormSkeleton(),
+      child: data == null || draft == null
+          ? const SizedBox.shrink()
+          : AuroraRevealItem(
+              index: 0,
+              child: TaskFormBody(
+                draft: draft,
+                options: data.options,
+                today: _today,
+                nameController: _name,
+                notesController: _notes,
+                costController: _cost,
+                suppliesController: _supplies,
+                onChanged: _change,
+                onPickDate: () => _pickDate(draft),
+                formKey: _formKey,
+                showErrors: _tried,
+                nameSlot: _nameSlot,
+                linkSlot: _linkSlot,
+                costSlot: _costSlot,
+              ),
+            ),
     );
   }
 }

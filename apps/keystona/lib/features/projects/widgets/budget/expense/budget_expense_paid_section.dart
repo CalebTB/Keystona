@@ -28,6 +28,7 @@ class BudgetExpensePaidSection extends StatelessWidget {
     required this.onTakePhoto,
     required this.onRemovePhoto,
     required this.onChanged,
+    this.thumbKey,
   });
 
   final BudgetExpenseFields fields;
@@ -41,6 +42,9 @@ class BudgetExpensePaidSection extends StatelessWidget {
   final VoidCallback onTakePhoto;
   final VoidCallback onRemovePhoto;
   final VoidCallback onChanged;
+
+  /// Key on the receipt thumbnail (C2 flies from it).
+  final Key? thumbKey;
 
   static const int _vendorMaxLength = 60;
 
@@ -116,6 +120,7 @@ class BudgetExpensePaidSection extends StatelessWidget {
           onTake: onTakePhoto,
           onRemove: onRemovePhoto,
           help: tripsHelp,
+          thumbKey: thumbKey,
         ),
       ],
     );

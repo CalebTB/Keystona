@@ -51,8 +51,9 @@ void main() {
     await tester.tap(find.text('Laundry'));
     await settle(tester);
     expect(find.text('2 SHOWN'), findsOneWidget);
-    expect(find.text('Dishwasher'), findsNothing);
-    expect(find.text('Washer'), findsOneWidget);
+    // C9: rows that no longer match stay built, hidden (no space, no taps).
+    expect(find.text('Dishwasher').hitTestable(), findsNothing);
+    expect(find.text('Washer').hitTestable(), findsOneWidget);
     await tester.tap(find.text('All 5'));
     await tester.tap(find.text('A–Z'));
     await settle(tester);

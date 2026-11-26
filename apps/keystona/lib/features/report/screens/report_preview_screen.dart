@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/router/app_router.dart';
 import '../../../core/theme/aurora_report_c.dart';
+import '../../../core/widgets/aurora/aurora_reveal.dart';
 import '../../../core/widgets/error_view.dart';
 import '../../home_profile/providers/home_profile_provider.dart';
 import '../models/report_config.dart';
@@ -135,22 +136,29 @@ class _Rendered extends ConsumerWidget {
               propertyId: propertyId,
               config: config,
             ),
-      child: preview.when(
-        loading: () => const ReportPreviewSkeleton(),
-        error: (_, _) => ErrorView(
-          title: ReportShareCopy.previewErrorTitle,
-          message: ReportShareCopy.previewErrorBody,
-          retryLabel: ReportCopy.retry,
-          onRetry: () => ref.invalidate(provider),
-        ),
-        data: (d) => ReportPreviewPages(
-          images: d.images,
-          onRefresh: () async {
-            ref.invalidate(provider);
-            await ref.read(provider.future);
-          },
-        ),
-      ),
+      child: data == null && preview.hasError
+          ? ErrorView(
+              title: ReportShareCopy.previewErrorTitle,
+              message: ReportShareCopy.previewErrorBody,
+              retryLabel: ReportCopy.retry,
+              onRetry: () => ref.invalidate(provider),
+            )
+          : AuroraSkeletonSwitcher(
+              loading: data == null,
+              skeleton: const ReportPreviewSkeleton(),
+              child: data == null
+                  ? const SizedBox.shrink()
+                  : AuroraRevealItem(
+                      index: 0,
+                      child: ReportPreviewPages(
+                        images: data.images,
+                        onRefresh: () async {
+                          ref.invalidate(provider);
+                          await ref.read(provider.future);
+                        },
+                      ),
+                    ),
+            ),
     );
   }
 }

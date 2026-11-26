@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/widgets/aurora/aurora_reveal.dart';
+
 import '../../../../core/theme/aurora_scale.dart';
 import '../../../../core/theme/aurora_spacing.dart';
 import '../../home_lifespan_copy.dart';
@@ -49,32 +51,44 @@ class LifespanContent extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: a.of(AuroraSpacing.space8),
       children: [
-        LifespanSummary(
-          eyebrow: HomeLifespanCopy.eyebrow(data.items.length),
-          title: HomeLifespanCopy.title,
-          total: HomeFormat.money(data.forecastFor(kind).total),
-          totalSub: HomeLifespanCopy.totalSub,
-          footnote: HomeLifespanCopy.footnote,
+        AuroraRevealItem(
+          index: 0,
+          child: LifespanSummary(
+            eyebrow: HomeLifespanCopy.eyebrow(data.items.length),
+            title: HomeLifespanCopy.title,
+            total: HomeFormat.money(data.forecastFor(kind).total),
+            totalSub: HomeLifespanCopy.totalSub,
+            footnote: HomeLifespanCopy.footnote,
+          ),
         ),
-        LifespanTabs(
-          labels: [
-            HomeLifespanCopy.tabAll(data.items.length),
-            HomeLifespanCopy.tabSystems,
-            HomeLifespanCopy.tabAppliances,
-          ],
-          selected: tab,
-          onChanged: onTab,
+        AuroraRevealItem(
+          index: 1,
+          child: LifespanTabs(
+            labels: [
+              HomeLifespanCopy.tabAll(data.items.length),
+              HomeLifespanCopy.tabSystems,
+              HomeLifespanCopy.tabAppliances,
+            ],
+            selected: tab,
+            onChanged: onTab,
+          ),
         ),
-        LifespanTimeline(
-          axis: TimelineAxis(data.now),
-          items: data.forKind(kind),
-          firstYear: data.forecast.firstYear,
-          onOpen: onOpen,
+        AuroraRevealItem(
+          index: 2,
+          child: LifespanTimeline(
+            axis: TimelineAxis(data.now),
+            items: data.forKind(kind),
+            firstYear: data.forecast.firstYear,
+            onOpen: onOpen,
+          ),
         ),
-        LifespanSetAside(
-          forecast: data.forecast,
-          premium: premium,
-          onUnlock: onUnlock,
+        AuroraRevealItem(
+          index: 3,
+          child: LifespanSetAside(
+            forecast: data.forecast,
+            premium: premium,
+            onUnlock: onUnlock,
+          ),
         ),
       ],
     );

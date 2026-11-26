@@ -207,6 +207,10 @@ void main() {
       await t.pump();
       expect(find.byType(TaskHistorySkeleton), findsOneWidget);
       gate.complete();
+      // C10: the skeleton fades out over the revealed log, then goes.
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 100));
+      expect(find.byType(TaskHistorySkeleton), findsOneWidget);
       await t.pumpAndSettle();
       expect(find.byType(TaskHistorySkeleton), findsNothing);
     });

@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/router/app_router.dart';
 import '../../../core/widgets/aurora/aurora_arch_refresh.dart';
+import '../../../core/widgets/aurora/aurora_reveal.dart';
 import '../../../core/theme/aurora_colors.dart';
 import '../../../core/theme/aurora_projects_shell.dart';
 import '../../../core/theme/aurora_scale.dart';
@@ -89,20 +90,29 @@ class ProjectsFinishedScreen extends ConsumerWidget {
                             name: ProjectsCopy.finishedWord,
                           ),
                           SizedBox(height: a.of(AuroraSpacing.space8)),
-                          if (finished == null)
-                            const ProjectDetailSkeleton()
-                          else if (finished.isEmpty)
-                            const EmptyState(
-                              icon: CupertinoIcons.checkmark_alt_circle,
-                              title: ProjectsCopy.finishedEmpty,
-                              subtitle: ProjectsCopy.finishedEmptyBody,
-                            )
-                          else
-                            ProjectGroupCard(
-                              children: [
-                                for (final o in finished) _Row(overview: o),
-                              ],
-                            ),
+                          AuroraSkeletonSwitcher(
+                            loading: finished == null,
+                            skeleton: const ProjectDetailSkeleton(),
+                            child: finished == null
+                                ? const SizedBox.shrink()
+                                : AuroraRevealItem(
+                                    index: 0,
+                                    child: finished.isEmpty
+                                        ? const EmptyState(
+                                            icon: CupertinoIcons
+                                                .checkmark_alt_circle,
+                                            title: ProjectsCopy.finishedEmpty,
+                                            subtitle:
+                                                ProjectsCopy.finishedEmptyBody,
+                                          )
+                                        : ProjectGroupCard(
+                                            children: [
+                                              for (final o in finished)
+                                                _Row(overview: o),
+                                            ],
+                                          ),
+                                  ),
+                          ),
                         ],
                       ),
                     ),

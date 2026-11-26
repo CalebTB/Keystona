@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/router/app_router.dart';
 import '../../../core/widgets/aurora/aurora_arch_refresh.dart';
+import '../../../core/widgets/aurora/aurora_reveal.dart';
 import '../../../core/theme/aurora_colors.dart';
 import '../../../core/theme/aurora_projects_shell.dart';
 import '../../../core/theme/aurora_scale.dart';
@@ -168,13 +169,17 @@ class _ProjectDoneScreenState extends ConsumerState<ProjectDoneScreen> {
                               ],
                             ],
                           ),
-                          data == null
-                              ? const ProjectDetailSkeleton()
-                              : _Body(
-                                  data: data,
-                                  onTab: _openTab,
-                                  onNextTime: () => _editNextTime(data),
-                                ),
+                          AuroraSkeletonSwitcher(
+                            loading: data == null,
+                            skeleton: const ProjectDetailSkeleton(),
+                            child: data == null
+                                ? const SizedBox.shrink()
+                                : _Body(
+                                    data: data,
+                                    onTab: _openTab,
+                                    onNextTime: () => _editNextTime(data),
+                                  ),
+                          ),
                         ],
                       ),
                     ),
@@ -209,9 +214,15 @@ class _Body extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        ProjectDetailHeader(eyebrow: view.eyebrow, name: view.name),
+        AuroraRevealItem(
+          index: 0,
+          child: ProjectDetailHeader(eyebrow: view.eyebrow, name: view.name),
+        ),
         gap,
-        ProjectDoneBanner(title: view.bannerTitle),
+        AuroraRevealItem(
+          index: 1,
+          child: ProjectDoneBanner(title: view.bannerTitle),
+        ),
         gap,
         ProjectSegmentedControl(
           labels: [view.photosLabel, 'Budget', 'Phases', 'Notes'],
@@ -221,18 +232,27 @@ class _Body extends StatelessWidget {
         ),
         if (data.pair != null) ...[tight, _Pair(data: data)],
         gap,
-        ProjectDoneStats(stats: view.stats),
+        AuroraRevealItem(
+          index: 3,
+          child: ProjectDoneStats(stats: view.stats),
+        ),
         gap,
-        ProjectDoneMoney(
-          rows: view.money,
-          onFullBudget: () => context.push(ProjectRoutes.budget(id)),
+        AuroraRevealItem(
+          index: 4,
+          child: ProjectDoneMoney(
+            rows: view.money,
+            onFullBudget: () => context.push(ProjectRoutes.budget(id)),
+          ),
         ),
         if (view.workers.isNotEmpty) ...[
           gap,
           ProjectDoneWorkers(workers: view.workers),
         ],
         gap,
-        ProjectDoneNextTime(note: view.nextTime, onTap: onNextTime),
+        AuroraRevealItem(
+          index: 5,
+          child: ProjectDoneNextTime(note: view.nextTime, onTap: onNextTime),
+        ),
       ],
     );
   }

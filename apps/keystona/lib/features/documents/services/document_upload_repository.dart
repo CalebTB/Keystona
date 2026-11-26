@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:http/http.dart' as http;
+import 'package:supabase_flutter/supabase_flutter.dart' show SupabaseClient;
 import 'package:uuid/uuid.dart';
 
 import '../../../services/supabase_service.dart';
@@ -66,6 +67,46 @@ class StorageUploadException implements Exception {
 /// Streams one file to Supabase Storage and reports the bytes actually handed
 /// to the socket (D5, S7): the storage client has no progress callback.
 abstract final class StreamedStorageUpload {
+  /// Signs the request with the current session and streams [file] to
+  /// `<bucket>/<path>`. [httpClient] is injected in tests; null uses a client
+  /// for this call. Throws [StorageUploadException] when the file is refused
+  /// or dropped.
+  static Future<void> toBucket({
+    required SupabaseClient client,
+    required String bucket,
+    required String path,
+    required File file,
+    required int length,
+    required String mimeType,
+    required void Function(int sent, int total) onBytes,
+    http.Client? httpClient,
+  }) async {
+    // A direct REST call doesn't refresh the token itself.
+    var session = client.auth.currentSession;
+    if (session == null || session.isExpired) {
+      session = (await client.auth.refreshSession()).session;
+    }
+    if (session == null) throw StateError('Not signed in');
+    final http.Client sender = httpClient ?? http.Client();
+    try {
+      await post(
+        client: sender,
+        url: Uri.parse('${client.storage.url}/object/$bucket/$path'),
+        headers: {
+          'Authorization': 'Bearer ${session.accessToken}',
+          'apikey': client.storage.headers['apikey'] ?? '',
+          'content-type': mimeType,
+          'x-upsert': 'false',
+        },
+        file: file,
+        length: length,
+        onBytes: onBytes,
+      );
+    } finally {
+      if (httpClient == null) sender.close();
+    }
+  }
+
   static Future<void> post({
     required http.Client client,
     required Uri url,
@@ -174,33 +215,18 @@ class SupabaseDocumentUploadRepository implements DocumentUploadRepository {
     final path =
         '${user.id}/$propertyId/${const Uuid().v4()}${UploadFiles.extension(request.mimeType)}';
     final length = await uploadFile.length();
-    // A direct REST call doesn't refresh the token itself.
-    var session = client.auth.currentSession;
-    if (session == null || session.isExpired) {
-      session = (await client.auth.refreshSession()).session;
-    }
-    if (session == null) throw StateError('Not signed in');
-    final httpClient = _http ?? http.Client();
-    try {
-      await StreamedStorageUpload.post(
-        client: httpClient,
-        url: Uri.parse('${client.storage.url}/object/$_bucket/$path'),
-        headers: {
-          'Authorization': 'Bearer ${session.accessToken}',
-          'apikey': client.storage.headers['apikey'] ?? '',
-          'content-type': request.mimeType,
-          'x-upsert': 'false',
-        },
-        file: uploadFile,
-        length: length,
-        onBytes: (sent, total) => onProgress(
-          _bytesFrom +
-              (_bytesTo - _bytesFrom) * (total == 0 ? 1 : sent / total),
-        ),
-      );
-    } finally {
-      if (_http == null) httpClient.close();
-    }
+    await StreamedStorageUpload.toBucket(
+      client: client,
+      httpClient: _http,
+      bucket: _bucket,
+      path: path,
+      file: uploadFile,
+      length: length,
+      mimeType: request.mimeType,
+      onBytes: (sent, total) => onProgress(
+        _bytesFrom + (_bytesTo - _bytesFrom) * (total == 0 ? 1 : sent / total),
+      ),
+    );
 
     // 5. The row. user_id has no database default.
     onProgress(_bytesTo);

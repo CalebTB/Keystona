@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/aurora_colors.dart';
 import '../../../../core/theme/aurora_scale.dart';
 import '../../../../core/theme/aurora_spacing.dart';
+import '../../../../core/widgets/aurora/aurora_reveal.dart';
 import '../../../maintenance/models/home_health_score.dart';
 import '../../home_profile_copy.dart';
 import '../../lifespan/lifespan_reading.dart';
@@ -54,71 +55,92 @@ class ProfileContent extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: a.of(AuroraSpacing.space9),
       children: [
-        ProfileCover(
-          photoUrl: overview.exteriorPhotoSignedUrl,
-          cacheKey: overview.property.exteriorPhotoPath,
+        AuroraRevealItem(
+          index: 0,
+          child: ProfileCover(
+            photoUrl: overview.exteriorPhotoSignedUrl,
+            cacheKey: overview.property.exteriorPhotoPath,
+          ),
         ),
-        ProfileHeader(
-          eyebrow: HomeProfileCopy.eyebrow(property),
-          address: property.addressLine1,
-          facts: HomeProfileCopy.facts(property),
+        AuroraRevealItem(
+          index: 1,
+          child: ProfileHeader(
+            eyebrow: HomeProfileCopy.eyebrow(property),
+            address: property.addressLine1,
+            facts: HomeProfileCopy.facts(property),
+          ),
         ),
         if (worst != null)
-          LifespanCallout(
-            icon: HomeItemIcons.forCategory(worst.category),
-            title: HomeProfileCopy.calloutTitle(worst),
-            sub: HomeProfileCopy.calloutSub(worst, data.forecast),
-            accent: worst.reading.band == LifespanBand.past
-                ? AuroraColors.coral
-                : AuroraColors.amber,
-            subColor: worst.reading.textColor,
-            onTap: actions.onLifespan,
+          AuroraRevealItem(
+            index: 2,
+            child: LifespanCallout(
+              icon: HomeItemIcons.forCategory(worst.category),
+              title: HomeProfileCopy.calloutTitle(worst),
+              sub: HomeProfileCopy.calloutSub(worst, data.forecast),
+              accent: worst.reading.band == LifespanBand.past
+                  ? AuroraColors.coral
+                  : AuroraColors.amber,
+              subColor: worst.reading.textColor,
+              onTap: actions.onLifespan,
+            ),
           ),
         if (score != null && score.totalTasks > 0)
-          HomeHealthSection(
-            score: score.score,
-            completed: score.completed,
-            total: score.totalTasks,
-            onTap: actions.onTasks,
+          AuroraRevealItem(
+            index: 3,
+            child: HomeHealthSection(
+              score: score.score,
+              completed: score.completed,
+              total: score.totalTasks,
+              onTap: actions.onTasks,
+            ),
           ),
-        ProfileSystemsSection(
-          systems: data.forKind(ItemKind.system),
-          applianceCount: overview.applianceCount,
-          agingCount: data.agingSystems,
-          aroundMeta: aroundMeta,
-          onOpenSystem: actions.onOpenSystem,
-          onAllSystems: actions.onAllSystems,
-          onAppliances: actions.onAppliances,
-          onScan: actions.onScan,
-          onAround: actions.onAround,
+        AuroraRevealItem(
+          index: 4,
+          child: ProfileSystemsSection(
+            systems: data.forKind(ItemKind.system),
+            applianceCount: overview.applianceCount,
+            agingCount: data.agingSystems,
+            aroundMeta: aroundMeta,
+            onOpenSystem: actions.onOpenSystem,
+            onAllSystems: actions.onAllSystems,
+            onAppliances: actions.onAppliances,
+            onScan: actions.onScan,
+            onAround: actions.onAround,
+          ),
         ),
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: a.of(AuroraSpacing.space3),
-          children: [
-            LinkSectionHeader(
-              title: HomeProfileCopy.nextFive,
-              linkLabel: HomeProfileCopy.howLong,
-              onLink: actions.onLifespan,
-            ),
-            NextFiveYearsCard(
-              forecast: data.forecast,
-              onTap: actions.onLifespan,
-              showMonthly: premium,
-            ),
-          ],
+        AuroraRevealItem(
+          index: 5,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: a.of(AuroraSpacing.space3),
+            children: [
+              LinkSectionHeader(
+                title: HomeProfileCopy.nextFive,
+                linkLabel: HomeProfileCopy.howLong,
+                onLink: actions.onLifespan,
+              ),
+              NextFiveYearsCard(
+                forecast: data.forecast,
+                onTap: actions.onLifespan,
+                showMonthly: premium,
+              ),
+            ],
+          ),
         ),
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: a.of(AuroraSpacing.space3),
-          children: [
-            LinkSectionHeader(
-              title: HomeProfileCopy.theProperty,
-              linkLabel: HomeProfileCopy.edit,
-              onLink: actions.onEdit,
-            ),
-            if (rows.isNotEmpty) ItemKeyValueCard(rows: rows),
-          ],
+        AuroraRevealItem(
+          index: 6,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: a.of(AuroraSpacing.space3),
+            children: [
+              LinkSectionHeader(
+                title: HomeProfileCopy.theProperty,
+                linkLabel: HomeProfileCopy.edit,
+                onLink: actions.onEdit,
+              ),
+              if (rows.isNotEmpty) ItemKeyValueCard(rows: rows),
+            ],
+          ),
         ),
       ],
     );

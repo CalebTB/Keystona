@@ -10,6 +10,7 @@ import '../../../core/theme/aurora_spacing.dart';
 import '../../../core/theme/aurora_subscription.dart';
 import '../../../core/theme/aurora_typography.dart';
 import '../../../core/widgets/aurora/aurora_arch_refresh.dart';
+import '../../../core/widgets/aurora/aurora_reveal.dart';
 import '../../../core/widgets/aurora/aurora_button.dart';
 import '../../../core/widgets/confirm_dialog.dart';
 import '../../../core/widgets/error_view.dart';
@@ -157,22 +158,32 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
                           onTap: _back,
                         ),
                         const _PlanHeader(),
-                        store.when(
-                          loading: () => const PlanSkeleton(),
-                          error: (_, _) => ErrorView(
+                        if (store.hasError && store.value == null)
+                          ErrorView(
                             message: SubscriptionCopy.planLoadError,
                             onRetry: _refresh,
+                          )
+                        else
+                          AuroraSkeletonSwitcher(
+                            loading: store.value == null,
+                            skeleton: const PlanSkeleton(),
+                            child: store.value == null
+                                ? const SizedBox.shrink()
+                                : store.value!.isPremium
+                                ? _PremiumBody(
+                                    state: store.value!,
+                                    now: widget.clock(),
+                                    busy: _busy,
+                                    onManage: _manage,
+                                    onSwitch: _switch,
+                                  )
+                                : AuroraRevealItem(
+                                    index: 0,
+                                    child: _FreeBody(
+                                      onTryPremium: _openPremium,
+                                    ),
+                                  ),
                           ),
-                          data: (state) => state.isPremium
-                              ? _PremiumBody(
-                                  state: state,
-                                  now: widget.clock(),
-                                  busy: _busy,
-                                  onManage: _manage,
-                                  onSwitch: _switch,
-                                )
-                              : _FreeBody(onTryPremium: _openPremium),
-                        ),
                       ],
                     ),
                   ),
@@ -225,52 +236,69 @@ class _FreeBody extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final a = context.aurora;
     final summary = ref.watch(accountSummaryProvider);
-    return summary.when(
-      loading: () => const PlanSkeleton(),
-      error: (_, _) => ErrorView(
+    final data = summary.value;
+    if (data == null && summary.hasError) {
+      return ErrorView(
         message: SubscriptionCopy.planLoadError,
         onRetry: () => ref.invalidate(accountSummaryProvider),
-      ),
-      data: (data) {
-        final since = ref.watch(memberSinceProvider);
-        final offer = ref.watch(paywallOfferProvider).value;
-        final trial = offer != null && offer.available && offer.trialEligible;
-        final noun = _atLimitNoun(data);
-        final usage = PlanUsage.forPlan(data);
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: a.of(AuroraSpacing.space8),
-          children: [
-            PlanUsageCard(
-              since: since == null
-                  ? null
-                  : SubscriptionCopy.planSince(
-                      DateFormat.yMMM().format(since).toUpperCase(),
-                    ),
-              usage: [
-                for (var i = 0; i < usage.length; i++)
-                  (name: _names[i], usage: usage[i]),
-              ],
+      );
+    }
+    return AuroraSkeletonSwitcher(
+      loading: data == null,
+      skeleton: const PlanSkeleton(),
+      child: data == null
+          ? const SizedBox.shrink()
+          : _freeContent(ref, data),
+    );
+  }
+
+  Widget _freeContent(WidgetRef ref, AccountSummary data) {
+    final a = ref.context.aurora;
+    final since = ref.watch(memberSinceProvider);
+    final offer = ref.watch(paywallOfferProvider).value;
+    final trial = offer != null && offer.available && offer.trialEligible;
+    final noun = _atLimitNoun(data);
+    final usage = PlanUsage.forPlan(data);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: a.of(AuroraSpacing.space8),
+      children: [
+        AuroraRevealItem(
+          index: 0,
+          child: PlanUsageCard(
+            since: since == null
+                ? null
+                : SubscriptionCopy.planSince(
+                    DateFormat.yMMM().format(since).toUpperCase(),
+                  ),
+            usage: [
+              for (var i = 0; i < usage.length; i++)
+                (name: _names[i], usage: usage[i]),
+            ],
+          ),
+        ),
+        AuroraRevealItem(
+          index: 1,
+          child: PrimaryButton(
+            label: trial
+                ? SubscriptionCopy.planTryPremium
+                : SubscriptionCopy.planSeePremium,
+            tone: AuroraButtonTone.coral,
+            expand: true,
+            onPressed: onTryPremium,
+          ),
+        ),
+        if (noun != null)
+          AuroraRevealItem(
+            index: 2,
+            child: Text(
+              SubscriptionCopy.planAtLimit(noun),
+              textAlign: TextAlign.center,
+              style: AuroraSubType.caption,
             ),
-            PrimaryButton(
-              label: trial
-                  ? SubscriptionCopy.planTryPremium
-                  : SubscriptionCopy.planSeePremium,
-              tone: AuroraButtonTone.coral,
-              expand: true,
-              onPressed: onTryPremium,
-            ),
-            if (noun != null)
-              Text(
-                SubscriptionCopy.planAtLimit(noun),
-                textAlign: TextAlign.center,
-                style: AuroraSubType.caption,
-              ),
-          ],
-        );
-      },
+          ),
+      ],
     );
   }
 }
@@ -301,12 +329,18 @@ class _PremiumBody extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: a.of(AuroraSpacing.space8),
       children: [
-        PlanSubscriptionCard(details: details),
-        PlanSubscriptionActions(
-          details: details,
-          onManage: busy ? null : onManage,
-          onSwitch: busy ? null : () => onSwitch(details),
-          onCancel: busy ? null : onManage,
+        AuroraRevealItem(
+          index: 0,
+          child: PlanSubscriptionCard(details: details),
+        ),
+        AuroraRevealItem(
+          index: 1,
+          child: PlanSubscriptionActions(
+            details: details,
+            onManage: busy ? null : onManage,
+            onSwitch: busy ? null : () => onSwitch(details),
+            onCancel: busy ? null : onManage,
+          ),
         ),
       ],
     );

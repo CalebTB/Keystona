@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:io';
-import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
@@ -108,9 +107,21 @@ class FakeRenewalStore implements DocumentRenewalStore {
     return (filePath: filePath, thumbnailPath: thumbnailPath);
   }
 
+  /// The byte counts [putFile] reports, in order (a streamed upload).
+  List<int> byteSteps = const [];
+
   @override
-  Future<void> putFile(String path, Uint8List bytes, String mimeType) async {
+  Future<void> putFile(
+    String path,
+    File file,
+    int length,
+    String mimeType, {
+    required void Function(int sent, int total) onBytes,
+  }) async {
     steps.add('put');
+    for (final sent in byteSteps) {
+      onBytes(sent, length);
+    }
     if (failPut) throw Exception('storage down');
     putPath = path;
   }

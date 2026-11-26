@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:keystona/core/router/app_router.dart';
+import 'package:keystona/core/widgets/aurora/aurora_reveal.dart';
 import 'package:keystona/features/onboarding/models/onboarding_models.dart';
 import 'package:keystona/features/onboarding/screens/persona_screen.dart';
 
@@ -81,6 +82,10 @@ void main() {
     await tester.pump();
     await tester.pump();
     expect(find.text('Which sounds like you?'), findsOneWidget);
+    // C10: the content reveals, then rests; Continue is there after.
+    await tester.pumpAndSettle();
+    expect(find.byType(AuroraRevealItem), findsNWidgets(2));
+    expect(find.text('Continue'), findsOneWidget);
   });
 
   testWidgets('error shows retry and recovers', (tester) async {

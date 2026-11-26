@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/foundation.dart';
 
 /// Everything a renewal writes onto the existing document.
@@ -37,8 +39,15 @@ abstract interface class DocumentRenewalStore {
     String documentId,
   );
 
-  /// Stores [bytes] at the new [path] in the private bucket.
-  Future<void> putFile(String path, Uint8List bytes, String mimeType);
+  /// Streams [file] ([length] bytes) to the new [path] in the private bucket,
+  /// reporting the bytes handed to the socket through [onBytes] (D5, S7).
+  Future<void> putFile(
+    String path,
+    File file,
+    int length,
+    String mimeType, {
+    required void Function(int sent, int total) onBytes,
+  });
 
   /// Plain UPDATE of the document row.
   Future<void> updateRow(String documentId, Map<String, dynamic> changes);
@@ -62,6 +71,10 @@ class DocumentRenewer {
   const DocumentRenewer(this._store, {required this.newPath});
 
   final DocumentRenewalStore _store;
+
+  // Progress bands: the bytes own most of the bar (D5, S7).
+  static const double _bytesFrom = 0.1;
+  static const double _bytesTo = 0.9;
 
   /// The storage path for the new file, given the old file's path (so it
   /// stays in the same user and property folder).
@@ -101,21 +114,30 @@ class DocumentRenewer {
   /// could not be updated; in both cases the document is as it was.
   Future<void> renew(
     DocumentRenewalRequest request,
-    Uint8List bytes, {
+    File file,
+    int length, {
     required void Function(double progress) onProgress,
   }) async {
     onProgress(0.1);
     final old = await _store.currentFiles(request.documentId);
 
-    onProgress(0.3);
+    onProgress(_bytesFrom);
     final path = newPath(old.filePath, request.mimeType);
-    await _store.putFile(path, bytes, request.mimeType);
+    await _store.putFile(
+      path,
+      file,
+      length,
+      request.mimeType,
+      onBytes: (sent, total) => onProgress(
+        _bytesFrom + (_bytesTo - _bytesFrom) * (total == 0 ? 1 : sent / total),
+      ),
+    );
 
-    onProgress(0.8);
+    onProgress(_bytesTo);
     try {
       await _store.updateRow(
         request.documentId,
-        changes(request, path: path, sizeBytes: bytes.length),
+        changes(request, path: path, sizeBytes: length),
       );
     } catch (_) {
       await _quietly(() => _store.removeFiles([path]));
@@ -143,6 +165,9 @@ class DocumentRenewer {
   }
 
   /// DATE columns take `YYYY-MM-DD`, not a timestamp.
-  static String _dateOnly(DateTime date) =>
-      DateTime(date.year, date.month, date.day).toIso8601String().split('T').first;
+  static String _dateOnly(DateTime date) => DateTime(
+    date.year,
+    date.month,
+    date.day,
+  ).toIso8601String().split('T').first;
 }

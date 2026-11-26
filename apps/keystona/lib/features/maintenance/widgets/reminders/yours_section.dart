@@ -1,7 +1,11 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/theme/aurora_colors.dart';
 import '../../../../core/theme/aurora_scale.dart';
+import '../../../../core/theme/aurora_sizes.dart';
 import '../../../../core/theme/aurora_spacing.dart';
+import '../../../../core/widgets/aurora/aurora_row_transition.dart';
+import '../../../../core/widgets/aurora/aurora_swipe_delete.dart';
 import '../../models/reminder_frequency.dart';
 import '../../models/reminder_item.dart';
 import '../../reminders_copy.dart';
@@ -10,21 +14,58 @@ import 'reminder_group_card.dart';
 import 'reminder_group_header.dart';
 import 'reminder_own_row.dart';
 
-/// "Yours": the reminders the person made (Edit and Delete) and the
-/// "Add a reminder" row.
-class YoursSection extends StatelessWidget {
+/// "Yours": the reminders the person made (Edit and Delete, or swipe left to
+/// delete: B9) and the "Add a reminder" row.
+///
+/// A reminder that appears (saved, or brought back by Undo) grows in and
+/// flashes lime once (B4); one that goes slides out and collapses.
+class YoursSection extends StatefulWidget {
   const YoursSection({
     super.key,
     required this.items,
     required this.onEdit,
     required this.onDelete,
+    required this.onConfirmDelete,
+    required this.onDeleteConfirmed,
     required this.onAdd,
   });
 
   final List<ReminderItem> items;
   final void Function(ReminderItem item) onEdit;
+
+  /// The Delete button: confirms, then deletes.
   final void Function(ReminderItem item) onDelete;
+
+  /// The swipe's confirm dialog. True when the person agreed.
+  final Future<bool> Function(ReminderItem item) onConfirmDelete;
+
+  /// The swipe finished after a yes: delete without asking again.
+  final void Function(ReminderItem item) onDeleteConfirmed;
   final VoidCallback onAdd;
+
+  @override
+  State<YoursSection> createState() => _YoursSectionState();
+}
+
+class _YoursSectionState extends State<YoursSection> {
+  /// Rows that already slid out by hand: their exit starts at the collapse.
+  final Set<Object> _slidOut = <Object>{};
+
+  /// The row that just arrived: it flashes lime.
+  String? _flashId;
+
+  @override
+  void didUpdateWidget(YoursSection old) {
+    super.didUpdateWidget(old);
+    final before = {for (final i in old.items) i.id};
+    final arrived = [
+      for (final i in widget.items)
+        if (!before.contains(i.id)) i.id,
+    ];
+    if (arrived.isEmpty) return;
+    _slidOut.removeAll(arrived);
+    _flashId = arrived.first;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -38,28 +79,48 @@ class YoursSection extends StatelessWidget {
           trailing: ReminderHeaderNote(RemindersCopy.yoursSubtitle),
         ),
         gap,
-        if (items.isNotEmpty) ...[
+        if (widget.items.isNotEmpty) ...[
           ReminderGroupCard(
             rows: [
-              for (final item in items)
-                ReminderOwnRow(
-                  key: ValueKey(item.id),
-                  name: item.name,
-                  meta: RemindersCopy.yoursMeta(
-                    ReminderFrequency.label(
-                      item.recurrence,
-                      intervalYears: item.intervalYears,
-                    ),
-                    item.createdAt,
-                  ),
-                  onEdit: () => onEdit(item),
-                  onDelete: () => onDelete(item),
+              AuroraAnimatedRows<ReminderItem>(
+                items: widget.items,
+                keyOf: (item) => item.id,
+                flashKey: _flashId,
+                slidOutKeys: _slidOut,
+                divider: const Divider(
+                  height: AuroraBorders.hairline,
+                  thickness: AuroraBorders.hairline,
+                  color: AuroraColors.inkBorder,
                 ),
+                builder: (context, item) => AuroraSwipeToDelete(
+                  key: ValueKey(item.id),
+                  confirm: () => widget.onConfirmDelete(item),
+                  onDeleted: () {
+                    setState(() => _slidOut.add(item.id));
+                    widget.onDeleteConfirmed(item);
+                  },
+                  child: ColoredBox(
+                    color: AuroraColors.paper,
+                    child: ReminderOwnRow(
+                      name: item.name,
+                      meta: RemindersCopy.yoursMeta(
+                        ReminderFrequency.label(
+                          item.recurrence,
+                          intervalYears: item.intervalYears,
+                        ),
+                        item.createdAt,
+                      ),
+                      onEdit: () => widget.onEdit(item),
+                      onDelete: () => widget.onDelete(item),
+                    ),
+                  ),
+                ),
+              ),
             ],
           ),
           gap,
         ],
-        ReminderAddRow(label: RemindersCopy.addReminder, onTap: onAdd),
+        ReminderAddRow(label: RemindersCopy.addReminder, onTap: widget.onAdd),
       ],
     );
   }

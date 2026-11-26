@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/theme/aurora_docs_c.dart';
 import '../../../../core/theme/aurora_scale.dart';
 import '../../../../core/theme/aurora_spacing.dart';
+import '../../../../core/widgets/aurora/aurora_reveal.dart';
 import '../../../../core/widgets/error_view.dart';
 import '../../models/document_search_hit.dart';
 import '../docs_scroll_page.dart';
@@ -59,17 +60,21 @@ class SearchResultsBody extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (loading)
-            const SearchSkeleton()
-          else if (hits == null || hits.isEmpty)
-            SearchNoResults(query: query, fullText: isPremium)
-          else
-            SearchResultList(
-              hits: hits,
-              query: query,
-              categoryName: categoryName,
-              onOpen: onOpen,
+          AuroraSkeletonSwitcher(
+            loading: loading,
+            skeleton: const SearchSkeleton(),
+            child: AuroraRevealItem(
+              index: 0,
+              child: hits == null || hits.isEmpty
+                  ? SearchNoResults(query: query, fullText: isPremium)
+                  : SearchResultList(
+                      hits: hits,
+                      query: query,
+                      categoryName: categoryName,
+                      onOpen: onOpen,
+                    ),
             ),
+          ),
           if (query.isNotEmpty && !isPremium) ...[
             SizedBox(height: a.of(AuroraDocsCSizes.searchSectionGap)),
             SearchPremiumGate(query: query, onTap: onUpgrade),

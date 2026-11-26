@@ -281,6 +281,10 @@ void main() {
       expect(find.text('Edit'), findsNothing);
 
       gate.complete();
+      // C10: the skeleton fades out over the revealed content, then goes.
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 100));
+      expect(find.byType(TaskDetailSkeleton), findsOneWidget);
       await t.pumpAndSettle();
       expect(find.byType(TaskDetailSkeleton), findsNothing);
       expect(find.text('Replace HVAC air filter'), findsOneWidget);

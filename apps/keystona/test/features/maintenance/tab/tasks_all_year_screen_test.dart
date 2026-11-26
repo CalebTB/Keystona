@@ -43,6 +43,11 @@ void main() {
     await tester.pump();
     expect(find.byType(TasksYearSkeleton), findsOneWidget);
     gate.complete();
+    // C10: the skeleton fades out over the revealed first load, then goes.
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.byType(TasksYearSkeleton), findsOneWidget);
+    expect(find.byType(YearChartColumn), findsWidgets);
     await settle(tester);
     expect(find.byType(TasksYearSkeleton), findsNothing);
   });

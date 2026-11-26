@@ -7,6 +7,7 @@ import '../../../core/router/app_router.dart';
 import '../../../core/theme/aurora_scale.dart';
 import '../../../core/theme/aurora_spacing.dart';
 import '../../../core/theme/aurora_tasks_c.dart';
+import '../../../core/widgets/aurora/aurora_reveal.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../../core/widgets/error_view.dart';
 import '../../../core/widgets/snackbar_service.dart';
@@ -94,76 +95,92 @@ class _SettingsRemindersScreenState
     );
     final gap = SizedBox(height: a.of(AuroraSpacing.space3));
 
-    return reminders.when(
-      loading: () => RemindersPage(
-        onRefresh: _refresh,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [back, gap, const RemindersSkeleton()],
-        ),
-      ),
-      error: (_, _) => RemindersCenteredPage(
+    final data = reminders.value;
+    if (data == null && reminders.hasError) {
+      return RemindersCenteredPage(
         backLabel: RemindersCopy.settingsBack,
         onBack: _back,
         child: ErrorView(
           message: RemindersCopy.loadError,
           onRetry: () => ref.invalidate(remindersProvider),
         ),
-      ),
-      data: (data) {
-        final listed = _listed ??= {
-          for (final i in data.items)
-            if (!i.enabled) i.id,
-        };
-        final shown = [
-          for (final i in data.items)
-            if (listed.contains(i.id)) i,
-        ];
-        if (shown.isEmpty) {
-          return RemindersCenteredPage(
-            backLabel: RemindersCopy.settingsBack,
-            onBack: _back,
-            child: const EmptyState(
-              icon: CupertinoIcons.bell,
-              title: RemindersCopy.settingsEmptyTitle,
-              subtitle: RemindersCopy.settingsEmptyBody,
-            ),
-          );
-        }
-        final groups = ReminderGroups.turnedOff(shown);
-        final section = SizedBox(height: a.of(AuroraTasksCSizes.blockGap));
-        return RemindersPage(
-          onRefresh: _refresh,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              back,
-              gap,
-              RemindersHeader(
-                eyebrow: RemindersCopy.settingsEyebrow(
-                  data.addressLine?.toUpperCase(),
-                ),
-                title: RemindersCopy.settingsTitle,
-                blurb: RemindersCopy.settingsBlurb,
-              ),
-              for (final group in groups) ...[
-                section,
-                TurnedOffGroupSection(
-                  group: group,
-                  onSeeAll: () => _seeAll(group),
-                  onTurnOn: (item) => _set(item, enabled: true),
-                  onUndo: (item) => _set(item, enabled: false),
-                ),
-              ],
-              section,
-              const ReminderInfoCard(
-                icon: Icons.home_outlined,
-                text: RemindersCopy.savedForThisHouse,
-              ),
-            ],
+      );
+    }
+    final listed = data == null
+        ? null
+        : _listed ??= {
+            for (final i in data.items)
+              if (!i.enabled) i.id,
+          };
+    final shown = data == null
+        ? const <ReminderItem>[]
+        : [
+            for (final i in data.items)
+              if (listed!.contains(i.id)) i,
+          ];
+    if (data != null && shown.isEmpty) {
+      return RemindersCenteredPage(
+        backLabel: RemindersCopy.settingsBack,
+        onBack: _back,
+        child: const EmptyState(
+          icon: CupertinoIcons.bell,
+          title: RemindersCopy.settingsEmptyTitle,
+          subtitle: RemindersCopy.settingsEmptyBody,
+        ),
+      );
+    }
+    return RemindersPage(
+      onRefresh: _refresh,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          back,
+          gap,
+          AuroraSkeletonSwitcher(
+            loading: data == null,
+            skeleton: const RemindersSkeleton(),
+            child: data == null
+                ? const SizedBox.shrink()
+                : _list(data.addressLine, shown),
           ),
-        );
-      },
+        ],
+      ),
+    );
+  }
+
+  Widget _list(String? addressLine, List<ReminderItem> shown) {
+    final a = context.aurora;
+    final groups = ReminderGroups.turnedOff(shown);
+    final section = SizedBox(height: a.of(AuroraTasksCSizes.blockGap));
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        AuroraRevealItem(
+          index: 0,
+          child: RemindersHeader(
+            eyebrow: RemindersCopy.settingsEyebrow(addressLine?.toUpperCase()),
+            title: RemindersCopy.settingsTitle,
+            blurb: RemindersCopy.settingsBlurb,
+          ),
+        ),
+        for (var i = 0; i < groups.length; i++) ...[
+          section,
+          AuroraRevealItem(
+            index: i + 1,
+            child: TurnedOffGroupSection(
+              group: groups[i],
+              onSeeAll: () => _seeAll(groups[i]),
+              onTurnOn: (item) => _set(item, enabled: true),
+              onUndo: (item) => _set(item, enabled: false),
+            ),
+          ),
+        ],
+        section,
+        const ReminderInfoCard(
+          icon: Icons.home_outlined,
+          text: RemindersCopy.savedForThisHouse,
+        ),
+      ],
     );
   }
 }

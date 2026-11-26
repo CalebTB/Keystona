@@ -25,6 +25,7 @@ import '../widgets/item/item_skeleton.dart';
 import '../widgets/item/item_top_bar.dart';
 import '../widgets/item/item_top_bar_action.dart';
 import '../widgets/item_reminders/item_reminders_body.dart';
+import '../../../core/widgets/aurora/aurora_reveal.dart';
 
 /// A system's or appliance's reminders: a switch and a how-often choice per
 /// task (kit: ItemReminders). Turning one off records when and why, so it is
@@ -130,20 +131,23 @@ class ItemRemindersScreen extends ConsumerWidget {
       );
     }
     final data = reminders.value;
-    if (info == null || data == null) {
+    final ready = info != null && data != null;
+    if (!ready) {
       return ItemPage(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            bar(),
-            gap,
-            const ItemSkeleton(
+        onRefresh: () => _refresh(ref),
+        child: _frame(
+          bar(),
+          gap,
+          const AuroraSkeletonSwitcher(
+            loading: true,
+            skeleton: ItemSkeleton(
               heights: [
                 AuroraHomeCSizes.skeletonHero,
                 AuroraHomeCSizes.skeletonBlock,
               ],
             ),
-          ],
+            child: SizedBox.shrink(),
+          ),
         ),
       );
     }
@@ -190,24 +194,53 @@ class ItemRemindersScreen extends ConsumerWidget {
     }
     return ItemPage(
       onRefresh: () => _refresh(ref),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          header,
-          ItemRemindersBody(
-            info: info,
-            on: on,
-            off: off,
-            proIds: proIds,
-            onToggle: (r, value) => _change(
-              context,
-              () => notifier.setEnabled(r.id, enabled: value),
-            ),
-            onPickFrequency: (r) => _pickFrequency(context, ref, r),
-            onAdd: () => context.push(AppRoutes.maintenanceCreateFor(item.id)),
+      child: _frame(
+        bar(ItemCopy.backToTasks(info)),
+        gap,
+        AuroraSkeletonSwitcher(
+          loading: false,
+          skeleton: const SizedBox.shrink(),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              AuroraRevealItem(
+                index: 0,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    ItemHeader(
+                      eyebrow: info.eyebrow,
+                      title: ItemCopy.remindersTitle(info),
+                    ),
+                    gap,
+                  ],
+                ),
+              ),
+              AuroraRevealItem(
+                index: 1,
+                child: ItemRemindersBody(
+                  info: info,
+                  on: on,
+                  off: off,
+                  proIds: proIds,
+                  onToggle: (r, value) => _change(
+                    context,
+                    () => notifier.setEnabled(r.id, enabled: value),
+                  ),
+                  onPickFrequency: (r) => _pickFrequency(context, ref, r),
+                  onAdd: () =>
+                      context.push(AppRoutes.maintenanceCreateFor(item.id)),
+                ),
+              ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }
+
+  Widget _frame(Widget bar, Widget gap, Widget body) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [bar, gap, body],
+  );
 }

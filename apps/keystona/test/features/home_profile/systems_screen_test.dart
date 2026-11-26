@@ -79,15 +79,16 @@ void main() {
     await open(tester);
     await reveal(tester, find.text('Water'));
     await tester.tap(find.text('Water'));
-    await tester.pump();
+    await tester.pumpAndSettle();
     expect(find.text('1 SHOWN'), findsOneWidget);
-    expect(find.text('Water heater'), findsOneWidget);
-    expect(find.text('Furnace'), findsNothing);
+    expect(find.text('Water heater').hitTestable(), findsOneWidget);
+    // C9: a row that no longer matches stays built but hidden.
+    expect(find.text('Furnace').hitTestable(), findsNothing);
     await reveal(tester, find.text('All 5'));
     await tester.tap(find.text('All 5'));
     await tester.pump();
     await tester.tap(find.text('A–Z'));
-    await tester.pump();
+    await tester.pumpAndSettle();
     expect(
       tester.getTopLeft(find.text('Central AC')).dy,
       lessThan(tester.getTopLeft(find.text('Water heater')).dy),

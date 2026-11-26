@@ -100,12 +100,25 @@ class _PeekableState extends ConsumerState<Peekable>
     _controller?.dismiss();
   }
 
+  /// The row's rectangle now, or null when the row has left the screen.
+  Rect? _measure() {
+    if (!mounted) return null;
+    final box = context.findRenderObject();
+    if (box is! RenderBox || !box.attached || !box.hasSize) return null;
+    return box.localToGlobal(Offset.zero) & box.size;
+  }
+
   void _popped(Document? document) {
     if (!mounted || document == null) {
       _remove();
       return;
     }
-    DocumentFileViewer.open(context, document, instant: true);
+    DocumentFileViewer.open(
+      context,
+      document,
+      instant: true,
+      rowRect: _measure,
+    );
     // The viewer paints its first frame under the overlay before it goes.
     WidgetsBinding.instance.addPostFrameCallback((_) => _remove());
   }

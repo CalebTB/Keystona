@@ -1,3 +1,4 @@
+import '../../../../core/widgets/aurora/aurora_reveal.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -40,11 +41,25 @@ class PhotosPanel extends ConsumerWidget {
     final pairs = ref.watch(projectPairsProvider(id)).value ?? const <PhotoPair>[];
     final phases = ref.watch(photoPhasesProvider(id)).value ?? const <ProjectPhase>[];
     final list = photos.value;
-    if (list == null) {
-      return photos.hasError
-          ? _LoadFailed(onRetry: () => ref.invalidate(projectPhotosProvider(id)))
-          : const _PanelSkeleton();
+    if (list == null && photos.hasError) {
+      return _LoadFailed(onRetry: () => ref.invalidate(projectPhotosProvider(id)));
     }
+    return AuroraSkeletonSwitcher(
+      loading: list == null,
+      skeleton: const _PanelSkeleton(),
+      child: list == null
+          ? const SizedBox.shrink()
+          : _loaded(context, list, pairs, phases),
+    );
+  }
+
+  Widget _loaded(
+    BuildContext context,
+    List<ProjectPhoto> list,
+    List<PhotoPair> pairs,
+    List<ProjectPhase> phases,
+  ) {
+    final id = project.id;
     if (list.isEmpty) {
       return EmptyState(
         icon: Icons.photo_camera_outlined,

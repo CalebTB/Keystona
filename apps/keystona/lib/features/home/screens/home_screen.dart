@@ -24,6 +24,7 @@ import '../widgets/offline/home_sync_chip.dart';
 import '../widgets/shared/home_error_view.dart';
 import '../widgets/shared/home_header.dart';
 import '../widgets/shared/home_skeleton.dart';
+import '../../../core/widgets/aurora/aurora_reveal.dart';
 
 /// Home tab root (kit: Sprint 6). Header, offline banner, pull-to-refresh,
 /// skeleton and error states; the body for the snapshot's state is
@@ -84,17 +85,21 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             if (snapshot != null && !snapshot.online)
               HomeOfflineBanner(lastSynced: snapshot.lastSynced),
             Expanded(
-              child: snapshot != null
-                  ? _HomeContent(
-                      snapshot: snapshot,
-                      onRefresh: notifier.refresh,
-                    )
-                  : async.hasError
-                  ? HomeErrorView(
-                      onRetry: notifier.refresh,
-                      onEmergency: () => context.push(AppRoutes.emergency),
-                    )
-                  : const _HomeLoading(),
+              // C10: only the first load reveals; a refresh, a state change
+              // or coming back to the tab keeps the content at rest.
+              child: AuroraSkeletonSwitcher(
+                loading: snapshot == null && !async.hasError,
+                skeleton: const _HomeLoading(),
+                child: snapshot != null
+                    ? _HomeContent(
+                        snapshot: snapshot,
+                        onRefresh: notifier.refresh,
+                      )
+                    : HomeErrorView(
+                        onRetry: notifier.refresh,
+                        onEmergency: () => context.push(AppRoutes.emergency),
+                      ),
+              ),
             ),
           ],
         ),
@@ -158,20 +163,26 @@ class _HomeContent extends ConsumerWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    HomeHeader(
-                      eyebrow: HomeFormat.eyebrowDate(snapshot.now),
-                      greeting: HomeGreeting.line(
-                        state: state,
-                        now: snapshot.now,
-                        name: snapshot.firstName,
+                    AuroraRevealItem(
+                      index: 0,
+                      child: HomeHeader(
+                        eyebrow: HomeFormat.eyebrowDate(snapshot.now),
+                        greeting: HomeGreeting.line(
+                          state: state,
+                          now: snapshot.now,
+                          name: snapshot.firstName,
+                        ),
+                        subtitle: subtitle.text,
+                        subtitleUrgent: subtitle.urgent,
+                        onBell: () => context.push(AppRoutes.notifications),
+                        trailing: const HomeSyncChip(),
                       ),
-                      subtitle: subtitle.text,
-                      subtitleUrgent: subtitle.urgent,
-                      onBell: () => context.push(AppRoutes.notifications),
-                      trailing: const HomeSyncChip(),
                     ),
                     SizedBox(height: a.of(AuroraHomeTabSizes.sectionGap)),
-                    HomeBody(snapshot: snapshot),
+                    AuroraRevealItem(
+                      index: 1,
+                      child: HomeBody(snapshot: snapshot),
+                    ),
                   ],
                 ),
               ),

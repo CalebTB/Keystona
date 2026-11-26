@@ -1,3 +1,4 @@
+import 'package:keystona/core/widgets/aurora/aurora_reveal.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -135,6 +136,8 @@ void main() {
         ),
       );
       expect(find.byType(PhaseListSkeleton), findsOneWidget);
+    // C10: the skeleton hands over to the content through the switcher.
+    expect(find.byType(AuroraSkeletonSwitcher), findsOneWidget);
       await tester.pumpAndSettle();
       expect(find.byType(PhaseListSkeleton), findsNothing);
     });

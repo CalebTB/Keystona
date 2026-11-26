@@ -15,6 +15,7 @@ import '../providers/onboarding_provider.dart';
 import '../widgets/onb_parts.dart';
 import '../widgets/onb_scaffold.dart';
 import '../widgets/onb_skeletons.dart';
+import '../../../core/widgets/aurora/aurora_reveal.dart';
 
 /// OnbPersona (1.6): "Which sounds like you?" Owner continues to the home
 /// setup; shopper goes to the saved-homes flow.
@@ -67,13 +68,8 @@ class OnbPersonaScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final progress = ref.watch(onboardingProgressProvider);
-    return progress.when(
-      loading: () => OnbScaffold(
-        step: 1,
-        onBack: () => _back(context),
-        content: const [OnbHeaderSkeleton(), OnbCardsSkeleton(count: 2)],
-      ),
-      error: (_, _) => OnbScaffold(
+    if (progress.hasError) {
+      return OnbScaffold(
         step: 1,
         onBack: () => _back(context),
         content: [
@@ -84,28 +80,32 @@ class OnbPersonaScreen extends ConsumerWidget {
             ),
           ),
         ],
-      ),
-      data: (p) => _Content(
-        selected: p.persona,
-        onBack: () => _back(context),
-        onPick: (v) =>
-            ref.read(onboardingProgressProvider.notifier).setPersona(v),
-        onContinue: p.persona == null
-            ? null
-            : () => _continue(context, ref, p.persona!),
-      ),
+      );
+    }
+    final p = progress.value;
+    return _Content(
+      loading: p == null,
+      selected: p?.persona,
+      onBack: () => _back(context),
+      onPick: (v) => ref.read(onboardingProgressProvider.notifier).setPersona(v),
+      onContinue: p?.persona == null
+          ? null
+          : () => _continue(context, ref, p!.persona!),
     );
   }
 }
 
 class _Content extends ConsumerWidget {
   const _Content({
+    required this.loading,
     required this.selected,
     required this.onBack,
     required this.onPick,
     required this.onContinue,
   });
 
+  /// The first load: the skeleton shows, then the content reveals (C10).
+  final bool loading;
   final OnboardingPersona? selected;
   final VoidCallback onBack;
   final ValueChanged<OnboardingPersona> onPick;
@@ -119,28 +119,51 @@ class _Content extends ConsumerWidget {
       step: 1,
       onBack: onBack,
       content: [
-        OnbHeader(
-          eyebrow: name == null ? 'Welcome' : 'Welcome, $name',
-          title: 'Which sounds like you?',
-          subtitle: "We'll set things up to match. You can add another home later.",
-        ),
-        Semantics(
-          container: true,
-          label: 'Which sounds like you',
+        AuroraSkeletonSwitcher(
+          loading: loading,
+          skeleton: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: a.of(AuroraSpacing.space8),
+            children: const [OnbHeaderSkeleton(), OnbCardsSkeleton(count: 2)],
+          ),
           child: Column(
-            spacing: a.of(AuroraSpacing.space5),
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: a.of(AuroraSpacing.space8),
             children: [
-              for (final o in OnbPersonaScreen._options)
-                _PersonaCard(
-                  option: o,
-                  selected: selected == o.persona,
-                  onTap: () => onPick(o.persona),
+              AuroraRevealItem(
+                index: 0,
+                child: OnbHeader(
+                  eyebrow: name == null ? 'Welcome' : 'Welcome, $name',
+                  title: 'Which sounds like you?',
+                  subtitle:
+                      "We'll set things up to match. You can add another home later.",
                 ),
+              ),
+              AuroraRevealItem(
+                index: 1,
+                child: Semantics(
+                  container: true,
+                  label: 'Which sounds like you',
+                  child: Column(
+                    spacing: a.of(AuroraSpacing.space5),
+                    children: [
+                      for (final o in OnbPersonaScreen._options)
+                        _PersonaCard(
+                          option: o,
+                          selected: selected == o.persona,
+                          onTap: () => onPick(o.persona),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
             ],
           ),
         ),
       ],
-      footer: [OnbCta(label: 'Continue', onPressed: onContinue)],
+      footer: loading
+          ? const []
+          : [OnbCta(label: 'Continue', onPressed: onContinue)],
     );
   }
 }

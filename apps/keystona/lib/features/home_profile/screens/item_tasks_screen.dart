@@ -30,6 +30,8 @@ import '../widgets/service/log_service_sheet.dart';
 import '../widgets/item_tasks/item_tasks_done_list.dart';
 import '../widgets/item_tasks/item_tasks_open_list.dart';
 import '../widgets/item_tasks/item_tasks_tabs.dart';
+import '../../../core/widgets/aurora/aurora_reveal.dart';
+import '../../maintenance/models/maintenance_task.dart';
 
 /// A system's or appliance's tasks: "Coming up" and "Done" (kit: ItemTasks).
 /// Routes: `/home/systems/:systemId/tasks`,
@@ -114,29 +116,10 @@ class _ItemTasksScreenState extends ConsumerState<ItemTasksScreen> {
         child: ItemTopBar(backLabel: ItemCopy.back, onBack: _back),
       );
     }
-    if (info == null || all == null) {
-      return ItemPage(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            ItemTopBar(backLabel: ItemCopy.back, onBack: _back),
-            gap,
-            const ItemSkeleton(
-              heights: [
-                AuroraHomeCSizes.skeletonHero,
-                AuroraHomeCSizes.skeletonTab,
-                AuroraHomeCSizes.skeletonCard,
-                AuroraHomeCSizes.skeletonCard,
-              ],
-            ),
-          ],
-        ),
-      );
-    }
-
-    final open = ItemTasks.open(all, _item);
+    final ready = info != null && all != null;
+    final open = ready ? ItemTasks.open(all, _item) : const <MaintenanceTask>[];
     final overdue = open.any((t) => TaskSchedule.isOverdue(t, today));
-    final Widget? fill = _fill(info, open.isEmpty, done);
+    final Widget? fill = ready ? _fill(info, open.isEmpty, done) : null;
 
     return ItemPage(
       onRefresh: _refresh,
@@ -145,14 +128,55 @@ class _ItemTasksScreenState extends ConsumerState<ItemTasksScreen> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           ItemTopBar(
-            backLabel: info.name,
+            backLabel: info?.name ?? ItemCopy.back,
             onBack: _back,
-            trailing: ItemTopBarAction(label: ItemCopy.manage, onTap: _manage),
+            trailing: ready
+                ? ItemTopBarAction(label: ItemCopy.manage, onTap: _manage)
+                : null,
           ),
           gap,
-          ItemHeader(eyebrow: info.eyebrow, title: ItemCopy.tasksTitle(info)),
-          gap,
-          ItemTasksTabs(
+          AuroraSkeletonSwitcher(
+            loading: !ready,
+            skeleton: const ItemSkeleton(
+              heights: [
+                AuroraHomeCSizes.skeletonHero,
+                AuroraHomeCSizes.skeletonTab,
+                AuroraHomeCSizes.skeletonCard,
+                AuroraHomeCSizes.skeletonCard,
+              ],
+            ),
+            child: !ready
+                ? const SizedBox.shrink()
+                : _loaded(info, open, done, today, overdue, fill, gap),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _loaded(
+    ItemSummary info,
+    List<MaintenanceTask> open,
+    ItemDoneFeedState done,
+    DateTime today,
+    bool overdue,
+    Widget? fill,
+    Widget gap,
+  ) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        AuroraRevealItem(
+          index: 0,
+          child: ItemHeader(
+            eyebrow: info.eyebrow,
+            title: ItemCopy.tasksTitle(info),
+          ),
+        ),
+        gap,
+        AuroraRevealItem(
+          index: 1,
+          child: ItemTasksTabs(
             labels: [
               ItemCopy.comingUpTab(open.length),
               ItemCopy.doneTab(done.rows.length),
@@ -160,38 +184,41 @@ class _ItemTasksScreenState extends ConsumerState<ItemTasksScreen> {
             selected: _tab,
             onSelected: (i) => setState(() => _tab = i),
           ),
-          gap,
-          if (fill == null && _tab == _upTab)
-            ItemTasksOpenList(
+        ),
+        gap,
+        if (fill == null && _tab == _upTab)
+          AuroraRevealItem(
+            index: 2,
+            child: ItemTasksOpenList(
               cards: [for (final t in open) ItemTasks.card(t, today)],
               addLabel: ItemCopy.addTask(info),
               onAdd: _addTask,
-            )
-          else if (fill == null && !done.loading)
-            ItemTasksDoneList(
-              rows: done.rows,
-              today: today,
-              onOpenEntry: (e) =>
-                  LogServiceSheet.show(context, ref, _item, editing: e),
-              missing: done.tasksFailed
-                  ? ItemDoneCopy.partialTasks
-                  : done.logFailed
-                  ? ItemDoneCopy.partialLog
-                  : null,
-              onRetryMissing: _retryDone,
-              onSchedule: !overdue,
-              expanded: _showAllDone,
-              onExpand: () => setState(() => _showAllDone = true),
-            )
-          else if (fill == null)
-            const ItemSkeleton(
-              heights: [
-                AuroraHomeCSizes.skeletonCard,
-                AuroraHomeCSizes.skeletonCard,
-              ],
             ),
-        ],
-      ),
+          )
+        else if (fill == null && !done.loading)
+          ItemTasksDoneList(
+            rows: done.rows,
+            today: today,
+            onOpenEntry: (e) =>
+                LogServiceSheet.show(context, ref, _item, editing: e),
+            missing: done.tasksFailed
+                ? ItemDoneCopy.partialTasks
+                : done.logFailed
+                ? ItemDoneCopy.partialLog
+                : null,
+            onRetryMissing: _retryDone,
+            onSchedule: !overdue,
+            expanded: _showAllDone,
+            onExpand: () => setState(() => _showAllDone = true),
+          )
+        else if (fill == null)
+          const ItemSkeleton(
+            heights: [
+              AuroraHomeCSizes.skeletonCard,
+              AuroraHomeCSizes.skeletonCard,
+            ],
+          ),
+      ],
     );
   }
 

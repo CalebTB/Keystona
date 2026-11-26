@@ -1,7 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:keystona/core/widgets/aurora/aurora_reveal.dart';
 import 'package:keystona/features/home/models/home_snapshot.dart';
+import 'package:keystona/features/home/providers/home_provider.dart';
+import 'package:keystona/features/home/widgets/shared/home_skeleton.dart';
 import 'package:keystona/features/home/providers/home_local_store.dart';
 import 'package:keystona/features/home/providers/home_repository_provider.dart';
 import 'package:keystona/features/home/providers/home_snapshot_overlay.dart';
@@ -93,9 +98,21 @@ Future<void> settle(WidgetTester tester) async {
   }
 }
 
+/// Holds the first load until [gate] completes (C10 tests).
+class _GatedRepo extends FakeHomeRepository {
+  _GatedRepo(super.snapshot);
+  final gate = Completer<void>();
+
+  @override
+  Future<HomeSnapshot> loadSnapshot() async {
+    await gate.future;
+    return super.loadSnapshot();
+  }
+}
+
 class _Harness {
-  _Harness(HomeSnapshot snapshot, {this.online = true})
-    : repo = FakeHomeRepository(snapshot);
+  _Harness(HomeSnapshot snapshot, {this.online = true, FakeHomeRepository? repo})
+    : repo = repo ?? FakeHomeRepository(snapshot);
 
   final FakeHomeRepository repo;
   late final _FakeCompleter completer = _FakeCompleter(repo);
@@ -384,6 +401,57 @@ void main() {
       await settle(tester);
       expect(find.text('Mark done'), findsOneWidget);
       expect(HomeLocalStore(h.prefs, 'user-a').queue.all(), isEmpty);
+    });
+  });
+
+  group('C10 skeleton to content (first load only)', () {
+    double opacityOf(WidgetTester t, int index) {
+      final item = find.byWidgetPredicate(
+        (w) => w is AuroraRevealItem && w.index == index,
+      );
+      return t
+          .widget<Opacity>(
+            find.descendant(of: item, matching: find.byType(Opacity)).first,
+          )
+          .opacity;
+    }
+
+    testWidgets('skeleton first, then the reveal, then at rest', (
+      tester,
+    ) async {
+      final repo = _GatedRepo(HomeFixtures.healthy());
+      final h = _Harness(HomeFixtures.healthy(), repo: repo);
+      await h.init();
+      await h.pump(tester);
+      expect(find.byType(HomeSkeleton), findsOneWidget);
+      repo.gate.complete();
+      await tester.pump();
+      await tester.pump();
+      expect(find.text('Good morning, Caleb.'), findsOneWidget);
+      expect(opacityOf(tester, 1), lessThan(1), reason: 'reveal is playing');
+      await settle(tester);
+      await settle(tester);
+      expect(find.byType(HomeSkeleton), findsNothing);
+      expect(opacityOf(tester, 0), 1);
+      expect(opacityOf(tester, 1), 1);
+    });
+
+    testWidgets('a refresh does not replay the reveal', (tester) async {
+      final h = _Harness(HomeFixtures.healthy());
+      await h.init();
+      await h.pump(tester);
+      await settle(tester);
+      expect(opacityOf(tester, 1), 1);
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(HomeScreen)),
+      );
+      unawaited(container.read(homeProvider.notifier).refresh());
+      await tester.pump();
+      expect(find.byType(HomeSkeleton), findsNothing);
+      expect(opacityOf(tester, 0), 1);
+      expect(opacityOf(tester, 1), 1);
+      await settle(tester);
+      expect(opacityOf(tester, 1), 1);
     });
   });
 }

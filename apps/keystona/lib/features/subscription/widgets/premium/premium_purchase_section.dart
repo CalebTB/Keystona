@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/theme/aurora_scale.dart';
 import '../../../../core/theme/aurora_spacing.dart';
 import '../../../../core/theme/aurora_subscription.dart';
+import '../../../../core/widgets/aurora/aurora_reveal.dart';
 import '../../../../core/widgets/aurora/aurora_button.dart';
 import '../../../../core/widgets/error_view.dart';
 import '../../models/subscription_state.dart';
@@ -56,26 +57,35 @@ class PremiumPurchaseSection extends ConsumerWidget {
       );
     }
     final offer = ref.watch(paywallOfferProvider);
-    return offer.when(
-      loading: () => const PremiumSkeleton(),
-      error: (_, _) => ErrorView(
+    final data = offer.value;
+    if (data == null && offer.hasError) {
+      return ErrorView(
         message: SubscriptionCopy.premiumLoadError,
         onRetry: () => ref.invalidate(paywallOfferProvider),
-      ),
-      data: (data) => data.available
-          ? _Plans(
-              offer: data,
-              plan: plan,
-              busy: busy,
-              onPlanChanged: onPlanChanged,
-              onBuy: onBuy,
-              store: storeLabel ?? StoreLabel.current,
-            )
-          : PremiumNotice(
-              title: SubscriptionCopy.notConfiguredTitle,
-              body: SubscriptionCopy.notConfiguredBody,
-              actionLabel: SubscriptionCopy.notConfiguredClose,
-              onAction: onClose,
+      );
+    }
+    return AuroraSkeletonSwitcher(
+      loading: data == null,
+      skeleton: const PremiumSkeleton(),
+      child: data == null
+          ? const SizedBox.shrink()
+          : AuroraRevealItem(
+              index: 0,
+              child: data.available
+                  ? _Plans(
+                      offer: data,
+                      plan: plan,
+                      busy: busy,
+                      onPlanChanged: onPlanChanged,
+                      onBuy: onBuy,
+                      store: storeLabel ?? StoreLabel.current,
+                    )
+                  : PremiumNotice(
+                      title: SubscriptionCopy.notConfiguredTitle,
+                      body: SubscriptionCopy.notConfiguredBody,
+                      actionLabel: SubscriptionCopy.notConfiguredClose,
+                      onAction: onClose,
+                    ),
             ),
     );
   }

@@ -8,6 +8,7 @@ import '../../../core/theme/aurora_colors.dart';
 import '../../../core/theme/aurora_scale.dart';
 import '../../../core/theme/aurora_spacing.dart';
 import '../../../core/theme/aurora_tasks_b.dart';
+import '../../../core/widgets/aurora/aurora_reveal.dart';
 import '../../../core/widgets/aurora/aurora_text_field.dart';
 import '../../../core/widgets/aurora/aurora_toggle_row.dart';
 import '../../../core/widgets/aurora/aurora_sheet.dart';
@@ -168,39 +169,44 @@ class _TaskLogScreenState extends ConsumerState<TaskLogScreen> {
       backgroundColor: AuroraColors.paper,
       body: SafeArea(
         bottom: false,
-        child: form == null || detail == null
-            ? _placeholder(async.hasError)
-            : ListenableBuilder(
-                listenable: form,
-                builder: (context, _) => Column(
-                  children: [
-                    TaskLogTopBar(
-                      onCancel: () => context.pop(),
-                      onSave: _status != SaveStatus.saving ? _save : null,
-                      status: _status,
+        child: Column(
+          children: [
+            TaskLogTopBar(
+              onCancel: () => context.pop(),
+              onSave: form == null || _status == SaveStatus.saving
+                  ? null
+                  : _save,
+              status: _status,
+            ),
+            Expanded(
+              child: form == null && async.hasError
+                  ? ErrorView(
+                      message: "Couldn't load this task.",
+                      onRetry: () =>
+                          ref.invalidate(taskDetailProvider(widget.taskId)),
+                    )
+                  : _scroll(
+                      AuroraSkeletonSwitcher(
+                        loading: form == null || detail == null,
+                        skeleton: const TaskLogSkeleton(),
+                        child: form == null || detail == null
+                            ? const SizedBox.shrink()
+                            : AuroraRevealItem(
+                                index: 0,
+                                child: ListenableBuilder(
+                                  listenable: form,
+                                  builder: (context, _) =>
+                                      _formBody(detail, form),
+                                ),
+                              ),
+                      ),
                     ),
-                    Expanded(child: _scroll(_formBody(detail, form))),
-                  ],
-                ),
-              ),
+            ),
+          ],
+        ),
       ),
     );
   }
-
-  Widget _placeholder(bool failed) => Column(
-    children: [
-      TaskLogTopBar(onCancel: () => context.pop(), onSave: null),
-      Expanded(
-        child: failed
-            ? ErrorView(
-                message: "Couldn't load this task.",
-                onRetry: () =>
-                    ref.invalidate(taskDetailProvider(widget.taskId)),
-              )
-            : _scroll(const TaskLogSkeleton()),
-      ),
-    ],
-  );
 
   Widget _scroll(Widget child) {
     final a = context.aurora;

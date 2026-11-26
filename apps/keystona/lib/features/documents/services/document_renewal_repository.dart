@@ -1,7 +1,5 @@
 import 'dart:io';
-import 'dart:typed_data';
 
-import 'package:supabase_flutter/supabase_flutter.dart' show FileOptions;
 import 'package:uuid/uuid.dart';
 
 import '../../../services/supabase_service.dart';
@@ -9,6 +7,7 @@ import '../models/document_tags.dart';
 import '../models/document_upload_state.dart';
 import '../models/renewal_source.dart';
 import 'document_renewer.dart';
+import 'document_upload_repository.dart' show StreamedStorageUpload;
 import 'ocr_function_client.dart';
 import 'upload_files.dart';
 
@@ -86,11 +85,11 @@ class SupabaseDocumentRenewalRepository implements DocumentRenewalRepository {
     required void Function(double progress) onProgress,
   }) async {
     final prepared = await UploadFiles.prepare(file, request.mimeType);
-    final bytes = await prepared.readAsBytes();
+    final length = await prepared.length();
     await DocumentRenewer(
       const _SupabaseRenewalStore(),
       newPath: _newPath,
-    ).renew(request, bytes, onProgress: onProgress);
+    ).renew(request, prepared, length, onProgress: onProgress);
   }
 
   /// A fresh object in the same `<user>/<property>/` folder as [oldPath].
@@ -122,14 +121,21 @@ class _SupabaseRenewalStore implements DocumentRenewalStore {
   }
 
   @override
-  Future<void> putFile(String path, Uint8List bytes, String mimeType) =>
-      SupabaseService.client.storage
-          .from(_bucket)
-          .uploadBinary(
-            path,
-            bytes,
-            fileOptions: FileOptions(contentType: mimeType),
-          );
+  Future<void> putFile(
+    String path,
+    File file,
+    int length,
+    String mimeType, {
+    required void Function(int sent, int total) onBytes,
+  }) => StreamedStorageUpload.toBucket(
+    client: SupabaseService.client,
+    bucket: _bucket,
+    path: path,
+    file: file,
+    length: length,
+    mimeType: mimeType,
+    onBytes: onBytes,
+  );
 
   @override
   Future<void> updateRow(String documentId, Map<String, dynamic> changes) =>

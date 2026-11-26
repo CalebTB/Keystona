@@ -8,6 +8,7 @@ import '../../../core/theme/aurora_scale.dart';
 import '../../../core/theme/aurora_spacing.dart';
 import '../../../core/theme/aurora_typography.dart';
 import '../../../core/widgets/aurora/aurora_arch_refresh.dart';
+import '../../../core/widgets/aurora/aurora_reveal.dart';
 import '../../../core/widgets/error_view.dart';
 import '../../../core/widgets/snackbar_service.dart';
 import '../../../services/providers/service_providers.dart';
@@ -142,26 +143,33 @@ class _SettingsExportScreenState extends ConsumerState<SettingsExportScreen> {
                       spacing: a.of(AuroraSpacing.space8),
                       children: [
                         ExportHeader(onBack: () => context.pop()),
-                        summary.when(
-                          loading: () => const ExportSkeleton(),
-                          error: (_, _) => ErrorView(
+                        if (summary.hasError && summary.value == null)
+                          ErrorView(
                             message: SettingsDataCopy.exportLoadFailed,
                             onRetry: _refresh,
+                          )
+                        else
+                          AuroraSkeletonSwitcher(
+                            loading: summary.value == null,
+                            skeleton: const ExportSkeleton(),
+                            child: summary.value == null
+                                ? const SizedBox.shrink()
+                                : _Content(
+                                    summary: summary.value!,
+                                    premium: premium,
+                                    latest: latest,
+                                    requesting: _requesting,
+                                    busyRow: _busyRow,
+                                    onReport: () => _onReport(premium),
+                                    onDocuments: premium
+                                        ? () => _request(ExportKind.documents)
+                                        : _openPremium,
+                                    onTasks: premium
+                                        ? _shareTasks
+                                        : _openPremium,
+                                    onRequest: () => _request(ExportKind.full),
+                                  ),
                           ),
-                          data: (s) => _Content(
-                            summary: s,
-                            premium: premium,
-                            latest: latest,
-                            requesting: _requesting,
-                            busyRow: _busyRow,
-                            onReport: () => _onReport(premium),
-                            onDocuments: premium
-                                ? () => _request(ExportKind.documents)
-                                : _openPremium,
-                            onTasks: premium ? _shareTasks : _openPremium,
-                            onRequest: () => _request(ExportKind.full),
-                          ),
-                        ),
                       ],
                     ),
                   ),
@@ -221,32 +229,41 @@ class _Content extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: gap,
       children: [
-        HomeHistoryReportCard(
-          stats: stats,
-          isPremium: premium,
-          onPressed: onReport,
-        ),
-        _Section(
-          label: SettingsCopy.exportMore,
-          child: MoreExportsGroup(
+        AuroraRevealItem(
+          index: 0,
+          child: HomeHistoryReportCard(
+            stats: stats,
             isPremium: premium,
-            documentsMeta: SettingsDataCopy.exportAllDocsMeta(
-              summary.documentsCount,
-              ExportFormatters.bytes(summary.documentsBytes),
-            ),
-            tasksMeta: SettingsDataCopy.exportTasksMeta(
-              summary.taskCompletionsCount,
-            ),
-            onDocuments: onDocuments,
-            onTasks: onTasks,
-            busy: busyRow,
+            onPressed: onReport,
           ),
         ),
-        YourDataCard(
-          line: ExportFormatters.lineFor(latest, now),
-          weekday: ExportFormatters.emailWeekday(latest?.requestedAt ?? now),
-          busy: requesting,
-          onRequest: onRequest,
+        AuroraRevealItem(
+          index: 1,
+          child: _Section(
+            label: SettingsCopy.exportMore,
+            child: MoreExportsGroup(
+              isPremium: premium,
+              documentsMeta: SettingsDataCopy.exportAllDocsMeta(
+                summary.documentsCount,
+                ExportFormatters.bytes(summary.documentsBytes),
+              ),
+              tasksMeta: SettingsDataCopy.exportTasksMeta(
+                summary.taskCompletionsCount,
+              ),
+              onDocuments: onDocuments,
+              onTasks: onTasks,
+              busy: busyRow,
+            ),
+          ),
+        ),
+        AuroraRevealItem(
+          index: 2,
+          child: YourDataCard(
+            line: ExportFormatters.lineFor(latest, now),
+            weekday: ExportFormatters.emailWeekday(latest?.requestedAt ?? now),
+            busy: requesting,
+            onRequest: onRequest,
+          ),
         ),
       ],
     );

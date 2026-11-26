@@ -8,9 +8,9 @@ import '../../../core/theme/aurora_scale.dart';
 import '../../../core/theme/aurora_spacing.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../../core/widgets/error_view.dart';
+import '../../../core/widgets/aurora/aurora_reveal.dart';
 import '../../../core/widgets/loading_skeleton_card.dart';
 import '../../../services/providers/service_providers.dart';
-import '../../home_profile/models/home_profile_overview.dart';
 import '../../home_profile/providers/home_profile_provider.dart';
 import '../../home_profile/widgets/home_common/home_back_link.dart';
 import '../../home_profile/widgets/home_common/home_page_frame.dart';
@@ -76,15 +76,21 @@ class _ReportBuilderScreenState extends ConsumerState<ReportBuilderScreen> {
     }
   }
 
+  Future<void> _refresh(String id) async {
+    ref.invalidate(reportRecordProvider(id));
+    ref.invalidate(reportProjectChoicesProvider(id));
+    await ref
+        .read(reportRecordProvider(id).future)
+        .catchError((_) => const ReportGlance());
+  }
+
   @override
   Widget build(BuildContext context) {
     final overview = ref.watch(homeProfileProvider);
-    return overview.when(
-      loading: () => _Frame(
-        onBack: () => _back(context),
-        child: const ReportBuilderSkeleton(),
-      ),
-      error: (error, _) => _Frame(
+    final data = overview.value;
+    if (data == null && overview.hasError) {
+      final error = overview.error;
+      return _Frame(
         onBack: () => _back(context),
         child: error is NoPropertyException
             ? EmptyState(
@@ -99,12 +105,31 @@ class _ReportBuilderScreenState extends ConsumerState<ReportBuilderScreen> {
                 message: ReportBuilderCopy.loadError,
                 onRetry: () => ref.invalidate(homeProfileProvider),
               ),
-      ),
-      data: (HomeProfileOverview data) => _Loaded(
-        propertyId: data.property.id,
-        address: data.property.addressLine1,
-        preselectProjectId: widget.preselectProjectId,
-        onBack: () => _back(context),
+      );
+    }
+    // The active report seeds the draft; a failed lookup is not fatal, the
+    // form then starts from the preset.
+    final id = data?.property.id;
+    final active = id == null ? null : ref.watch(activeHomeReportProvider(id));
+    final ready = data != null && !(active!.isLoading && !active.hasValue);
+    final report = active?.value;
+    return _Frame(
+      onBack: () => _back(context),
+      onRefresh: ready ? () => _refresh(id!) : null,
+      child: AuroraSkeletonSwitcher(
+        loading: !ready,
+        skeleton: const ReportBuilderSkeleton(),
+        child: !ready
+            ? const SizedBox.shrink()
+            : _Form(
+                propertyId: data.property.id,
+                address: data.property.addressLine1,
+                preselectProjectId: widget.preselectProjectId,
+                initial: report == null
+                    ? null
+                    : report.snapshot?.config ??
+                          ReportPresets.forPurpose(report.purpose),
+              ),
       ),
     );
   }
@@ -138,53 +163,16 @@ class _Frame extends StatelessWidget {
   }
 }
 
-/// Waits for the property's active report (its config seeds the draft), then
-/// shows the form. A failed lookup is not fatal: the form starts from the
-/// preset.
-class _Loaded extends ConsumerWidget {
-  const _Loaded({
-    required this.propertyId,
-    required this.address,
-    required this.onBack,
-    this.preselectProjectId,
-  });
-
-  final String propertyId;
-  final String address;
-  final VoidCallback onBack;
-  final String? preselectProjectId;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final active = ref.watch(activeHomeReportProvider(propertyId));
-    if (active.isLoading && !active.hasValue) {
-      return _Frame(onBack: onBack, child: const ReportBuilderSkeleton());
-    }
-    final report = active.value;
-    return _Form(
-      propertyId: propertyId,
-      address: address,
-      onBack: onBack,
-      preselectProjectId: preselectProjectId,
-      initial: report == null
-          ? null
-          : report.snapshot?.config ?? ReportPresets.forPurpose(report.purpose),
-    );
-  }
-}
-
 class _Form extends ConsumerStatefulWidget {
   const _Form({
     required this.propertyId,
     required this.address,
-    required this.onBack,
     this.initial,
     this.preselectProjectId,
   });
 
   final String propertyId;
   final String address;
-  final VoidCallback onBack;
   final ReportConfig? initial;
   final String? preselectProjectId;
 
@@ -221,15 +209,6 @@ class _FormState extends ConsumerState<_Form> {
     });
   }
 
-  Future<void> _refresh() async {
-    final id = widget.propertyId;
-    ref.invalidate(reportRecordProvider(id));
-    ref.invalidate(reportProjectChoicesProvider(id));
-    await ref
-        .read(reportRecordProvider(id).future)
-        .catchError((_) => const ReportGlance());
-  }
-
   void _chooseProjects(ReportConfig config) => ReportProjectsSheet.show(
     context,
     propertyId: widget.propertyId,
@@ -251,88 +230,86 @@ class _FormState extends ConsumerState<_Form> {
     final pages = ReportPresets.pageCount(config);
     final glance = record.value;
     final suggestion = glance?.suggestion;
-    return _Frame(
-      onBack: widget.onBack,
-      onRefresh: _refresh,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: a.of(AuroraSpacing.space8),
-        children: [
-          ReportBuilderHeader(address: widget.address),
-          if (glance != null)
-            ReportRecordCard(
-              percent: glance.recordPercent,
-              documented: glance.entriesDocumented,
-              total: glance.entriesTotal,
-              suggestion: suggestion == null
-                  ? null
-                  : ReportBuilderCopy.recordSuggestion(
-                      suggestion.title,
-                      suggestion.percentAfter,
-                    ),
-              onSuggestion: () => context.push(AppRoutes.documentsUpload),
-            )
-          else if (record.isLoading)
-            LoadingSkeletonCard(height: a.of(AuroraReportBSizes.skelCard)),
-          BuilderSection(
-            label: ReportBuilderCopy.whoLabel,
-            help: ReportBuilderCopy.whoHelp,
-            child: ReportPurposePicker(
-              selected: config.purpose,
-              onSelect: _draft.setPurpose,
-            ),
-          ),
-          BuilderSection(
-            label: ReportBuilderCopy.sectionsLabel,
-            trailing: ReportBuilderCopy.pages(
-              ReportPresets.pageCount(
-                config.copyWith(attachments: ReportAttachments.list),
-              ),
-            ),
-            help: ReportPresets.linkAllowed(config)
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: a.of(AuroraSpacing.space8),
+      children: _revealed([
+        ReportBuilderHeader(address: widget.address),
+        if (glance != null)
+          ReportRecordCard(
+            percent: glance.recordPercent,
+            documented: glance.entriesDocumented,
+            total: glance.entriesTotal,
+            suggestion: suggestion == null
                 ? null
-                : ReportBuilderCopy.emergencyNote,
-            child: ReportSectionsGroup(
-              config: config,
-              logEntries: glance?.entriesTotal,
-              improvementsSub: choices == null
-                  ? ReportBuilderCopy.improvementsSubUnknown
-                  : ReportBuilderCopy.improvementsSub(
-                      picked,
-                      finishedIds.length,
-                    ),
-              onToggle: _draft.setSection,
-              onChooseProjects: () => _chooseProjects(config),
+                : ReportBuilderCopy.recordSuggestion(
+                    suggestion.title,
+                    suggestion.percentAfter,
+                  ),
+            onSuggestion: () => context.push(AppRoutes.documentsUpload),
+          )
+        else if (record.isLoading)
+          LoadingSkeletonCard(height: a.of(AuroraReportBSizes.skelCard)),
+        BuilderSection(
+          label: ReportBuilderCopy.whoLabel,
+          help: ReportBuilderCopy.whoHelp,
+          child: ReportPurposePicker(
+            selected: config.purpose,
+            onSelect: _draft.setPurpose,
+          ),
+        ),
+        BuilderSection(
+          label: ReportBuilderCopy.sectionsLabel,
+          trailing: ReportBuilderCopy.pages(
+            ReportPresets.pageCount(
+              config.copyWith(attachments: ReportAttachments.list),
             ),
           ),
-          BuilderSection(
-            label: ReportBuilderCopy.moneyLabel,
-            child: ReportMoneyPicker(
-              selected: config.money,
-              onSelect: _draft.setMoney,
-            ),
+          help: ReportPresets.linkAllowed(config)
+              ? null
+              : ReportBuilderCopy.emergencyNote,
+          child: ReportSectionsGroup(
+            config: config,
+            logEntries: glance?.entriesTotal,
+            improvementsSub: choices == null
+                ? ReportBuilderCopy.improvementsSubUnknown
+                : ReportBuilderCopy.improvementsSub(picked, finishedIds.length),
+            onToggle: _draft.setSection,
+            onChooseProjects: () => _chooseProjects(config),
           ),
-          BuilderSection(
-            label: ReportBuilderCopy.privacyLabel,
-            child: ReportPrivacyGroup(
-              privacy: config.privacy,
-              onChanged: _draft.setPrivacy,
-            ),
+        ),
+        BuilderSection(
+          label: ReportBuilderCopy.moneyLabel,
+          child: ReportMoneyPicker(
+            selected: config.money,
+            onSelect: _draft.setMoney,
           ),
-          BuilderSection(
-            label: ReportBuilderCopy.documentsLabel,
-            child: ReportDocumentsPicker(
-              selected: config.attachments,
-              onSelect: _draft.setAttachments,
-            ),
+        ),
+        BuilderSection(
+          label: ReportBuilderCopy.privacyLabel,
+          child: ReportPrivacyGroup(
+            privacy: config.privacy,
+            onChanged: _draft.setPrivacy,
           ),
-          ReportPreviewButton(
-            label: ReportBuilderCopy.preview(pages),
-            onPressed: () =>
-                context.push(AppRoutes.reportPreview, extra: config),
+        ),
+        BuilderSection(
+          label: ReportBuilderCopy.documentsLabel,
+          child: ReportDocumentsPicker(
+            selected: config.attachments,
+            onSelect: _draft.setAttachments,
           ),
-        ],
-      ),
+        ),
+        ReportPreviewButton(
+          label: ReportBuilderCopy.preview(pages),
+          onPressed: () => context.push(AppRoutes.reportPreview, extra: config),
+        ),
+      ]),
     );
   }
 }
+
+/// Each block of the form fades up in turn (C10).
+List<Widget> _revealed(List<Widget> blocks) => [
+  for (var i = 0; i < blocks.length; i++)
+    AuroraRevealItem(index: i, child: blocks[i]),
+];

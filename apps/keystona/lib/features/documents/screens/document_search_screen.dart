@@ -10,6 +10,7 @@ import '../../../core/theme/aurora_colors.dart';
 import '../../../core/theme/aurora_motion.dart';
 import '../../../core/theme/aurora_scale.dart';
 import '../../../core/theme/aurora_spacing.dart';
+import '../../../core/widgets/aurora/aurora_reveal.dart';
 import '../../../core/widgets/error_view.dart';
 import '../../../core/widgets/upgrade_sheet.dart';
 import '../../../services/providers/service_providers.dart';
@@ -23,7 +24,6 @@ import '../widgets/search/search_results_body.dart';
 import '../widgets/search/search_skeleton.dart';
 import '../widgets/search/search_start_body.dart';
 import '../widgets/search/search_suggestion_list.dart';
-import '../widgets/docs_scroll_page.dart';
 
 /// Search the vault: categories and recent searches to start from, then
 /// results as you type (debounced) with the matched part underlined.
@@ -201,28 +201,41 @@ class _DocumentSearchScreenState extends ConsumerState<DocumentSearchScreen> {
     }
     final list = categories.value;
     final countMap = counts.value;
-    if (list == null || countMap == null) {
-      return DocsScrollPage(
-        onRefresh: _refreshStart,
-        topPadding: AuroraSpacing.space3,
-        child: const SearchSkeleton(),
-      );
-    }
+    final loaded = list != null && countMap != null;
 
-    return SearchStartBody(
-      suggestions: [
-        for (final c in list)
-          SearchSuggestion(
-            id: c.id,
-            name: c.name,
-            iconKey: c.icon,
-            count: countMap[c.id] ?? 0,
-          ),
-      ],
-      recent: recent,
-      onPickCategory: (s) => setState(() => _categoryId = s.id),
-      onPickRecent: _setText,
-      onRefresh: _refreshStart,
+    return AuroraSkeletonSwitcher(
+      loading: !loaded,
+      // Not a scroll page: the skeleton also fades out over the content.
+      skeleton: SingleChildScrollView(
+        physics: const NeverScrollableScrollPhysics(),
+        padding: EdgeInsets.fromLTRB(
+          context.aurora.of(AuroraSpacing.screenPadH),
+          context.aurora.of(AuroraSpacing.space3),
+          context.aurora.of(AuroraSpacing.screenPadH),
+          0,
+        ),
+        child: const SearchSkeleton(),
+      ),
+      child: !loaded
+          ? const SizedBox.shrink()
+          : AuroraRevealItem(
+              index: 0,
+              child: SearchStartBody(
+                suggestions: [
+                  for (final c in list)
+                    SearchSuggestion(
+                      id: c.id,
+                      name: c.name,
+                      iconKey: c.icon,
+                      count: countMap[c.id] ?? 0,
+                    ),
+                ],
+                recent: recent,
+                onPickCategory: (s) => setState(() => _categoryId = s.id),
+                onPickRecent: _setText,
+                onRefresh: _refreshStart,
+              ),
+            ),
     );
   }
 }

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/widgets/aurora/aurora_reveal.dart';
 import '../../models/project.dart';
 import '../../presenters/projdoc_presenter.dart';
 import '../../project_documents_copy.dart';
@@ -21,16 +22,21 @@ class DocumentsPanel extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final async = ref.watch(projectDocumentsProvider(project.id));
     final links = async.value;
-    if (links == null && !async.hasError) return const ProjdocMoreSkeleton();
+    final loading = links == null && !async.hasError;
     final summary = links == null
         ? ProjectDocumentsCopy.panelError
         : (ProjdocPresenter.panelSummary(links) ??
             ProjectDocumentsCopy.panelEmpty);
-    return ProjdocMoreRow(
+    final row = ProjdocMoreRow(
       icon: Icons.description_outlined,
       title: ProjectDocumentsCopy.title,
       summary: summary,
       onTap: () => context.push(ProjectPeopleRoutes.documents(project.id)),
+    );
+    return AuroraSkeletonSwitcher(
+      loading: loading,
+      skeleton: const ProjdocMoreSkeleton(),
+      child: row,
     );
   }
 }

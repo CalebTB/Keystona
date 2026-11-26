@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme/aurora_colors.dart';
 import '../../../core/theme/aurora_tasks_a.dart';
+import '../../../core/widgets/aurora/aurora_reveal.dart';
 import '../../../core/widgets/error_view.dart';
 import '../models/maintenance_task.dart';
 import '../providers/maintenance_tasks_provider.dart';
@@ -56,24 +57,33 @@ class _TasksAllYearScreenState extends ConsumerState<TasksAllYearScreen> {
       body: TasksScrollPage(
         topPadding: AuroraTasksA.pushedPageTop,
         onRefresh: ref.read(maintenanceTasksProvider.notifier).refresh,
-        fillRemaining: !loaded,
-        child: loaded
-            ? TasksYearContent(
-                data: data,
-                selected: _selected.clamp(0, data.months.length - 1),
-                onSelect: (index) => setState(() => _selected = index),
-                onQuery: (query) => setState(() => _query = query),
-                systems: YearSystems.of(all, today: today),
-                allCount: TasksYearData.from(all, today: today).openCount,
-                system: _system,
-                onSystem: (s) => _pickSystem(s, all, today),
-              )
-            : tasks.hasError
+        // Only the error view centers itself; swapping the sliver type while
+        // loading would rebuild the skeleton switcher and lose its reveal.
+        fillRemaining: !loaded && tasks.hasError,
+        child: tasks.hasError && !loaded
             ? ErrorView(
                 message: TasksCopy.loadError,
                 onRetry: () => ref.invalidate(maintenanceTasksProvider),
               )
-            : const TasksYearSkeleton(),
+            // C10 reveals the first load only; the year chart (C8) animates
+            // its own bars from then on.
+            : AuroraSkeletonSwitcher(
+                loading: !loaded,
+                skeleton: const TasksYearSkeleton(),
+                child: AuroraRevealItem(
+                  index: 0,
+                  child: TasksYearContent(
+                    data: data,
+                    selected: _selected.clamp(0, data.months.length - 1),
+                    onSelect: (index) => setState(() => _selected = index),
+                    onQuery: (query) => setState(() => _query = query),
+                    systems: YearSystems.of(all, today: today),
+                    allCount: TasksYearData.from(all, today: today).openCount,
+                    system: _system,
+                    onSystem: (s) => _pickSystem(s, all, today),
+                  ),
+                ),
+              ),
       ),
     );
   }

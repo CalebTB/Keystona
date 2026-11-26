@@ -8,6 +8,7 @@ import '../../../core/theme/aurora_colors.dart';
 import '../../../core/theme/aurora_scale.dart';
 import '../../../core/theme/aurora_sizes.dart';
 import '../../../core/theme/aurora_spacing.dart';
+import '../../../core/widgets/aurora/aurora_reveal.dart';
 import '../../../core/widgets/snackbar_service.dart';
 import '../../../services/providers/service_providers.dart';
 import '../../auth/providers/auth_provider.dart';
@@ -229,14 +230,24 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   }
 
   Widget _premiumSlot(AsyncValue<AccountSummary> summary) {
-    return summary.when(
-      loading: () => const HubPremiumSkeleton(),
-      error: (_, _) =>
-          HubLoadFailed(onRetry: () => ref.invalidate(accountSummaryProvider)),
-      data: (s) => HubPremiumCard(
-        documents: PlanUsage.documents(s),
-        onTap: () => context.push(AppRoutes.settingsPremium),
-      ),
+    final s = summary.value;
+    if (summary.hasError && s == null) {
+      return HubLoadFailed(
+        onRetry: () => ref.invalidate(accountSummaryProvider),
+      );
+    }
+    return AuroraSkeletonSwitcher(
+      loading: s == null,
+      skeleton: const HubPremiumSkeleton(),
+      child: s == null
+          ? const SizedBox.shrink()
+          : AuroraRevealItem(
+              index: 0,
+              child: HubPremiumCard(
+                documents: PlanUsage.documents(s),
+                onTap: () => context.push(AppRoutes.settingsPremium),
+              ),
+            ),
     );
   }
 }

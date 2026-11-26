@@ -289,11 +289,14 @@ List<Override> detailOverrides({
 List<Override> searchOverrides({
   required FakeSearchRepository repository,
   bool premium = false,
+  Future<Map<String, int>> Function(Ref ref)? counts,
 }) =>
     [
       documentSearchRepositoryProvider.overrideWithValue(repository),
       documentCategoriesProvider.overrideWith(FakeCategories.new),
-      documentCategoryCountsProvider.overrideWith((ref) async => kCounts),
+      documentCategoryCountsProvider.overrideWith(
+        counts ?? (ref) async => kCounts,
+      ),
       documentQuotaCountProvider.overrideWith((ref) async => 9),
       isPremiumProvider.overrideWithValue(premium),
     ];

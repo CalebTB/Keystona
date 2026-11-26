@@ -62,7 +62,9 @@ class _MaintenanceScreenState extends ConsumerState<MaintenanceScreen> {
       backgroundColor: AuroraColors.paper,
       body: TasksScrollPage(
         onRefresh: _refresh,
-        fillRemaining: !loaded,
+        // Only the error view centers itself; swapping the sliver type while
+        // loading would rebuild the switcher and lose its reveal.
+        fillRemaining: !loaded && tasks.hasError,
         // C10: the sections fade up one after another (TasksTabContent wraps
         // each in an AuroraRevealItem).
         child: AuroraSkeletonSwitcher(

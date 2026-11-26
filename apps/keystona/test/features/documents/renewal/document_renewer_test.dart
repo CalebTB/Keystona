@@ -1,4 +1,4 @@
-import 'dart:typed_data';
+import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:keystona/features/documents/services/document_renewer.dart';
@@ -20,15 +20,17 @@ DocumentRenewalRequest _request({String? notes = '  new notes  '}) =>
 
 DocumentRenewer _renewer(FakeRenewalStore store) => DocumentRenewer(
   store,
-  newPath: (old, mime) => '${old.substring(0, old.lastIndexOf('/') + 1)}new.pdf',
+  newPath: (old, mime) =>
+      '${old.substring(0, old.lastIndexOf('/') + 1)}new.pdf',
 );
 
-final Uint8List _bytes = Uint8List.fromList([1, 2, 3, 4]);
+final File _file = File('renewal.pdf');
+const int _length = 4;
 
 void main() {
   test('writes exactly these columns onto the same row', () async {
     final store = FakeRenewalStore();
-    await _renewer(store).renew(_request(), _bytes, onProgress: (_) {});
+    await _renewer(store).renew(_request(), _file, _length, onProgress: (_) {});
 
     expect(store.updatedId, 'doc-9');
     expect(store.updated, {
@@ -79,24 +81,29 @@ void main() {
     expect(changes['notes'], isNull);
   });
 
-  test('stores the new file, updates the row, then deletes the old files', () async {
-    final store = FakeRenewalStore();
-    final progress = <double>[];
-    await _renewer(store).renew(_request(), _bytes, onProgress: progress.add);
+  test(
+    'stores the new file, updates the row, then deletes the old files',
+    () async {
+      final store = FakeRenewalStore();
+      final progress = <double>[];
+      await _renewer(
+        store,
+      ).renew(_request(), _file, _length, onProgress: progress.add);
 
-    expect(store.steps, ['read', 'put', 'update', 'ocr', 'remove-old']);
-    expect(store.removed, [
-      ['u-1/p-1/old.pdf', 'u-1/p-1/old-thumb.jpg'],
-    ]);
-    // The new object is a different path in the same folder; never an overwrite.
-    expect(store.putPath, 'u-1/p-1/new.pdf');
-    expect(store.putPath, isNot(store.filePath));
-    expect(progress.last, 1);
-  });
+      expect(store.steps, ['read', 'put', 'update', 'ocr', 'remove-old']);
+      expect(store.removed, [
+        ['u-1/p-1/old.pdf', 'u-1/p-1/old-thumb.jpg'],
+      ]);
+      // The new object is a different path in the same folder; never an overwrite.
+      expect(store.putPath, 'u-1/p-1/new.pdf');
+      expect(store.putPath, isNot(store.filePath));
+      expect(progress.last, 1);
+    },
+  );
 
   test('a document with no thumbnail removes only the old file', () async {
     final store = FakeRenewalStore(thumbnailPath: null);
-    await _renewer(store).renew(_request(), _bytes, onProgress: (_) {});
+    await _renewer(store).renew(_request(), _file, _length, onProgress: (_) {});
     expect(store.removed, [
       ['u-1/p-1/old.pdf'],
     ]);
@@ -105,7 +112,7 @@ void main() {
   test('a failed upload changes nothing', () async {
     final store = FakeRenewalStore(failPut: true);
     await expectLater(
-      _renewer(store).renew(_request(), _bytes, onProgress: (_) {}),
+      _renewer(store).renew(_request(), _file, _length, onProgress: (_) {}),
       throwsException,
     );
     expect(store.steps, ['read', 'put']);
@@ -116,7 +123,7 @@ void main() {
   test('a failed update removes the new file and keeps the old one', () async {
     final store = FakeRenewalStore(failUpdate: true);
     await expectLater(
-      _renewer(store).renew(_request(), _bytes, onProgress: (_) {}),
+      _renewer(store).renew(_request(), _file, _length, onProgress: (_) {}),
       throwsException,
     );
     expect(store.steps, ['read', 'put', 'update', 'remove-new']);
@@ -125,18 +132,47 @@ void main() {
     ]);
   });
 
-  test('a failed cleanup of the new file still reports the update error', () async {
-    final store = FakeRenewalStore(failUpdate: true, failRemoveNew: true);
-    await expectLater(
-      _renewer(store).renew(_request(), _bytes, onProgress: (_) {}),
-      throwsA(predicate((e) => e.toString().contains('row rejected'))),
-    );
-  });
+  test(
+    'a failed cleanup of the new file still reports the update error',
+    () async {
+      final store = FakeRenewalStore(failUpdate: true, failRemoveNew: true);
+      await expectLater(
+        _renewer(store).renew(_request(), _file, _length, onProgress: (_) {}),
+        throwsA(predicate((e) => e.toString().contains('row rejected'))),
+      );
+    },
+  );
 
   test('failing to delete the old file is silent', () async {
     final store = FakeRenewalStore(failRemoveOld: true);
-    await _renewer(store).renew(_request(), _bytes, onProgress: (_) {});
+    await _renewer(store).renew(_request(), _file, _length, onProgress: (_) {});
     expect(store.updated, isNotNull);
     expect(store.steps, ['read', 'put', 'update', 'ocr', 'remove-old']);
+  });
+
+  test('the bar follows the bytes handed to the socket (D5, S7)', () async {
+    final store = FakeRenewalStore()..byteSteps = [1, 2, 4];
+    final progress = <double>[];
+    await _renewer(
+      store,
+    ).renew(_request(), _file, _length, onProgress: progress.add);
+    final inBand = progress.where((p) => p > 0.1 && p < 0.9).toList();
+    expect(inBand.length, 2, reason: 'quarter and half of the byte band');
+    expect(inBand, orderedEquals([...inBand]..sort()));
+    expect(inBand.first, closeTo(0.1 + 0.8 * 0.25, 1e-9));
+    expect(inBand.last, closeTo(0.1 + 0.8 * 0.5, 1e-9));
+    expect(progress.last, 1);
+  });
+
+  test('a failed upload stops the bar where the bytes stopped', () async {
+    final store = FakeRenewalStore(failPut: true)..byteSteps = [2];
+    final progress = <double>[];
+    await expectLater(
+      _renewer(
+        store,
+      ).renew(_request(), _file, _length, onProgress: progress.add),
+      throwsException,
+    );
+    expect(progress.last, closeTo(0.1 + 0.8 * 0.5, 1e-9));
   });
 }

@@ -7,6 +7,7 @@ import '../../../core/theme/aurora_motion.dart';
 import '../../../core/theme/aurora_scale.dart';
 import '../../../core/theme/aurora_spacing.dart';
 import '../../../core/widgets/aurora/aurora_sheet.dart';
+import '../../../core/widgets/aurora/aurora_reveal.dart';
 import '../../../core/widgets/confirm_dialog.dart';
 import '../../../core/widgets/error_view.dart';
 import '../../../core/widgets/snackbar_service.dart';
@@ -75,7 +76,29 @@ class HomeRemindersScreen extends ConsumerWidget {
     await _change(context, () => notifier.setRecurrence(item.id, picked));
   }
 
+  Future<bool> _confirmDelete(BuildContext context, String name) async {
+    final confirmed = await ConfirmDialog.show(
+      context,
+      title: RemindersCopy.deleteTitle,
+      message: RemindersCopy.deleteBody(name),
+      confirmLabel: RemindersCopy.deleteConfirm,
+      onConfirm: () {},
+    );
+    return confirmed == true;
+  }
+
+  /// The Delete button: asks first.
   Future<void> _delete(
+    BuildContext context,
+    WidgetRef ref,
+    ReminderItem item,
+  ) async {
+    if (!await _confirmDelete(context, item.name) || !context.mounted) return;
+    await _deleteConfirmed(context, ref, item);
+  }
+
+  /// Deletes [item] (already confirmed) and offers Undo.
+  Future<void> _deleteConfirmed(
     BuildContext context,
     WidgetRef ref,
     ReminderItem item,
@@ -83,14 +106,6 @@ class HomeRemindersScreen extends ConsumerWidget {
     final notifier = ref.read(remindersProvider.notifier);
     // Undo outlives this screen's providers' listeners: keep the container.
     final container = ProviderScope.containerOf(context);
-    final confirmed = await ConfirmDialog.show(
-      context,
-      title: RemindersCopy.deleteTitle,
-      message: RemindersCopy.deleteBody(item.name),
-      confirmLabel: RemindersCopy.deleteConfirm,
-      onConfirm: () {},
-    );
-    if (confirmed != true || !context.mounted) return;
     final deleted = await _change(
       context,
       () => notifier.delete(item.id),
@@ -138,42 +153,47 @@ class HomeRemindersScreen extends ConsumerWidget {
     );
     final gap = SizedBox(height: a.of(AuroraSpacing.space3));
 
-    return reminders.when(
-      loading: () => RemindersPage(
-        onRefresh: () => _refresh(ref),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [back, gap, const RemindersSkeleton()],
-        ),
-      ),
-      error: (_, _) => RemindersCenteredPage(
+    final data = reminders.value;
+    if (data == null && reminders.hasError) {
+      return RemindersCenteredPage(
         backLabel: RemindersCopy.homeBack,
         onBack: () => _back(context),
         child: ErrorView(
           message: RemindersCopy.loadError,
           onRetry: () => ref.invalidate(remindersProvider),
         ),
-      ),
-      data: (data) => RemindersPage(
-        onRefresh: () => _refresh(ref),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            back,
-            gap,
-            HomeRemindersBody(
-              data: data,
-              onToggle: (item, on) => _change(
-                context,
-                () => notifier.setEnabled(item.id, enabled: on),
-              ),
-              onPickFrequency: (item) => _pickFrequency(context, ref, item),
-              onEdit: (item) => _edit(context, item),
-              onDelete: (item) => _delete(context, ref, item),
-              onAdd: () => context.push(AppRoutes.maintenanceCreate),
-            ),
-          ],
-        ),
+      );
+    }
+    return RemindersPage(
+      onRefresh: () => _refresh(ref),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          back,
+          gap,
+          AuroraSkeletonSwitcher(
+            loading: data == null,
+            skeleton: const RemindersSkeleton(),
+            child: data == null
+                ? const SizedBox.shrink()
+                : HomeRemindersBody(
+                    data: data,
+                    onToggle: (item, on) => _change(
+                      context,
+                      () => notifier.setEnabled(item.id, enabled: on),
+                    ),
+                    onPickFrequency: (item) =>
+                        _pickFrequency(context, ref, item),
+                    onEdit: (item) => _edit(context, item),
+                    onDelete: (item) => _delete(context, ref, item),
+                    onConfirmDelete: (item) =>
+                        _confirmDelete(context, item.name),
+                    onDeleteConfirmed: (item) =>
+                        _deleteConfirmed(context, ref, item),
+                    onAdd: () => context.push(AppRoutes.maintenanceCreate),
+                  ),
+          ),
+        ],
       ),
     );
   }

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/theme/aurora_scale.dart';
 import '../../../../core/theme/aurora_spacing.dart';
 import '../../../../core/theme/aurora_typography.dart';
+import '../../../../core/widgets/aurora/aurora_reveal.dart';
 import '../../../../core/widgets/aurora/aurora_sheet.dart';
 import '../../../../core/widgets/error_view.dart';
 import '../../models/report_project_choices.dart';
@@ -67,23 +68,33 @@ class _ReportProjectsSheetState extends ConsumerState<ReportProjectsSheet> {
   @override
   Widget build(BuildContext context) {
     final choices = ref.watch(reportProjectChoicesProvider(widget.propertyId));
-    return choices.when(
-      loading: () => const ReportBuilderSkeleton(),
-      error: (_, _) => ErrorView(
+    final data = choices.value;
+    if (data == null && choices.hasError) {
+      return ErrorView(
         message: ReportBuilderCopy.projectsError,
         onRetry: () =>
             ref.invalidate(reportProjectChoicesProvider(widget.propertyId)),
-      ),
-      data: (data) => ValueListenableBuilder<ReportProjectSelection>(
-        valueListenable: widget.selection,
-        builder: (context, selection, _) => _Body(
-          choices: data,
-          selection: selection,
-          onToggle: (id) => widget.selection.value = selection.toggled(id),
-          onInProgress: (v) =>
-              widget.selection.value = selection.withInProgress(v),
-        ),
-      ),
+      );
+    }
+    return AuroraSkeletonSwitcher(
+      loading: data == null,
+      skeleton: const ReportBuilderSkeleton(),
+      child: data == null
+          ? const SizedBox.shrink()
+          : AuroraRevealItem(
+              index: 0,
+              child: ValueListenableBuilder<ReportProjectSelection>(
+                valueListenable: widget.selection,
+                builder: (context, selection, _) => _Body(
+                  choices: data,
+                  selection: selection,
+                  onToggle: (id) =>
+                      widget.selection.value = selection.toggled(id),
+                  onInProgress: (v) =>
+                      widget.selection.value = selection.withInProgress(v),
+                ),
+              ),
+            ),
     );
   }
 }

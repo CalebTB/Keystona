@@ -1,3 +1,4 @@
+import '../../../../core/widgets/aurora/aurora_reveal.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -34,7 +35,7 @@ class PhasesPanel extends ConsumerWidget {
     final figures =
         ref.watch(phaseBudgetProvider(project.id)).value ?? PhaseBudgetFigures.empty;
 
-    final Widget list;
+    Widget list;
     if (phasesAsync.hasValue) {
       final phases = phasesAsync.value!;
       list = phases.isEmpty
@@ -45,8 +46,13 @@ class PhasesPanel extends ConsumerWidget {
         onRetry: () => ref.invalidate(projectPhasesProvider(project.id)),
       );
     } else {
-      list = const PhaseListSkeleton(showSummary: false);
+      list = const SizedBox.shrink();
     }
+    list = AuroraSkeletonSwitcher(
+      loading: !phasesAsync.hasValue && !phasesAsync.hasError,
+      skeleton: const PhaseListSkeleton(showSummary: false),
+      child: list,
+    );
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,

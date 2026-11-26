@@ -6,6 +6,7 @@ import '../../../core/router/app_router.dart';
 import '../../../core/theme/aurora_scale.dart';
 import '../../../core/theme/aurora_spacing.dart';
 import '../../../core/theme/aurora_tasks_c.dart';
+import '../../../core/widgets/aurora/aurora_reveal.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../../core/widgets/error_view.dart';
 import '../../../core/widgets/snackbar_service.dart';
@@ -69,86 +70,106 @@ class TaskReviewScreen extends ConsumerWidget {
       onTap: () => _home(context),
     );
 
-    return reminders.when(
-      loading: () => RemindersPage(
-        onRefresh: () => _refresh(ref),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            ReviewTopBar(leading: back, onTurnAllOn: null),
-            SizedBox(height: a.of(AuroraSpacing.space5)),
-            const RemindersSkeleton(),
-          ],
-        ),
-      ),
-      error: (_, _) => RemindersCenteredPage(
+    final data = reminders.value;
+    if (data == null && reminders.hasError) {
+      return RemindersCenteredPage(
         backLabel: RemindersCopy.reviewBack,
         onBack: () => _home(context),
         child: ErrorView(
           message: RemindersCopy.loadError,
           onRetry: () => ref.invalidate(remindersProvider),
         ),
-      ),
-      data: (data) {
-        final groups = ReminderGroups.review(data.items);
-        final all = [for (final g in groups) ...g.items];
-        if (all.isEmpty) {
-          return RemindersCenteredPage(
-            backLabel: RemindersCopy.reviewBack,
-            onBack: () => _home(context),
-            child: const EmptyState(
-              icon: CupertinoIcons.bell,
-              title: RemindersCopy.reviewEmptyTitle,
-              subtitle: RemindersCopy.reviewEmptyBody,
+      );
+    }
+    final groups = data == null
+        ? const <ReminderGroup>[]
+        : ReminderGroups.review(data.items);
+    final all = [for (final g in groups) ...g.items];
+    if (data != null && all.isEmpty) {
+      return RemindersCenteredPage(
+        backLabel: RemindersCopy.reviewBack,
+        onBack: () => _home(context),
+        child: const EmptyState(
+          icon: CupertinoIcons.bell,
+          title: RemindersCopy.reviewEmptyTitle,
+          subtitle: RemindersCopy.reviewEmptyBody,
+        ),
+      );
+    }
+    final on = all.where((i) => i.enabled).toList();
+    final gap = SizedBox(height: a.of(AuroraTasksCSizes.blockGap));
+    return RemindersPage(
+      onRefresh: () => _refresh(ref),
+      footer: data == null
+          ? null
+          : ReviewFooter(
+              label: RemindersCopy.keepLabel(on.length),
+              onPressed: on.isEmpty ? null : () => _continue(context),
             ),
-          );
-        }
-        final on = all.where((i) => i.enabled).toList();
-        final gap = SizedBox(height: a.of(AuroraTasksCSizes.blockGap));
-        return RemindersPage(
-          onRefresh: () => _refresh(ref),
-          footer: ReviewFooter(
-            label: RemindersCopy.keepLabel(on.length),
-            onPressed: on.isEmpty ? null : () => _continue(context),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          ReviewTopBar(
+            leading: data == null
+                ? back
+                : Align(alignment: Alignment.centerLeft, child: back),
+            onTurnAllOn: data == null
+                ? null
+                : () => _run(
+                    context,
+                    () => notifier.turnAllOn([for (final i in all) i.id]),
+                  ),
           ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              ReviewTopBar(
-                leading: Align(alignment: Alignment.centerLeft, child: back),
-                onTurnAllOn: () => _run(
-                  context,
-                  () => notifier.turnAllOn([for (final i in all) i.id]),
-                ),
-              ),
-              SizedBox(height: a.of(AuroraSpacing.space2)),
-              const RemindersHeader(
-                eyebrow: RemindersCopy.setupStep,
-                title: RemindersCopy.reviewTitle,
-                blurb: RemindersCopy.reviewBlurb,
-              ),
-              gap,
-              ReviewSummaryCard(
-                on: on.length,
-                all: all.length,
-                perMonth: ReminderFrequency.perMonth(
-                  on.map((i) => i.recurrence),
-                ),
-              ),
-              gap,
-              ReviewGroupsList(
-                groups: groups,
-                climateZone: data.climateZone,
-                onToggle: (id, enabled) => _run(
-                  context,
-                  () => notifier.setEnabled(id, enabled: enabled),
-                ),
-              ),
-              const ReviewFooterNote(),
-            ],
+          SizedBox(
+            height: a.of(
+              data == null ? AuroraSpacing.space5 : AuroraSpacing.space2,
+            ),
           ),
-        );
-      },
+          AuroraSkeletonSwitcher(
+            loading: data == null,
+            skeleton: const RemindersSkeleton(),
+            child: data == null
+                ? const SizedBox.shrink()
+                : Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const AuroraRevealItem(
+                        index: 0,
+                        child: RemindersHeader(
+                          eyebrow: RemindersCopy.setupStep,
+                          title: RemindersCopy.reviewTitle,
+                          blurb: RemindersCopy.reviewBlurb,
+                        ),
+                      ),
+                      gap,
+                      AuroraRevealItem(
+                        index: 1,
+                        child: ReviewSummaryCard(
+                          on: on.length,
+                          all: all.length,
+                          perMonth: ReminderFrequency.perMonth(
+                            on.map((i) => i.recurrence),
+                          ),
+                        ),
+                      ),
+                      gap,
+                      AuroraRevealItem(
+                        index: 2,
+                        child: ReviewGroupsList(
+                          groups: groups,
+                          climateZone: data.climateZone,
+                          onToggle: (id, enabled) => _run(
+                            context,
+                            () => notifier.setEnabled(id, enabled: enabled),
+                          ),
+                        ),
+                      ),
+                      const ReviewFooterNote(),
+                    ],
+                  ),
+          ),
+        ],
+      ),
     );
   }
 }

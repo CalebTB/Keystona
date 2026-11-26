@@ -11,6 +11,7 @@ import '../../../core/theme/aurora_motion.dart';
 import '../../../core/theme/aurora_projects_shell.dart';
 import '../../../core/theme/aurora_scale.dart';
 import '../../../core/theme/aurora_spacing.dart';
+import '../../../core/widgets/aurora/aurora_reveal.dart';
 import '../../../core/widgets/aurora/aurora_sheet.dart';
 import '../../../core/widgets/error_view.dart';
 import '../../../core/widgets/snackbar_service.dart';
@@ -132,20 +133,24 @@ class _ProjectsScreenState extends ConsumerState<ProjectsScreen> {
                         a.of(AuroraSpacing.screenPadH),
                         a.of(AuroraProjectSizes.pageBottom),
                       ),
-                      child: all == null
-                          ? const ProjectsSkeleton()
-                          : _Content(
-                              all: all,
-                              premium: premium,
-                              query: _query,
-                              sort: _sort,
-                              search: _search,
-                              onQuery: _onQuery,
-                              onSort: _pickSort,
-                              onNew: (type) =>
-                                  _newProject(all.length, type: type),
-                              onOpen: (id) => _open(all, id),
-                            ),
+                      child: AuroraSkeletonSwitcher(
+                        loading: all == null,
+                        skeleton: const ProjectsSkeleton(),
+                        child: all == null
+                            ? const SizedBox.shrink()
+                            : _Content(
+                                all: all,
+                                premium: premium,
+                                query: _query,
+                                sort: _sort,
+                                search: _search,
+                                onQuery: _onQuery,
+                                onSort: _pickSort,
+                                onNew: (type) =>
+                                    _newProject(all.length, type: type),
+                                onOpen: (id) => _open(all, id),
+                              ),
+                      ),
                     ),
                   ),
                 ),
@@ -201,31 +206,46 @@ class _Content extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        ProjectsHeader(
-          eyebrow: view.eyebrow,
-          subtitle: view.subtitle,
-          onAdd: () => onNew(null),
+        AuroraRevealItem(
+          index: 0,
+          child: ProjectsHeader(
+            eyebrow: view.eyebrow,
+            subtitle: view.subtitle,
+            onAdd: () => onNew(null),
+          ),
         ),
         if (view.showSearch || query.isNotEmpty) ...[
           gap,
-          ProjectsSearchField(controller: search, onChanged: onQuery),
+          AuroraRevealItem(
+            index: 1,
+            child: ProjectsSearchField(controller: search, onChanged: onQuery),
+          ),
         ],
         if (steps.isNotEmpty && query.isEmpty) ...[
           gap,
-          _NextStep(entries: steps, onOpen: onOpen),
+          AuroraRevealItem(
+            index: 2,
+            child: _NextStep(entries: steps, onOpen: onOpen),
+          ),
         ],
         if (view.inProgress.isNotEmpty) ...[
           gap,
-          ProjectsInProgressSection(
-            cards: view.inProgress,
-            sort: sort,
-            onSort: onSort,
-            onOpen: onOpen,
+          AuroraRevealItem(
+            index: 3,
+            child: ProjectsInProgressSection(
+              cards: view.inProgress,
+              sort: sort,
+              onSort: onSort,
+              onOpen: onOpen,
+            ),
           ),
         ],
         if (view.later.isNotEmpty) ...[
           gap,
-          ProjectsLaterSection(rows: view.later, onOpen: onOpen),
+          AuroraRevealItem(
+            index: 4,
+            child: ProjectsLaterSection(rows: view.later, onOpen: onOpen),
+          ),
         ],
         if (view.matchCount == 0) const ProjectsNoMatch(),
         if (view.finishedCount > 0) ...[

@@ -38,8 +38,10 @@ Future<void> _tap(WidgetTester tester, Finder finder) async {
 
 /// Lets routes and async loads finish. The pulse and shimmer animations
 /// repeat forever, so `pumpAndSettle` would never return.
+/// Data arrives, then the C10 reveal starts a frame later and plays out.
 Future<void> _settle(WidgetTester tester) async {
   await tester.pump();
+  await tester.pump(const Duration(seconds: 1));
   await tester.pump(const Duration(seconds: 1));
 }
 
@@ -57,6 +59,10 @@ void main() {
       gate.complete();
       await tester.pump();
       await tester.pump();
+      // C10: the skeleton fades over the revealed tab, then goes.
+      expect(find.byType(DocsTabSkeleton), findsOneWidget);
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pump(const Duration(seconds: 1));
       expect(find.byType(DocsTabSkeleton), findsNothing);
       expect(find.text('Documents'), findsOneWidget);
     });
@@ -124,7 +130,10 @@ void main() {
       await tester.pump();
       await tester.pump();
       expect(find.byType(DocsEmptyView), findsOneWidget);
-      expect(find.text('0 OF ${FreeLimits.documents} · FREE PLAN'), findsOneWidget);
+      expect(
+        find.text('0 OF ${FreeLimits.documents} · FREE PLAN'),
+        findsOneWidget,
+      );
       expect(find.text('Your vault is ready'), findsOneWidget);
       expect(find.text('Add a document'), findsOneWidget);
       expect(find.text('Scan with camera'), findsOneWidget);
@@ -177,6 +186,9 @@ void main() {
       await tester.pumpWidget(_app(repo, visited: visited, premium: premium));
       await tester.pump();
       await tester.pump();
+      // The C10 reveal starts a frame after the data and plays out.
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pump(const Duration(seconds: 1));
     }
 
     testWidgets('search field opens search', (tester) async {

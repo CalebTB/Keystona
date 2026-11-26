@@ -9,6 +9,7 @@ import '../../../core/theme/aurora_home_c.dart';
 import '../../../core/theme/aurora_scale.dart';
 import '../../../core/theme/aurora_spacing.dart';
 import '../../../core/theme/aurora_typography.dart';
+import '../../../core/widgets/aurora/aurora_reveal.dart';
 import '../../../core/widgets/aurora/aurora_sheet.dart';
 import '../../../core/widgets/confirm_dialog.dart';
 import '../../../core/widgets/empty_state.dart';
@@ -21,7 +22,9 @@ import '../../subscription/providers/subscription_provider.dart';
 import '../item_copy.dart';
 import '../models/item_photo.dart';
 import '../models/item_photo_type.dart';
+import '../models/item_photos_state.dart';
 import '../models/item_ref.dart';
+import '../models/item_summary.dart';
 import '../providers/item_photos_provider.dart';
 import '../providers/item_summary_provider.dart';
 import '../widgets/item/item_header.dart';
@@ -166,30 +169,11 @@ class _ItemPhotosScreenState extends ConsumerState<ItemPhotosScreen> {
         child: back,
       );
     }
-    if (info == null || data == null) {
-      return ItemPage(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            back,
-            gap,
-            const ItemSkeleton(
-              heights: [
-                AuroraHomeCSizes.skeletonHero,
-                AuroraHomeCSizes.skeletonCard,
-                AuroraHomeCSizes.skeletonCard,
-              ],
-            ),
-          ],
-        ),
+    if (info != null && data != null && data.count == 0) {
+      final header = ItemHeader(
+        eyebrow: info.eyebrow,
+        title: ItemCopy.photosTitle,
       );
-    }
-
-    final header = ItemHeader(
-      eyebrow: info.eyebrow,
-      title: ItemCopy.photosTitle,
-    );
-    if (data.count == 0) {
       return ItemPage(
         onRefresh: _refresh,
         fill: EmptyState(
@@ -206,6 +190,48 @@ class _ItemPhotosScreenState extends ConsumerState<ItemPhotosScreen> {
       );
     }
 
+    final ready = info != null && data != null;
+    return ItemPage(
+      onRefresh: _refresh,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          ItemTopBar(
+            backLabel: info?.name ?? ItemCopy.back,
+            onBack: _back,
+            trailing: !ready
+                ? null
+                : Text(
+                    ItemCopy.positionOf(
+                      _selected.clamp(0, data.count - 1) + 1,
+                      data.count,
+                    ),
+                    style: AuroraType.rowDate.copyWith(
+                      color: AuroraColors.inkSecondary,
+                    ),
+                  ),
+          ),
+          gap,
+          AuroraSkeletonSwitcher(
+            loading: !ready,
+            skeleton: const ItemSkeleton(
+              heights: [
+                AuroraHomeCSizes.skeletonHero,
+                AuroraHomeCSizes.skeletonCard,
+                AuroraHomeCSizes.skeletonCard,
+              ],
+            ),
+            child: !ready
+                ? const SizedBox.shrink()
+                : _viewer(info, data, premium, gap),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _viewer(ItemSummary info, ItemPhotos data, bool premium, Widget gap) {
+    final a = context.aurora;
     final index = _selected.clamp(0, data.count - 1);
     final photo = data.photos[index];
     final type = ItemPhotoType.fromValue(photo.photoType);
@@ -217,25 +243,18 @@ class _ItemPhotosScreenState extends ConsumerState<ItemPhotosScreen> {
         '${DateFormat.yMMM().format(photo.createdAt.toLocal())} · ${type.tag}'
             .toUpperCase();
 
-    return ItemPage(
-      onRefresh: _refresh,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          ItemTopBar(
-            backLabel: info.name,
-            onBack: _back,
-            trailing: Text(
-              ItemCopy.positionOf(index + 1, data.count),
-              style: AuroraType.rowDate.copyWith(
-                color: AuroraColors.inkSecondary,
-              ),
-            ),
-          ),
-          gap,
-          header,
-          gap,
-          ItemPhotoViewer(
+    final header = ItemHeader(
+      eyebrow: info.eyebrow,
+      title: ItemCopy.photosTitle,
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        AuroraRevealItem(index: 0, child: header),
+        gap,
+        AuroraRevealItem(
+          index: 1,
+          child: ItemPhotoViewer(
             tag: type.tag,
             url: url,
             cacheKey: photo.filePath,
@@ -251,18 +270,32 @@ class _ItemPhotosScreenState extends ConsumerState<ItemPhotosScreen> {
             onStep: (d) => setState(() => _selected = (index + d) % data.count),
             onLongPress: () => _actions(photo),
           ),
-          SizedBox(height: a.of(AuroraSpacing.space5)),
-          Text(caption, style: AuroraType.h2),
-          SizedBox(height: a.of(AuroraSpacing.space1)),
-          Text(meta, style: AuroraType.meta),
-          gap,
-          ItemPhotoThumbs(
+        ),
+        SizedBox(height: a.of(AuroraSpacing.space5)),
+        AuroraRevealItem(
+          index: 2,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(caption, style: AuroraType.h2),
+              SizedBox(height: a.of(AuroraSpacing.space1)),
+              Text(meta, style: AuroraType.meta),
+            ],
+          ),
+        ),
+        gap,
+        AuroraRevealItem(
+          index: 3,
+          child: ItemPhotoThumbs(
             photos: data,
             selected: index,
             onSelect: (i) => setState(() => _selected = i),
           ),
-          gap,
-          ItemPhotoLimitCard(
+        ),
+        gap,
+        AuroraRevealItem(
+          index: 4,
+          child: ItemPhotoLimitCard(
             title: premium
                 ? ItemCopy.premiumPhotos(data.count)
                 : ItemCopy.freePhotos(data.count, FreeLimits.itemPhotos),
@@ -272,15 +305,18 @@ class _ItemPhotosScreenState extends ConsumerState<ItemPhotosScreen> {
             busy: _busy,
             onAdd: () => _add(data.count),
           ),
-          gap,
-          ItemPhotoTips(
+        ),
+        gap,
+        AuroraRevealItem(
+          index: 5,
+          child: ItemPhotoTips(
             tips: ItemPhotoGuidance.forKind(_item.kind),
             have: {
               for (final p in data.photos) ItemPhotoType.fromValue(p.photoType),
             },
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }

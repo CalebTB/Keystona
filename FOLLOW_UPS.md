@@ -261,6 +261,24 @@ Ships at launch, Premium (Caleb, 2026-11-18). Migrations `20261119120000-120200`
 - [ ] **Android has no address search.** It keeps the typed "street, city, ST 12345" fallback (`ParsedAddressSource`, with a hint under the field). Add a source (e.g. Google Places) when Android ships.
 - [ ] **Year built and square feet from public records** (kit OnbProperty, motion C11 "county records" tag): Apple Maps does not provide them. Needs a property-data provider; until then both fields are typed.
 
+## Motion rollout (C10 / B9 / B4 / C9 everywhere, C2, D3, renewal progress), built 2026-11-26
+
+- [x] **C10 skeleton → content reveal on every skeleton screen** except Emergency (R6): Projects (12 screens + 5 panels), budget (2), Settings (export, reminders, hub premium slot), Report (builder, preview, projects sheet), Subscription (plan, purchase section), Home profile (9), Home (first load only; refresh, state change and tab return don't replay), Onboarding (persona, climate sheet), Documents (categories, detail, search, upload, expiring), Maintenance (reminders, task detail/form/history/log/review, year).
+- [x] **Fixed: the reveal never played on the Docs and Tasks tabs** (and categories, year): `fillRemaining` toggled while loading swapped the sliver type and rebuilt the switcher. `fillRemaining` is now only for the error view.
+- [ ] **C10 not wired:** `home_edit_screen` and `project_form_screen` (full-page Scaffold forms; the skeleton overlay sits in an unbounded box), photo comparison / pair maker (full-bleed viewers). Empty and error states appear without a reveal (outside the switcher). Reminders/report builder that load straight into Empty or Error get no reveal. Search start's skeleton is no longer a scroll page, so no pull to refresh while it loads.
+- [x] **B9 swipe to delete** on journal notes, budget expenses (category page) and the Home reminders "Yours" rows, each on its existing delete + 10 s Undo. Note and expense deletes have no confirm dialog today, so the swipe doesn't add one (expenses: online check only).
+- [ ] **B9 skipped where it would invent a delete:** appliances/systems (delete only in the edit form), item photos (confirm, no Undo), phases (reorderable + confirm), contractors, project documents (unlink, nested C9 groups), document categories (own confirm panel with a move target), expiring, search, task rows (C7).
+- [x] **B4 saved row leads:** posted journal notes, newly linked contractors (no behaviour test: picker flow), new/restored expenses, new/undone reminders, task history log.
+- [ ] **B4 not wired on the Log service sheet** (saves into the appliance/system history timeline); Phases quick-add chips.
+- [x] **C9 re-sort:** notes journal, link-docs picker, appliances and systems filters, expiring range tabs (per urgency band). Filtered-out rows stay built (tests use `.hitTestable()`).
+- [ ] **C9 skipped:** receipt-view search (the model keeps only matching trips; needs the unfiltered list + a visible flag); document search (server query).
+- [x] **C2 receipt into the budget:** on a successful save the receipt thumbnail (decoded at 96 px) flies on the root overlay into the end of the bar (500 ms, `AuroraMotionBudgetFly`); the bar growth, count-up and chip wait for the landing. Failed save / failed receipt upload / no bar / Reduce Motion: no fly. The category page has no bar, so it behaves as before. The form's `_save` wiring has no widget test (`PhotoPicker` can't be faked).
+- [x] **D3 Back shrinks into the row:** `peek_viewer_route.dart`; forward stays instant, Back shrinks the viewer into the row re-measured at pop; gone row or Reduce Motion fades. The non-peek open (document detail) is unchanged.
+- [x] **Renewal uploads show real byte progress:** `StreamedStorageUpload.toBucket(...)` is shared by uploads and renewals; `DocumentRenewalStore.putFile` / `DocumentRenewer.renew` take the `File` + length.
+- [x] **Split:** `phases_screen` (540 → 425, `phases_frame.dart`), `appliance_detail_screen` (484 → 183, `widgets/appliance_detail/appliance_detail_body.dart`). Budget fly tokens folded into `aurora_motion.dart`.
+- [ ] **`project_documents_screen.dart` is 573 lines** (552 before this work); split when next touched.
+- [ ] **Not watched on the simulator or a phone yet.** Rows: `design/motion/TEST_CHECKLIST.md` (C10-all, B9-more, B4-more, C9-more, C2, D3-back, D5-renewal).
+
 ## Motion P11 (audit), built 2026-11-26
 
 Decisions (Caleb, 2026-11-26): P6 calls a (sync chip by the bell), c (~1.4 s with 2 overdue) and d (firm lock haptic) kept; b overruled (keystone locks lime with an olive edge, as `MoPull`). B2 and the barrel export not approved. Banners above the tab bar and C4 fly approved.
@@ -300,14 +318,14 @@ Decisions (Caleb, 2026-11-26): P6 calls a (sync chip by the bell), c (~1.4 s wit
 - [ ] **C12 reminder → task** needs Sprint 8 (parked).
 - [x] (done in P11) **C4 fly into the Docs tab** (tab bump + badge) and **D5 offline banner above the tab bar** need the app shell. The D9 sync banner sits inline at the top of the Tasks tab; the board puts it above the tab bar (12 pt sides, 96 pt from the bottom). Needs a router/shell OK.
 - [ ] **No upload queue:** D5 "a waiting upload keeps its percent in amber and resumes" and D10 "Save for later" are not built. Offline uploads still fail and offer Try again.
-- [ ] **Renewal uploads have no byte progress:** `document_renewal_repository.dart` still uses `uploadBinary`; move it to `StreamedStorageUpload`.
-- [ ] **D3 Back doesn't shrink into the row:** the viewer pops with its normal transition (needs a route-level shared element). "Press harder" is a 1.1 s continued hold.
+- [x] (rollout 2026-11-26) **Renewal uploads have no byte progress:** `document_renewal_repository.dart` still uses `uploadBinary`; move it to `StreamedStorageUpload`.
+- [x] (rollout 2026-11-26) **D3 Back doesn't shrink into the row:** the viewer pops with its normal transition (needs a route-level shared element). "Press harder" is a 1.1 s continued hold.
 - [ ] **C3 tone ramp follows the kit** (coral ≤ 30 d, amber ≤ 90 d), not the board's amber 30 d → deeper amber 14 d → coral 3 d; "Let it end" not built (kit draws Upload renewal / Remind me). The bell is a wobble on the category tile, once per document per session.
 - [ ] **C5 has no scan line:** a moving line while waiting would be fake progress (S7), and the kit's reading card has no page to draw it on.
 - [x] **C1 leftovers for P6 (Home)** (done in P6; the Tasks-tab items below stay): the Health card's 2.5 % pulse on pip arrival; no pip on "Do this next"; when overdue goes 2 → 1 the card swaps to "Do this next" and that row skips its fold. The score roll is 300 ms (board) vs the spec's 600 ms; the Tasks-tab strike is instant, not a 220 ms sweep. On the Tasks tab the quick-done sheet now opens ~650 ms after the tap (after the fold).
 - [ ] **D2:** the result written on the row in amber only exists for snooze; the squeeze/lift plays inside the overlay after it opens (the row itself doesn't lift first). Blur sigma stays 6.
 - [ ] **D7:** the per-slot tick is estimated (ReorderableListView reports no slot changes); step-aside is Flutter's fixed ~200 ms (spec 220).
-- [ ] **C2:** the receipt shrinking into the bar isn't built (needs positions across two screens). Over budget stays coral (kit) where the board/spec say amber.
+- [x] (receipt shrink built 2026-11-26) **C2:** the receipt shrinking into the bar isn't built (needs positions across two screens). Over budget stays coral (kit) where the board/spec say amber.
 - [ ] **D6 reduced to the kit:** only the New Project sheet's phase list staggers in; the kit draws no budget ring and no next-action screen.
 - [ ] **D12 behaviour change:** buy/restore no longer close the paywall on the store callback; they wait for the subscription state to flip to Premium (S10). A restore whose server state stays free now stays on the paywall. Check with RevenueCat once it's set up.
 - [ ] **D9:** offline check-offs skip the quick-done sheet (log details can't be sent). Home and the Tasks tab both replay the queue; whichever runs first drains. Home hides queued tasks, so only Tasks rows show the dots.
@@ -318,10 +336,10 @@ Decisions (Caleb, 2026-11-26): P6 calls a (sync chip by the bell), c (~1.4 s wit
 
 ## Motion P3 (feedback kit), built 2026-11-20
 
-- [ ] **Skeleton reveal on the other screens.** `AuroraSkeletonSwitcher` + `AuroraRevealItem` (C10) are wired on the Docs and Tasks tabs only. Each feature patch (P4–P9) wraps its own screens' loading/data swap; Home goes with P6.
-- [ ] **Swipe to delete only on Docs → Recent.** `AuroraSwipeToDelete` + `AuroraAnimatedRows` (B9) can go on other deletable lists in their feature patch. Tasks rows don't get it: their swipes are C7 (done / snooze, P5).
-- [ ] **B4 "saved row leads" only on Docs categories.** Use `AuroraRowEnterOnce` (lists that manage their own rows) or `AuroraAnimatedRows(flashKey:)` where a sheet saves into a list: budget lines, log service, phases, contacts (P5/P7).
-- [ ] **C9 re-sort only on Project → Documents.** Tasks has no filter chips in the kit. E5 (item page filters) reuses `AuroraResortList` in P8. Standalone `FilterPill`s outside a glide group (`item_filter_bar`, `notes_screen`) don't glide yet.
+- [x] (rollout 2026-11-26) **Skeleton reveal on the other screens.** `AuroraSkeletonSwitcher` + `AuroraRevealItem` (C10) are wired on the Docs and Tasks tabs only. Each feature patch (P4–P9) wraps its own screens' loading/data swap; Home goes with P6.
+- [x] (rollout 2026-11-26, where a delete exists) **Swipe to delete only on Docs → Recent.** `AuroraSwipeToDelete` + `AuroraAnimatedRows` (B9) can go on other deletable lists in their feature patch. Tasks rows don't get it: their swipes are C7 (done / snooze, P5).
+- [x] (rollout 2026-11-26) **B4 "saved row leads" only on Docs categories.** Use `AuroraRowEnterOnce` (lists that manage their own rows) or `AuroraAnimatedRows(flashKey:)` where a sheet saves into a list: budget lines, log service, phases, contacts (P5/P7).
+- [x] (rollout 2026-11-26) **C9 re-sort only on Project → Documents.** Tasks has no filter chips in the kit. E5 (item page filters) reuses `AuroraResortList` in P8. Standalone `FilterPill`s outside a glide group (`item_filter_bar`, `notes_screen`) don't glide yet.
 - [ ] **Odometer is integers only.** The bathrooms stepper (2.5) stays plain text. In the budget expense field the odometer shows only while the field is unfocused. C1 (P5) reuses it for the Health score.
 - [ ] **Switch stretch on press.** The knob stretches as it toggles; the "stretch holds while the finger is down" variant isn't built.
 - [ ] **Empty arch size.** `EmptyState` draws the arch at the kit icon circle's 64 pt (same slot); the EvEmpty board draws it ~150 pt. Check on a device whether it reads at 64.

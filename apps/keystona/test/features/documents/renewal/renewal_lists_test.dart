@@ -77,6 +77,7 @@ void _tall(WidgetTester tester) {
 Future<void> _settle(WidgetTester tester) async {
   await tester.pump();
   await tester.pump(const Duration(seconds: 1));
+  await tester.pump(const Duration(seconds: 1));
 }
 
 void main() {

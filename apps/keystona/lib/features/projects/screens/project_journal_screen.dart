@@ -6,6 +6,10 @@ import '../../../core/theme/aurora_scale.dart';
 import '../../../core/theme/aurora_spacing.dart';
 import '../../../core/theme/aurora_typography.dart';
 import '../../../core/widgets/aurora/aurora_chip.dart';
+import '../../../core/widgets/aurora/aurora_resort_list.dart';
+import '../../../core/widgets/aurora/aurora_reveal.dart';
+import '../../../core/widgets/aurora/aurora_row_transition.dart';
+import '../../../core/widgets/aurora/aurora_swipe_delete.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../../core/widgets/error_view.dart';
 import '../../../core/widgets/snackbar_service.dart';
@@ -53,6 +57,16 @@ class _ProjectJournalScreenState extends ConsumerState<ProjectJournalScreen> {
   NoteFilter _filter = NoteFilter.all;
   final Set<String> _open = {};
 
+  /// Notes deleted here, kept (hidden) until Undo or the screen closes so the
+  /// list can collapse the row instead of dropping it (B9).
+  final Map<String, ProjectJournalNote> _deleted = {};
+
+  /// Bumped when a hidden row comes back, so its swipe state starts fresh.
+  int _swipeGen = 0;
+
+  /// The note just posted: it grows in and flashes lime (B4).
+  String? _newId;
+
   String get _pid => widget.projectId;
 
   ProjectJournalNotifier get _notifier =>
@@ -89,6 +103,7 @@ class _ProjectJournalScreenState extends ConsumerState<ProjectJournalScreen> {
         noteKind: draft.kind,
         phaseId: draft.phaseId,
       );
+      if (mounted) setState(() => _newId = created.id);
       await _uploadPhotos(created, draft);
       return true;
     } catch (_) {
@@ -153,6 +168,7 @@ class _ProjectJournalScreenState extends ConsumerState<ProjectJournalScreen> {
   Future<bool> _delete(ProjectJournalNote note) async {
     final notifier = _notifier;
     final messenger = context;
+    setState(() => _deleted[note.id] = note);
     try {
       final removed = await notifier.delete(note.id);
       if (messenger.mounted) {
@@ -160,14 +176,26 @@ class _ProjectJournalScreenState extends ConsumerState<ProjectJournalScreen> {
           messenger,
           message: NotesCopy.deletedSnack(NotePresenter.displayTitle(removed)),
           duration: AuroraMotion.undoDelete,
-          onUndo: () => notifier.restore(removed.id),
+          onUndo: () async {
+            await notifier.restore(removed.id);
+            _bringBack(removed.id);
+          },
         );
       }
       return true;
     } catch (_) {
+      _bringBack(note.id);
       _failed();
       return false;
     }
+  }
+
+  void _bringBack(String id) {
+    if (!mounted) return;
+    setState(() {
+      _deleted.remove(id);
+      _swipeGen++;
+    });
   }
 
   Future<void> _write(Future<void> Function() action) async {
@@ -229,15 +257,26 @@ class _ProjectJournalScreenState extends ConsumerState<ProjectJournalScreen> {
         ErrorView(message: NotesCopy.loadError, onRetry: _notifier.refresh),
       ];
     }
-    if (notes == null) return const [NoteSkeleton()];
+    return [
+      AuroraSkeletonSwitcher(
+        loading: notes == null,
+        skeleton: const NoteSkeleton(),
+        child: notes == null ? const SizedBox.shrink() : _loaded(notes, phases),
+      ),
+    ];
+  }
+
+  Widget _loaded(List<ProjectJournalNote> notes, List<ProjectPhase> phases) {
+    final a = context.aurora;
     if (notes.isEmpty) {
-      return [
-        const EmptyState(
+      return const AuroraRevealItem(
+        index: 0,
+        child: EmptyState(
           icon: Icons.sticky_note_2_outlined,
           title: NotesCopy.emptyTitle,
           subtitle: NotesCopy.emptyBody,
         ),
-      ];
+      );
     }
     final photos =
         ref.watch(notePhotosProvider(_pid)).value ??
@@ -247,13 +286,29 @@ class _ProjectJournalScreenState extends ConsumerState<ProjectJournalScreen> {
         if (e.value.isNotEmpty) e.key,
     };
     final shown = NotePresenter.filtered(notes, _filter, withPhotos);
-    return [
-      _filters(),
-      if (shown.isEmpty)
-        Text(_emptyFilterText(), style: AuroraType.body)
-      else
-        _cards(shown, phases, photos),
-    ];
+    final shownIds = {for (final n in shown) n.id};
+    final ids = {for (final n in notes) n.id};
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        AuroraRevealItem(index: 0, child: _filters()),
+        SizedBox(height: a.of(AuroraSpacing.space5)),
+        if (shown.isEmpty) Text(_emptyFilterText(), style: AuroraType.body),
+        AuroraRevealItem(
+          index: 1,
+          child: _cards(
+            [
+              ...notes,
+              for (final d in _deleted.values)
+                if (!ids.contains(d.id)) d,
+            ],
+            shownIds,
+            phases,
+            photos,
+          ),
+        ),
+      ],
+    );
   }
 
   String _emptyFilterText() => switch (_filter) {
@@ -285,7 +340,8 @@ class _ProjectJournalScreenState extends ConsumerState<ProjectJournalScreen> {
   }
 
   Widget _cards(
-    List<ProjectJournalNote> shown,
+    List<ProjectJournalNote> all,
+    Set<String> shownIds,
     List<ProjectPhase> phases,
     Map<String, List<ProjectPhoto>> photos,
   ) {
@@ -300,12 +356,19 @@ class _ProjectJournalScreenState extends ConsumerState<ProjectJournalScreen> {
         ref.watch(projdocBudgetItemsProvider(_pid)).value ??
         const <ProjectBudgetItem>[];
     final byReceipt = ProjdocPresenter.itemsByReceipt(items);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        for (final n in shown)
-          Padding(
-            padding: EdgeInsets.only(bottom: a.of(AuroraSpacing.space5)),
+    // C9: every note stays in the tree, the filter decides which show.
+    return AuroraResortList<ProjectJournalNote>(
+      items: all,
+      keyOf: (n) => n.id,
+      isVisible: (n) => shownIds.contains(n.id) && !_deleted.containsKey(n.id),
+      builder: (context, n) => Padding(
+        padding: EdgeInsets.only(bottom: a.of(AuroraSpacing.space5)),
+        child: AuroraRowEnterOnce(
+          active: n.id == _newId,
+          child: AuroraSwipeToDelete(
+            key: ValueKey('${n.id}#$_swipeGen'),
+            confirm: () async => true,
+            onDeleted: () => _delete(n),
             child: NoteCard(
               note: n,
               expanded: _open.contains(n.id),
@@ -338,7 +401,8 @@ class _ProjectJournalScreenState extends ConsumerState<ProjectJournalScreen> {
               ),
             ),
           ),
-      ],
+        ),
+      ),
     );
   }
 

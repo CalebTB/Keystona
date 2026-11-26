@@ -21,6 +21,7 @@ class BudgetReceiptPick extends StatelessWidget {
     required this.onTake,
     required this.onRemove,
     this.help,
+    this.thumbKey,
   });
 
   /// A photo was taken in this form and will be saved with the expense.
@@ -32,6 +33,9 @@ class BudgetReceiptPick extends StatelessWidget {
   final VoidCallback onRemove;
   final String? help;
 
+  /// Key on the photo's thumbnail, so C2 can start its flight there.
+  final Key? thumbKey;
+
   @override
   Widget build(BuildContext context) {
     final a = context.aurora;
@@ -42,6 +46,7 @@ class BudgetReceiptPick extends StatelessWidget {
         SizedBox(height: a.of(AuroraSpacing.space3)),
         if (hasPhoto || alreadySaved)
           _Chosen(
+            thumbKey: thumbKey,
             saved: alreadySaved && !hasPhoto,
             onRemove: hasPhoto ? onRemove : null,
           )
@@ -89,8 +94,13 @@ class BudgetReceiptPick extends StatelessWidget {
 }
 
 class _Chosen extends StatelessWidget {
-  const _Chosen({required this.saved, required this.onRemove});
+  const _Chosen({
+    required this.saved,
+    required this.onRemove,
+    this.thumbKey,
+  });
 
+  final Key? thumbKey;
   final bool saved;
   final VoidCallback? onRemove;
 
@@ -110,6 +120,7 @@ class _Chosen extends StatelessWidget {
       child: Row(
         children: [
           Container(
+            key: thumbKey,
             width: a.of(AuroraBudgetSizes.receiptThumb),
             height: a.of(AuroraBudgetSizes.receiptThumb),
             decoration: BoxDecoration(

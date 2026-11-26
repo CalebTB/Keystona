@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../core/widgets/aurora/aurora_arch_refresh.dart';
+import '../../../core/widgets/aurora/aurora_reveal.dart';
 import '../../../core/theme/aurora_colors.dart';
 import '../../../core/theme/aurora_motion.dart';
 import '../../../services/providers/service_providers.dart';
@@ -21,6 +21,7 @@ import '../phases_delete_flow.dart';
 import '../phases_online_guard.dart';
 import '../phases_paths.dart';
 import '../phases_rules.dart';
+import 'phases_frame.dart';
 import 'phases_reorder_widgets.dart';
 import '../providers/phase_context_provider.dart';
 import '../providers/project_phases_provider.dart';
@@ -29,7 +30,6 @@ import '../widgets/phase_list_skeleton.dart';
 import '../widgets/phases/phase_segments_bar.dart';
 import '../widgets/phases/phases_add_section.dart';
 import '../widgets/phases/phases_clash_note.dart';
-import '../widgets/phases/phases_header.dart';
 import '../widgets/phases/phases_list_card.dart';
 import '../widgets/phases/phases_summary_card.dart';
 import '../widgets/phases/phases_top_bar.dart';
@@ -202,28 +202,7 @@ class _PhasesScreenState extends ConsumerState<PhasesScreen> {
     );
 
     final Widget body;
-    if (phasesAsync.hasValue) {
-      body = _Content(
-        project: project,
-        phases: phasesAsync.value!,
-        topBar: topBar,
-        reordering: _reordering,
-        orderSaved: _orderSaved,
-        reorderKey: _reorderKey,
-        openId: _openId,
-        conflictOtherId: _conflictOtherId,
-        projectId: widget.projectId,
-        onRefresh: _refresh,
-        onToggle: _toggleOpen,
-        onStatus: _setStatus,
-        onEdit: _edit,
-        onDelete: _delete,
-        onReorder: _reorder,
-        onAdd: _add,
-        onConflictMarkDone: _markOtherDone,
-        onConflictKeepBoth: () => setState(() => _conflictOtherId = null),
-      );
-    } else if (phasesAsync.hasError) {
+    if (phasesAsync.hasError && !phasesAsync.hasValue) {
       body = Column(
         children: [
           topBar,
@@ -237,10 +216,36 @@ class _PhasesScreenState extends ConsumerState<PhasesScreen> {
         ],
       );
     } else {
-      body = _Frame(
-        topBar: topBar,
-        projectName: project?.name,
-        child: const PhaseListSkeleton(),
+      body = AuroraSkeletonSwitcher(
+        loading: !phasesAsync.hasValue,
+        skeleton: PhasesFrameSkeleton(
+          topBar: topBar,
+          projectName: project?.name,
+          child: const PhaseListSkeleton(),
+        ),
+        child: !phasesAsync.hasValue
+            ? const SizedBox.shrink()
+            : _Content(
+                project: project,
+                phases: phasesAsync.value!,
+                topBar: topBar,
+                reordering: _reordering,
+                orderSaved: _orderSaved,
+                reorderKey: _reorderKey,
+                openId: _openId,
+                conflictOtherId: _conflictOtherId,
+                projectId: widget.projectId,
+                onRefresh: _refresh,
+                onToggle: _toggleOpen,
+                onStatus: _setStatus,
+                onEdit: _edit,
+                onDelete: _delete,
+                onReorder: _reorder,
+                onAdd: _add,
+                onConflictMarkDone: _markOtherDone,
+                onConflictKeepBoth: () =>
+                    setState(() => _conflictOtherId = null),
+              ),
       );
     }
 
@@ -254,64 +259,6 @@ class _PhasesScreenState extends ConsumerState<PhasesScreen> {
           ],
         ),
       ),
-    );
-  }
-}
-
-/// Scrolling page frame: top bar, header, then [child], centered and capped on
-/// wide screens.
-class _Frame extends StatelessWidget {
-  const _Frame({
-    required this.topBar,
-    required this.projectName,
-    required this.child,
-    this.onRefresh,
-  });
-
-  final Widget topBar;
-  final String? projectName;
-  final Widget child;
-  final Future<void> Function()? onRefresh;
-
-  @override
-  Widget build(BuildContext context) {
-    final a = context.aurora;
-    final refresh = onRefresh;
-    return CustomScrollView(
-      physics: const AlwaysScrollableScrollPhysics(),
-      slivers: [
-        if (refresh != null) AuroraArchRefresh(onRefresh: refresh),
-        SliverToBoxAdapter(
-          child: Align(
-            alignment: Alignment.topCenter,
-            child: ConstrainedBox(
-              constraints: BoxConstraints(maxWidth: a.contentMaxWidth),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  topBar,
-                  Padding(
-                    padding: EdgeInsets.fromLTRB(
-                      a.of(AuroraSpacing.screenPadH),
-                      0,
-                      a.of(AuroraSpacing.screenPadH),
-                      a.of(AuroraSpacing.screenPadBottom),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        PhasesHeader(projectName: projectName),
-                        SizedBox(height: a.of(AuroraSpacing.space8)),
-                        child,
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ],
     );
   }
 }
@@ -390,7 +337,7 @@ class _Content extends ConsumerWidget {
     final budget = project?.estimatedBudget ?? figures.total;
     final planned = PhasesRules.plannedTotal(phases);
 
-    return _Frame(
+    return PhasesFrame(
       topBar: topBar,
       projectName: project?.name,
       onRefresh: onRefresh,
@@ -398,49 +345,55 @@ class _Content extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           if (phases.isNotEmpty) ...[
-            PhasesSummaryCard(
-              title: PhasesRules.summaryTitle(phases),
-              range: PhasesRules.summaryRange(phases),
-              segments: [
-                for (final p in counted)
-                  PhaseSegment(
-                    p.status,
-                    fraction: (p.plannedBudget ?? 0) > 0
-                        ? figures.spentFor(p.id) / p.plannedBudget!
-                        : 0,
-                  ),
-              ],
-              planText: budget > 0
-                  ? PhasesCopy.givenToPhases(
-                      PhasesRules.money(planned),
-                      PhasesRules.money(budget),
-                    )
-                  : PhasesCopy.planNoBudget,
-              chip: budget > 0 ? PhasesRules.planChip(planned, budget) : null,
+            AuroraRevealItem(
+              index: 0,
+              child: PhasesSummaryCard(
+                title: PhasesRules.summaryTitle(phases),
+                range: PhasesRules.summaryRange(phases),
+                segments: [
+                  for (final p in counted)
+                    PhaseSegment(
+                      p.status,
+                      fraction: (p.plannedBudget ?? 0) > 0
+                          ? figures.spentFor(p.id) / p.plannedBudget!
+                          : 0,
+                    ),
+                ],
+                planText: budget > 0
+                    ? PhasesCopy.givenToPhases(
+                        PhasesRules.money(planned),
+                        PhasesRules.money(budget),
+                      )
+                    : PhasesCopy.planNoBudget,
+                chip: budget > 0 ? PhasesRules.planChip(planned, budget) : null,
+              ),
             ),
             gap,
             if (reordering) ...[
               const PhasesReorderHint(),
               SizedBox(height: a.of(AuroraSpacing.space5)),
             ],
-            PhasesListCard(
-              phases: phases,
-              numbers: PhasesRules.numbers(phases),
-              money: {
-                for (final p in phases)
-                  p.id: PhasesRules.phaseMoney(p, figures.spentFor(p.id)),
-              },
-              reordering: reordering,
-              listKey: reorderKey,
-              openId: openId,
-              onToggle: onToggle,
-              onStatus: onStatus,
-              onEdit: onEdit,
-              onDelete: onDelete,
-              onReorder: onReorder,
-              conflictName: conflictName,
-              onConflictMarkDone: onConflictMarkDone,
-              onConflictKeepBoth: onConflictKeepBoth,
+            AuroraRevealItem(
+              index: 1,
+              child: PhasesListCard(
+                phases: phases,
+                numbers: PhasesRules.numbers(phases),
+                money: {
+                  for (final p in phases)
+                    p.id: PhasesRules.phaseMoney(p, figures.spentFor(p.id)),
+                },
+                reordering: reordering,
+                listKey: reorderKey,
+                openId: openId,
+                onToggle: onToggle,
+                onStatus: onStatus,
+                onEdit: onEdit,
+                onDelete: onDelete,
+                onReorder: onReorder,
+                conflictName: conflictName,
+                onConflictMarkDone: onConflictMarkDone,
+                onConflictKeepBoth: onConflictKeepBoth,
+              ),
             ),
             if (reordering) PhasesOrderSavedChip(visible: orderSaved),
             if (clash != null) ...[gap, PhasesClashNote(text: clash)],
@@ -454,12 +407,15 @@ class _Content extends ConsumerWidget {
           ],
           if (!reordering) ...[
             gap,
-            PhasesAddSection(
-              suggestions: suggestions,
-              suggestionsLabel: typeLabel == null
-                  ? PhasesCopy.suggestionsGeneric
-                  : PhasesCopy.suggestionsFor(typeLabel),
-              onAdd: onAdd,
+            AuroraRevealItem(
+              index: 2,
+              child: PhasesAddSection(
+                suggestions: suggestions,
+                suggestionsLabel: typeLabel == null
+                    ? PhasesCopy.suggestionsGeneric
+                    : PhasesCopy.suggestionsFor(typeLabel),
+                onAdd: onAdd,
+              ),
             ),
           ],
         ],

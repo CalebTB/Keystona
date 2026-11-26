@@ -162,6 +162,10 @@ void main() {
       );
       expect(find.byType(RemindersSkeleton), findsOneWidget);
       gate.complete();
+      // C10: the skeleton fades out over the revealed content, then goes.
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(find.byType(RemindersSkeleton), findsOneWidget);
       await settle(tester);
       expect(find.byType(RemindersSkeleton), findsNothing);
     });

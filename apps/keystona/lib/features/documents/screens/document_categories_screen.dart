@@ -11,6 +11,7 @@ import '../../../core/theme/aurora_sizes.dart';
 import '../../../core/theme/aurora_spacing.dart';
 import '../../../core/theme/aurora_typography.dart';
 import '../../../core/widgets/aurora/aurora_pressable.dart';
+import '../../../core/widgets/aurora/aurora_reveal.dart';
 import '../../../core/widgets/error_view.dart';
 import '../../../core/widgets/snackbar_service.dart';
 import '../../../core/widgets/upgrade_sheet.dart';
@@ -179,15 +180,19 @@ class _DocumentCategoriesScreenState
       body: DocsScrollPage(
         onRefresh: _refresh,
         topPadding: AuroraSpacing.screenPadTop,
-        fillRemaining: data == null,
-        child: data != null
-            ? _body(context, CategoryLists(data))
-            : categories.hasError
-            ? ErrorView(
-                message: CategoriesCopy.loadError,
-                onRetry: () => ref.invalidate(documentCategoriesProvider),
-              )
-            : const CategoriesSkeleton(),
+        // Only the error view centers itself; swapping the sliver type while
+        // loading would rebuild the skeleton switcher and lose its reveal.
+        fillRemaining: data == null && categories.hasError,
+        child: AuroraSkeletonSwitcher(
+          loading: data == null && !categories.hasError,
+          skeleton: const CategoriesSkeleton(),
+          child: data != null
+              ? _body(context, CategoryLists(data))
+              : ErrorView(
+                  message: CategoriesCopy.loadError,
+                  onRetry: () => ref.invalidate(documentCategoriesProvider),
+                ),
+        ),
       ),
     );
   }
@@ -201,46 +206,71 @@ class _DocumentCategoriesScreenState
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _BackLink(onTap: _back),
-        SizedBox(height: a.of(AuroraSpacing.space1)),
-        const _Header(),
+        AuroraRevealItem(
+          index: 0,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _BackLink(onTap: _back),
+              SizedBox(height: a.of(AuroraSpacing.space1)),
+              const _Header(),
+            ],
+          ),
+        ),
         SizedBox(height: a.of(AuroraSpacing.space6)),
-        Text(CategoriesCopy.intro, style: AuroraDocsAType.intro),
+        AuroraRevealItem(
+          index: 1,
+          child: Text(CategoriesCopy.intro, style: AuroraDocsAType.intro),
+        ),
         gap,
-        Text(
-          CategoriesCopy.yours(lists.custom.length, CategoryLists.maxCustom),
-          style: AuroraType.label,
+        AuroraRevealItem(
+          index: 2,
+          child: Text(
+            CategoriesCopy.yours(lists.custom.length, CategoryLists.maxCustom),
+            style: AuroraType.label,
+          ),
         ),
         if (lists.custom.isNotEmpty) ...[
           SizedBox(height: a.of(AuroraSpacing.space3)),
-          CategoryListCard(
-            categories: lists.custom,
-            counts: counts,
-            confirmingId: _confirmingId,
-            moveTargets: [
-              for (final c in lists.moveTargets) (id: c.id, name: c.name),
-            ],
-            selectedMoveId: _moveToId,
-            onReorder: _reorder,
-            onEdit: _edit,
-            onDelete: (c) => _toggleDelete(c, lists),
-            onPickMove: (id) => setState(() => _moveToId = id),
-            onKeep: () => setState(() => _confirmingId = null),
-            onConfirmDelete: _confirmDelete,
-            flashId: _flashId,
+          AuroraRevealItem(
+            index: 3,
+            child: CategoryListCard(
+              categories: lists.custom,
+              counts: counts,
+              confirmingId: _confirmingId,
+              moveTargets: [
+                for (final c in lists.moveTargets) (id: c.id, name: c.name),
+              ],
+              selectedMoveId: _moveToId,
+              onReorder: _reorder,
+              onEdit: _edit,
+              onDelete: (c) => _toggleDelete(c, lists),
+              onPickMove: (id) => setState(() => _moveToId = id),
+              onKeep: () => setState(() => _confirmingId = null),
+              onConfirmDelete: _confirmDelete,
+              flashId: _flashId,
+            ),
           ),
         ],
         gap,
-        CategoryAddSection(
-          controller: _name,
-          icon: _icon,
-          canAdd: !isPremium || (_hasName && lists.canAddMore),
-          onNameChanged: (_) => setState(() {}),
-          onIconSelected: (key) => setState(() => _icon = key),
-          onAdd: () => _add(lists),
+        AuroraRevealItem(
+          index: 4,
+          child: CategoryAddSection(
+            controller: _name,
+            icon: _icon,
+            canAdd: !isPremium || (_hasName && lists.canAddMore),
+            onNameChanged: (_) => setState(() {}),
+            onIconSelected: (key) => setState(() => _icon = key),
+            onAdd: () => _add(lists),
+          ),
         ),
         gap,
-        StandardCategoriesCard(names: [for (final c in lists.standard) c.name]),
+        AuroraRevealItem(
+          index: 5,
+          child: StandardCategoriesCard(
+            names: [for (final c in lists.standard) c.name],
+          ),
+        ),
       ],
     );
   }

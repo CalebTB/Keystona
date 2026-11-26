@@ -108,7 +108,9 @@ class _DocumentsScreenState extends ConsumerState<DocumentsScreen> {
       backgroundColor: AuroraColors.paper,
       body: DocsScrollPage(
         onRefresh: _refresh,
-        fillRemaining: data == null,
+        // Only the error view centers itself; swapping the sliver type while
+        // loading would rebuild the switcher and lose its reveal.
+        fillRemaining: data == null && tab.hasError,
         child: AuroraSkeletonSwitcher(
           loading: data == null && !tab.hasError,
           skeleton: const DocsTabSkeleton(),

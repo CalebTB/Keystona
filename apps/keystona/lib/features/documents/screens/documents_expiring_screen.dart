@@ -9,6 +9,8 @@ import '../../../core/theme/aurora_docs_c.dart';
 import '../../../core/theme/aurora_scale.dart';
 import '../../../core/theme/aurora_spacing.dart';
 import '../../../core/theme/aurora_typography.dart';
+import '../../../core/widgets/aurora/aurora_resort_list.dart';
+import '../../../core/widgets/aurora/aurora_reveal.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../../core/widgets/error_view.dart';
 import '../models/document_renewal.dart';
@@ -45,8 +47,8 @@ class _DocumentsExpiringScreenState
   }
 
   void _open(ExpiringDocument document) => context.push(
-        AppRoutes.documentDetail.replaceFirst(':documentId', document.id),
-      );
+    AppRoutes.documentDetail.replaceFirst(':documentId', document.id),
+  );
 
   Future<void> _refresh() async {
     ref.invalidate(expiringDocumentsProvider);
@@ -56,74 +58,91 @@ class _DocumentsExpiringScreenState
   @override
   Widget build(BuildContext context) {
     final documents = ref.watch(expiringDocumentsProvider);
+    final list = documents.value;
     return Scaffold(
       backgroundColor: AuroraColors.paper,
       body: SafeArea(
         bottom: false,
-        child: documents.when(
-          loading: () => _page(
-            count: null,
-            body: const ExpiringSkeleton(),
-          ),
-          error: (_, _) => Column(
-            children: [
-              Padding(
-                padding: context.aurora.symmetric(
-                  horizontal: AuroraSpacing.screenPadH,
-                  vertical: AuroraSpacing.screenPadTop,
-                ),
-                child: Align(
-                  alignment: Alignment.centerLeft,
-                  child: DocsBackLink(label: 'Documents', onTap: _back),
+        child: documents.hasError && !documents.hasValue
+            ? Column(
+                children: [
+                  Padding(
+                    padding: context.aurora.symmetric(
+                      horizontal: AuroraSpacing.screenPadH,
+                      vertical: AuroraSpacing.screenPadTop,
+                    ),
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: DocsBackLink(label: 'Documents', onTap: _back),
+                    ),
+                  ),
+                  Expanded(
+                    child: ErrorView(
+                      message: "Couldn't load your documents.",
+                      onRetry: () => ref.invalidate(expiringDocumentsProvider),
+                    ),
+                  ),
+                ],
+              )
+            : list != null && list.isEmpty
+            ? Column(
+                children: [
+                  Padding(
+                    padding: context.aurora.symmetric(
+                      horizontal: AuroraSpacing.screenPadH,
+                      vertical: AuroraSpacing.screenPadTop,
+                    ),
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: DocsBackLink(label: 'Documents', onTap: _back),
+                    ),
+                  ),
+                  const Expanded(
+                    child: EmptyState(
+                      icon: CupertinoIcons.calendar,
+                      title: 'Nothing has an end date',
+                      subtitle:
+                          'Add an end date to a warranty, policy or permit and it shows up here.',
+                    ),
+                  ),
+                ],
+              )
+            : _page(
+                count: list?.length,
+                body: AuroraSkeletonSwitcher(
+                  loading: list == null,
+                  skeleton: const ExpiringSkeleton(),
+                  child: list == null
+                      ? const SizedBox.shrink()
+                      : _content(list),
                 ),
               ),
-              Expanded(
-                child: ErrorView(
-                  message: "Couldn't load your documents.",
-                  onRetry: () => ref.invalidate(expiringDocumentsProvider),
-                ),
-              ),
-            ],
-          ),
-          data: (list) => list.isEmpty
-              ? Column(
-                  children: [
-                    Padding(
-                      padding: context.aurora.symmetric(
-                        horizontal: AuroraSpacing.screenPadH,
-                        vertical: AuroraSpacing.screenPadTop,
-                      ),
-                      child: Align(
-                        alignment: Alignment.centerLeft,
-                        child: DocsBackLink(label: 'Documents', onTap: _back),
-                      ),
-                    ),
-                    Expanded(
-                      child: EmptyState(
-                        icon: CupertinoIcons.calendar,
-                        title: 'Nothing has an end date',
-                        subtitle:
-                            'Add an end date to a warranty, policy or permit and it shows up here.',
-                      ),
-                    ),
-                  ],
-                )
-              : _page(count: list.length, body: _content(list)),
-        ),
       ),
     );
   }
 
+  /// The range tabs only decide how many urgency bands show, so every band
+  /// stays in the tree and [AuroraResortList] moves the rest (C9).
+  bool _shows(ExpiringBand band) => switch (_range) {
+    ExpiringRange.all => true,
+    ExpiringRange.days90 => band != ExpiringBand.later,
+    ExpiringRange.days30 => band == ExpiringBand.next30,
+  };
+
   Widget _content(List<ExpiringDocument> list) {
     final a = context.aurora;
+    final every = ExpiringGroups.of(list, ExpiringRange.all);
     final groups = ExpiringGroups.of(list, _range);
     final gap = SizedBox(height: a.of(AuroraSpacing.space9));
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        ExpiringRangeTabs(
-          selected: _range,
-          onSelect: (r) => setState(() => _range = r),
+        AuroraRevealItem(
+          index: 0,
+          child: ExpiringRangeTabs(
+            selected: _range,
+            onSelect: (r) => setState(() => _range = r),
+          ),
         ),
         gap,
         if (!groups.hasUpcoming)
@@ -134,24 +153,44 @@ class _DocumentsExpiringScreenState
             textAlign: TextAlign.center,
             style: AuroraType.body.copyWith(color: AuroraColors.inkSecondary),
           ),
-        for (final group in groups.upcoming) ...[
-          ExpiringGroupSection(
-            group: group,
-            onOpen: _open,
-            onRenew: (document) => context.push(
-              DocumentRenewal.location(AppRoutes.documentsUpload, document.id),
+        AuroraRevealItem(
+          index: 1,
+          child: AuroraResortList<ExpiringGroup>(
+            items: every.upcoming,
+            keyOf: (g) => g.band,
+            isVisible: (g) => _shows(g.band),
+            builder: (context, group) => Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                ExpiringGroupSection(
+                  group: group,
+                  onOpen: _open,
+                  onRenew: (document) => context.push(
+                    DocumentRenewal.location(
+                      AppRoutes.documentsUpload,
+                      document.id,
+                    ),
+                  ),
+                ),
+                gap,
+              ],
             ),
+          ),
+        ),
+        if (groups.ended.isNotEmpty) ...[
+          AuroraRevealItem(
+            index: 2,
+            child: ExpiringEndedSection(documents: groups.ended, onOpen: _open),
           ),
           gap,
         ],
-        if (groups.ended.isNotEmpty) ...[
-          ExpiringEndedSection(documents: groups.ended, onOpen: _open),
-          gap,
-        ],
-        Text(
-          'WE REMIND YOU 30 DAYS BEFORE EACH ONE · CHANGE IT IN SETTINGS',
-          textAlign: TextAlign.center,
-          style: AuroraType.helper,
+        AuroraRevealItem(
+          index: 3,
+          child: Text(
+            'WE REMIND YOU 30 DAYS BEFORE EACH ONE · CHANGE IT IN SETTINGS',
+            textAlign: TextAlign.center,
+            style: AuroraType.helper,
+          ),
         ),
       ],
     );

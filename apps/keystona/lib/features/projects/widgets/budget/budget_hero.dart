@@ -22,6 +22,7 @@ class BudgetHero extends StatefulWidget {
     required this.meta,
     this.chip,
     this.showBar = true,
+    this.barKey,
   });
 
   final String amount;
@@ -31,6 +32,9 @@ class BudgetHero extends StatefulWidget {
   final String meta;
   final Widget? chip;
   final bool showBar;
+
+  /// Key on the bar's track (the C2 receipt flies to its end).
+  final GlobalKey? barKey;
 
   @override
   State<BudgetHero> createState() => _BudgetHeroState();
@@ -120,7 +124,12 @@ class _BudgetHeroState extends State<BudgetHero>
         ),
         if (showBar) ...[
           SizedBox(height: a.of(AuroraSpacing.space5)),
-          BudgetBar(fraction: fraction, tone: tone, hero: true),
+          BudgetBar(
+            fraction: fraction,
+            tone: tone,
+            hero: true,
+            trackKey: widget.barKey,
+          ),
         ],
         SizedBox(height: a.of(AuroraSpacing.space3)),
         Wrap(

@@ -7,6 +7,7 @@ import '../../../core/theme/aurora_colors.dart';
 import '../../../core/theme/aurora_scale.dart';
 import '../../../core/theme/aurora_spacing.dart';
 import '../../../core/theme/aurora_tasks_b.dart';
+import '../../../core/widgets/aurora/aurora_reveal.dart';
 import '../../../core/widgets/error_view.dart';
 import '../models/task_log_draft.dart';
 import '../providers/task_detail_provider.dart';
@@ -59,11 +60,21 @@ class _TaskHistoryScreenState extends ConsumerState<TaskHistoryScreen> {
     final history = async.value;
     return Scaffold(
       backgroundColor: AuroraColors.paper,
-      body: history != null
-          ? _page(TaskHistoryBody(history: history), logPill: true)
-          : async.hasError
+      body: history == null && async.hasError
           ? _error()
-          : _page(const TaskHistorySkeleton()),
+          : _page(
+              AuroraSkeletonSwitcher(
+                loading: history == null,
+                skeleton: const TaskHistorySkeleton(),
+                child: history == null
+                    ? const SizedBox.shrink()
+                    : AuroraRevealItem(
+                        index: 0,
+                        child: TaskHistoryBody(history: history),
+                      ),
+              ),
+              logPill: history != null,
+            ),
     );
   }
 

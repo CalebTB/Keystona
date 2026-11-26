@@ -14,6 +14,7 @@ import '../models/onboarding_models.dart';
 import '../providers/onboarding_provider.dart';
 import 'onb_parts.dart';
 import 'onb_skeletons.dart';
+import '../../../core/widgets/aurora/aurora_reveal.dart';
 
 /// OnbClimate (1.8): the climate found from the ZIP, shown as a sheet over
 /// OnbProperty. Resolves to the [ClimateProfile] when the user taps "Looks
@@ -65,25 +66,33 @@ class _ClimateBodyState extends ConsumerState<_ClimateBody> {
     return FutureBuilder<ClimateProfile?>(
       future: _future,
       builder: (context, snap) {
-        if (snap.connectionState != ConnectionState.done) {
-          return const _ClimateSkeleton();
-        }
-        if (snap.hasError) {
-          return _ClimateError(
-            message:
-                'Something went wrong. Check your connection and try again.',
-            onRetry: _retry,
-          );
-        }
+        final loading = snap.connectionState != ConnectionState.done;
         final profile = snap.data;
-        if (profile == null) {
-          return _ClimateError(
-            message:
-                'We don’t have climate data for ZIP ${widget.address.zip} yet. Try again, or close this and check the address.',
-            onRetry: _retry,
-          );
-        }
-        return _ClimateContent(zip: widget.address.zip, profile: profile);
+        return AuroraSkeletonSwitcher(
+          loading: loading,
+          skeleton: const _ClimateSkeleton(),
+          child: loading
+              ? const SizedBox.shrink()
+              : snap.hasError
+              ? _ClimateError(
+                  message:
+                      'Something went wrong. Check your connection and try again.',
+                  onRetry: _retry,
+                )
+              : profile == null
+              ? _ClimateError(
+                  message:
+                      'We don’t have climate data for ZIP ${widget.address.zip} yet. Try again, or close this and check the address.',
+                  onRetry: _retry,
+                )
+              : AuroraRevealItem(
+                  index: 0,
+                  child: _ClimateContent(
+                    zip: widget.address.zip,
+                    profile: profile,
+                  ),
+                ),
+        );
       },
     );
   }
