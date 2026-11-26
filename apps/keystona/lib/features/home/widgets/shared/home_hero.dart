@@ -13,7 +13,7 @@ import '../../../../core/widgets/aurora/aurora_pressable.dart';
 import '../../home_copy.dart';
 import '../../services/home_score_service.dart';
 import '../overdue/health_pip.dart';
-import 'home_rings_painter.dart';
+import 'home_hero_motion.dart';
 
 /// The coral Home Health card: rings, score (or the dash), trend, the three
 /// pillars, and the "Your home" row. The card never changes color; urgency
@@ -29,6 +29,7 @@ class HomeHero extends StatelessWidget {
     required this.onOpenHome,
     this.aging = 0,
     this.showAddMore = false,
+    this.dimMaintenance = false,
   });
 
   final ScoreDisplay score;
@@ -47,59 +48,65 @@ class HomeHero extends StatelessWidget {
 
   /// "+ ADD MORE" instead of the aging chip (setup states).
   final bool showAddMore;
+
+  /// The snapshot has overdue tasks: the Maintenance ring rests dimmed (A11).
+  final bool dimMaintenance;
   final VoidCallback onOpenHealth;
   final VoidCallback onOpenHome;
 
   @override
   Widget build(BuildContext context) {
     final a = context.aurora;
-    return ClipRRect(
-      borderRadius: AuroraRadius.xxl,
-      child: DecoratedBox(
-        decoration: const BoxDecoration(color: AuroraColors.coral),
-        child: Stack(
-          children: [
-            Positioned(
-              top: -a.of(AuroraSizes.heroSunOffset),
-              right: -a.of(AuroraSizes.heroSunOffset),
-              child: ExcludeSemantics(
-                child: Container(
-                  width: a.of(AuroraSizes.heroSun),
-                  height: a.of(AuroraSizes.heroSun),
-                  decoration: const BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: AuroraColors.heroSun,
+    return HomeHeroPulse(
+      child: ClipRRect(
+        borderRadius: AuroraRadius.xxl,
+        child: DecoratedBox(
+          decoration: const BoxDecoration(color: AuroraColors.coral),
+          child: Stack(
+            children: [
+              Positioned(
+                top: -a.of(AuroraSizes.heroSunOffset),
+                right: -a.of(AuroraSizes.heroSunOffset),
+                child: ExcludeSemantics(
+                  child: Container(
+                    width: a.of(AuroraSizes.heroSun),
+                    height: a.of(AuroraSizes.heroSun),
+                    decoration: const BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: AuroraColors.heroSun,
+                    ),
                   ),
                 ),
               ),
-            ),
-            Padding(
-              padding: EdgeInsets.only(
-                left: a.of(AuroraSpacing.space7),
-                right: a.of(AuroraSpacing.space7),
-                top: a.of(AuroraHomeTabSizes.heroPadTop),
-                bottom: a.of(AuroraHomeTabSizes.heroPadBottom),
+              Padding(
+                padding: EdgeInsets.only(
+                  left: a.of(AuroraSpacing.space7),
+                  right: a.of(AuroraSpacing.space7),
+                  top: a.of(AuroraHomeTabSizes.heroPadTop),
+                  bottom: a.of(AuroraHomeTabSizes.heroPadBottom),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _ScoreRow(
+                      score: score,
+                      rings: rings,
+                      eyebrow: eyebrow,
+                      dimMaintenance: dimMaintenance,
+                      onTap: onOpenHealth,
+                    ),
+                    SizedBox(height: a.of(AuroraHomeTabSizes.heroGap)),
+                    _HomeRow(
+                      suffix: homeSuffix,
+                      aging: aging,
+                      showAddMore: showAddMore,
+                      onTap: onOpenHome,
+                    ),
+                  ],
+                ),
               ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  _ScoreRow(
-                    score: score,
-                    rings: rings,
-                    eyebrow: eyebrow,
-                    onTap: onOpenHealth,
-                  ),
-                  SizedBox(height: a.of(AuroraHomeTabSizes.heroGap)),
-                  _HomeRow(
-                    suffix: homeSuffix,
-                    aging: aging,
-                    showAddMore: showAddMore,
-                    onTap: onOpenHome,
-                  ),
-                ],
-              ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -111,12 +118,14 @@ class _ScoreRow extends StatelessWidget {
     required this.score,
     required this.rings,
     required this.eyebrow,
+    required this.dimMaintenance,
     required this.onTap,
   });
 
   final ScoreDisplay score;
   final List<double> rings;
   final String eyebrow;
+  final bool dimMaintenance;
   final VoidCallback onTap;
 
   @override
@@ -130,9 +139,10 @@ class _ScoreRow extends StatelessWidget {
       child: Row(
         children: [
           ExcludeSemantics(
-            child: CustomPaint(
-              size: Size.square(ring),
-              painter: HomeRingsPainter(fractions: rings),
+            child: HomeHeroRings(
+              size: ring,
+              fractions: rings,
+              dimMaintenance: dimMaintenance,
             ),
           ),
           SizedBox(width: a.of(AuroraHomeTabSizes.heroRowGap)),

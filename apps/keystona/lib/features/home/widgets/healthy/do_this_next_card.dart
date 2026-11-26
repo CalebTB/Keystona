@@ -32,6 +32,7 @@ class DoThisNextCard extends StatelessWidget {
     this.note,
     this.queued = false,
     this.onLongPress,
+    this.markDoneKey,
   });
 
   final String title;
@@ -56,18 +57,24 @@ class DoThisNextCard extends StatelessWidget {
   final VoidCallback onNotNow;
   final VoidCallback? onLongPress;
 
+  /// Keys the Mark done button so the C1 pip can leave from it.
+  final GlobalKey? markDoneKey;
+
   @override
   Widget build(BuildContext context) {
     final a = context.aurora;
     final stacked = a.textScale >= AuroraTasksA.stackTextScale;
     final gap = SizedBox(height: a.of(AuroraSpacing.space5));
-    final markDone = queued
-        ? QueuedDoneButton(onTap: onMarkDone)
-        : PrimaryButton(
-            label: HomeCopy.markDone,
-            onPressed: onMarkDone,
-            expand: true,
-          );
+    final markDone = KeyedSubtree(
+      key: markDoneKey,
+      child: queued
+          ? QueuedDoneButton(onTap: onMarkDone)
+          : PrimaryButton(
+              label: HomeCopy.markDone,
+              onPressed: onMarkDone,
+              expand: true,
+            ),
+    );
     final notNow = SecondaryButton(
       label: HomeCopy.notNow,
       onPressed: queued ? null : onNotNow,

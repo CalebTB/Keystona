@@ -14,6 +14,21 @@ abstract final class HealthPipTarget {
 
   static void unregister(GlobalKey key) => _keys.remove(key);
 
+  static final List<VoidCallback> _landings = <VoidCallback>[];
+
+  /// The Health card listens for the pip landing (its 2.5 % pulse).
+  static void registerLanding(VoidCallback onLand) => _landings.add(onLand);
+
+  static void unregisterLanding(VoidCallback onLand) =>
+      _landings.remove(onLand);
+
+  /// Tells every card on screen the pip arrived.
+  static void landed() {
+    for (final cb in List<VoidCallback>.of(_landings)) {
+      cb();
+    }
+  }
+
   /// The score number's rectangle in global coordinates, or null.
   static Rect? rect() {
     for (final key in _keys.reversed) {
@@ -86,7 +101,9 @@ class _PipFlightState extends State<_PipFlight>
   void initState() {
     super.initState();
     _controller.addStatusListener((status) {
-      if (status == AnimationStatus.completed) widget.onDone();
+      if (status != AnimationStatus.completed) return;
+      HealthPipTarget.landed();
+      widget.onDone();
     });
     _controller.forward();
   }

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/theme/aurora_colors.dart';
 import '../../../../core/theme/aurora_home_tab_a.dart';
+import '../../../../core/theme/aurora_motion.dart';
 import '../../../../core/theme/aurora_scale.dart';
 import '../../../../core/theme/aurora_sizes.dart';
 import '../../../../core/theme/aurora_spacing.dart';
@@ -19,6 +20,7 @@ class HomeHeader extends StatelessWidget {
     this.subtitle,
     this.subtitleUrgent = false,
     this.hasUnread = false,
+    this.trailing,
   });
 
   /// "SUN · OCT 4".
@@ -39,6 +41,10 @@ class HomeHeader extends StatelessWidget {
   /// Opens Notifications.
   final VoidCallback onBell;
 
+  /// Sits at the right end of the eyebrow line, left of the bell (the sync
+  /// chip). May be empty.
+  final Widget? trailing;
+
   @override
   Widget build(BuildContext context) {
     final a = context.aurora;
@@ -50,7 +56,10 @@ class HomeHeader extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(eyebrow, style: AuroraHomeTabType.eyebrow),
+              // The sync chip shares the eyebrow line, just left of the bell:
+              // beside the bell in the same row it would squeeze the greeting
+              // onto two lines.
+              _eyebrowLine(context),
               SizedBox(height: a.of(AuroraHomeTabSizes.headerGap)),
               Text(greeting, style: AuroraType.h1),
               if (sub != null && sub.isNotEmpty) ...[
@@ -70,6 +79,23 @@ class HomeHeader extends StatelessWidget {
         SizedBox(width: a.of(AuroraSpacing.space5)),
         _Bell(hasUnread: hasUnread, onTap: onBell),
       ],
+    );
+  }
+}
+
+extension on HomeHeader {
+  Widget _eyebrowLine(BuildContext context) {
+    final line = Row(
+      children: [
+        Expanded(child: Text(eyebrow, style: AuroraHomeTabType.eyebrow)),
+        ?trailing,
+      ],
+    );
+    if (!AuroraMotion.of(context).animates()) return line;
+    return AnimatedSize(
+      duration: AuroraMotionSync.headerResize,
+      alignment: Alignment.topLeft,
+      child: line,
     );
   }
 }

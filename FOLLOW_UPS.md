@@ -261,6 +261,19 @@ Ships at launch, Premium (Caleb, 2026-11-18). Migrations `20261119120000-120200`
 - [ ] **Android has no address search.** It keeps the typed "street, city, ST 12345" fallback (`ParsedAddressSource`, with a hint under the field). Add a source (e.g. Google Places) when Android ships.
 - [ ] **Year built and square feet from public records** (kit OnbProperty, motion C11 "county records" tag): Apple Maps does not provide them. Needs a property-data provider; until then both fields are typed.
 
+## Motion P6 (Home), built 2026-11-22
+
+- [ ] **C11 onboarding address parked (Caleb, 2026-11-22):** the kit's OnbProperty draws no map and no house card, the app has no map view and there is no county-records data.
+- [ ] **A7 on Home only:** `AuroraArchRefresh` (`lib/core/widgets/aurora/aurora_arch_refresh.dart`, approved by Caleb) replaces the Home refresh control. Swap the other 14 `RefreshIndicator`s in P11. The locked keystone is olive, not the board's lime fill with an olive stroke (`ArchPainter` paints one colour per piece; lime alone vanishes on white). Adds one firm haptic at the lock on success; a failed refresh drops coral with no haptic and no tip-out.
+- [ ] **A9 chip sits on the eyebrow line, left of the bell,** not in the bell's row as on the board: there it left ~144 px for the greeting, which wrapped. The header grows ~20 px (animated) while the chip shows; with no chip the kit layout is unchanged. A rejected entry shows "Couldn't sync" (amber words) for the hold, then fades.
+- [ ] **A11 rings, not stones (Caleb, 2026-11-22):** the Maintenance ring rests at 34 % while anything is overdue; a pillar that goes up lifts its ring 4 px and a ripple pulses out (1080 ms). The crack has no ring equivalent. A ring that went up while overdue tasks remain brightens, then dims again. The dim fade (300 ms) is my own value; the board has none.
+- [ ] **C1 with exactly 2 overdue:** the fold now plays before the card swaps to "Do this next", so the write waits for the fold. The score roll and the Undo toast come ~1.4 s later than with 3+ overdue; a failed write pops the row back after it folded.
+- [ ] **A8 plays only while Home is on screen:** a step finished on another tab draws the new state statically (no state kept outside the screen). The final "Your home is set up." panel rises 630 ms after the last segment starts dropping, with a success haptic.
+- [ ] **Not watched on the simulator or a phone yet.** Rows are in `design/motion/TEST_CHECKLIST.md` (A7 … C1-P6).
+- [x] **S12 checked:** the offline queue is SharedPreferences JSON (NSUserDefaults on iOS). With no data-protection entitlement, iOS app files get `NSFileProtectionCompleteUntilFirstUserAuthentication`, which is the spec's minimum. Entries hold task ids and dates only (no PII). The queue is cleared when the signed-in user changes or signs out (`HomeSessionNotifier.build` → `clearHomeLocalData`).
+- [x] **C1 leftovers from P5 done:** the Health card pulses 2.5 % when the pip lands (`HealthPipTarget.landed()`); "Do this next" flies the pip; the 2 → 1 fold plays.
+- [x] **Tokens folded** into `aurora_motion.dart` as `AuroraMotionHomeHero`, `AuroraMotionSetup`, `AuroraMotionRefresh`, `AuroraMotionSync`. Hero ring/pulse motion moved to `home/widgets/shared/home_hero_motion.dart` (hero was 599 lines).
+
 ## Motion P4 / P5 / P7 / P9 (feature tracks), built 2026-11-21
 
 - [ ] **D11 recap, D14 Home Health chart, E6 weekly note: no screens exist.** Build their motion when the screens are built.
@@ -271,7 +284,7 @@ Ships at launch, Premium (Caleb, 2026-11-18). Migrations `20261119120000-120200`
 - [ ] **D3 Back doesn't shrink into the row:** the viewer pops with its normal transition (needs a route-level shared element). "Press harder" is a 1.1 s continued hold.
 - [ ] **C3 tone ramp follows the kit** (coral ≤ 30 d, amber ≤ 90 d), not the board's amber 30 d → deeper amber 14 d → coral 3 d; "Let it end" not built (kit draws Upload renewal / Remind me). The bell is a wobble on the category tile, once per document per session.
 - [ ] **C5 has no scan line:** a moving line while waiting would be fake progress (S7), and the kit's reading card has no page to draw it on.
-- [ ] **C1 leftovers for P6 (Home):** the Health card's 2.5 % pulse on pip arrival; no pip on "Do this next"; when overdue goes 2 → 1 the card swaps to "Do this next" and that row skips its fold. The score roll is 300 ms (board) vs the spec's 600 ms; the Tasks-tab strike is instant, not a 220 ms sweep. On the Tasks tab the quick-done sheet now opens ~650 ms after the tap (after the fold).
+- [x] **C1 leftovers for P6 (Home)** (done in P6; the Tasks-tab items below stay): the Health card's 2.5 % pulse on pip arrival; no pip on "Do this next"; when overdue goes 2 → 1 the card swaps to "Do this next" and that row skips its fold. The score roll is 300 ms (board) vs the spec's 600 ms; the Tasks-tab strike is instant, not a 220 ms sweep. On the Tasks tab the quick-done sheet now opens ~650 ms after the tap (after the fold).
 - [ ] **D2:** the result written on the row in amber only exists for snooze; the squeeze/lift plays inside the overlay after it opens (the row itself doesn't lift first). Blur sigma stays 6.
 - [ ] **D7:** the per-slot tick is estimated (ReorderableListView reports no slot changes); step-aside is Flutter's fixed ~200 ms (spec 220).
 - [ ] **C2:** the receipt shrinking into the bar isn't built (needs positions across two screens). Over budget stays coral (kit) where the board/spec say amber.

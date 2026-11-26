@@ -4,6 +4,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/motion/haptics.dart';
 import '../../../../core/theme/aurora_home_tab_a.dart';
 import '../../../../core/theme/aurora_scale.dart';
 import '../../../../core/widgets/snackbar_service.dart';
@@ -15,6 +16,7 @@ import '../../home_copy.dart';
 import '../../models/home_task.dart';
 import '../../providers/home_provider.dart';
 import '../../services/home_format.dart';
+import '../overdue/health_pip.dart';
 import 'do_this_next_card.dart';
 import 'home_healthy_copy.dart';
 
@@ -47,6 +49,7 @@ class _DoThisNextSectionState extends ConsumerState<DoThisNextSection> {
   /// The task checked off while offline, kept on screen as "Done · will sync".
   HomeTask? _held;
   HomeMarkDoneOutcome? _heldOutcome;
+  final GlobalKey _markDoneKey = GlobalKey();
 
   @override
   void didUpdateWidget(DoThisNextSection old) {
@@ -60,6 +63,7 @@ class _DoThisNextSectionState extends ConsumerState<DoThisNextSection> {
   Future<void> _markDone(HomeTask task) async {
     final notifier = ref.read(homeProvider.notifier);
     final toast = Navigator.of(context, rootNavigator: true).context;
+    _flyPip();
     try {
       final outcome = await notifier.markDone(task.id);
       if (!mounted) return;
@@ -83,6 +87,15 @@ class _DoThisNextSectionState extends ConsumerState<DoThisNextSection> {
         subtitle: HomeHealthyCopy.markDoneFailedSub,
       );
     }
+  }
+
+  /// C1: the lime pip leaves the Mark done button for the Health card, like
+  /// the overdue card's. Nothing flies with Reduce Motion or no card.
+  void _flyPip() {
+    AuroraHaptics.success(context);
+    final box = _markDoneKey.currentContext?.findRenderObject();
+    if (box is! RenderBox || !box.attached || !box.hasSize) return;
+    HealthPip.fly(context, box.localToGlobal(box.size.center(Offset.zero)));
   }
 
   Future<void> _undo(
@@ -156,6 +169,7 @@ class _DoThisNextSectionState extends ConsumerState<DoThisNextSection> {
             ? HomeCopy.queuedNote
             : HomeCopy.offlineNote,
         queued: queued,
+        markDoneKey: _markDoneKey,
         onMarkDone: queued ? _undoHeld : () => _markDone(task),
         onNotNow: () => _notNow(task),
         onLongPress: () => _menu(task),

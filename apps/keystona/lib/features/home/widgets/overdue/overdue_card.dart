@@ -65,9 +65,15 @@ class _OverdueCardState extends State<OverdueCard> {
   /// before the fold has played, so the card keeps drawing it until then.
   HomeTask? _ghost;
 
+  /// Ids whose write waits for the fold: with two overdue tasks the write
+  /// leaves one, which swaps this card for "Do this next" and would skip the
+  /// fold. The write runs once the row has folded.
+  final Set<String> _afterFold = {};
+
   void _start(HomeTask task) {
     if (_completing.contains(task.id)) return;
     setState(() {
+      if (widget.tasks.length == 2) _afterFold.add(task.id);
       _completing.add(task.id);
       _ghost = task;
     });
@@ -93,7 +99,14 @@ class _OverdueCardState extends State<OverdueCard> {
     }
   }
 
+  /// The fold has played for a task whose write waited for it.
+  Future<void> _writeAfterFold(HomeTask task) async {
+    await _write(task);
+    if (mounted) setState(() => _clear(task.id));
+  }
+
   void _clear(String id) {
+    _afterFold.remove(id);
     _completing.remove(id);
     if (_ghost?.id == id) _ghost = null;
   }
@@ -133,8 +146,12 @@ class _OverdueCardState extends State<OverdueCard> {
                   completing: _completing.contains(lead.id),
                   flyPip: true,
                   holdFold: _writing.contains(lead.id),
-                  onLaunch: () => _write(lead),
-                  onCompleted: () => setState(() => _clear(lead.id)),
+                  onLaunch: _afterFold.contains(lead.id)
+                      ? null
+                      : () => _write(lead),
+                  onCompleted: () => _afterFold.contains(lead.id)
+                      ? _writeAfterFold(lead)
+                      : setState(() => _clear(lead.id)),
                   builder: (context, progress) => OverdueLead(
                     task: lead,
                     today: widget.today,

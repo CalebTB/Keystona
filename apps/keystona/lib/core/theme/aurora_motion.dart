@@ -1144,3 +1144,213 @@ abstract final class AuroraMotionProjects {
   /// one before it.
   static const Duration phaseStagger = Duration(milliseconds: 140);
 }
+
+/// Home hero motion (P6 A11 and the C1 leftovers). The board `MoHealth`
+/// (6 s loop) says what happens to the stones; the hero keeps its three
+/// rings, so the same beats play on the rings. Read keyframes as
+/// p% x 6000 ms.
+abstract final class AuroraMotionHomeHero {
+  /// Resting opacity of the Maintenance ring while a task is overdue
+  /// (board `.ws` at 0..31 %).
+  static const double dimOpacity = 0.34;
+
+  /// The ring fades to / from the dimmed state when overdue appears or clears.
+  static const Duration dimFade = Duration(milliseconds: 300);
+
+  /// A ring lifts when its pillar goes up (`.ws` 31..38 %): up in 3 %.
+  static const Duration liftUp = Duration(milliseconds: 180);
+
+  /// ...and settles in 4 %.
+  static const Duration liftDown = Duration(milliseconds: 240);
+
+  /// The lift envelope runs rest, peak, rest.
+  static const double liftRest = 0;
+  static const double liftPeak = 1;
+
+  /// How far the ring rises, in logical pixels (scaled by the caller).
+  static const double liftRise = 4;
+
+  /// The ripple (`.rp` 32..50 %).
+  static const Duration ripple = Duration(milliseconds: 1080);
+  static const double rippleScaleFrom = 0.6;
+  static const double rippleScaleTo = 1.8;
+
+  /// Peak opacity of the ripple, reached at 34 % (2 % of the loop in).
+  static const double ripplePeak = 0.9;
+  static const double ripplePeakAt = 120 / 1080;
+
+  /// Ripple stroke, as a fraction of the ring box.
+  static const double rippleStrokeFraction = 0.012;
+  static const Curve rippleCurve = Curves.easeOut;
+
+  /// The Health card pulse when the lime pip lands (`MmHealth` a5):
+  /// scale 1 to 1.025 in 120 ms, back in 240 ms.
+  static const double cardRestScale = 1;
+  static const double cardPulseScale = 1.025;
+  static const Duration cardPulseUp = Duration(milliseconds: 120);
+  static const Duration cardPulseDown = Duration(milliseconds: 240);
+  static const Curve cardPulseUpCurve = Cubic(0.2, 0.8, 0.2, 1.0);
+  static const Curve cardPulseDownCurve = Cubic(0.4, 0.0, 0.2, 1.0);
+}
+
+/// A8 setup progress (board `design/motion/MoSetup.dc.html`, 7 s loop;
+/// keyframe percentages x 7000 ms). Stones lay, checks pop, the last segment
+/// drops like a keystone and the done panel rises.
+abstract final class AuroraMotionSetup {
+  // ── Stone (bar segment) laid: board `.a1`-`.a4`, ~4 % of the loop ────────
+  static const Duration lay = Duration(milliseconds: 280);
+  static const Curve layCurve = Cubic(0.2, 0.9, 0.25, 1.0);
+
+  /// Opacity a segment starts from before it is laid.
+  static const double layFromOpacity = 0.14;
+
+  /// Side and vertical offset a stone settles from (px at 390 pt).
+  static const double layOffsetX = 6;
+  static const double layOffsetY = 2;
+
+  // ── Step circle check: board `.c1`-`.c5` (9 % to 12 %) ───────────────────
+  static const Duration check = Duration(milliseconds: 210);
+  static const double checkFromScale = 0.4;
+  static const double checkToScale = 1.0;
+  static const Curve checkCurve = Curves.easeOut;
+
+  // ── Keystone drop: board `.ak`, 65 % to 75 % (700 ms) ────────────────────
+  static const Duration drop = Duration(milliseconds: 700);
+
+  /// Fraction of [drop] held (faded in, raised) before the fall (65 % to 66 %).
+  static const double dropHold = 0.1;
+
+  /// Start height of the fall and the height of the small bounce (px).
+  static const double dropFrom = 30;
+  static const double dropBounce = 3;
+
+  /// Relative weights of the fall (66 to 71 %), the bounce up (71 to 73 %) and
+  /// the settle (73 to 75 %).
+  static const double dropFallWeight = 5;
+  static const double dropBounceWeight = 2;
+  static const double dropSettleWeight = 2;
+  static const Curve dropFallCurve = Cubic(0.55, 0.0, 0.95, 0.45);
+  static const Curve dropBounceCurve = Cubic(0.2, 0.7, 0.4, 1.0);
+  static const Curve dropSettleCurve = Cubic(0.6, 0.0, 0.9, 0.5);
+
+  // ── "Your home is set up." panel: board `.dn`, 74 % to 80 % ──────────────
+  /// Wait after the drop starts (65 % to 74 %).
+  static const Duration panelDelay = Duration(milliseconds: 630);
+  static const Duration panelRise = Duration(milliseconds: 420);
+  static const double panelRiseFrom = 16;
+  static const Curve panelCurve = Cubic(0.2, 0.8, 0.2, 1.0);
+}
+
+/// A7 pull to refresh (board `design/motion/MoPull.dc.html`, 4 s loop).
+///
+/// The pull is driven 1:1 by the finger, not by time: the stones appear as
+/// the pull grows. Only the bob and the lock after release run on a clock.
+/// Board offsets are in the arch's 100-unit view box (the board's CSS px on
+/// the svg).
+abstract final class AuroraMotionRefresh {
+  /// Edge of the arch box (board: 76 px svg).
+  static const double archSize = 76;
+
+  /// Space under the arch inside the indicator.
+  static const double archBottomGap = 8;
+
+  /// Pull distance that arms the refresh (before scale).
+  static const double triggerDistance = 110;
+
+  /// Height the indicator holds while refreshing (before scale).
+  static const double indicatorExtent = 88;
+
+  /// Appear spans as a fraction of the trigger distance, in the board's
+  /// order: q0, q4, q1, q3 (stone indexes 0, 4, 1, 3).
+  static const List<int> stoneOrder = <int>[0, 4, 1, 3];
+  static const List<(double, double)> stoneSpans = <(double, double)>[
+    (0.10, 0.30),
+    (0.30, 0.50),
+    (0.50, 0.70),
+    (0.70, 0.90),
+  ];
+
+  /// Where each stone comes from (board `m4-q*`), same order as [stoneOrder].
+  static const List<Offset> stoneFrom = <Offset>[
+    Offset(-6, 2),
+    Offset(6, 2),
+    Offset(-5, -5),
+    Offset(5, -5),
+  ];
+
+  /// The keystone appears over the last tenth of the pull, arriving at the
+  /// trigger distance.
+  static const (double, double) keystoneSpan = (0.90, 1.0);
+  static const double keystoneFrom = -24;
+  static const double keystoneFloat = -16;
+
+  /// Bob while `onRefresh` runs (board qk 36 to 55 %: 19 % of 4 s).
+  static const Duration bobPeriod = Duration(milliseconds: 760);
+  static const double bobLow = -12;
+  static const double bobHigh = -17;
+
+  /// Position of the bob's peak and end inside one period.
+  static const double bobPeak = 7 / 19;
+  static const double bobMid = 14 / 19;
+
+  /// Drop and lock (board qk 55 to 64 %: 9 % of 4 s).
+  static const Duration lock = Duration(milliseconds: 360);
+
+  /// Phase ends inside [lock]: fall (55 to 60 %), bounce up (to 62 %),
+  /// settle (to 64 %).
+  static const double lockFallEnd = 5 / 9;
+  static const double lockUpEnd = 7 / 9;
+  static const double lockBounce = -2;
+
+  /// How long the locked arch stays before the indicator folds away.
+  static const Duration lockHold = Duration(milliseconds: 240);
+
+  static const Curve stoneCurve = Cubic(0, 0, 0.58, 1);
+  static const Curve fallCurve = Cubic(0.55, 0, 0.95, 0.45);
+  static const Curve upCurve = Cubic(0.2, 0.7, 0.4, 1);
+  static const Curve settleCurve = Cubic(0.2, 0.8, 0.2, 1);
+}
+
+/// A9 sync chip (board `design/motion/EvSync.dc.html`, 5.6 s loop).
+abstract final class AuroraMotionSync {
+  /// Chip geometry (board).
+  static const double height = 34;
+  static const double padLeft = 8;
+  static const double padRight = 12;
+  static const double minWidth = 132;
+  static const double archSize = 22;
+  static const double gap = 6;
+  static const double fontSize = 12.5;
+
+  /// The header grows and shrinks by the chip's height over this.
+  static const Duration headerResize = Duration(milliseconds: 200);
+
+  /// Keystone while it waits on the phone (board `#B3B8C7`).
+  static const Color keystoneWaiting = Color(0xFFB3B8C7);
+
+  /// Keystone bob while changes wait (board `.sk` 0 to 40 %: four steps of
+  /// 10 % of 5.6 s, so one up-and-down is 20 %).
+  static const Duration bobPeriod = Duration(milliseconds: 1120);
+  static const double bobHigh = -16;
+  static const double bobLow = -12;
+
+  /// Lock: coral keystone falls (44 to 49 %), bounces (to 51 %) and settles
+  /// (to 53 %) of 5.6 s.
+  static const Duration lock = Duration(milliseconds: 504);
+  static const double lockFallEnd = 5 / 9;
+  static const double lockUpEnd = 7 / 9;
+  static const double lockBounce = -4;
+
+  /// Label crossfade (44 to 48 % out, 48 to 53 % in).
+  static const Duration labelOut = Duration(milliseconds: 224);
+  static const Duration labelIn = Duration(milliseconds: 280);
+
+  /// How long "All synced" or "Couldn't sync" stays (44 to 76 %), then the
+  /// chip fades out (76 to 82 %).
+  static const Duration hold = Duration(milliseconds: 1792);
+  static const Duration fadeOut = Duration(milliseconds: 336);
+
+  static const Curve fallCurve = Cubic(0.55, 0, 0.95, 0.45);
+  static const Curve upCurve = Cubic(0.2, 0.7, 0.4, 1);
+  static const Curve downCurve = Cubic(0.6, 0, 0.9, 0.5);
+}

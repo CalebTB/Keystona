@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/motion/haptics.dart';
 import '../../../../core/theme/aurora_colors.dart';
 import '../../../../core/theme/aurora_home_tab_a.dart';
 import '../../../../core/theme/aurora_home_tab_b.dart';
+import '../../../../core/theme/aurora_motion.dart';
 import '../../../../core/theme/aurora_radius.dart';
 import '../../../../core/theme/aurora_scale.dart';
 import '../../../../core/theme/aurora_sizes.dart';
@@ -19,7 +21,7 @@ import 'setup_step_state.dart';
 /// Day one: "GET SET UP", the heading, the progress bar with its count, the
 /// three step rows and a full-width cobalt button for the next step. When
 /// every step is done it reads "Your home is set up." with "See my home".
-class GetSetUpPanel extends StatelessWidget {
+class GetSetUpPanel extends StatefulWidget {
   const GetSetUpPanel({
     super.key,
     required this.steps,
@@ -32,6 +34,91 @@ class GetSetUpPanel extends StatelessWidget {
   final VoidCallback onSeeHome;
 
   @override
+  State<GetSetUpPanel> createState() => _GetSetUpPanelState();
+}
+
+class _GetSetUpPanelState extends State<GetSetUpPanel>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _rise;
+  late final Animation<double> _riseCurve;
+
+  List<SetupStep> get steps => widget.steps;
+
+  @override
+  void initState() {
+    super.initState();
+    final total = AuroraMotionSetup.panelDelay + AuroraMotionSetup.panelRise;
+    _rise = AnimationController(vsync: this, duration: total, value: 1);
+    _riseCurve = CurvedAnimation(
+      parent: _rise,
+      curve: Interval(
+        AuroraMotionSetup.panelDelay.inMilliseconds / total.inMilliseconds,
+        1,
+        curve: AuroraMotionSetup.panelCurve,
+      ),
+    );
+  }
+
+  @override
+  void didUpdateWidget(GetSetUpPanel old) {
+    super.didUpdateWidget(old);
+    if (SetupStepsService.isComplete(old.steps) ||
+        !SetupStepsService.isComplete(widget.steps)) {
+      return;
+    }
+    if (!AuroraMotion.of(context).animates()) return;
+    AuroraHaptics.success(context);
+    _rise.forward(from: 0);
+  }
+
+  @override
+  void dispose() {
+    _rise.dispose();
+    super.dispose();
+  }
+
+  Widget _rising(Widget child) {
+    return AnimatedBuilder(
+      animation: _riseCurve,
+      child: child,
+      builder: (context, child) {
+        final k = _riseCurve.value;
+        return Opacity(
+          opacity: k,
+          child: Transform.translate(
+            offset: Offset(
+              0,
+              context.aurora.of(AuroraMotionSetup.panelRiseFrom) * (1 - k),
+            ),
+            child: child,
+          ),
+        );
+      },
+    );
+  }
+
+  /// The heading and the final button change widget type when the last step
+  /// completes; the bar and the step list are keyed so Column's child
+  /// matching keeps their elements (and their motion state).
+  Widget _heading(AuroraScale a, bool complete) {
+    final column = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          complete ? SetupCopy.allDoneTitle : SetupCopy.dayOneTitle,
+          style: AuroraSetupType.heading,
+        ),
+        SizedBox(height: a.of(AuroraSetupSizes.panelHeadGap)),
+        Text(
+          complete ? SetupCopy.allDoneSub : SetupCopy.dayOneSub,
+          style: AuroraSetupType.subCopy,
+        ),
+      ],
+    );
+    return complete ? _rising(column) : column;
+  }
+
+  @override
   Widget build(BuildContext context) {
     final a = context.aurora;
     final next = SetupStepsService.next(steps);
@@ -42,17 +129,10 @@ class GetSetUpPanel extends StatelessWidget {
       children: [
         Text(SetupCopy.getSetUp, style: AuroraHomeTabType.eyebrow),
         SizedBox(height: a.of(AuroraSetupSizes.panelHeadGap)),
-        Text(
-          complete ? SetupCopy.allDoneTitle : SetupCopy.dayOneTitle,
-          style: AuroraSetupType.heading,
-        ),
-        SizedBox(height: a.of(AuroraSetupSizes.panelHeadGap)),
-        Text(
-          complete ? SetupCopy.allDoneSub : SetupCopy.dayOneSub,
-          style: AuroraSetupType.subCopy,
-        ),
+        _heading(a, complete),
         gap,
         Row(
+          key: const ValueKey('setup-bar'),
           children: [
             Expanded(child: SetupProgressBar(steps: steps)),
             SizedBox(width: a.of(AuroraSetupSizes.barCountGap)),
@@ -67,6 +147,7 @@ class GetSetUpPanel extends StatelessWidget {
         ),
         gap,
         Container(
+          key: const ValueKey('setup-steps'),
           clipBehavior: Clip.antiAlias,
           decoration: BoxDecoration(
             borderRadius: AuroraRadius.xl,
@@ -84,18 +165,18 @@ class GetSetUpPanel extends StatelessWidget {
                   number: i + 1,
                   state: SetupStepState.of(steps[i], next),
                   topDivider: i > 0,
-                  onTap: () => onStep(steps[i]),
+                  onTap: () => widget.onStep(steps[i]),
                 ),
             ],
           ),
         ),
         SizedBox(height: a.of(AuroraSetupSizes.ctaGap)),
         if (next == null)
-          _SeeHomeButton(onTap: onSeeHome)
+          _rising(_SeeHomeButton(onTap: widget.onSeeHome))
         else
           PrimaryButton(
             label: SetupStepsService.ctaLabel(steps),
-            onPressed: () => onStep(next),
+            onPressed: () => widget.onStep(next),
             expand: true,
             large: true,
           ),

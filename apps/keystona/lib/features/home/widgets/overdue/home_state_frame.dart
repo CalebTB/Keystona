@@ -43,6 +43,7 @@ class HomeStateFrame extends StatelessWidget {
           eyebrow: _eyebrow(s),
           homeSuffix: HomeFormat.homeSuffix(s.counts),
           aging: s.counts.aging,
+          dimMaintenance: s.overdue.isNotEmpty,
           onOpenHealth: () => HomeNav.homeProfile(context),
           onOpenHome: () => HomeNav.homeProfile(context),
         ),

@@ -55,6 +55,7 @@ class HomeHealthyBody extends ConsumerWidget {
               : '${HomeCopy.heroEyebrow} · ${address.toUpperCase()}',
           homeSuffix: HomeFormat.homeSuffix(s.counts),
           aging: s.counts.aging,
+          dimMaintenance: s.overdue.isNotEmpty,
           onOpenHealth: openHome,
           onOpenHome: openHome,
         ),

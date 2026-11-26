@@ -9,6 +9,7 @@ import '../../../core/theme/aurora_colors.dart';
 import '../../../core/theme/aurora_home_tab_a.dart';
 import '../../../core/theme/aurora_scale.dart';
 import '../../../core/theme/aurora_spacing.dart';
+import '../../../core/widgets/aurora/aurora_arch_refresh.dart';
 import '../../report/providers/report_services_provider.dart';
 import '../models/home_snapshot.dart';
 import '../providers/home_provider.dart';
@@ -19,6 +20,7 @@ import '../services/home_state_service.dart';
 import '../services/home_subtitle_service.dart';
 import '../widgets/home_body.dart';
 import '../widgets/offline/home_offline_banner.dart';
+import '../widgets/offline/home_sync_chip.dart';
 import '../widgets/shared/home_error_view.dart';
 import '../widgets/shared/home_header.dart';
 import '../widgets/shared/home_skeleton.dart';
@@ -141,7 +143,7 @@ class _HomeContent extends ConsumerWidget {
     return CustomScrollView(
       physics: const AlwaysScrollableScrollPhysics(),
       slivers: [
-        CupertinoSliverRefreshControl(onRefresh: onRefresh),
+        AuroraArchRefresh(onRefresh: onRefresh),
         SliverToBoxAdapter(
           child: Center(
             child: ConstrainedBox(
@@ -166,6 +168,7 @@ class _HomeContent extends ConsumerWidget {
                       subtitle: subtitle.text,
                       subtitleUrgent: subtitle.urgent,
                       onBell: () => context.push(AppRoutes.notifications),
+                      trailing: const HomeSyncChip(),
                     ),
                     SizedBox(height: a.of(AuroraHomeTabSizes.sectionGap)),
                     HomeBody(snapshot: snapshot),

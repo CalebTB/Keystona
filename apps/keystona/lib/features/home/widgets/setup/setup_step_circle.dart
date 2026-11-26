@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/theme/aurora_colors.dart';
 import '../../../../core/theme/aurora_home_tab_b.dart';
+import '../../../../core/theme/aurora_motion.dart';
 import '../../../../core/theme/aurora_scale.dart';
 import '../../../../core/theme/aurora_sizes.dart';
 import 'setup_step_state.dart';
@@ -14,7 +15,7 @@ import 'setup_step_state.dart';
 /// [guide] selects the checklist card look (lime check, numbers); the day-one
 /// look is an olive check and empty rings. [progress] is the arc of a partly
 /// done ring (0..1).
-class SetupStepCircle extends StatelessWidget {
+class SetupStepCircle extends StatefulWidget {
   const SetupStepCircle({
     super.key,
     required this.state,
@@ -29,6 +30,52 @@ class SetupStepCircle extends StatelessWidget {
   final double progress;
 
   @override
+  State<SetupStepCircle> createState() => _SetupStepCircleState();
+}
+
+class _SetupStepCircleState extends State<SetupStepCircle>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _ctrl;
+  late final Animation<double> _fade;
+  late final Animation<double> _scale;
+
+  SetupStepState get state => widget.state;
+  bool get guide => widget.guide;
+  int get number => widget.number;
+  double get progress => widget.progress;
+
+  @override
+  void initState() {
+    super.initState();
+    _ctrl = AnimationController(
+      vsync: this,
+      duration: AuroraMotionSetup.check,
+      value: 1,
+    );
+    _fade = CurvedAnimation(parent: _ctrl, curve: AuroraMotionSetup.checkCurve);
+    _scale = Tween(
+      begin: AuroraMotionSetup.checkFromScale,
+      end: AuroraMotionSetup.checkToScale,
+    ).animate(_fade);
+  }
+
+  @override
+  void didUpdateWidget(SetupStepCircle old) {
+    super.didUpdateWidget(old);
+    if (old.state != SetupStepState.done &&
+        widget.state == SetupStepState.done &&
+        AuroraMotion.of(context).animates()) {
+      _ctrl.forward(from: 0);
+    }
+  }
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final a = context.aurora;
     final size = a.of(
@@ -41,12 +88,17 @@ class SetupStepCircle extends StatelessWidget {
           SetupStepState.partial => CustomPaint(
             painter: _ProgressRingPainter(progress: progress),
           ),
-          SetupStepState.done => _filled(a, size),
+          SetupStepState.done => _pop(_filled(a, size)),
           _ => _ring(a),
         },
       ),
     );
   }
+
+  Widget _pop(Widget child) => FadeTransition(
+    opacity: _fade,
+    child: ScaleTransition(scale: _scale, child: child),
+  );
 
   Widget _filled(AuroraScale a, double size) {
     return DecoratedBox(
