@@ -2,16 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../core/router/app_router.dart';
-import '../../../core/theme/aurora_colors.dart';
 import '../../../core/theme/aurora_projects_people_docs.dart';
 import '../../../core/theme/aurora_scale.dart';
-import '../../../core/theme/aurora_sizes.dart';
 import '../../../core/theme/aurora_spacing.dart';
 import '../../../core/theme/aurora_typography.dart';
-import '../../../core/widgets/aurora/aurora_chip.dart';
-import '../../../core/widgets/aurora/aurora_glide_group.dart';
-import '../../../core/widgets/aurora/aurora_pressable.dart';
 import '../../../core/widgets/aurora/aurora_resort_list.dart';
 import '../../../core/widgets/aurora/aurora_reveal.dart';
 import '../../../core/widgets/aurora/aurora_sheet.dart';
@@ -31,13 +25,12 @@ import '../project_people_routes.dart';
 import '../providers/project_documents_provider.dart';
 import '../providers/projdoc_lookup_provider.dart';
 import '../widgets/projdoc_doc_row.dart';
-import '../widgets/projdoc_group_card.dart';
 import '../widgets/projdoc_header.dart';
+import '../widgets/projdoc_list_parts.dart';
 import '../widgets/projdoc_missing_card.dart';
 import '../widgets/projdoc_online.dart';
 import '../widgets/projdoc_outline_pill.dart';
 import '../widgets/projdoc_page.dart';
-import '../widgets/projdoc_section_label.dart';
 import '../widgets/projdoc_skeleton.dart';
 import '../widgets/projdoc_top_bar.dart';
 
@@ -237,7 +230,7 @@ class _ProjectDocumentsScreenState
             ),
           ],
         ),
-        if (links != null) const _Caption(),
+        if (links != null) const ProjdocCaption(),
         ..._body(async, links),
       ],
     );
@@ -351,37 +344,17 @@ class _ProjectDocumentsScreenState
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _filters(links),
+        ProjdocFilterBar(
+          links: links,
+          selected: _filter,
+          onChanged: (f) => setState(() => _filter = f),
+        ),
         if (shown.isEmpty) ...[
           SizedBox(height: a.of(AuroraPeopleSizes.sectionGap)),
           Text(ProjectDocumentsCopy.filterEmpty, style: AuroraType.body),
         ] else
           _groups(links, shown, items),
       ],
-    );
-  }
-
-  Widget _filters(List<ProjectDocumentLink> links) {
-    final a = context.aurora;
-    const labels = {
-      ProjdocFilter.all: ProjectDocumentsCopy.filterAll,
-      ProjdocFilter.receipt: ProjectDocumentsCopy.filterReceipts,
-      ProjdocFilter.permit: ProjectDocumentsCopy.filterPermits,
-      ProjdocFilter.contract: ProjectDocumentsCopy.filterContracts,
-    };
-    return AuroraGlideGroup<ProjdocFilter>(
-      values: ProjdocFilter.values,
-      selected: _filter,
-      onChanged: (f) => setState(() => _filter = f),
-      spacing: a.of(AuroraSpacing.space3),
-      runSpacing: a.of(AuroraSpacing.space3),
-      semanticLabelOf: (f) =>
-          '${labels[f]!}, ${ProjdocPresenter.count(links, f)}',
-      itemBuilder: (context, f, selected) => FilterPillFace(
-        label: labels[f]!,
-        count: ProjdocPresenter.count(links, f),
-        selected: selected,
-      ),
     );
   }
 
@@ -397,14 +370,14 @@ class _ProjectDocumentsScreenState
     final cover = ProjdocPresenter.coverage(items);
     final shownIds = {for (final l in shown) l.id};
     final specs = [
-      _GroupSpec(
+      ProjdocGroupSpec(
         'paperwork',
         ProjectDocumentsCopy.groupPermitsContracts,
         null,
         ProjdocPresenter.paperwork(links),
         false,
       ),
-      _GroupSpec(
+      ProjdocGroupSpec(
         'receipts',
         ProjectDocumentsCopy.groupReceipts,
         items.isEmpty
@@ -416,7 +389,7 @@ class _ProjectDocumentsScreenState
         ProjdocPresenter.receipts(links),
         true,
       ),
-      _GroupSpec(
+      ProjdocGroupSpec(
         'other',
         ProjectDocumentsCopy.groupOther,
         null,
@@ -424,7 +397,7 @@ class _ProjectDocumentsScreenState
         false,
       ),
     ];
-    return AuroraResortList<_GroupSpec>(
+    return AuroraResortList<ProjdocGroupSpec>(
       items: specs,
       keyOf: (g) => g.id,
       isVisible: (g) => g.rows.any((l) => shownIds.contains(l.id)),
@@ -435,60 +408,18 @@ class _ProjectDocumentsScreenState
         ];
         return Padding(
           padding: EdgeInsets.only(top: a.of(AuroraPeopleSizes.sectionGap)),
-          child: _group(
-            '${g.label} · ${showing.isEmpty ? g.rows.length : showing.length}',
-            g.trailing,
-            g.rows,
-            shownIds,
-            showing.isEmpty ? null : showing.first.id,
-            g.receipts ? byReceipt : const {},
+          child: ProjdocGroupSection(
+            label:
+                '${g.label} · ${showing.isEmpty ? g.rows.length : showing.length}',
+            trailing: g.trailing,
+            rows: g.rows,
+            shownIds: shownIds,
+            firstShownId: showing.isEmpty ? null : showing.first.id,
+            byReceipt: g.receipts ? byReceipt : const {},
+            rowBuilder: _row,
           ),
         );
       },
-    );
-  }
-
-  Widget _group(
-    String label,
-    String? trailing,
-    List<ProjectDocumentLink> rows,
-    Set<String> shownIds,
-    String? firstShownId,
-    Map<String, ProjectBudgetItem> byReceipt,
-  ) {
-    final a = context.aurora;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        ProjdocSectionLabel(
-          label,
-          trailing: trailing == null
-              ? null
-              : Text(trailing.toUpperCase(), style: AuroraType.meta),
-        ),
-        SizedBox(height: a.of(AuroraSpacing.space4)),
-        ProjdocGroupCard(
-          children: [
-            AuroraResortList<ProjectDocumentLink>(
-              items: rows,
-              keyOf: (l) => l.id,
-              isVisible: (l) => shownIds.contains(l.id),
-              builder: (context, l) => Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  if (l.id != firstShownId)
-                    const Divider(
-                      height: AuroraBorders.hairline,
-                      thickness: AuroraBorders.hairline,
-                      color: AuroraColors.inkBorder,
-                    ),
-                  _row(l, byReceipt[l.documentId]),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ],
     );
   }
 
@@ -517,57 +448,4 @@ class _ProjectDocumentsScreenState
       onTap: () => _rowActions(l),
     );
   }
-}
-
-class _Caption extends StatelessWidget {
-  const _Caption();
-
-  @override
-  Widget build(BuildContext context) {
-    return Text.rich(
-      TextSpan(
-        style: AuroraType.bodyLg.copyWith(color: AuroraColors.inkSecondary),
-        children: [
-          const TextSpan(text: '${ProjectDocumentsCopy.caption} '),
-          WidgetSpan(
-            alignment: PlaceholderAlignment.baseline,
-            baseline: TextBaseline.alphabetic,
-            child: AuroraPressable(
-              onTap: () => context.go(AppRoutes.documents),
-              semanticLabel: ProjectDocumentsCopy.captionLink,
-              enforceTouchTarget: true,
-              child: Text(
-                ProjectDocumentsCopy.captionLink,
-                style: AuroraType.bodyLg.copyWith(
-                  color: AuroraColors.cobalt,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ),
-          ),
-          const TextSpan(text: ' ${ProjectDocumentsCopy.captionEnd}'),
-        ],
-      ),
-    );
-  }
-}
-
-/// One group card of the list: its rows are all of its documents, the filter
-/// decides which show.
-class _GroupSpec {
-  const _GroupSpec(
-    this.id,
-    this.label,
-    this.trailing,
-    this.rows,
-    this.receipts,
-  );
-
-  final String id;
-  final String label;
-  final String? trailing;
-  final List<ProjectDocumentLink> rows;
-
-  /// Rows carry the purchase behind each receipt.
-  final bool receipts;
 }

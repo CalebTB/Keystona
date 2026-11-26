@@ -250,6 +250,7 @@ class _SystemDetailScreenState extends ConsumerState<SystemDetailScreen> {
                 : SystemsCopy.historyTotal(total.total, total.sinceYear),
             child: SystemHistoryBody(
               rows: history,
+              logLoaded: ref.watch(itemServiceLogProvider(_item)).hasValue,
               onLog: () => LogServiceSheet.show(context, ref, _item),
               onEntryTap: (id) => _editEntry(log, id),
             ),

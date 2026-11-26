@@ -185,7 +185,9 @@ void main() {
       expect(m.searching, isTrue);
       expect(m.totals.subtotal, 79.44);
       expect(m.leftOfBudget, 5810.84);
-      expect(m.trips.single.meta, contains('1 MATCH'));
+      expect(m.shownTrips.single.meta, contains('1 MATCH'));
+      expect(m.trips.length, greaterThan(1)); // C9: the rest stay built
+      expect(m.trips.where((t) => !t.visible), isNotEmpty);
       final none = await model(query: 'zzz');
       expect(none.noMatch, isTrue);
     });

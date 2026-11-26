@@ -12,7 +12,6 @@ import 'package:keystona/features/projects/widgets/budget/budget_chart.dart';
 import 'package:keystona/features/projects/widgets/budget/budget_chart_painter.dart';
 import 'package:keystona/features/projects/widgets/budget_skeleton.dart';
 import 'package:keystona/features/projects/widgets/panels/budget_panel.dart';
-
 import '../../../support/fake_projects_repositories.dart';
 import '../../../support/responsive_harness.dart';
 import 'budget_harness.dart';
@@ -450,13 +449,38 @@ void main() {
       await t.pump(const Duration(milliseconds: 400));
       await t.pumpAndSettle();
       expect(find.text('Drywall screws, 5 lb'), findsOneWidget);
-      expect(find.text('Delivery'), findsNothing);
+      expect(find.text('Delivery').hitTestable(), findsNothing);
       expect(find.text('MATCHING'), findsOneWidget);
 
       await t.enterText(find.byType(TextField), 'zzz');
       await t.pump(const Duration(milliseconds: 400));
       await t.pumpAndSettle();
       expect(find.text('Nothing matches “zzz”'), findsOneWidget);
+    });
+
+    testWidgets('C9: a search moves the match up, clearing restores', (t) async {
+      await _open(
+        t,
+        _materials,
+        wrap: budgetScope(budget: materialsBudget()),
+        viewport: kViewports[1],
+      );
+      final older = find.textContaining('JUN 14');
+      final newer = find.textContaining('JUN 21');
+      final before = t.getTopLeft(older).dy;
+      expect(before, greaterThan(t.getTopLeft(newer).dy));
+      await t.enterText(find.byType(TextField), 'drywall');
+      await t.pump(const Duration(milliseconds: 400));
+      await t.pumpAndSettle();
+      expect(older.hitTestable(), findsOneWidget);
+      expect(newer.hitTestable(), findsNothing); // fades, takes no hits
+      expect(newer, findsOneWidget); // but stays built
+      expect(t.getTopLeft(older).dy, lessThan(before)); // took the freed slot
+      await t.enterText(find.byType(TextField), '');
+      await t.pump(const Duration(milliseconds: 400));
+      await t.pumpAndSettle();
+      expect(newer.hitTestable(), findsOneWidget);
+      expect(t.getTopLeft(older).dy, before);
     });
 
     testWidgets('tapping a line opens the edit sheet', (t) async {

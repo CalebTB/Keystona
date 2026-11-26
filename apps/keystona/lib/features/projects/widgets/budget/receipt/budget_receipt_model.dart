@@ -15,15 +15,21 @@ class ReceiptTripView {
     required this.group,
     required this.lines,
     required this.meta,
+    this.visible = true,
   });
 
   /// Stable key (trip id, or vendor + day for loose lines).
   final String id;
   final TripGroup group;
 
-  /// Lines that match the search (all of them without one).
+  /// Lines that match the search (all of them without one; every line for a
+  /// trip that does not match, which is [visible] false).
   final List<ProjectBudgetItem> lines;
   final String meta;
+
+  /// False when the search matches nothing on this trip (C9: the row stays
+  /// built and fades out).
+  final bool visible;
 }
 
 /// One by-item row of the receipt view.
@@ -33,9 +39,14 @@ class ReceiptItemView {
     required this.qtyText,
     required this.merged,
     required this.barFraction,
+    this.visible = true,
   });
 
   final ItemGroup group;
+
+  /// False when the search (or the top-rows cut) hides this row (C9: the row
+  /// stays built).
+  final bool visible;
   final String qtyText;
 
   /// The same product came from several trips / a return (shown in cobalt).
@@ -67,8 +78,16 @@ class BudgetReceiptModel {
 
   /// Lines that match the search.
   final List<ProjectBudgetItem> shown;
+
+  /// Every trip, newest first; [ReceiptTripView.visible] says which show.
   final List<ReceiptTripView> trips;
+
+  /// Every by-item row: the shown ones first (in their order), then the rest.
   final List<ReceiptItemView> itemRows;
+
+  Iterable<ReceiptTripView> get shownTrips => trips.where((t) => t.visible);
+  Iterable<ReceiptItemView> get shownItemRows =>
+      itemRows.where((r) => r.visible);
 
   /// By item, past the top rows: "11 smaller items $445.40".
   final List<ItemGroup> hiddenItems;
@@ -94,33 +113,30 @@ class BudgetReceiptModel {
     final searching = query.trim().isNotEmpty;
     final shown = ProjectBudgetService.search(items, query);
     final everyTrip = ProjectBudgetService.groupByTrip(items, allTrips);
-    final totalLines = {for (final g in everyTrip) _key(g): g.lines.length};
-    final tripViews = [
+    final shownTrips = {
       for (final g in ProjectBudgetService.groupByTrip(shown, allTrips))
-        ReceiptTripView(
-          id: _key(g),
-          group: g,
-          lines: g.lines,
-          meta: BudgetCopy.tripMeta(
-            totalLines[_key(g)] ?? g.lines.length,
-            g.hasReceipt,
-            matches: searching ? g.lines.length : null,
-          ),
-        ),
+        _key(g): g,
+    };
+    final tripViews = [
+      for (final full in everyTrip)
+        _tripView(full, shownTrips[_key(full)], searching: searching),
     ];
     final groups = ProjectBudgetService.groupByItem(shown);
     final biggest = groups.isEmpty ? 1.0 : groups.first.total.abs();
-    final visible = searching || showAllItems
-        ? groups
-        : groups.take(topItems).toList();
-    final itemRows = [
-      for (final g in visible)
+    final cut = searching || showAllItems ? groups : groups.take(topItems);
+    final shownKeys = {for (final g in cut) g.key};
+    ReceiptItemView rowOf(ItemGroup g, {required bool visible}) =>
         ReceiptItemView(
           group: g,
+          visible: visible,
           qtyText: _qtyText(g),
           merged: g.parts.length > 1,
           barFraction: biggest <= 0 ? 0 : (g.total.abs() / biggest).clamp(0, 1),
-        ),
+        );
+    final itemRows = [
+      for (final g in cut) rowOf(g, visible: true),
+      for (final g in ProjectBudgetService.groupByItem(items))
+        if (!shownKeys.contains(g.key)) rowOf(g, visible: false),
     ];
     final spentAll = ProjectBudgetService.receiptTotals(items, budget: budget);
     return BudgetReceiptModel._(
@@ -137,6 +153,27 @@ class BudgetReceiptModel {
       searching: searching,
       noMatch: searching && shown.isEmpty,
       tripCount: everyTrip.length,
+    );
+  }
+
+  /// A trip row: the matching group when it matches, else the full group
+  /// (hidden, kept built for C9).
+  static ReceiptTripView _tripView(
+    TripGroup full,
+    TripGroup? match, {
+    required bool searching,
+  }) {
+    final g = match ?? full;
+    return ReceiptTripView(
+      id: _key(full),
+      group: g,
+      visible: match != null,
+      lines: g.lines,
+      meta: BudgetCopy.tripMeta(
+        full.lines.length,
+        g.hasReceipt,
+        matches: searching && match != null ? g.lines.length : null,
+      ),
     );
   }
 

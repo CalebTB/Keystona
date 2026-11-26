@@ -9,6 +9,7 @@ import '../../../../../core/theme/aurora_scale.dart';
 import '../../../../../core/theme/aurora_spacing.dart';
 import '../../../../../core/theme/aurora_typography.dart';
 import '../../../../../core/widgets/aurora/aurora_pressable.dart';
+import '../../../../../core/widgets/aurora/aurora_resort_list.dart';
 import '../../../budget_copy.dart';
 import '../../../budget_format.dart';
 import '../../../models/project_budget_item.dart';
@@ -109,7 +110,8 @@ class _BudgetReceiptViewState extends State<BudgetReceiptView> {
   void _setMode(ReceiptMode mode) => setState(() => _mode = mode);
 
   bool get _allOpen =>
-      _model.trips.isNotEmpty && _model.trips.every((t) => _open.contains(t.id));
+      _model.shownTrips.isNotEmpty &&
+      _model.shownTrips.every((t) => _open.contains(t.id));
 
   void _flipAll() {
     setState(() {
@@ -117,7 +119,7 @@ class _BudgetReceiptViewState extends State<BudgetReceiptView> {
         if (_allOpen) {
           _open.clear();
         } else {
-          _open.addAll(_model.trips.map((t) => t.id));
+          _open.addAll(_model.shownTrips.map((t) => t.id));
         }
       } else {
         _showAllItems = !_showAllItems;
@@ -215,6 +217,33 @@ class _BudgetReceiptViewState extends State<BudgetReceiptView> {
         SizedBox(height: a.of(AuroraSpacing.space7)),
         const BudgetDashedRule(),
         SizedBox(height: a.of(AuroraSpacing.space6)),
+        // C9: every row stays built; the search decides which show.
+        if (_mode == ReceiptMode.byTrip)
+          AuroraResortList<ReceiptTripView>(
+            items: _model.trips,
+            keyOf: (t) => t.id,
+            isVisible: (t) => t.visible,
+            builder: (context, t) => Padding(
+              padding: EdgeInsets.only(bottom: a.of(AuroraSpacing.space5)),
+              child: BudgetTripSection(
+                view: t,
+                open: _model.searching || _open.contains(t.id),
+                onToggle: () => setState(() {
+                  if (!_open.remove(t.id)) _open.add(t.id);
+                }),
+                onEditLine: widget.onEditLine,
+              ),
+            ),
+          )
+        else ...[
+          AuroraResortList<ReceiptItemView>(
+            items: _model.itemRows,
+            keyOf: (r) => r.group.key,
+            isVisible: (r) => r.visible,
+            builder: (context, r) => BudgetItemGroupRow(view: r),
+          ),
+          if (_model.hiddenItems.isNotEmpty) _smaller(context),
+        ],
         if (_model.noMatch)
           Padding(
             padding: EdgeInsets.symmetric(vertical: a.of(AuroraSpacing.space7)),
@@ -223,23 +252,7 @@ class _BudgetReceiptViewState extends State<BudgetReceiptView> {
               textAlign: TextAlign.center,
               style: AuroraType.bodyLg,
             ),
-          )
-        else if (_mode == ReceiptMode.byTrip)
-          for (final t in _model.trips) ...[
-            BudgetTripSection(
-              view: t,
-              open: _model.searching || _open.contains(t.id),
-              onToggle: () => setState(() {
-                if (!_open.remove(t.id)) _open.add(t.id);
-              }),
-              onEditLine: widget.onEditLine,
-            ),
-            SizedBox(height: a.of(AuroraSpacing.space5)),
-          ]
-        else ...[
-          for (final r in _model.itemRows) BudgetItemGroupRow(view: r),
-          if (_model.hiddenItems.isNotEmpty) _smaller(context),
-        ],
+          ),
         SizedBox(height: a.of(AuroraSpacing.space5)),
         BudgetReceiptTotals(
           totals: _model.totals,

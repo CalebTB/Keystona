@@ -19,6 +19,7 @@ class SystemHistoryBody extends StatelessWidget {
     required this.rows,
     required this.onLog,
     this.onEntryTap,
+    this.logLoaded = true,
   });
 
   final List<ItemTimelineRow> rows;
@@ -26,6 +27,9 @@ class SystemHistoryBody extends StatelessWidget {
 
   /// Opens a logged entry (by id) for editing.
   final ValueChanged<String>? onEntryTap;
+
+  /// False while the service log loads: its entries are the baseline.
+  final bool logLoaded;
 
   @override
   Widget build(BuildContext context) {
@@ -36,7 +40,11 @@ class SystemHistoryBody extends StatelessWidget {
         if (rows.isEmpty)
           _Empty()
         else
-          ItemHistoryTimeline(rows: rows, onEntryTap: onEntryTap),
+          ItemHistoryTimeline(
+            rows: rows,
+            onEntryTap: onEntryTap,
+            loaded: logLoaded,
+          ),
         SizedBox(height: a.of(AuroraSpacing.space5)),
         DashedActionButton(
           icon: Icons.add,

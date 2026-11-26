@@ -8,6 +8,7 @@ import '../../../../core/theme/aurora_sizes.dart';
 import '../../../../core/theme/aurora_spacing.dart';
 import '../../../../core/theme/aurora_typography.dart';
 import '../../../../core/widgets/aurora/aurora_pressable.dart';
+import '../../../../core/widgets/aurora/aurora_row_transition.dart';
 import 'item_timeline_row.dart';
 
 /// The HISTORY card: a vertical rail of dated entries, newest first, with the
@@ -16,15 +17,55 @@ import 'item_timeline_row.dart';
 ///
 /// With [onEntryTap], rows that carry an `entryId` (real service-log entries)
 /// are tappable and call it with that id; derived rows never are.
-class ItemHistoryTimeline extends StatelessWidget {
-  const ItemHistoryTimeline({super.key, required this.rows, this.onEntryTap});
+class ItemHistoryTimeline extends StatefulWidget {
+  const ItemHistoryTimeline({
+    super.key,
+    required this.rows,
+    this.onEntryTap,
+    this.loaded = true,
+  });
 
   final List<ItemTimelineRow> rows;
   final ValueChanged<String>? onEntryTap;
 
+  /// False while the service log is still loading: the entries that arrive
+  /// with it are the baseline and do not animate.
+  final bool loaded;
+
+  @override
+  State<ItemHistoryTimeline> createState() => _ItemHistoryTimelineState();
+}
+
+/// An entry that arrives while the screen is open (a service just logged)
+/// grows in at its place and flashes lime once (B4); the rest are at rest.
+class _ItemHistoryTimelineState extends State<ItemHistoryTimeline> {
+  final Set<String> _known = <String>{};
+  final Set<String> _fresh = <String>{};
+  late bool _baselined;
+
+  @override
+  void initState() {
+    super.initState();
+    _baselined = widget.loaded;
+    _known.addAll(_ids(widget.rows));
+  }
+
+  static Iterable<String> _ids(List<ItemTimelineRow> rows) =>
+      rows.map((r) => r.entryId).whereType<String>();
+
+  @override
+  void didUpdateWidget(ItemHistoryTimeline old) {
+    super.didUpdateWidget(old);
+    final wasBaselined = _baselined;
+    if (widget.loaded) _baselined = true;
+    for (final id in _ids(widget.rows)) {
+      if (_known.add(id) && wasBaselined) _fresh.add(id);
+    }
+  }
+
   VoidCallback? _tapFor(ItemTimelineRow row) {
     final id = row.entryId;
-    final handler = onEntryTap;
+    final handler = widget.onEntryTap;
     if (id == null || handler == null) return null;
     return () => handler(id);
   }
@@ -32,6 +73,7 @@ class ItemHistoryTimeline extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final a = context.aurora;
+    final rows = widget.rows;
     return DecoratedBox(
       position: DecorationPosition.foreground,
       decoration: BoxDecoration(
@@ -49,10 +91,14 @@ class ItemHistoryTimeline extends StatelessWidget {
         child: Column(
           children: [
             for (var i = 0; i < rows.length; i++)
-              _Entry(
-                row: rows[i],
-                last: i == rows.length - 1,
-                onTap: _tapFor(rows[i]),
+              AuroraRowEnterOnce(
+                key: ValueKey(rows[i].entryId ?? 'derived-${rows[i].title}'),
+                active: _fresh.contains(rows[i].entryId),
+                child: _Entry(
+                  row: rows[i],
+                  last: i == rows.length - 1,
+                  onTap: _tapFor(rows[i]),
+                ),
               ),
           ],
         ),

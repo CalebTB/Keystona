@@ -281,6 +281,7 @@ class ApplianceDetailBody extends ConsumerWidget {
               if (history.isNotEmpty) ...[
                 ItemHistoryTimeline(
                   rows: history,
+                  loaded: ref.watch(itemServiceLogProvider(item)).hasValue,
                   onEntryTap: (id) {
                     final entry = log.where((e) => e.id == id).firstOrNull;
                     if (entry == null) return;

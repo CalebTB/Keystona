@@ -269,14 +269,16 @@ Ships at launch, Premium (Caleb, 2026-11-18). Migrations `20261119120000-120200`
 - [x] **B9 swipe to delete** on journal notes, budget expenses (category page) and the Home reminders "Yours" rows, each on its existing delete + 10 s Undo. Note and expense deletes have no confirm dialog today, so the swipe doesn't add one (expenses: online check only).
 - [ ] **B9 skipped where it would invent a delete:** appliances/systems (delete only in the edit form), item photos (confirm, no Undo), phases (reorderable + confirm), contractors, project documents (unlink, nested C9 groups), document categories (own confirm panel with a move target), expiring, search, task rows (C7).
 - [x] **B4 saved row leads:** posted journal notes, newly linked contractors (no behaviour test: picker flow), new/restored expenses, new/undone reminders, task history log.
-- [ ] **B4 not wired on the Log service sheet** (saves into the appliance/system history timeline); Phases quick-add chips.
+- [x] **B4 on the Log service sheet:** `ItemHistoryTimeline` (shared by appliance and system detail) grows in and flashes a newly logged entry; entries that arrive with the first log load are the baseline.
+- [ ] **B4 gaps:** the first-ever service entry on an item with no history shows the card without a flash (the timeline isn't built when empty); Phases quick-add chips not wired.
 - [x] **C9 re-sort:** notes journal, link-docs picker, appliances and systems filters, expiring range tabs (per urgency band). Filtered-out rows stay built (tests use `.hitTestable()`).
-- [ ] **C9 skipped:** receipt-view search (the model keeps only matching trips; needs the unfiltered list + a visible flag); document search (server query).
+- [x] **C9 on the budget receipt search:** `budget_receipt_model` keeps every trip/item row with a `visible` flag; matched totals and "N MATCH" meta unchanged; "Nothing matches" sits below the collapsing list. (By-item re-sort untested: the fixture has one item group.)
+- [ ] **C9 skipped:** document search (server query).
 - [x] **C2 receipt into the budget:** on a successful save the receipt thumbnail (decoded at 96 px) flies on the root overlay into the end of the bar (500 ms, `AuroraMotionBudgetFly`); the bar growth, count-up and chip wait for the landing. Failed save / failed receipt upload / no bar / Reduce Motion: no fly. The category page has no bar, so it behaves as before. The form's `_save` wiring has no widget test (`PhotoPicker` can't be faked).
 - [x] **D3 Back shrinks into the row:** `peek_viewer_route.dart`; forward stays instant, Back shrinks the viewer into the row re-measured at pop; gone row or Reduce Motion fades. The non-peek open (document detail) is unchanged.
 - [x] **Renewal uploads show real byte progress:** `StreamedStorageUpload.toBucket(...)` is shared by uploads and renewals; `DocumentRenewalStore.putFile` / `DocumentRenewer.renew` take the `File` + length.
 - [x] **Split:** `phases_screen` (540 → 425, `phases_frame.dart`), `appliance_detail_screen` (484 → 183, `widgets/appliance_detail/appliance_detail_body.dart`). Budget fly tokens folded into `aurora_motion.dart`.
-- [ ] **`project_documents_screen.dart` is 573 lines** (552 before this work); split when next touched.
+- [x] **`project_documents_screen.dart` split** (573 → 451; `widgets/projdoc_list_parts.dart`).
 - [ ] **Not watched on the simulator or a phone yet.** Rows: `design/motion/TEST_CHECKLIST.md` (C10-all, B9-more, B4-more, C9-more, C2, D3-back, D5-renewal).
 
 ## Motion P11 (audit), built 2026-11-26
