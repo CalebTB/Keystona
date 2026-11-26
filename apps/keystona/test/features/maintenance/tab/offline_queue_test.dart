@@ -81,6 +81,11 @@ void main() {
     await settle(tester);
   }
 
+  SyncBannerPhase phase(WidgetTester tester) =>
+      ProviderScope.containerOf(
+        tester.element(find.byType(MaintenanceScreen)),
+      ).read(offlineTaskQueueProvider).phase;
+
   Future<void> finish(WidgetTester tester) =>
       tester.pump(const Duration(seconds: 5));
 
@@ -94,7 +99,9 @@ void main() {
     expect(HomeOfflineQueue(prefs, 'user-a').pendingTaskIds, {'hvac'});
     expect(find.text('Done · will sync when you’re online'), findsOneWidget);
     expect(find.byType(WaitingDots), findsOneWidget);
-    expect(find.text('Offline · your changes will sync'), findsOneWidget);
+    // D9's banner floats above the tab bar, hosted by the app shell
+    // (test/core/router/app_shell_test.dart); it is not inline on Tasks.
+    expect(find.text('Offline · your changes will sync'), findsNothing);
     await finish(tester);
   });
 
@@ -131,7 +138,12 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 50));
     expect(completer.completed, ['hvac']);
-    expect(find.text('Back online · syncing 2 changes'), findsOneWidget);
+    expect(find.text('Back online · syncing 2 changes'), findsNothing);
+    expect(
+      phase(tester),
+      SyncBannerPhase.syncing,
+      reason: 'the shell banner reads this phase',
+    );
     // Lime only after the server acknowledged it; the other still waits.
     await tester.pump(const Duration(milliseconds: 100));
     expect(find.text('Done · synced'), findsOneWidget);
@@ -139,7 +151,9 @@ void main() {
     await tester.pump(const Duration(milliseconds: 400));
     expect(completer.completed, ['hvac', 'smoke']);
     await tester.pump(const Duration(milliseconds: 100));
-    expect(find.text('All synced'), findsOneWidget);
+    // The lime "All synced" banner floats in the shell; it follows this phase,
+    // which only turns after the real acks.
+    expect(phase(tester), SyncBannerPhase.allSynced);
     expect(HomeOfflineQueue(prefs, 'user-a').all(), isEmpty);
     await finish(tester);
     expect(find.text('All synced'), findsNothing);

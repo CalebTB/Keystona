@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/router/app_router.dart';
+import '../../../core/widgets/aurora/aurora_arch_refresh.dart';
 import '../../../core/theme/aurora_colors.dart';
 import '../../../core/theme/aurora_motion.dart';
 import '../../../core/theme/aurora_projects_shell.dart';
@@ -105,52 +106,51 @@ class _ProjectsScreenState extends ConsumerState<ProjectsScreen> {
     return Scaffold(
       backgroundColor: AuroraColors.paper,
       body: SafeArea(
-        child: RefreshIndicator(
-          color: AuroraColors.coral,
-          onRefresh: () => ref.read(projectsProvider.notifier).refresh(),
-          child: CustomScrollView(
-            physics: const AlwaysScrollableScrollPhysics(),
-            slivers: [
-              if (all == null && async.hasError)
-                SliverFillRemaining(
-                  hasScrollBody: false,
-                  child: ErrorView(
-                    message: ProjectsCopy.loadError,
-                    onRetry: () => ref.invalidate(projectsProvider),
-                  ),
-                )
-              else
-                SliverToBoxAdapter(
-                  child: Center(
-                    child: ConstrainedBox(
-                      constraints: BoxConstraints(maxWidth: a.contentMaxWidth),
-                      child: Padding(
-                        padding: EdgeInsets.fromLTRB(
-                          a.of(AuroraSpacing.screenPadH),
-                          a.of(AuroraProjectSizes.pageTop),
-                          a.of(AuroraSpacing.screenPadH),
-                          a.of(AuroraProjectSizes.pageBottom),
-                        ),
-                        child: all == null
-                            ? const ProjectsSkeleton()
-                            : _Content(
-                                all: all,
-                                premium: premium,
-                                query: _query,
-                                sort: _sort,
-                                search: _search,
-                                onQuery: _onQuery,
-                                onSort: _pickSort,
-                                onNew: (type) =>
-                                    _newProject(all.length, type: type),
-                                onOpen: (id) => _open(all, id),
-                              ),
+        child: CustomScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          slivers: [
+            AuroraArchRefresh(
+              onRefresh: () => ref.read(projectsProvider.notifier).refresh(),
+            ),
+            if (all == null && async.hasError)
+              SliverFillRemaining(
+                hasScrollBody: false,
+                child: ErrorView(
+                  message: ProjectsCopy.loadError,
+                  onRetry: () => ref.invalidate(projectsProvider),
+                ),
+              )
+            else
+              SliverToBoxAdapter(
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(maxWidth: a.contentMaxWidth),
+                    child: Padding(
+                      padding: EdgeInsets.fromLTRB(
+                        a.of(AuroraSpacing.screenPadH),
+                        a.of(AuroraProjectSizes.pageTop),
+                        a.of(AuroraSpacing.screenPadH),
+                        a.of(AuroraProjectSizes.pageBottom),
                       ),
+                      child: all == null
+                          ? const ProjectsSkeleton()
+                          : _Content(
+                              all: all,
+                              premium: premium,
+                              query: _query,
+                              sort: _sort,
+                              search: _search,
+                              onQuery: _onQuery,
+                              onSort: _pickSort,
+                              onNew: (type) =>
+                                  _newProject(all.length, type: type),
+                              onOpen: (id) => _open(all, id),
+                            ),
                     ),
                   ),
                 ),
-            ],
-          ),
+              ),
+          ],
         ),
       ),
     );

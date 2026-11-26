@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/physics.dart';
 
 import '../../theme/aurora_motion.dart';
 import '../emergency_motion_scope.dart';
@@ -18,8 +19,9 @@ enum SheetMotion {
 }
 
 /// Opens an Aurora sheet (B3): `sheetIn` on `out`, `sheetOut` on `inn`, the
-/// page behind sinks, a drag follows the finger and a release flings with the
-/// release velocity (`AnimationController.fling`).
+/// page behind sinks, a drag follows the finger and a release that settles
+/// the sheet back open runs on `AuroraMotion.spring` with the release
+/// velocity (O4: spring for gestures, `out` for programmatic opens).
 ///
 /// The sheet stays on the opener's navigator, so every existing caller keeps
 /// dismissing it the way it does today. Sheets open on the root navigator,
@@ -67,6 +69,37 @@ Future<T?> showAuroraSheetRoute<T>(
   );
 }
 
+/// The sheet's controller. Opening and closing run on the curves as usual;
+/// only [fling], which `BottomSheet` calls when a drag is released, is a
+/// spring (O4). A fling towards closed is left to the route's own pop.
+@visibleForTesting
+class AuroraSheetController extends AnimationController {
+  AuroraSheetController({
+    required super.vsync,
+    super.duration,
+    super.reverseDuration,
+    super.debugLabel,
+  });
+
+  @override
+  TickerFuture fling({
+    double velocity = 1.0,
+    SpringDescription? springDescription,
+    AnimationBehavior? animationBehavior,
+  }) {
+    if (velocity < 0) {
+      return super.fling(
+        velocity: velocity,
+        springDescription: springDescription,
+        animationBehavior: animationBehavior,
+      );
+    }
+    return animateWith(
+      SpringSimulation(AuroraMotion.spring, value, upperBound, velocity),
+    );
+  }
+}
+
 /// The route behind [showAuroraSheetRoute].
 class AuroraSheetRoute<T> extends PopupRoute<T> {
   AuroraSheetRoute({
@@ -112,6 +145,17 @@ class AuroraSheetRoute<T> extends PopupRoute<T> {
     SheetMotion.fade => AuroraMotion.fade,
     SheetMotion.none => Duration.zero,
   };
+
+  @override
+  AnimationController createAnimationController() =>
+      sheetMotion == SheetMotion.full
+      ? AuroraSheetController(
+          duration: transitionDuration,
+          reverseDuration: reverseTransitionDuration,
+          debugLabel: debugLabel,
+          vsync: navigator!,
+        )
+      : super.createAnimationController();
 
   @override
   bool get barrierDismissible => dismissible;

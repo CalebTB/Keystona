@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:keystona/core/motion/arch/arch_painter.dart';
 import 'package:keystona/core/motion/haptics.dart';
 import 'package:keystona/core/theme/aurora_colors.dart';
+import 'package:keystona/core/theme/aurora_arch.dart';
 import 'package:keystona/core/widgets/aurora/aurora_arch_refresh.dart';
 
 class _Recorder implements HapticDriver {
@@ -46,12 +47,14 @@ void main() {
   });
 
   group('lock', () {
-    test('succeeded locks olive, failed stays coral', () {
+    test('succeeded locks lime with an olive edge, failed stays coral', () {
       final ok = AuroraArchRefresh.lockKeystone(1, succeeded: true);
       final bad = AuroraArchRefresh.lockKeystone(1, succeeded: false);
       expect(ok.$1, 0);
-      expect(ok.$2, AuroraColors.olive);
+      expect(ok.$2, AuroraColors.lime);
+      expect(ok.$3, AuroraColors.olive);
       expect(bad.$2, AuroraColors.coral);
+      expect(bad.$3, AuroraColors.coral);
       expect(AuroraArchRefresh.lockKeystone(0, succeeded: true).$1, -16);
     });
 
@@ -112,6 +115,41 @@ void main() {
       await tester.pumpAndSettle();
       expect(haptics.played, contains(HapticMoment.firm));
     });
+
+    testWidgets(
+      'the keystone ends lime with an olive edge; failure stays coral',
+      (tester) async {
+        Future<List<ArchTone>> tones(Future<void> Function() refresh) async {
+          await tester.pumpWidget(host(refresh));
+          await tester.fling(
+            find.byType(CustomScrollView),
+            const Offset(0, 300),
+            1000,
+          );
+          final seen = <ArchTone>[];
+          for (var i = 0; i < 40; i++) {
+            await tester.pump(const Duration(milliseconds: 50));
+            for (final m in tester.widgetList<ArchMark>(
+              find.byType(ArchMark),
+            )) {
+              seen.add(m.tone);
+            }
+          }
+          await tester.pumpAndSettle();
+          return seen;
+        }
+
+        final ok = await tones(() async {});
+        final locked = ok.where((t) => t.key == AuroraColors.lime);
+        expect(locked, isNotEmpty);
+        expect(locked.first.keyStroke, AuroraColors.olive);
+        expect(ok.where((t) => t.key == AuroraColors.olive), isEmpty);
+
+        final bad = await tones(() async => throw StateError('x'));
+        expect(bad.where((t) => t.key == AuroraColors.lime), isEmpty);
+        expect(bad.last.key, AuroraColors.coral);
+      },
+    );
 
     testWidgets('a failed refresh does not fire the lock haptic', (
       tester,

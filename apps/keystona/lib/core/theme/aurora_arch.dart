@@ -50,10 +50,14 @@ abstract final class AuroraArch {
 /// A stone colour and a keystone colour, from the board's tones.
 @immutable
 class ArchTone {
-  const ArchTone({required this.stone, required this.key});
+  const ArchTone({required this.stone, required this.key, this.keyStroke});
 
   final Color stone;
   final Color key;
+
+  /// The keystone's stroke when it differs from its fill (the refresh lock:
+  /// lime fill, olive edge). Null paints the stroke in [key].
+  final Color? keyStroke;
 
   /// Ink stones, coral keystone: on paper.
   static const ArchTone paper = ArchTone(
@@ -85,13 +89,19 @@ class ArchTone {
     key: AuroraColors.olive,
   );
 
-  ArchTone copyWith({Color? stone, Color? key}) =>
-      ArchTone(stone: stone ?? this.stone, key: key ?? this.key);
+  ArchTone copyWith({Color? stone, Color? key, Color? keyStroke}) => ArchTone(
+    stone: stone ?? this.stone,
+    key: key ?? this.key,
+    keyStroke: keyStroke ?? this.keyStroke,
+  );
 
   @override
   bool operator ==(Object other) =>
-      other is ArchTone && other.stone == stone && other.key == key;
+      other is ArchTone &&
+      other.stone == stone &&
+      other.key == key &&
+      other.keyStroke == keyStroke;
 
   @override
-  int get hashCode => Object.hash(stone, key);
+  int get hashCode => Object.hash(stone, key, keyStroke);
 }

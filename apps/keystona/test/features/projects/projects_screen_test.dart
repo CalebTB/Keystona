@@ -1,6 +1,7 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:keystona/core/widgets/aurora/aurora_arch_refresh.dart';
 import 'package:keystona/core/widgets/error_view.dart';
 import 'package:keystona/features/projects/projects_copy.dart';
 import 'package:keystona/features/projects/screens/projects_screen.dart';
@@ -27,6 +28,29 @@ Future<void> _open(
 }
 
 void main() {
+  testWidgets(
+    'pull to refresh is the arch and reloads the list',
+    (t) async {
+      final repos = busyRepos();
+      await _open(t, repos);
+      expect(
+        find.byType(AuroraArchRefresh, skipOffstage: false),
+        findsOneWidget,
+      );
+      expect(find.byType(RefreshIndicator), findsNothing);
+      repos.seed(project('late', name: 'Late arrival', workType: 'diy'));
+      expect(find.text('Late arrival'), findsNothing);
+      await t.fling(find.byType(CustomScrollView), const Offset(0, 300), 1000);
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 50));
+      await t.pumpAndSettle();
+      await t.pump(const Duration(seconds: 2));
+      await t.pumpAndSettle();
+      expect(find.text('Late arrival'), findsOneWidget);
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.iOS),
+  );
+
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
   testShellResponsive(
@@ -59,8 +83,9 @@ void main() {
     expect(find.byIcon(CupertinoIcons.search), findsNothing);
   });
 
-  testWidgets('the + button sits at the right edge, the title at the left',
-      (t) async {
+  testWidgets('the + button sits at the right edge, the title at the left', (
+    t,
+  ) async {
     await _open(t, busyRepos());
     final add = t.getCenter(find.byIcon(CupertinoIcons.add));
     final title = t.getTopLeft(find.text(ProjectsCopy.title));

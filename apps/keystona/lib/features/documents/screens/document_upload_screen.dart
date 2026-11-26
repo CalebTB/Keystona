@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/dev/dev_switches.dart';
 import '../../../core/router/app_router.dart';
+import '../../../core/router/shell/docs_fly_controller.dart';
 import '../../../core/theme/aurora_colors.dart';
 import '../../../core/theme/aurora_scale.dart';
 import '../../../core/widgets/aurora/aurora_shake.dart';
@@ -110,6 +111,13 @@ class _DocumentUploadScreenState extends ConsumerState<DocumentUploadScreen> {
       context,
       renewal ? DocsCopy.renewalSaved : 'Document saved',
     );
+    // C4, only now that the save succeeded: a scanned document flies into the
+    // Docs tab (the shell plays it). Read before the flow resets.
+    final saved = ref.read(documentUploadProvider);
+    final file = saved.file;
+    if (!renewal && file != null && ScannedFile.consume(file)) {
+      ref.read(shellDocsFlyProvider).scanSaved(saved.previewFile);
+    }
     DocumentFlow.reset(ref);
     if (id.isEmpty) {
       context.pop();

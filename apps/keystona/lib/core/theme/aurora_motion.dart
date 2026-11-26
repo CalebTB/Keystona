@@ -1354,3 +1354,59 @@ abstract final class AuroraMotionSync {
   static const Curve upCurve = Cubic(0.2, 0.7, 0.4, 1);
   static const Curve downCurve = Cubic(0.6, 0, 0.9, 0.5);
 }
+
+/// Motion and layout values of the app shell (P11 track C): the floating
+/// banners above the tab bar (D5, D9) and the C4 fly into the Docs tab.
+///
+/// Boards: `design/motion/MxOffline.dc.html`, `MxUpload.dc.html` (banner
+/// `left: 12px; right: 12px; bottom: 96px`) and `MmScan.dc.html` (bump and
+/// badge). Banner chrome (height, radius, font, in/out timing) is
+/// `AuroraMotionOffline`.
+abstract final class AuroraMotionShell {
+  // ── Floating banner (D5, D9) ─────────────────────────────────────────────
+
+  /// Gap to each side of the screen (board `left: 12px; right: 12px`).
+  static const double bannerSide = 12;
+
+  /// Distance from the bottom of the screen to the banner's bottom edge
+  /// (board `bottom: 96px`: 12 px above the 84 px tab bar).
+  static const double bannerBottom = 96;
+
+  // ── C4: the page flies into the Docs tab (MmScan) ────────────────────────
+
+  /// The page leaves from the middle of the screen at this size.
+  static const double flyStartWidth = 120;
+  static const double flyStartHeight = 156;
+
+  /// The flight. The board leaves ~1.15 s between the page straightening and
+  /// the bump; the flight itself is the middle of it.
+  static const Duration flyDuration = Duration(milliseconds: 550);
+
+  /// The page shrinks to this fraction of its start size on arrival.
+  static const double flyEndScale = 0.2;
+
+  /// The page has faded out by this fraction of the flight.
+  static const double flyFadeFrom = 0.7;
+
+  /// The snapshot is decoded this wide, never the full-resolution photo.
+  static const int flySnapshotCacheWidth = 240;
+
+  // ── Docs tab bump and badge (MmScan d8, d9) ──────────────────────────────
+
+  /// The icon grows to 1.3 in 120 ms (`out`), then settles in 230 ms
+  /// (`overshoot`).
+  static const double bumpScale = 1.3;
+  static const Duration bumpUp = Duration(milliseconds: 120);
+  static const Duration bumpDown = Duration(milliseconds: 230);
+
+  /// The badge pops from 0 to 1 in 230 ms (`overshoot`).
+  static const Duration badgePop = Duration(milliseconds: 230);
+
+  /// Badge chrome: 18 px high pill, 11 px / 800 count, 2 px paper ring, sitting
+  /// 9 px past the icon's right edge and 6 px above its top.
+  static const double badgeSize = 18;
+  static const double badgeFont = 11;
+  static const double badgeRing = 2;
+  static const double badgeOutsetRight = 9;
+  static const double badgeOutsetTop = 6;
+}

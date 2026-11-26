@@ -7,6 +7,7 @@ import '../../../core/theme/aurora_colors.dart';
 import '../../../core/theme/aurora_scale.dart';
 import '../../../core/theme/aurora_spacing.dart';
 import '../../../core/theme/aurora_typography.dart';
+import '../../../core/widgets/aurora/aurora_arch_refresh.dart';
 import '../../../core/widgets/error_view.dart';
 import '../../../core/widgets/snackbar_service.dart';
 import '../../../services/providers/service_providers.dart';
@@ -49,9 +50,8 @@ class _SettingsExportScreenState extends ConsumerState<SettingsExportScreen> {
 
   void _openPremium() => context.push(AppRoutes.settingsPremium);
 
-  void _onReport(bool premium) => premium
-      ? context.go(AppRoutes.reportBuilder)
-      : _openPremium();
+  void _onReport(bool premium) =>
+      premium ? context.go(AppRoutes.reportBuilder) : _openPremium();
 
   Future<void> _request(ExportKind kind) async {
     final requests = ref.read(exportRequestsProvider.notifier);
@@ -122,55 +122,53 @@ class _SettingsExportScreenState extends ConsumerState<SettingsExportScreen> {
       backgroundColor: AuroraColors.paper,
       body: SafeArea(
         bottom: false,
-        child: RefreshIndicator(
-          onRefresh: _refresh,
-          child: CustomScrollView(
-            physics: const AlwaysScrollableScrollPhysics(),
-            slivers: [
-              SliverToBoxAdapter(
-                child: Center(
-                  child: ConstrainedBox(
-                    constraints: BoxConstraints(maxWidth: a.contentMaxWidth),
-                    child: Padding(
-                      padding: EdgeInsets.fromLTRB(
-                        a.of(AuroraSpacing.screenPadH),
-                        a.of(AuroraSpacing.screenPadTop),
-                        a.of(AuroraSpacing.screenPadH),
-                        a.of(AuroraSpacing.screenPadBottom),
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        spacing: a.of(AuroraSpacing.space8),
-                        children: [
-                          ExportHeader(onBack: () => context.pop()),
-                          summary.when(
-                            loading: () => const ExportSkeleton(),
-                            error: (_, _) => ErrorView(
-                              message: SettingsDataCopy.exportLoadFailed,
-                              onRetry: _refresh,
-                            ),
-                            data: (s) => _Content(
-                              summary: s,
-                              premium: premium,
-                              latest: latest,
-                              requesting: _requesting,
-                              busyRow: _busyRow,
-                              onReport: () => _onReport(premium),
-                              onDocuments: premium
-                                  ? () => _request(ExportKind.documents)
-                                  : _openPremium,
-                              onTasks: premium ? _shareTasks : _openPremium,
-                              onRequest: () => _request(ExportKind.full),
-                            ),
+        child: CustomScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          slivers: [
+            AuroraArchRefresh(onRefresh: _refresh),
+            SliverToBoxAdapter(
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(maxWidth: a.contentMaxWidth),
+                  child: Padding(
+                    padding: EdgeInsets.fromLTRB(
+                      a.of(AuroraSpacing.screenPadH),
+                      a.of(AuroraSpacing.screenPadTop),
+                      a.of(AuroraSpacing.screenPadH),
+                      a.of(AuroraSpacing.screenPadBottom),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      spacing: a.of(AuroraSpacing.space8),
+                      children: [
+                        ExportHeader(onBack: () => context.pop()),
+                        summary.when(
+                          loading: () => const ExportSkeleton(),
+                          error: (_, _) => ErrorView(
+                            message: SettingsDataCopy.exportLoadFailed,
+                            onRetry: _refresh,
                           ),
-                        ],
-                      ),
+                          data: (s) => _Content(
+                            summary: s,
+                            premium: premium,
+                            latest: latest,
+                            requesting: _requesting,
+                            busyRow: _busyRow,
+                            onReport: () => _onReport(premium),
+                            onDocuments: premium
+                                ? () => _request(ExportKind.documents)
+                                : _openPremium,
+                            onTasks: premium ? _shareTasks : _openPremium,
+                            onRequest: () => _request(ExportKind.full),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ),
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );

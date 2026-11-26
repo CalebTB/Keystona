@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/widgets/aurora/aurora_reveal.dart';
-import '../../../home/widgets/offline/offline_sync_banner.dart';
+import '../../../../core/widgets/snackbar_service.dart';
 import '../../../../core/theme/aurora_colors.dart';
 import '../../../../core/theme/aurora_scale.dart';
 import '../../../../core/theme/aurora_spacing.dart';
@@ -10,6 +10,7 @@ import '../../../../core/theme/aurora_typography.dart';
 import '../../models/tasks_tab_data.dart';
 import '../../providers/just_done_provider.dart';
 import '../../providers/maintenance_tasks_provider.dart';
+import '../../providers/offline_task_queue_provider.dart';
 import '../../tasks_copy.dart';
 import '../actions/task_actions.dart';
 import 'task_list_card.dart';
@@ -45,13 +46,22 @@ class TasksTabContent extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final a = context.aurora;
     final gap = SizedBox(height: a.of(AuroraSpacing.space8));
+    // A rejected offline change: its row is already back; say so. (The D9
+    // banner itself floats above the tab bar, hosted by the app shell.)
+    ref.listen(offlineTaskQueueProvider.select((s) => s.rejections), (
+      prev,
+      next,
+    ) {
+      if (next > (prev ?? 0)) {
+        SnackbarService.showError(context, TasksCopy.syncRejected);
+      }
+    });
     final justDone = ref.watch(justDoneProvider);
     final showBanner = justDone != null && data.overdueCount == 0;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const OfflineSyncBanner(),
         AuroraRevealItem(
           index: 0,
           child: TasksHeader(

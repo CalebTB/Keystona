@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/widgets/aurora/aurora_arch_refresh.dart';
 import '../../../../core/theme/aurora_colors.dart';
 import '../../../../core/theme/aurora_scale.dart';
 import '../../../../core/theme/aurora_spacing.dart';
@@ -30,44 +31,41 @@ class BudgetPage extends StatelessWidget {
     return Scaffold(
       backgroundColor: AuroraColors.paper,
       body: SafeArea(
-        child: RefreshIndicator(
-          color: AuroraColors.coral,
-          onRefresh: onRefresh,
-          child: CustomScrollView(
-            physics: const AlwaysScrollableScrollPhysics(),
-            slivers: [
-              SliverToBoxAdapter(
-                child: Center(
-                  child: ConstrainedBox(
-                    constraints: BoxConstraints(maxWidth: a.contentMaxWidth),
-                    child: Padding(
-                      padding: EdgeInsets.only(
-                        top: a.of(AuroraSpacing.screenPadTop),
-                        bottom: a.of(AuroraSpacing.screenPadBottom),
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          const OfflineBanner(),
-                          Padding(
-                            padding: EdgeInsets.symmetric(horizontal: side),
-                            child: topBar,
-                          ),
-                          SizedBox(height: a.of(AuroraSpacing.space3)),
-                          Padding(
-                            padding: padBody
-                                ? EdgeInsets.symmetric(horizontal: side)
-                                : EdgeInsets.zero,
-                            child: body,
-                          ),
-                        ],
-                      ),
+        child: CustomScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          slivers: [
+            AuroraArchRefresh(onRefresh: onRefresh),
+            SliverToBoxAdapter(
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(maxWidth: a.contentMaxWidth),
+                  child: Padding(
+                    padding: EdgeInsets.only(
+                      top: a.of(AuroraSpacing.screenPadTop),
+                      bottom: a.of(AuroraSpacing.screenPadBottom),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        const OfflineBanner(),
+                        Padding(
+                          padding: EdgeInsets.symmetric(horizontal: side),
+                          child: topBar,
+                        ),
+                        SizedBox(height: a.of(AuroraSpacing.space3)),
+                        Padding(
+                          padding: padBody
+                              ? EdgeInsets.symmetric(horizontal: side)
+                              : EdgeInsets.zero,
+                          child: body,
+                        ),
+                      ],
                     ),
                   ),
                 ),
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:keystona/core/widgets/aurora/aurora_arch_refresh.dart';
 import 'package:keystona/core/widgets/aurora/aurora_chip.dart';
 import 'package:keystona/features/projects/models/project_budget_item.dart';
 import 'package:keystona/features/projects/models/project_document_link.dart';
@@ -115,6 +116,18 @@ void main() {
       () => const ProjectDocumentsScreen(projectId: pid),
       wrap: peopleDocsScope(_fakes()),
     );
+
+    testWidgets('pull to refresh is the arch', (t) async {
+      await openScreen(
+        t,
+        const ProjectDocumentsScreen(projectId: pid),
+        _fakes(),
+      );
+      expect(
+        find.byType(AuroraArchRefresh, skipOffstage: false),
+        findsOneWidget,
+      );
+    });
 
     testWidgets('counts, missing card and groups', (t) async {
       await openScreen(

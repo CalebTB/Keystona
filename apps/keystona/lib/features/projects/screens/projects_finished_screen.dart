@@ -1,9 +1,10 @@
 import 'package:flutter/cupertino.dart';
-import 'package:flutter/material.dart' show Scaffold, RefreshIndicator;
+import 'package:flutter/material.dart' show Scaffold;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/router/app_router.dart';
+import '../../../core/widgets/aurora/aurora_arch_refresh.dart';
 import '../../../core/theme/aurora_colors.dart';
 import '../../../core/theme/aurora_projects_shell.dart';
 import '../../../core/theme/aurora_scale.dart';
@@ -42,72 +43,73 @@ class ProjectsFinishedScreen extends ConsumerWidget {
         : ([
             for (final o in all)
               if (o.project.status == 'completed') o,
-          ]..sort((a, b) => (b.project.actualEndDate ?? b.project.updatedAt)
-              .compareTo(a.project.actualEndDate ?? a.project.updatedAt)));
+          ]..sort(
+            (a, b) => (b.project.actualEndDate ?? b.project.updatedAt)
+                .compareTo(a.project.actualEndDate ?? a.project.updatedAt),
+          ));
     final a = context.aurora;
     return Scaffold(
       backgroundColor: AuroraColors.paper,
       body: SafeArea(
-        child: RefreshIndicator(
-          color: AuroraColors.coral,
-          onRefresh: () => ref.read(projectsProvider.notifier).refresh(),
-          child: CustomScrollView(
-            physics: const AlwaysScrollableScrollPhysics(),
-            slivers: [
-              if (all == null && async.hasError)
-                SliverFillRemaining(
-                  hasScrollBody: false,
-                  child: ErrorView(
-                    message: ProjectsCopy.loadError,
-                    onRetry: () => ref.invalidate(projectsProvider),
-                  ),
-                )
-              else
-                SliverToBoxAdapter(
-                  child: Center(
-                    child: ConstrainedBox(
-                      constraints: BoxConstraints(maxWidth: a.contentMaxWidth),
-                      child: Padding(
-                        padding: EdgeInsets.fromLTRB(
-                          a.of(AuroraSpacing.screenPadH),
-                          a.of(AuroraSpacing.screenPadTop),
-                          a.of(AuroraSpacing.screenPadH),
-                          a.of(AuroraProjectSizes.pageBottom),
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            ProjectTopBar(
-                              backLabel: ProjectsCopy.backToProjects,
-                              onBack: () => _back(context),
+        child: CustomScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          slivers: [
+            AuroraArchRefresh(
+              onRefresh: () => ref.read(projectsProvider.notifier).refresh(),
+            ),
+            if (all == null && async.hasError)
+              SliverFillRemaining(
+                hasScrollBody: false,
+                child: ErrorView(
+                  message: ProjectsCopy.loadError,
+                  onRetry: () => ref.invalidate(projectsProvider),
+                ),
+              )
+            else
+              SliverToBoxAdapter(
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(maxWidth: a.contentMaxWidth),
+                    child: Padding(
+                      padding: EdgeInsets.fromLTRB(
+                        a.of(AuroraSpacing.screenPadH),
+                        a.of(AuroraSpacing.screenPadTop),
+                        a.of(AuroraSpacing.screenPadH),
+                        a.of(AuroraProjectSizes.pageBottom),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          ProjectTopBar(
+                            backLabel: ProjectsCopy.backToProjects,
+                            onBack: () => _back(context),
+                          ),
+                          const ProjectDetailHeader(
+                            eyebrow: ProjectsCopy.finishedListEyebrow,
+                            name: ProjectsCopy.finishedWord,
+                          ),
+                          SizedBox(height: a.of(AuroraSpacing.space8)),
+                          if (finished == null)
+                            const ProjectDetailSkeleton()
+                          else if (finished.isEmpty)
+                            const EmptyState(
+                              icon: CupertinoIcons.checkmark_alt_circle,
+                              title: ProjectsCopy.finishedEmpty,
+                              subtitle: ProjectsCopy.finishedEmptyBody,
+                            )
+                          else
+                            ProjectGroupCard(
+                              children: [
+                                for (final o in finished) _Row(overview: o),
+                              ],
                             ),
-                            const ProjectDetailHeader(
-                              eyebrow: ProjectsCopy.finishedListEyebrow,
-                              name: ProjectsCopy.finishedWord,
-                            ),
-                            SizedBox(height: a.of(AuroraSpacing.space8)),
-                            if (finished == null)
-                              const ProjectDetailSkeleton()
-                            else if (finished.isEmpty)
-                              const EmptyState(
-                                icon: CupertinoIcons.checkmark_alt_circle,
-                                title: ProjectsCopy.finishedEmpty,
-                                subtitle: ProjectsCopy.finishedEmptyBody,
-                              )
-                            else
-                              ProjectGroupCard(
-                                children: [
-                                  for (final o in finished) _Row(overview: o),
-                                ],
-                              ),
-                          ],
-                        ),
+                        ],
                       ),
                     ),
                   ),
                 ),
-            ],
-          ),
+              ),
+          ],
         ),
       ),
     );

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:keystona/core/widgets/aurora/aurora_arch_refresh.dart';
 import 'package:go_router/go_router.dart';
 import 'package:keystona/core/router/app_router.dart';
 import 'package:keystona/features/projects/projects_copy.dart';
@@ -16,24 +17,44 @@ const _marker = 'projects list route';
 ProjectsTestRepos _repos({bool allDone = false, bool withStep = false}) {
   final repos = ProjectsTestRepos();
   repos.seed(
-    project(
-      'bath',
-      actualStart: daysFromNow(-30),
-      plannedEnd: daysFromNow(20),
-    ),
+    project('bath', actualStart: daysFromNow(-30), plannedEnd: daysFromNow(20)),
     [
-      phase('p1', 'bath', 'Demo & prep', 1,
-          status: 'completed', start: daysFromNow(-30), end: daysFromNow(-25)),
-      phase('p2', 'bath', 'Plumbing rough-in', 2,
-          status: 'completed', start: daysFromNow(-24), end: daysFromNow(-15)),
-      phase('p3', 'bath', 'Tile & fixtures', 3,
-          status: allDone ? 'completed' : 'in_progress',
-          start: daysFromNow(-14),
-          end: daysFromNow(5)),
-      phase('p4', 'bath', 'Paint & trim', 4,
-          status: allDone ? 'completed' : 'planning',
-          start: daysFromNow(6),
-          end: daysFromNow(12)),
+      phase(
+        'p1',
+        'bath',
+        'Demo & prep',
+        1,
+        status: 'completed',
+        start: daysFromNow(-30),
+        end: daysFromNow(-25),
+      ),
+      phase(
+        'p2',
+        'bath',
+        'Plumbing rough-in',
+        2,
+        status: 'completed',
+        start: daysFromNow(-24),
+        end: daysFromNow(-15),
+      ),
+      phase(
+        'p3',
+        'bath',
+        'Tile & fixtures',
+        3,
+        status: allDone ? 'completed' : 'in_progress',
+        start: daysFromNow(-14),
+        end: daysFromNow(5),
+      ),
+      phase(
+        'p4',
+        'bath',
+        'Paint & trim',
+        4,
+        status: allDone ? 'completed' : 'planning',
+        start: daysFromNow(6),
+        end: daysFromNow(12),
+      ),
     ],
   );
   if (withStep) {
@@ -81,6 +102,32 @@ Future<void> _openInRouter(WidgetTester tester, ProjectsTestRepos repos) async {
 }
 
 void main() {
+  testWidgets(
+    'pull to refresh is the arch and reloads the project',
+    (t) async {
+      final repos = _repos();
+      await _open(t, repos);
+      expect(
+        find.byType(AuroraArchRefresh, skipOffstage: false),
+        findsOneWidget,
+      );
+      expect(find.byType(RefreshIndicator), findsNothing);
+      final list = repos.projects.projects;
+      list[list.indexWhere((p) => p.id == 'bath')] = list
+          .firstWhere((p) => p.id == 'bath')
+          .copyWith(name: 'Renamed bath');
+      expect(find.text('Renamed bath'), findsNothing);
+      await t.fling(find.byType(CustomScrollView), const Offset(0, 300), 1000);
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 50));
+      await t.pumpAndSettle();
+      await t.pump(const Duration(seconds: 2));
+      await t.pumpAndSettle();
+      expect(find.text('Renamed bath'), findsWidgets);
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.iOS),
+  );
+
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
   testShellResponsive(
@@ -112,7 +159,9 @@ void main() {
     await _open(t, repos);
     expect(find.text('Choose grout color'), findsOneWidget);
     expect(find.text('12 DAYS'), findsOneWidget);
-    await t.tap(find.bySemanticsLabel(ProjectsCopy.markDone('Choose grout color')));
+    await t.tap(
+      find.bySemanticsLabel(ProjectsCopy.markDone('Choose grout color')),
+    );
     await t.pumpAndSettle();
     expect(repos.steps.steps.single.isDone, isTrue);
     // Completed phases carry a DONE pill too: look inside the step row.
@@ -131,8 +180,7 @@ void main() {
 
   testWidgets('skeleton while loading', (t) async {
     final slow = SlowProjectsRepository();
-    final repos = ProjectsTestRepos(projects: slow)
-      ..seed(project('bath'));
+    final repos = ProjectsTestRepos(projects: slow)..seed(project('bath'));
     await pumpScreen(
       t,
       () => const ProjectDetailScreen(projectId: 'bath'),
@@ -158,8 +206,9 @@ void main() {
   });
 
   group('finishing', () {
-    testWidgets('offers it when the last phase is done, then Undo reopens',
-        (t) async {
+    testWidgets('offers it when the last phase is done, then Undo reopens', (
+      t,
+    ) async {
       final repos = _repos(allDone: true);
       await _open(t, repos);
       expect(find.text(ProjectsCopy.finishTitle), findsOneWidget);

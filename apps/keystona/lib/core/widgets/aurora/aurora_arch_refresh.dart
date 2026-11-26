@@ -81,29 +81,37 @@ class AuroraArchRefresh extends StatefulWidget {
       if (progress >= s.$2) s,
   ].length;
 
-  /// The keystone's y offset and tone at [t] (0 to 1 over the lock).
-  /// [succeeded] decides the final colour.
-  static (double, Color) lockKeystone(double t, {required bool succeeded}) {
+  /// The keystone's y offset, fill and stroke at [t] (0 to 1 over the lock).
+  /// [succeeded] decides the final colours: lime fill with an olive stroke,
+  /// or coral for both.
+  static (double, Color, Color) lockKeystone(
+    double t, {
+    required bool succeeded,
+  }) {
     const float = AuroraMotionRefresh.keystoneFloat;
     const fallEnd = AuroraMotionRefresh.lockFallEnd;
     const upEnd = AuroraMotionRefresh.lockUpEnd;
     const bounce = AuroraMotionRefresh.lockBounce;
-    final done = succeeded ? AuroraColors.olive : AuroraColors.coral;
+    const coral = AuroraColors.coral;
+    final fill = succeeded ? AuroraColors.lime : coral;
+    final edge = succeeded ? AuroraColors.olive : coral;
     if (t < fallEnd) {
       final u = AuroraMotionRefresh.fallCurve.transform(t / fallEnd);
-      return (_lerp(float, 0, u), AuroraColors.coral);
+      return (_lerp(float, 0, u), coral, coral);
     }
     if (t < upEnd) {
       final u = (t - fallEnd) / (upEnd - fallEnd);
       return (
         _lerp(0, bounce, AuroraMotionRefresh.upCurve.transform(u)),
-        Color.lerp(AuroraColors.coral, done, u)!,
+        Color.lerp(coral, fill, u)!,
+        Color.lerp(coral, edge, u)!,
       );
     }
     final u = (t - upEnd) / (1 - upEnd);
     return (
       _lerp(bounce, 0, AuroraMotionRefresh.settleCurve.transform(u)),
-      done,
+      fill,
+      edge,
     );
   }
 
@@ -238,11 +246,11 @@ class _AuroraArchRefreshState extends State<AuroraArchRefresh>
 
   ArchTone _tone() {
     if (!_locking) return ArchTone.paper;
-    final (_, key) = AuroraArchRefresh.lockKeystone(
+    final (_, fill, edge) = AuroraArchRefresh.lockKeystone(
       _lock.value,
       succeeded: _succeeded,
     );
-    return ArchTone.paper.copyWith(key: key);
+    return ArchTone.paper.copyWith(key: fill, keyStroke: edge);
   }
 
   ArchPose _pose(bool refreshing, double progress) {

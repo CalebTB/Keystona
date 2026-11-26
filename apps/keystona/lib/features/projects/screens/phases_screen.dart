@@ -4,11 +4,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/widgets/aurora/aurora_arch_refresh.dart';
 import '../../../core/theme/aurora_colors.dart';
 import '../../../core/theme/aurora_motion.dart';
-import '../../../core/theme/aurora_radius.dart';
 import '../../../services/providers/service_providers.dart';
-import '../../../core/theme/aurora_projects_phases.dart';
 import '../../../core/theme/aurora_scale.dart';
 import '../../../core/theme/aurora_spacing.dart';
 import '../../../core/theme/aurora_typography.dart';
@@ -22,6 +21,7 @@ import '../phases_delete_flow.dart';
 import '../phases_online_guard.dart';
 import '../phases_paths.dart';
 import '../phases_rules.dart';
+import 'phases_reorder_widgets.dart';
 import '../providers/phase_context_provider.dart';
 import '../providers/project_phases_provider.dart';
 import '../services/project_status_service.dart';
@@ -276,9 +276,11 @@ class _Frame extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final a = context.aurora;
-    final scroll = CustomScrollView(
+    final refresh = onRefresh;
+    return CustomScrollView(
       physics: const AlwaysScrollableScrollPhysics(),
       slivers: [
+        if (refresh != null) AuroraArchRefresh(onRefresh: refresh),
         SliverToBoxAdapter(
           child: Align(
             alignment: Alignment.topCenter,
@@ -311,9 +313,6 @@ class _Frame extends StatelessWidget {
         ),
       ],
     );
-    return onRefresh == null
-        ? scroll
-        : RefreshIndicator(onRefresh: onRefresh!, child: scroll);
   }
 }
 
@@ -421,7 +420,7 @@ class _Content extends ConsumerWidget {
             ),
             gap,
             if (reordering) ...[
-              const _ReorderHint(),
+              const PhasesReorderHint(),
               SizedBox(height: a.of(AuroraSpacing.space5)),
             ],
             PhasesListCard(
@@ -443,7 +442,7 @@ class _Content extends ConsumerWidget {
               onConflictMarkDone: onConflictMarkDone,
               onConflictKeepBoth: onConflictKeepBoth,
             ),
-            if (reordering) _OrderSavedChip(visible: orderSaved),
+            if (reordering) PhasesOrderSavedChip(visible: orderSaved),
             if (clash != null) ...[gap, PhasesClashNote(text: clash)],
           ] else ...[
             Text(PhasesCopy.emptyTitle, style: AuroraType.h2),
@@ -464,85 +463,6 @@ class _Content extends ConsumerWidget {
             ),
           ],
         ],
-      ),
-    );
-  }
-}
-
-class _ReorderHint extends StatelessWidget {
-  const _ReorderHint();
-
-  @override
-  Widget build(BuildContext context) {
-    final a = context.aurora;
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Icon(
-          Icons.drag_indicator_rounded,
-          size: a.of(AuroraPhaseSizes.noteIcon),
-          color: AuroraColors.cobalt,
-        ),
-        SizedBox(width: a.of(AuroraSpacing.space3)),
-        Expanded(
-          child: Text(
-            PhasesCopy.reorderHint,
-            style: AuroraType.body.copyWith(color: AuroraColors.inkBody),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-/// D7 (MxReorder `G12`): the lime "Order saved · dates shifted" chip under the
-/// list after a reorder saves.
-class _OrderSavedChip extends StatelessWidget {
-  const _OrderSavedChip({required this.visible});
-
-  final bool visible;
-
-  @override
-  Widget build(BuildContext context) {
-    final a = context.aurora;
-    final motion = AuroraMotion.of(context);
-    return AnimatedSize(
-      duration: motion.jump(AuroraMotion.row),
-      curve: AuroraMotion.out,
-      alignment: Alignment.topLeft,
-      child: AnimatedOpacity(
-        opacity: visible ? 1 : 0,
-        duration: motion.duration(AuroraMotion.row),
-        curve: AuroraMotion.out,
-        child: visible
-            ? Padding(
-                padding: EdgeInsets.only(top: a.of(AuroraSpacing.space5)),
-                child: Align(
-                  alignment: Alignment.centerLeft,
-                  child: Semantics(
-                    liveRegion: true,
-                    child: DecoratedBox(
-                      decoration: const BoxDecoration(
-                        color: AuroraColors.lime,
-                        borderRadius: AuroraRadius.full,
-                      ),
-                      child: Padding(
-                        padding: a.symmetric(
-                          horizontal: AuroraSpacing.space4,
-                          vertical: AuroraSpacing.space2,
-                        ),
-                        child: Text(
-                          PhasesCopy.orderSaved,
-                          style: AuroraType.chip.copyWith(
-                            color: AuroraColors.oliveDeep,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              )
-            : const SizedBox(width: double.infinity),
       ),
     );
   }

@@ -1,4 +1,3 @@
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -10,6 +9,7 @@ import '../../../core/theme/aurora_scale.dart';
 import '../../../core/theme/aurora_spacing.dart';
 import '../../../core/theme/aurora_subscription.dart';
 import '../../../core/theme/aurora_typography.dart';
+import '../../../core/widgets/aurora/aurora_arch_refresh.dart';
 import '../../../core/widgets/aurora/aurora_button.dart';
 import '../../../core/widgets/confirm_dialog.dart';
 import '../../../core/widgets/error_view.dart';
@@ -136,7 +136,7 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
         child: CustomScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
           slivers: [
-            CupertinoSliverRefreshControl(onRefresh: _refresh),
+            AuroraArchRefresh(onRefresh: _refresh),
             SliverToBoxAdapter(
               child: Center(
                 child: ConstrainedBox(

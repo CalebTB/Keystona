@@ -102,13 +102,8 @@ class ArchPose {
       other.tone == tone;
 
   @override
-  int get hashCode => Object.hash(
-        Object.hashAll(stones),
-        leftPier,
-        rightPier,
-        whole,
-        tone,
-      );
+  int get hashCode =>
+      Object.hash(Object.hashAll(stones), leftPier, rightPier, whole, tone);
 }
 
 /// Draws the arch from cached [ArchGeometry] paths. The 100-unit view box is
@@ -123,16 +118,16 @@ class ArchPainter extends CustomPainter {
     required this.geometry,
     required this.tone,
     this.pose = ArchPose.rest,
-  })  : animation = null,
-        poseAt = null;
+  }) : animation = null,
+       poseAt = null;
 
   ArchPainter.animated({
     required this.geometry,
     required this.tone,
     required Animation<double> this.animation,
     required ArchPose Function(double t) this.poseAt,
-  })  : pose = ArchPose.rest,
-        super(repaint: animation);
+  }) : pose = ArchPose.rest,
+       super(repaint: animation);
 
   final ArchGeometry geometry;
   final ArchTone tone;
@@ -175,8 +170,15 @@ class ArchPainter extends CustomPainter {
       _piece(canvas, geometry.rightPier!, p.rightPier, t.stone, whole.opacity);
     }
     for (var i = 0; i < geometry.stoneCount; i++) {
-      final color = i == geometry.keystoneIndex ? t.key : t.stone;
-      _piece(canvas, geometry.stones[i], p.stone(i), color, whole.opacity);
+      final isKey = i == geometry.keystoneIndex;
+      _piece(
+        canvas,
+        geometry.stones[i],
+        p.stone(i),
+        isKey ? t.key : t.stone,
+        whole.opacity,
+        edge: isKey ? t.keyStroke : null,
+      );
     }
     canvas.restore();
   }
@@ -186,13 +188,14 @@ class ArchPainter extends CustomPainter {
     Path path,
     StonePose pose,
     Color color,
-    double parentOpacity,
-  ) {
+    double parentOpacity, {
+    Color? edge,
+  }) {
     final opacity = (pose.opacity * parentOpacity).clamp(0.0, 1.0);
     if (opacity <= 0) return;
     final c = color.withValues(alpha: color.a * opacity);
     _fill.color = c;
-    _stroke.color = c;
+    _stroke.color = edge == null ? c : edge.withValues(alpha: edge.a * opacity);
     if (pose.isRest) {
       canvas
         ..drawPath(path, _fill)

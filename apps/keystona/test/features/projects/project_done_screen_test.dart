@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:keystona/core/widgets/aurora/aurora_arch_refresh.dart';
 import 'package:keystona/features/projects/models/project_budget_item.dart';
 import 'package:keystona/features/projects/project_share_copy.dart';
 import 'package:keystona/features/projects/projects_copy.dart';
@@ -73,6 +74,12 @@ Future<void> _open(WidgetTester tester, ProjectsTestRepos repos) async {
 }
 
 void main() {
+  testWidgets('pull to refresh is the arch', (t) async {
+    await _open(t, _repos());
+    expect(find.byType(AuroraArchRefresh, skipOffstage: false), findsOneWidget);
+    expect(find.byType(RefreshIndicator), findsNothing);
+  });
+
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
   testShellResponsive(
@@ -97,7 +104,9 @@ void main() {
     expect(find.text('Done — \$300 over budget'), findsOneWidget);
   });
 
-  testWidgets('Share opens the ProjectShare sheet, at the right edge', (t) async {
+  testWidgets('Share opens the ProjectShare sheet, at the right edge', (
+    t,
+  ) async {
     await _open(t, _repos());
     final share = t.getTopRight(find.text(ProjectsCopy.share));
     expect(share.dx, greaterThan(kViewports[1].size.width * 0.6));
@@ -120,8 +129,9 @@ void main() {
     expect(find.text('Rent the wet saw.'), findsOneWidget);
   });
 
-  testWidgets('a project that is not finished shows the detail screen',
-      (t) async {
+  testWidgets('a project that is not finished shows the detail screen', (
+    t,
+  ) async {
     final repos = ProjectsTestRepos();
     repos.seed(project('guest', name: 'Still going'));
     await _open(t, repos);

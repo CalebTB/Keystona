@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:keystona/core/widgets/aurora/aurora_arch_refresh.dart';
 import 'package:go_router/go_router.dart';
 import 'package:keystona/core/widgets/aurora/aurora_pressable.dart';
 import 'package:keystona/features/projects/screens/phases_screen.dart';
@@ -114,6 +115,14 @@ void main() {
   });
 
   group('states', () {
+    testWidgets('pull to refresh is the arch', (t) async {
+      await _pump(t, PhasesHarness());
+      expect(
+        find.byType(AuroraArchRefresh, skipOffstage: false),
+        findsOneWidget,
+      );
+      expect(find.byType(RefreshIndicator), findsNothing);
+    });
     testWidgets('loading shows the skeleton', (tester) async {
       final h = PhasesHarness();
       tester.view.physicalSize = kViewports[1].size;

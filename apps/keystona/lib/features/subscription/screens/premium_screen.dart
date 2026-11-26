@@ -1,4 +1,3 @@
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -8,6 +7,7 @@ import '../../../core/theme/aurora_colors.dart';
 import '../../../core/theme/aurora_scale.dart';
 import '../../../core/theme/aurora_spacing.dart';
 import '../../../core/theme/aurora_subscription.dart';
+import '../../../core/widgets/aurora/aurora_arch_refresh.dart';
 import '../../../core/widgets/snackbar_service.dart';
 import '../../onboarding/widgets/onb_grid_backdrop.dart';
 import '../../settings/providers/account_repository_provider.dart';
@@ -141,7 +141,7 @@ class _PremiumScreenState extends ConsumerState<PremiumScreen> {
             child: CustomScrollView(
               physics: const AlwaysScrollableScrollPhysics(),
               slivers: [
-                CupertinoSliverRefreshControl(onRefresh: _refresh),
+                AuroraArchRefresh(onRefresh: _refresh),
                 SliverToBoxAdapter(
                   child: Center(
                     child: ConstrainedBox(

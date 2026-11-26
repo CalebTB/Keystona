@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/widgets/aurora/aurora_arch_refresh.dart';
 import '../../../core/theme/aurora_colors.dart';
 import '../../../core/theme/aurora_projects_people_docs.dart';
 import '../../../core/theme/aurora_scale.dart';
@@ -28,38 +29,35 @@ class ProjdocPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final a = context.aurora;
     final gap = SizedBox(height: a.of(AuroraPeopleSizes.sectionGap));
-    final body = RefreshIndicator(
-      color: AuroraColors.coral,
-      onRefresh: onRefresh,
-      child: CustomScrollView(
-        physics: const AlwaysScrollableScrollPhysics(),
-        slivers: [
-          SliverToBoxAdapter(
-            child: Center(
-              child: ConstrainedBox(
-                constraints: BoxConstraints(maxWidth: a.contentMaxWidth),
-                child: Padding(
-                  padding: EdgeInsets.fromLTRB(
-                    a.of(AuroraSpacing.screenPadH),
-                    a.of(AuroraSpacing.screenPadTop),
-                    a.of(AuroraSpacing.screenPadH),
-                    a.of(AuroraPeopleSizes.bottomPad),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      for (var i = 0; i < children.length; i++) ...[
-                        if (i > 0) gap,
-                        children[i],
-                      ],
+    final body = CustomScrollView(
+      physics: const AlwaysScrollableScrollPhysics(),
+      slivers: [
+        AuroraArchRefresh(onRefresh: onRefresh),
+        SliverToBoxAdapter(
+          child: Center(
+            child: ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: a.contentMaxWidth),
+              child: Padding(
+                padding: EdgeInsets.fromLTRB(
+                  a.of(AuroraSpacing.screenPadH),
+                  a.of(AuroraSpacing.screenPadTop),
+                  a.of(AuroraSpacing.screenPadH),
+                  a.of(AuroraPeopleSizes.bottomPad),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    for (var i = 0; i < children.length; i++) ...[
+                      if (i > 0) gap,
+                      children[i],
                     ],
-                  ),
+                  ],
                 ),
               ),
             ),
           ),
-        ],
-      ),
+        ),
+      ],
     );
     return Scaffold(
       backgroundColor: AuroraColors.paper,

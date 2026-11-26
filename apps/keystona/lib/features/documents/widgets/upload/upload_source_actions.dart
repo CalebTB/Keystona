@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 
+import '../../../../core/router/shell/docs_fly_controller.dart';
 import '../../../../core/theme/aurora_docs_b.dart';
 import '../../../../core/widgets/photo_picker.dart';
 import '../../../../core/widgets/snackbar_service.dart';
@@ -48,6 +49,8 @@ class UploadSourceActions {
         );
     if (result == null) return false;
     notifier.setScan(result.outcome, label: result.outcome.label);
+    // C4: a save of this file flies into the Docs tab.
+    ScannedFile.mark(result.outcome.file);
     final found = result.found;
     if (found != null) await notifier.applyScanResult(found);
     return true;

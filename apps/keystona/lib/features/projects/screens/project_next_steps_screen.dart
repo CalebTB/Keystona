@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/router/app_router.dart';
+import '../../../core/widgets/aurora/aurora_arch_refresh.dart';
 import '../../../core/theme/aurora_colors.dart';
 import '../../../core/theme/aurora_projects_shell.dart';
 import '../../../core/theme/aurora_scale.dart';
@@ -22,7 +23,7 @@ import '../widgets/project_detail_skeleton.dart';
 import '../widgets/project_group_card.dart';
 import '../widgets/project_step_list_row.dart';
 import '../widgets/project_top_bar.dart';
-import 'package:flutter/material.dart' show Scaffold, RefreshIndicator;
+import 'package:flutter/material.dart' show Scaffold;
 
 /// Every open next step across the projects, most urgent first (the
 /// "3 more steps across your projects" link).
@@ -45,70 +46,68 @@ class ProjectNextStepsScreen extends ConsumerWidget {
     return Scaffold(
       backgroundColor: AuroraColors.paper,
       body: SafeArea(
-        child: RefreshIndicator(
-          color: AuroraColors.coral,
-          onRefresh: () async {
-            ref.invalidate(projectsProvider);
-            await ref.read(projectNextStepsProvider.future);
-          },
-          child: CustomScrollView(
-            physics: const AlwaysScrollableScrollPhysics(),
-            slivers: [
-              if (entries == null && async.hasError)
-                SliverFillRemaining(
-                  hasScrollBody: false,
-                  child: ErrorView(
-                    message: ProjectsCopy.loadError,
-                    onRetry: () => ref.invalidate(projectNextStepsProvider),
-                  ),
-                )
-              else
-                SliverToBoxAdapter(
-                  child: Center(
-                    child: ConstrainedBox(
-                      constraints: BoxConstraints(maxWidth: a.contentMaxWidth),
-                      child: Padding(
-                        padding: EdgeInsets.fromLTRB(
-                          a.of(AuroraSpacing.screenPadH),
-                          a.of(AuroraSpacing.screenPadTop),
-                          a.of(AuroraSpacing.screenPadH),
-                          a.of(AuroraProjectSizes.pageBottom),
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            ProjectTopBar(
-                              backLabel: ProjectsCopy.backToProjects,
-                              onBack: () => _back(context),
+        child: CustomScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          slivers: [
+            AuroraArchRefresh(
+              onRefresh: () async {
+                ref.invalidate(projectsProvider);
+                await ref.read(projectNextStepsProvider.future);
+              },
+            ),
+            if (entries == null && async.hasError)
+              SliverFillRemaining(
+                hasScrollBody: false,
+                child: ErrorView(
+                  message: ProjectsCopy.loadError,
+                  onRetry: () => ref.invalidate(projectNextStepsProvider),
+                ),
+              )
+            else
+              SliverToBoxAdapter(
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(maxWidth: a.contentMaxWidth),
+                    child: Padding(
+                      padding: EdgeInsets.fromLTRB(
+                        a.of(AuroraSpacing.screenPadH),
+                        a.of(AuroraSpacing.screenPadTop),
+                        a.of(AuroraSpacing.screenPadH),
+                        a.of(AuroraProjectSizes.pageBottom),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          ProjectTopBar(
+                            backLabel: ProjectsCopy.backToProjects,
+                            onBack: () => _back(context),
+                          ),
+                          const ProjectDetailHeader(
+                            eyebrow: ProjectsCopy.nextStepsEyebrow,
+                            name: ProjectsCopy.nextStepsTitle,
+                          ),
+                          SizedBox(height: a.of(AuroraSpacing.space8)),
+                          if (entries == null)
+                            const ProjectDetailSkeleton()
+                          else if (entries.isEmpty)
+                            const EmptyState(
+                              icon: CupertinoIcons.checkmark_alt_circle,
+                              title: ProjectsCopy.nextStepsEmpty,
+                              subtitle: ProjectsCopy.nextStepsEmptyBody,
+                            )
+                          else
+                            ProjectGroupCard(
+                              children: [
+                                for (final e in entries) _Row(entry: e),
+                              ],
                             ),
-                            const ProjectDetailHeader(
-                              eyebrow: ProjectsCopy.nextStepsEyebrow,
-                              name: ProjectsCopy.nextStepsTitle,
-                            ),
-                            SizedBox(height: a.of(AuroraSpacing.space8)),
-                            if (entries == null)
-                              const ProjectDetailSkeleton()
-                            else if (entries.isEmpty)
-                              const EmptyState(
-                                icon: CupertinoIcons.checkmark_alt_circle,
-                                title: ProjectsCopy.nextStepsEmpty,
-                                subtitle: ProjectsCopy.nextStepsEmptyBody,
-                              )
-                            else
-                              ProjectGroupCard(
-                                children: [
-                                  for (final e in entries)
-                                    _Row(entry: e),
-                                ],
-                              ),
-                          ],
-                        ),
+                        ],
                       ),
                     ),
                   ),
                 ),
-            ],
-          ),
+              ),
+          ],
         ),
       ),
     );
@@ -130,16 +129,20 @@ class _Row extends StatelessWidget {
     final call = entry.call;
     return ProjectStepListRow(
       title: step.title,
-      meta: [step.projectName.toUpperCase(), ?step.detail?.toUpperCase()]
-          .join(' · '),
+      meta: [
+        step.projectName.toUpperCase(),
+        ?step.detail?.toUpperCase(),
+      ].join(' · '),
       pill: days == null
           ? null
           : days < 0
-              ? '${-days} ${days == -1 ? 'DAY' : 'DAYS'} LATE'
-              : days == 0
-                  ? 'TODAY'
-                  : '$days ${days == 1 ? 'DAY' : 'DAYS'}',
-      pillTone: days != null && days < 0 ? StatusTone.coral : StatusTone.neutral,
+          ? '${-days} ${days == -1 ? 'DAY' : 'DAYS'} LATE'
+          : days == 0
+          ? 'TODAY'
+          : '$days ${days == 1 ? 'DAY' : 'DAYS'}',
+      pillTone: days != null && days < 0
+          ? StatusTone.coral
+          : StatusTone.neutral,
       onTap: () => context.push(ProjectRoutes.detail(step.projectId)),
       callLabel: call == null ? null : ProjectsCopy.callLabel(call.name),
       onCall: call == null

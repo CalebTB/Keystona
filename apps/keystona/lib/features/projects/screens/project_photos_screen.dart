@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/widgets/aurora/aurora_arch_refresh.dart';
 import '../../../core/theme/aurora_colors.dart';
 import '../../../core/theme/aurora_scale.dart';
 import '../../../core/theme/aurora_spacing.dart';
@@ -39,7 +40,8 @@ class ProjectPhotosScreen extends ConsumerStatefulWidget {
   final String projectId;
 
   @override
-  ConsumerState<ProjectPhotosScreen> createState() => _ProjectPhotosScreenState();
+  ConsumerState<ProjectPhotosScreen> createState() =>
+      _ProjectPhotosScreenState();
 }
 
 class _ProjectPhotosScreenState extends ConsumerState<ProjectPhotosScreen> {
@@ -70,17 +72,17 @@ class _ProjectPhotosScreenState extends ConsumerState<ProjectPhotosScreen> {
   }
 
   void _openPhoto(ProjectPhoto photo) => PhotoActions.open(
-        context,
-        _id,
-        photo,
-        ref.read(projectPairsProvider(_id)).value ?? const [],
-      );
+    context,
+    _id,
+    photo,
+    ref.read(projectPairsProvider(_id)).value ?? const [],
+  );
 
   void _openPair(PairRow row) => context.push(
-        row.isPending
-            ? PhotoPaths.pairEdit(_id, row.pair.id)
-            : PhotoPaths.pair(_id, row.pair.id),
-      );
+    row.isPending
+        ? PhotoPaths.pairEdit(_id, row.pair.id)
+        : PhotoPaths.pair(_id, row.pair.id),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -96,48 +98,45 @@ class _ProjectPhotosScreenState extends ConsumerState<ProjectPhotosScreen> {
     return Scaffold(
       backgroundColor: AuroraColors.paper,
       body: SafeArea(
-        child: RefreshIndicator(
-          color: AuroraColors.coral,
-          onRefresh: _refresh,
-          child: CustomScrollView(
-            physics: const AlwaysScrollableScrollPhysics(),
-            slivers: [
-              SliverToBoxAdapter(
-                child: Center(
-                  child: ConstrainedBox(
-                    constraints: BoxConstraints(maxWidth: a.contentMaxWidth),
-                    child: Padding(
-                      padding: EdgeInsets.fromLTRB(
-                        a.of(AuroraSpacing.screenPadH),
-                        a.of(AuroraSpacing.screenPadTop),
-                        a.of(AuroraSpacing.screenPadH),
-                        a.of(AuroraSpacing.screenPadBottom),
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          PhotosTopBar(
-                            backLabel: project?.name ?? PhotosCopy.title,
-                            onBack: _back,
-                            trailing: PhotosAddPill(
-                              onTap: () => PhotoActions.add(context, _id),
-                            ),
+        child: CustomScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          slivers: [
+            AuroraArchRefresh(onRefresh: _refresh),
+            SliverToBoxAdapter(
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(maxWidth: a.contentMaxWidth),
+                  child: Padding(
+                    padding: EdgeInsets.fromLTRB(
+                      a.of(AuroraSpacing.screenPadH),
+                      a.of(AuroraSpacing.screenPadTop),
+                      a.of(AuroraSpacing.screenPadH),
+                      a.of(AuroraSpacing.screenPadBottom),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        PhotosTopBar(
+                          backLabel: project?.name ?? PhotosCopy.title,
+                          onBack: _back,
+                          trailing: PhotosAddPill(
+                            onTap: () => PhotoActions.add(context, _id),
                           ),
-                          SizedBox(height: a.of(AuroraSpacing.space3)),
-                          PhotosHeader(
-                            eyebrow: project?.name ?? '',
-                            summary: _summary(list, pairs.length),
-                          ),
-                          SizedBox(height: a.of(AuroraSpacing.space7)),
-                          ..._body(photos, list, pairs, phases, notes, project),
-                        ],
-                      ),
+                        ),
+                        SizedBox(height: a.of(AuroraSpacing.space3)),
+                        PhotosHeader(
+                          eyebrow: project?.name ?? '',
+                          summary: _summary(list, pairs.length),
+                        ),
+                        SizedBox(height: a.of(AuroraSpacing.space7)),
+                        ..._body(photos, list, pairs, phases, notes, project),
+                      ],
                     ),
                   ),
                 ),
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
@@ -196,34 +195,38 @@ class _ProjectPhotosScreenState extends ConsumerState<ProjectPhotosScreen> {
     );
     return [
       PhotoSegmentedControl(
-        labels: [PhotosCopy.viewGrid, PhotosCopy.pairsTab(rows.length), PhotosCopy.viewTimeline],
+        labels: [
+          PhotosCopy.viewGrid,
+          PhotosCopy.pairsTab(rows.length),
+          PhotosCopy.viewTimeline,
+        ],
         selected: _view,
         onChanged: (i) => setState(() => _view = i),
       ),
       SizedBox(height: a.of(AuroraSpacing.space8)),
       switch (_view) {
         _pairs => PhotosPairsView(
-            rows: rows,
-            onOpen: _openPair,
-            onMake: () => context.push(PhotoPaths.pairNew(_id)),
-          ),
+          rows: rows,
+          onOpen: _openPair,
+          onMake: () => context.push(PhotoPaths.pairNew(_id)),
+        ),
         _timeline => PhotosTimelineView(
-            days: PhotoGroupingService.days(
-              photos: list,
-              phases: phases,
-              pairs: pairs,
-              notes: notes,
-              start: start,
-            ),
-            onPhotoTap: _openPhoto,
+          days: PhotoGroupingService.days(
+            photos: list,
+            phases: phases,
+            pairs: pairs,
+            notes: notes,
+            start: start,
           ),
+          onPhotoTap: _openPhoto,
+        ),
         _ => PhotosGridView(
-            sections: PhotoGroupingService.sections(list, phases),
-            expanded: _expanded,
-            onPhotoTap: _openPhoto,
-            onMore: (s) => setState(() => _expanded.add(s.id)),
-            onAdd: (_) => PhotoActions.add(context, _id),
-          ),
+          sections: PhotoGroupingService.sections(list, phases),
+          expanded: _expanded,
+          onPhotoTap: _openPhoto,
+          onMore: (s) => setState(() => _expanded.add(s.id)),
+          onAdd: (_) => PhotoActions.add(context, _id),
+        ),
       },
     ];
   }

@@ -8,6 +8,7 @@ import '../../../core/theme/aurora_sizes.dart';
 import '../../../core/theme/aurora_spacing.dart';
 import '../../../core/theme/aurora_typography.dart';
 import '../../../core/widgets/aurora/aurora.dart';
+import '../../../core/widgets/aurora/aurora_arch_refresh.dart';
 
 class SettingsNotificationsScreen extends StatefulWidget {
   const SettingsNotificationsScreen({super.key});
@@ -44,7 +45,7 @@ class _SettingsNotificationsScreenState
         child: CustomScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
           slivers: [
-            CupertinoSliverRefreshControl(onRefresh: () async {}),
+            AuroraArchRefresh(onRefresh: () async {}),
             SliverToBoxAdapter(
               child: Padding(
                 padding: const EdgeInsets.symmetric(

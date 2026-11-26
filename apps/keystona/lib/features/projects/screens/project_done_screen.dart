@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/router/app_router.dart';
+import '../../../core/widgets/aurora/aurora_arch_refresh.dart';
 import '../../../core/theme/aurora_colors.dart';
 import '../../../core/theme/aurora_projects_shell.dart';
 import '../../../core/theme/aurora_scale.dart';
@@ -101,86 +102,86 @@ class _ProjectDoneScreenState extends ConsumerState<ProjectDoneScreen> {
     return Scaffold(
       backgroundColor: AuroraColors.paper,
       body: SafeArea(
-        child: RefreshIndicator(
-          color: AuroraColors.coral,
-          onRefresh: () =>
-              ref.read(projectDetailProvider(widget.projectId).notifier).refresh(),
-          child: CustomScrollView(
-            physics: const AlwaysScrollableScrollPhysics(),
-            slivers: [
-              if (data == null && async.hasError)
-                SliverFillRemaining(
-                  hasScrollBody: false,
-                  child: ErrorView(
-                    title: async.error is ProjectNotFoundException
-                        ? ProjectsCopy.notFoundTitle
-                        : null,
-                    message: async.error is ProjectNotFoundException
-                        ? ProjectsCopy.notFoundBody
-                        : ProjectsCopy.detailError,
-                    onRetry: async.error is ProjectNotFoundException
-                        ? null
-                        : () => ref.invalidate(
-                              projectDoneDataProvider(widget.projectId),
-                            ),
-                  ),
-                )
-              else
-                SliverToBoxAdapter(
-                  child: Center(
-                    child: ConstrainedBox(
-                      constraints: BoxConstraints(maxWidth: a.contentMaxWidth),
-                      child: Padding(
-                        padding: EdgeInsets.fromLTRB(
-                          a.of(AuroraSpacing.screenPadH),
-                          a.of(AuroraSpacing.screenPadTop),
-                          a.of(AuroraSpacing.screenPadH),
-                          a.of(AuroraProjectSizes.pageBottom),
+        child: CustomScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          slivers: [
+            AuroraArchRefresh(
+              onRefresh: () => ref
+                  .read(projectDetailProvider(widget.projectId).notifier)
+                  .refresh(),
+            ),
+            if (data == null && async.hasError)
+              SliverFillRemaining(
+                hasScrollBody: false,
+                child: ErrorView(
+                  title: async.error is ProjectNotFoundException
+                      ? ProjectsCopy.notFoundTitle
+                      : null,
+                  message: async.error is ProjectNotFoundException
+                      ? ProjectsCopy.notFoundBody
+                      : ProjectsCopy.detailError,
+                  onRetry: async.error is ProjectNotFoundException
+                      ? null
+                      : () => ref.invalidate(
+                          projectDoneDataProvider(widget.projectId),
                         ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            ProjectTopBar(
-                              backLabel: ProjectsCopy.backToProjects,
-                              onBack: _back,
-                              actions: [
-                                if (data != null) ...[
-                                  ProjectBarAction(
-                                    label: ProjectsCopy.share,
-                                    icon: Icons.ios_share_rounded,
-                                    onTap: () => ProjectShareSheet.show(
-                                      context,
-                                      ProjectShareArgs.of(data),
-                                    ),
+                ),
+              )
+            else
+              SliverToBoxAdapter(
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(maxWidth: a.contentMaxWidth),
+                    child: Padding(
+                      padding: EdgeInsets.fromLTRB(
+                        a.of(AuroraSpacing.screenPadH),
+                        a.of(AuroraSpacing.screenPadTop),
+                        a.of(AuroraSpacing.screenPadH),
+                        a.of(AuroraProjectSizes.pageBottom),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          ProjectTopBar(
+                            backLabel: ProjectsCopy.backToProjects,
+                            onBack: _back,
+                            actions: [
+                              if (data != null) ...[
+                                ProjectBarAction(
+                                  label: ProjectsCopy.share,
+                                  icon: Icons.ios_share_rounded,
+                                  onTap: () => ProjectShareSheet.show(
+                                    context,
+                                    ProjectShareArgs.of(data),
                                   ),
-                                  ProjectBarAction(
-                                    label: ProjectsCopy.edit,
-                                    onTap: () => ProjectLifecycleFlow(
-                                      context: context,
-                                      ref: ref,
-                                      project: data.project,
-                                      phases: data.phases,
-                                      onGone: _back,
-                                    ).openMenu(),
-                                  ),
-                                ],
+                                ),
+                                ProjectBarAction(
+                                  label: ProjectsCopy.edit,
+                                  onTap: () => ProjectLifecycleFlow(
+                                    context: context,
+                                    ref: ref,
+                                    project: data.project,
+                                    phases: data.phases,
+                                    onGone: _back,
+                                  ).openMenu(),
+                                ),
                               ],
-                            ),
-                            data == null
-                                ? const ProjectDetailSkeleton()
-                                : _Body(
-                                    data: data,
-                                    onTab: _openTab,
-                                    onNextTime: () => _editNextTime(data),
-                                  ),
-                          ],
-                        ),
+                            ],
+                          ),
+                          data == null
+                              ? const ProjectDetailSkeleton()
+                              : _Body(
+                                  data: data,
+                                  onTab: _openTab,
+                                  onNextTime: () => _editNextTime(data),
+                                ),
+                        ],
                       ),
                     ),
                   ),
                 ),
-            ],
-          ),
+              ),
+          ],
         ),
       ),
     );
@@ -218,10 +219,7 @@ class _Body extends StatelessWidget {
           onChanged: onTab,
           segmentHeight: AuroraProjectSizes.segmentHeightSm,
         ),
-        if (data.pair != null) ...[
-          tight,
-          _Pair(data: data),
-        ],
+        if (data.pair != null) ...[tight, _Pair(data: data)],
         gap,
         ProjectDoneStats(stats: view.stats),
         gap,

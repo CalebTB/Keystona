@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/router/app_router.dart';
+import '../../../core/widgets/aurora/aurora_arch_refresh.dart';
 import '../../../core/theme/aurora_colors.dart';
 import '../../../core/theme/aurora_projects_shell.dart';
 import '../../../core/theme/aurora_scale.dart';
@@ -149,72 +150,71 @@ class _ProjectDetailScreenState extends ConsumerState<ProjectDetailScreen> {
     return Scaffold(
       backgroundColor: AuroraColors.paper,
       body: SafeArea(
-        child: RefreshIndicator(
-          color: AuroraColors.coral,
-          onRefresh: () => ref
-              .read(projectDetailProvider(widget.projectId).notifier)
-              .refresh(),
-          child: CustomScrollView(
-            physics: const AlwaysScrollableScrollPhysics(),
-            slivers: [
-              if (data == null && async.hasError)
-                SliverFillRemaining(
-                  hasScrollBody: false,
-                  child: _ErrorBody(
-                    error: async.error,
-                    onRetry: () => ref.invalidate(
-                      projectDetailDataProvider(widget.projectId),
-                    ),
-                    onBack: _back,
+        child: CustomScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          slivers: [
+            AuroraArchRefresh(
+              onRefresh: () => ref
+                  .read(projectDetailProvider(widget.projectId).notifier)
+                  .refresh(),
+            ),
+            if (data == null && async.hasError)
+              SliverFillRemaining(
+                hasScrollBody: false,
+                child: _ErrorBody(
+                  error: async.error,
+                  onRetry: () => ref.invalidate(
+                    projectDetailDataProvider(widget.projectId),
                   ),
-                )
-              else
-                SliverToBoxAdapter(
-                  child: Center(
-                    child: ConstrainedBox(
-                      constraints: BoxConstraints(maxWidth: a.contentMaxWidth),
-                      child: Padding(
-                        padding: EdgeInsets.fromLTRB(
-                          a.of(AuroraSpacing.screenPadH),
-                          a.of(AuroraSpacing.screenPadTop),
-                          a.of(AuroraSpacing.screenPadH),
-                          a.of(AuroraProjectSizes.pageBottom),
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            ProjectTopBar(
-                              backLabel: ProjectsCopy.backToProjects,
-                              onBack: _back,
-                              actions: [
-                                if (data != null)
-                                  ProjectBarAction(
-                                    label: ProjectsCopy.edit,
-                                    onTap: () => ProjectLifecycleFlow(
-                                      context: context,
-                                      ref: ref,
-                                      project: data.project,
-                                      phases: data.phases,
-                                      onGone: _back,
-                                    ).openMenu(),
-                                  ),
-                              ],
-                            ),
-                            data == null
-                                ? const ProjectDetailSkeleton()
-                                : _Body(
-                                    data: data,
-                                    doneSteps: _doneSteps,
-                                    onToggleStep: _toggleStep,
-                                  ),
-                          ],
-                        ),
+                  onBack: _back,
+                ),
+              )
+            else
+              SliverToBoxAdapter(
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(maxWidth: a.contentMaxWidth),
+                    child: Padding(
+                      padding: EdgeInsets.fromLTRB(
+                        a.of(AuroraSpacing.screenPadH),
+                        a.of(AuroraSpacing.screenPadTop),
+                        a.of(AuroraSpacing.screenPadH),
+                        a.of(AuroraProjectSizes.pageBottom),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          ProjectTopBar(
+                            backLabel: ProjectsCopy.backToProjects,
+                            onBack: _back,
+                            actions: [
+                              if (data != null)
+                                ProjectBarAction(
+                                  label: ProjectsCopy.edit,
+                                  onTap: () => ProjectLifecycleFlow(
+                                    context: context,
+                                    ref: ref,
+                                    project: data.project,
+                                    phases: data.phases,
+                                    onGone: _back,
+                                  ).openMenu(),
+                                ),
+                            ],
+                          ),
+                          data == null
+                              ? const ProjectDetailSkeleton()
+                              : _Body(
+                                  data: data,
+                                  doneSteps: _doneSteps,
+                                  onToggleStep: _toggleStep,
+                                ),
+                        ],
                       ),
                     ),
                   ),
                 ),
-            ],
-          ),
+              ),
+          ],
         ),
       ),
     );

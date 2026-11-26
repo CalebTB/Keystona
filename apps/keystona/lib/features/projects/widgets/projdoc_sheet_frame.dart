@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/widgets/aurora/aurora_arch_refresh.dart';
 import '../../../core/theme/aurora_colors.dart';
 import '../../../core/theme/aurora_radius.dart';
 import '../../../core/theme/aurora_scale.dart';
@@ -116,22 +117,24 @@ class ProjdocSheetFrame extends StatelessWidget {
 
   Widget _scrolling(BuildContext context) {
     final a = context.aurora;
-    final scroll = SingleChildScrollView(
-      physics: onRefresh == null ? null : const AlwaysScrollableScrollPhysics(),
-      padding: EdgeInsets.fromLTRB(
-        a.of(AuroraSpacing.screenPadH),
-        a.of(AuroraSpacing.space8),
-        a.of(AuroraSpacing.screenPadH),
-        a.of(AuroraSpacing.space10) + MediaQuery.paddingOf(context).bottom,
-      ),
-      child: child,
-    );
     final refresh = onRefresh;
-    if (refresh == null) return scroll;
-    return RefreshIndicator(
-      color: AuroraColors.coral,
-      onRefresh: refresh,
-      child: scroll,
+    return CustomScrollView(
+      physics: refresh == null ? null : const AlwaysScrollableScrollPhysics(),
+      slivers: [
+        if (refresh != null) AuroraArchRefresh(onRefresh: refresh),
+        SliverToBoxAdapter(
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(
+              a.of(AuroraSpacing.screenPadH),
+              a.of(AuroraSpacing.space8),
+              a.of(AuroraSpacing.screenPadH),
+              a.of(AuroraSpacing.space10) +
+                  MediaQuery.paddingOf(context).bottom,
+            ),
+            child: child,
+          ),
+        ),
+      ],
     );
   }
 }

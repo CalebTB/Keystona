@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:keystona/core/motion/sheets/aurora_sheet_route.dart';
 import 'package:keystona/core/motion/sheets/sheet_depth.dart';
 import 'package:keystona/core/theme/aurora_motion.dart';
 import 'package:keystona/core/widgets/aurora/aurora_sheet.dart';
@@ -264,6 +265,38 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(_sheetBody), findsNothing);
     expect(SheetDepth.progress.value, 0);
+  });
+
+  testWidgets('a released drag settles back open on the spring (O4)', (
+    tester,
+  ) async {
+    await pumpApp(tester);
+    await tester.tap(find.byKey(_openButton));
+    await tester.pumpAndSettle();
+    final route =
+        ModalRoute.of(tester.element(find.byKey(_sheetBody)))!
+            as AuroraSheetRoute<void>;
+    // ignore: invalid_use_of_protected_member
+    expect(route.controller, isA<AuroraSheetController>());
+    final restTop = sheetTop(tester);
+
+    final gesture = await tester.startGesture(
+      tester.getCenter(find.byKey(_sheetBody)),
+    );
+    await gesture.moveBy(const Offset(0, 20));
+    await gesture.moveBy(const Offset(0, 40));
+    await tester.pump();
+    final dragged = sheetTop(tester);
+    expect(dragged, greaterThan(restTop));
+    await gesture.up();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 60));
+    // Mid-settle: on its way back up, not yet home.
+    expect(sheetTop(tester), lessThan(dragged));
+    await tester.pumpAndSettle();
+    expect(sheetTop(tester), closeTo(restTop, 0.5));
+    expect(route.animation!.status, AnimationStatus.completed);
+    expect(SheetDepth.progress.value, closeTo(1, 0.001));
   });
 
   testWidgets('actionSheet pops its value with the sheet context', (
