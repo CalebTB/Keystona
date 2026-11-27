@@ -21,13 +21,32 @@ class MaintenanceHomeTaskCompleter implements HomeTaskCompleter {
   final Ref _ref;
 
   @override
-  Future<CompletionReceipt> complete(String taskId, DateTime on) => _ref
-      .read(taskDetailProvider(taskId).notifier)
-      .logCompletion(TaskLogDraft(completedDate: on, doer: TaskDoer.me));
+  Future<CompletionReceipt> complete(String taskId, DateTime on) => _withTask(
+    taskId,
+    (notifier) => notifier.logCompletion(
+      TaskLogDraft(completedDate: on, doer: TaskDoer.me),
+    ),
+  );
 
   @override
   Future<void> undo(String taskId, CompletionReceipt receipt) =>
-      _ref.read(taskDetailProvider(taskId).notifier).undoCompletion(receipt);
+      _withTask(taskId, (notifier) => notifier.undoCompletion(receipt));
+
+  /// The detail provider is auto-dispose: with no screen watching it (the
+  /// offline queue replaying on launch), a bare `read` is disposed while the
+  /// task is still being fetched and the write throws. Hold it open until the
+  /// write is done.
+  Future<T> _withTask<T>(
+    String taskId,
+    Future<T> Function(TaskDetailNotifier notifier) run,
+  ) async {
+    final hold = _ref.listen(taskDetailProvider(taskId), (_, _) {});
+    try {
+      return await run(_ref.read(taskDetailProvider(taskId).notifier));
+    } finally {
+      hold.close();
+    }
+  }
 }
 
 @riverpod

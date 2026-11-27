@@ -6,13 +6,21 @@ import 'package:connectivity_plus/connectivity_plus.dart';
 /// Screens and widgets should watch [isOnlineProvider] rather than
 /// instantiating this class directly.
 class ConnectivityService {
-  final _connectivity = Connectivity();
+  ConnectivityService({Connectivity? connectivity})
+    : _connectivity = connectivity ?? Connectivity();
+
+  final Connectivity _connectivity;
 
   /// Stream that emits `true` when the device has any network connection
   /// and `false` when fully offline.
-  Stream<bool> get isOnlineStream => _connectivity.onConnectivityChanged.map(
-        (results) => _isConnected(results),
-      );
+  ///
+  /// It starts with the current state: the platform stream alone only emits on
+  /// a CHANGE, so a subscriber (an app launched offline, or the provider
+  /// resubscribing after Force offline turns off) would never learn it.
+  Stream<bool> get isOnlineStream async* {
+    yield _isConnected(await _connectivity.checkConnectivity());
+    yield* _connectivity.onConnectivityChanged.map(_isConnected);
+  }
 
   /// Synchronous snapshot of the current connectivity state.
   ///
@@ -25,8 +33,6 @@ class ConnectivityService {
   }
 
   bool _isConnected(List<ConnectivityResult> results) {
-    return results.any(
-      (r) => r != ConnectivityResult.none,
-    );
+    return results.any((r) => r != ConnectivityResult.none);
   }
 }

@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:keystona/core/motion/motion_loop.dart';
 import 'package:keystona/core/providers/provider_retry.dart';
+import 'package:keystona/core/widgets/offline_banner.dart';
 import 'package:keystona/features/home/providers/home_local_store.dart';
 import 'package:keystona/features/home/providers/home_offline_queue.dart';
 import 'package:keystona/features/home/providers/home_task_completer_provider.dart';
@@ -13,6 +14,7 @@ import 'package:keystona/features/maintenance/models/task_log_draft.dart';
 import 'package:keystona/features/maintenance/providers/offline_task_queue_provider.dart';
 import 'package:keystona/features/maintenance/screens/maintenance_screen.dart';
 import 'package:keystona/features/maintenance/widgets/tasks_tab/offline_sync_slot.dart';
+import 'package:keystona/features/maintenance/widgets/tasks_tab/tasks_scroll_page.dart';
 import 'package:keystona/services/providers/service_providers.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -81,10 +83,9 @@ void main() {
     await settle(tester);
   }
 
-  SyncBannerPhase phase(WidgetTester tester) =>
-      ProviderScope.containerOf(
-        tester.element(find.byType(MaintenanceScreen)),
-      ).read(offlineTaskQueueProvider).phase;
+  SyncBannerPhase phase(WidgetTester tester) => ProviderScope.containerOf(
+    tester.element(find.byType(MaintenanceScreen)),
+  ).read(offlineTaskQueueProvider).phase;
 
   Future<void> finish(WidgetTester tester) =>
       tester.pump(const Duration(seconds: 5));
@@ -99,8 +100,9 @@ void main() {
     expect(HomeOfflineQueue(prefs, 'user-a').pendingTaskIds, {'hvac'});
     expect(find.text('Done · will sync when you’re online'), findsOneWidget);
     expect(find.byType(WaitingDots), findsOneWidget);
-    // D9's banner floats above the tab bar, hosted by the app shell
-    // (test/core/router/app_shell_test.dart); it is not inline on Tasks.
+    // One offline message: the inline banner at the top of Tasks.
+    expect(find.text('You’re offline'), findsOneWidget);
+    expect(find.text('YOUR CHANGES WILL SYNC'), findsOneWidget);
     expect(find.text('Offline · your changes will sync'), findsNothing);
     await finish(tester);
   });
@@ -138,12 +140,12 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 50));
     expect(completer.completed, ['hvac']);
-    expect(find.text('Back online · syncing 2 changes'), findsNothing);
     expect(
       phase(tester),
       SyncBannerPhase.syncing,
-      reason: 'the shell banner reads this phase',
+      reason: 'the inline banner reads this phase',
     );
+    expect(find.text('Back online · syncing 2 changes'), findsOneWidget);
     // Lime only after the server acknowledged it; the other still waits.
     await tester.pump(const Duration(milliseconds: 100));
     expect(find.text('Done · synced'), findsOneWidget);
@@ -151,12 +153,49 @@ void main() {
     await tester.pump(const Duration(milliseconds: 400));
     expect(completer.completed, ['hvac', 'smoke']);
     await tester.pump(const Duration(milliseconds: 100));
-    // The lime "All synced" banner floats in the shell; it follows this phase,
-    // which only turns after the real acks.
+    // The lime "All synced" banner follows this phase, which only turns after
+    // the real acks.
     expect(phase(tester), SyncBannerPhase.allSynced);
+    expect(find.text('All synced'), findsOneWidget);
+    await tester.pump(const Duration(milliseconds: 150)); // the copy swap
+    expect(find.text('Back online · syncing 2 changes'), findsNothing);
     expect(HomeOfflineQueue(prefs, 'user-a').all(), isEmpty);
     await finish(tester);
+    await tester.pump(); // the banner starts to leave
+    await tester.pump(const Duration(milliseconds: 400));
     expect(find.text('All synced'), findsNothing);
+    expect(find.byKey(OfflineBanner.boxKey), findsNothing);
+  });
+
+  testWidgets('the banner sits at the top of Tasks, full width, once', (
+    tester,
+  ) async {
+    phoneSurface(tester);
+    await tester.pumpWidget(
+      RoutedApp(
+        home: const MaintenanceScreen(),
+        overrides: [
+          ...tasksOverrides(repo, online: Stream<bool>.value(false)),
+          homeUserIdProvider.overrideWithValue('user-a'),
+          homeLocalStoreProvider.overrideWith(
+            (ref) async => HomeLocalStore(prefs, 'user-a'),
+          ),
+          homeTaskCompleterProvider.overrideWithValue(completer),
+        ],
+      ),
+    );
+    await settle(tester);
+    final r = tester.getRect(find.byKey(OfflineBanner.boxKey));
+    expect(find.byKey(OfflineBanner.boxKey), findsOneWidget);
+    expect(r.left, 0);
+    expect(r.width, 390);
+    expect(r.top, lessThan(100), reason: 'above the content');
+    expect(
+      tester.getTopLeft(find.byType(TasksScrollPage)).dy,
+      closeTo(r.bottom, 0.01),
+      reason: 'the content starts under the banner',
+    );
+    await finish(tester);
   });
 
   testWidgets('a rejected sync puts the row back and says so', (tester) async {

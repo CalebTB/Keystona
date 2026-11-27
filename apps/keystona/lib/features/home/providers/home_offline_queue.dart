@@ -159,11 +159,12 @@ class HomeOfflineQueue {
   /// listens to [events] (the rows animate). An entry leaves the queue only
   /// after its send succeeded; a rejection ([QueueRejection] or a
   /// `PostgrestException`) drops it; any other failure keeps it (the rest
-  /// still run). Returns how many synced. A second call while one is running
+  /// still run); every failure is passed to [onError]. Returns how many synced. A second call while one is running
   /// for this user returns 0.
   Future<int> replay(
     Future<void> Function(QueuedCompletion) send, {
     Duration gap = AuroraMotionOffline.drainGap,
+    void Function(Object error, StackTrace stack)? onError,
   }) async {
     if (!_draining.add(userId)) return 0;
     var synced = 0;
@@ -180,7 +181,8 @@ class HomeOfflineQueue {
           synced++;
           _emit(QueueEventKind.acked, taskId: q.taskId);
           await remove(q.taskId, q.completedOn);
-        } catch (e) {
+        } catch (e, stack) {
+          onError?.call(e, stack);
           if (e is QueueRejection || e is PostgrestException) {
             await remove(q.taskId, q.completedOn);
             _emit(QueueEventKind.rejected, taskId: q.taskId);

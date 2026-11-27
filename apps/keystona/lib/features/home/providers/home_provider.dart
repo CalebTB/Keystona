@@ -4,6 +4,7 @@ import '../../../services/providers/service_providers.dart';
 import '../../maintenance/models/task_log_draft.dart';
 import '../../maintenance/providers/home_health_score_provider.dart';
 import '../../maintenance/providers/maintenance_tasks_provider.dart';
+import '../../maintenance/services/task_error_reporter.dart';
 import '../models/home_snapshot.dart';
 import '../services/home_format.dart';
 import 'home_local_store.dart';
@@ -103,6 +104,8 @@ class HomeNotifier extends _$HomeNotifier {
     final completer = ref.read(homeTaskCompleterProvider);
     final synced = await store.queue.replay(
       (q) => completer.complete(q.taskId, q.completedOn),
+      onError: (e, stack) =>
+          TaskErrorReporter.report(e, stack, where: 'home_queue_replay'),
     );
     if (synced > 0) _invalidateSiblings();
   }

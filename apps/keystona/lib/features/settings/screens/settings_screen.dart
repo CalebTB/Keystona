@@ -9,6 +9,8 @@ import '../../../core/theme/aurora_scale.dart';
 import '../../../core/theme/aurora_sizes.dart';
 import '../../../core/theme/aurora_spacing.dart';
 import '../../../core/widgets/aurora/aurora_reveal.dart';
+import '../../../core/widgets/offline_banner.dart';
+import '../../../core/widgets/offline_copy.dart';
 import '../../../core/widgets/snackbar_service.dart';
 import '../../../services/providers/service_providers.dart';
 import '../../auth/providers/auth_provider.dart';
@@ -97,7 +99,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     final version = ref.watch(appVersionProvider).value;
     final gap = SizedBox(height: a.of(AuroraSpacing.space8));
 
-    return SettingsPage(
+    final page = SettingsPage(
       onRefresh: _refresh,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -225,6 +227,18 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             ),
           ],
         ],
+      ),
+    );
+    return CupertinoPageScaffold(
+      backgroundColor: AuroraColors.paper,
+      child: SafeArea(
+        bottom: false,
+        child: Column(
+          children: [
+            const OfflineBanner(detail: OfflineCopy.settings),
+            Expanded(child: page),
+          ],
+        ),
       ),
     );
   }

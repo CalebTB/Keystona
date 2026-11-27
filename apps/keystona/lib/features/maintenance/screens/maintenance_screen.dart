@@ -7,6 +7,8 @@ import '../../../core/theme/aurora_colors.dart';
 import '../../../core/widgets/aurora/aurora_reveal.dart';
 import '../../../core/widgets/aurora/aurora_sheet.dart';
 import '../../../core/widgets/error_view.dart';
+import '../../../core/widgets/offline_banner.dart';
+import '../../../core/widgets/offline_copy.dart';
 import '../models/tasks_tab_data.dart';
 import '../providers/just_done_provider.dart';
 import '../providers/maintenance_tasks_provider.dart';
@@ -60,29 +62,42 @@ class _MaintenanceScreenState extends ConsumerState<MaintenanceScreen> {
 
     return Scaffold(
       backgroundColor: AuroraColors.paper,
-      body: TasksScrollPage(
-        onRefresh: _refresh,
-        // Only the error view centers itself; swapping the sliver type while
-        // loading would rebuild the switcher and lose its reveal.
-        fillRemaining: !loaded && tasks.hasError,
-        // C10: the sections fade up one after another (TasksTabContent wraps
-        // each in an AuroraRevealItem).
-        child: AuroraSkeletonSwitcher(
-          loading: !loaded && !tasks.hasError,
-          skeleton: const TasksSkeleton(),
-          child: loaded
-              ? TasksTabContent(
-                  data: data,
-                  grouping: _grouping,
-                  onGrouping: _pickGrouping,
-                  onQuery: (query) => setState(() => _query = query),
-                  onAdd: () => context.push(AppRoutes.maintenanceCreate),
-                  onSeeAll: () => context.push(AppRoutes.maintenanceAll),
-                )
-              : ErrorView(
-                  message: TasksCopy.loadError,
-                  onRetry: () => ref.invalidate(maintenanceTasksProvider),
+      body: SafeArea(
+        bottom: false,
+        child: Column(
+          children: [
+            const OfflineBanner(detail: OfflineCopy.tasks, syncsQueue: true),
+            Expanded(
+              child: TasksScrollPage(
+                onRefresh: _refresh,
+                // Only the error view centers itself; swapping the sliver type while
+                // loading would rebuild the switcher and lose its reveal.
+                fillRemaining: !loaded && tasks.hasError,
+                // C10: the sections fade up one after another (TasksTabContent wraps
+                // each in an AuroraRevealItem).
+                child: AuroraSkeletonSwitcher(
+                  loading: !loaded && !tasks.hasError,
+                  skeleton: const TasksSkeleton(),
+                  child: loaded
+                      ? TasksTabContent(
+                          data: data,
+                          grouping: _grouping,
+                          onGrouping: _pickGrouping,
+                          onQuery: (query) => setState(() => _query = query),
+                          onAdd: () =>
+                              context.push(AppRoutes.maintenanceCreate),
+                          onSeeAll: () =>
+                              context.push(AppRoutes.maintenanceAll),
+                        )
+                      : ErrorView(
+                          message: TasksCopy.loadError,
+                          onRetry: () =>
+                              ref.invalidate(maintenanceTasksProvider),
+                        ),
                 ),
+              ),
+            ),
+          ],
         ),
       ),
     );

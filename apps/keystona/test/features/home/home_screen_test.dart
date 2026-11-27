@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:keystona/core/widgets/offline_banner.dart';
 import 'package:keystona/core/widgets/aurora/aurora_reveal.dart';
 import 'package:keystona/features/home/models/home_snapshot.dart';
 import 'package:keystona/features/home/providers/home_provider.dart';
@@ -111,8 +112,11 @@ class _GatedRepo extends FakeHomeRepository {
 }
 
 class _Harness {
-  _Harness(HomeSnapshot snapshot, {this.online = true, FakeHomeRepository? repo})
-    : repo = repo ?? FakeHomeRepository(snapshot);
+  _Harness(
+    HomeSnapshot snapshot, {
+    this.online = true,
+    FakeHomeRepository? repo,
+  }) : repo = repo ?? FakeHomeRepository(snapshot);
 
   final FakeHomeRepository repo;
   late final _FakeCompleter completer = _FakeCompleter(repo);
@@ -363,6 +367,26 @@ void main() {
         find.text('Connect to the internet to add a task'),
         findsOneWidget,
       );
+    });
+
+    testWidgets('one banner at the top, full width, with the kit line', (
+      tester,
+    ) async {
+      final h = _Harness(HomeFixtures.healthy(), online: false);
+      await h.init();
+      await h.pump(tester);
+      expect(find.byKey(OfflineBanner.boxKey), findsOneWidget);
+      final r = tester.getRect(find.byKey(OfflineBanner.boxKey));
+      expect(r.left, 0);
+      expect(r.width, kViewports[1].size.width);
+      expect(r.top, 0);
+    });
+
+    testWidgets('online: no banner', (tester) async {
+      final h = _Harness(HomeFixtures.healthy());
+      await h.init();
+      await h.pump(tester);
+      expect(find.byKey(OfflineBanner.boxKey), findsNothing);
     });
 
     testWidgets('Mark done queues, shows Done · will sync, Undo clears it', (

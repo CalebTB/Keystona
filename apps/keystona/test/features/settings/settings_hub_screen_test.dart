@@ -1,6 +1,10 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:keystona/core/providers/provider_retry.dart';
 import 'package:keystona/core/theme/aurora_sizes.dart';
+import 'package:keystona/core/widgets/offline_banner.dart';
+import 'package:keystona/services/providers/service_providers.dart';
 import 'package:keystona/features/settings/screens/settings_screen.dart';
 import 'package:keystona/features/settings/widgets/hub/hub_account_card.dart';
 import 'package:keystona/features/settings/widgets/hub/settings_row.dart';
@@ -43,6 +47,43 @@ void main() {
       store: SettingsFixtures.storePremiumYearly,
     ).wrap,
   );
+
+  for (final offline in [true, false]) {
+    testWidgets(
+      offline
+          ? 'offline: one banner at the top, full width'
+          : 'online: no offline banner',
+      (tester) async {
+        final h = SettingsHarness();
+        await pumpScreen(
+          tester,
+          () => const SettingsScreen(),
+          viewport: kViewports[1],
+          wrap: (app) => ProviderScope(
+            retry: noAutomaticRetry,
+            overrides: [
+              ...h.overrides,
+              isOnlineProvider.overrideWith((ref) => Stream.value(!offline)),
+            ],
+            child: app,
+          ),
+        );
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 400));
+        if (!offline) {
+          expect(find.byKey(OfflineBanner.boxKey), findsNothing);
+          return;
+        }
+        expect(find.byKey(OfflineBanner.boxKey), findsOneWidget);
+        expect(find.text('You’re offline'), findsOneWidget);
+        expect(find.text('SAVING NEEDS A CONNECTION'), findsOneWidget);
+        final r = tester.getRect(find.byKey(OfflineBanner.boxKey));
+        expect(r.left, 0);
+        expect(r.width, kViewports[1].size.width);
+        expect(r.top, 0);
+      },
+    );
+  }
 
   testWidgets('shows the kit rows and values, hides the deferred ones', (
     tester,
@@ -105,8 +146,10 @@ void main() {
     expect(rowRight, lessThanOrEqualTo(screenWidth));
     final value = tester.getTopRight(find.text('5 off')).dx;
     expect(value, lessThanOrEqualTo(tester.getTopLeft(chevron).dx));
-    expect(tester.getTopLeft(find.text('Turned-off reminders')).dx,
-        lessThan(screenWidth / 2));
+    expect(
+      tester.getTopLeft(find.text('Turned-off reminders')).dx,
+      lessThan(screenWidth / 2),
+    );
   });
 
   testWidgets('storage row shows its value without a chevron', (tester) async {
@@ -128,7 +171,9 @@ void main() {
 
   testWidgets('every tappable row is at least 44 pt tall', (tester) async {
     await pumpHub(tester);
-    for (final row in tester.widgetList<SettingsRow>(find.byType(SettingsRow))) {
+    for (final row in tester.widgetList<SettingsRow>(
+      find.byType(SettingsRow),
+    )) {
       final size = tester.getSize(find.byWidget(row));
       expect(size.height, greaterThanOrEqualTo(AuroraSizes.minTouch));
     }
@@ -137,10 +182,7 @@ void main() {
   testWidgets('account card: initial and email on the card', (tester) async {
     await pumpHub(tester);
     final card = find.byType(HubAccountCard);
-    expect(
-      find.descendant(of: card, matching: find.text('C')),
-      findsOneWidget,
-    );
+    expect(find.descendant(of: card, matching: find.text('C')), findsOneWidget);
     expect(
       find.descendant(of: card, matching: find.text('caleb@email.com')),
       findsOneWidget,

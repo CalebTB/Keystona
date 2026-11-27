@@ -14,6 +14,8 @@ import '../../../core/theme/aurora_spacing.dart';
 import '../../../core/widgets/aurora/aurora_reveal.dart';
 import '../../../core/widgets/aurora/aurora_sheet.dart';
 import '../../../core/widgets/error_view.dart';
+import '../../../core/widgets/offline_banner.dart';
+import '../../../core/widgets/offline_copy.dart';
 import '../../../core/widgets/snackbar_service.dart';
 import '../../../core/widgets/upgrade_sheet.dart';
 import '../../../services/providers/service_providers.dart';
@@ -107,54 +109,67 @@ class _ProjectsScreenState extends ConsumerState<ProjectsScreen> {
     return Scaffold(
       backgroundColor: AuroraColors.paper,
       body: SafeArea(
-        child: CustomScrollView(
-          physics: const AlwaysScrollableScrollPhysics(),
-          slivers: [
-            AuroraArchRefresh(
-              onRefresh: () => ref.read(projectsProvider.notifier).refresh(),
-            ),
-            if (all == null && async.hasError)
-              SliverFillRemaining(
-                hasScrollBody: false,
-                child: ErrorView(
-                  message: ProjectsCopy.loadError,
-                  onRetry: () => ref.invalidate(projectsProvider),
-                ),
-              )
-            else
-              SliverToBoxAdapter(
-                child: Center(
-                  child: ConstrainedBox(
-                    constraints: BoxConstraints(maxWidth: a.contentMaxWidth),
-                    child: Padding(
-                      padding: EdgeInsets.fromLTRB(
-                        a.of(AuroraSpacing.screenPadH),
-                        a.of(AuroraProjectSizes.pageTop),
-                        a.of(AuroraSpacing.screenPadH),
-                        a.of(AuroraProjectSizes.pageBottom),
-                      ),
-                      child: AuroraSkeletonSwitcher(
-                        loading: all == null,
-                        skeleton: const ProjectsSkeleton(),
-                        child: all == null
-                            ? const SizedBox.shrink()
-                            : _Content(
-                                all: all,
-                                premium: premium,
-                                query: _query,
-                                sort: _sort,
-                                search: _search,
-                                onQuery: _onQuery,
-                                onSort: _pickSort,
-                                onNew: (type) =>
-                                    _newProject(all.length, type: type),
-                                onOpen: (id) => _open(all, id),
-                              ),
-                      ),
+        bottom: false,
+        child: Column(
+          children: [
+            const OfflineBanner(detail: OfflineCopy.projects),
+            Expanded(
+              child: SafeArea(
+                child: CustomScrollView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  slivers: [
+                    AuroraArchRefresh(
+                      onRefresh: () =>
+                          ref.read(projectsProvider.notifier).refresh(),
                     ),
-                  ),
+                    if (all == null && async.hasError)
+                      SliverFillRemaining(
+                        hasScrollBody: false,
+                        child: ErrorView(
+                          message: ProjectsCopy.loadError,
+                          onRetry: () => ref.invalidate(projectsProvider),
+                        ),
+                      )
+                    else
+                      SliverToBoxAdapter(
+                        child: Center(
+                          child: ConstrainedBox(
+                            constraints: BoxConstraints(
+                              maxWidth: a.contentMaxWidth,
+                            ),
+                            child: Padding(
+                              padding: EdgeInsets.fromLTRB(
+                                a.of(AuroraSpacing.screenPadH),
+                                a.of(AuroraProjectSizes.pageTop),
+                                a.of(AuroraSpacing.screenPadH),
+                                a.of(AuroraProjectSizes.pageBottom),
+                              ),
+                              child: AuroraSkeletonSwitcher(
+                                loading: all == null,
+                                skeleton: const ProjectsSkeleton(),
+                                child: all == null
+                                    ? const SizedBox.shrink()
+                                    : _Content(
+                                        all: all,
+                                        premium: premium,
+                                        query: _query,
+                                        sort: _sort,
+                                        search: _search,
+                                        onQuery: _onQuery,
+                                        onSort: _pickSort,
+                                        onNew: (type) =>
+                                            _newProject(all.length, type: type),
+                                        onOpen: (id) => _open(all, id),
+                                      ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
                 ),
               ),
+            ),
           ],
         ),
       ),

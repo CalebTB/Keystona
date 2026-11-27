@@ -12,6 +12,8 @@ import '../../../core/widgets/snackbar_service.dart';
 import '../../../core/widgets/upgrade_sheet.dart';
 import '../../../services/providers/service_providers.dart';
 import '../docs_copy.dart';
+import '../../../core/widgets/offline_banner.dart';
+import '../../../core/widgets/offline_copy.dart';
 import '../models/docs_tab_data.dart';
 import '../models/document_quota.dart';
 import '../models/document_renewal.dart';
@@ -106,36 +108,46 @@ class _DocumentsScreenState extends ConsumerState<DocumentsScreen> {
 
     return Scaffold(
       backgroundColor: AuroraColors.paper,
-      body: DocsScrollPage(
-        onRefresh: _refresh,
-        // Only the error view centers itself; swapping the sliver type while
-        // loading would rebuild the switcher and lose its reveal.
-        fillRemaining: data == null && tab.hasError,
-        child: AuroraSkeletonSwitcher(
-          loading: data == null && !tab.hasError,
-          skeleton: const DocsTabSkeleton(),
-          child: data != null
-              ? _Content(
-                  data: data,
-                  isPremium: isPremium,
-                  onAdd: () => _add(data.totalCount),
-                  onSearch: () => _push(AppRoutes.documentsSearch),
-                  onExpiring: () => _push(AppRoutes.documentsExpiring),
-                  arrivedId: _arrivedId(data),
-                  onUploadRenewal: (item) => _push(
-                    DocumentRenewal.location(
-                      AppRoutes.documentsUpload,
-                      item.id,
-                    ),
-                    landsRow: true,
-                  ),
-                  onRemind: _remind,
-                  onOpen: _openDocument,
-                )
-              : ErrorView(
-                  message: DocsCopy.loadError,
-                  onRetry: () => ref.invalidate(docsTabProvider),
+      body: SafeArea(
+        bottom: false,
+        child: Column(
+          children: [
+            const OfflineBanner(detail: OfflineCopy.docs),
+            Expanded(
+              child: DocsScrollPage(
+                onRefresh: _refresh,
+                // Only the error view centers itself; swapping the sliver type while
+                // loading would rebuild the switcher and lose its reveal.
+                fillRemaining: data == null && tab.hasError,
+                child: AuroraSkeletonSwitcher(
+                  loading: data == null && !tab.hasError,
+                  skeleton: const DocsTabSkeleton(),
+                  child: data != null
+                      ? _Content(
+                          data: data,
+                          isPremium: isPremium,
+                          onAdd: () => _add(data.totalCount),
+                          onSearch: () => _push(AppRoutes.documentsSearch),
+                          onExpiring: () => _push(AppRoutes.documentsExpiring),
+                          arrivedId: _arrivedId(data),
+                          onUploadRenewal: (item) => _push(
+                            DocumentRenewal.location(
+                              AppRoutes.documentsUpload,
+                              item.id,
+                            ),
+                            landsRow: true,
+                          ),
+                          onRemind: _remind,
+                          onOpen: _openDocument,
+                        )
+                      : ErrorView(
+                          message: DocsCopy.loadError,
+                          onRetry: () => ref.invalidate(docsTabProvider),
+                        ),
                 ),
+              ),
+            ),
+          ],
         ),
       ),
     );

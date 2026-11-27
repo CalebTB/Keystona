@@ -11,15 +11,11 @@ import 'package:keystona/core/motion/motion_flags.dart';
 import 'package:keystona/core/motion/motion_scope.dart';
 import 'package:keystona/core/router/app_shell.dart';
 import 'package:keystona/core/router/shell/docs_fly_controller.dart';
-import 'package:keystona/core/theme/aurora_colors.dart';
 import 'package:keystona/core/theme/aurora_motion.dart';
-import 'package:keystona/core/theme/aurora_scale.dart';
-import 'package:keystona/core/theme/aurora_sizes.dart';
 import 'package:keystona/features/maintenance/providers/offline_task_queue_provider.dart';
 import 'package:keystona/services/providers/service_providers.dart';
 
 import '../../support/motion_harness.dart';
-import '../../support/responsive_harness.dart';
 
 class _FakeQueue extends OfflineTaskQueue {
   @override
@@ -30,7 +26,7 @@ class _FakeQueue extends OfflineTaskQueue {
 
 const _offlineText = 'Offline · your changes will sync';
 const _uploadsText = 'Offline · uploads will finish when you’re back';
-const _banner = ValueKey('shell-banner');
+const _banner = ValueKey('shell-banner'); // the old pill: must be gone
 
 /// The real [AppShell] on a small router: five tabs, and an `/emergency` page
 /// inside the Tasks branch so a banner-showing tab can sit on an Emergency path.
@@ -139,243 +135,34 @@ Future<void> _go(WidgetTester tester, _Rig rig, String path) async {
 void main() {
   tearDown(ScannedFile.reset);
 
-  group('floating banner position', () {
-    for (final viewport in activeViewports) {
-      for (final scale in scalesFor(viewport)) {
-        testWidgets(
-          '12 from each side, 96 from the bottom, above the tab bar @ '
-          '${viewport.name}, text x$scale',
-          (tester) async {
-            final rig = await _pump(
-              tester,
-              size: viewport.size,
-              textScale: scale,
-            );
-            await _go(tester, rig, '/tasks');
-            _queue(
-              tester,
-              const OfflineQueueState(phase: SyncBannerPhase.offline),
-            );
-            await tester.pump();
-            await tester.pump(const Duration(milliseconds: 400));
-            expect(tester.takeException(), isNull);
-
-            final a = tester.element(find.byType(AppTabBar)).aurora;
-            final banner = tester.getRect(find.byKey(_banner));
-            final bar = tester.getRect(find.byType(AppTabBar));
-            expect(
-              banner.left,
-              closeTo(a.of(AuroraMotionShell.bannerSide), 0.01),
-            );
-            expect(
-              viewport.size.width - banner.right,
-              closeTo(a.of(AuroraMotionShell.bannerSide), 0.01),
-            );
-            // Always clear of the tab bar, by the board's 12 pt gap.
-            expect(
-              bar.top - banner.bottom,
-              closeTo(
-                a.of(AuroraMotionShell.bannerBottom) -
-                    a.of(AuroraSizes.tabBarHeight),
-                0.01,
-              ),
-            );
-            if ((bar.height - a.of(AuroraSizes.tabBarHeight)).abs() < 0.01) {
-              expect(
-                viewport.size.height - banner.bottom,
-                closeTo(a.of(AuroraMotionShell.bannerBottom), 0.01),
-              );
-            }
-          },
-        );
+  group('one offline indicator: no floating pill in the shell', () {
+    testWidgets('offline and queued, on every tab: no pill, no shell banner', (
+      tester,
+    ) async {
+      final rig = await _pump(tester, offline: true);
+      _queue(tester, const OfflineQueueState(phase: SyncBannerPhase.offline));
+      for (final p in ['/home', '/docs', '/tasks', '/projects', '/settings']) {
+        await _go(tester, rig, p);
+        expect(find.byKey(_banner), findsNothing, reason: p);
+        expect(find.text(_offlineText), findsNothing, reason: p);
+        expect(find.text(_uploadsText), findsNothing, reason: p);
       }
-    }
-
-    testWidgets('at the 390 pt reference: exactly 12 / 12 / 96', (
-      tester,
-    ) async {
-      final rig = await _pump(tester);
-      await _go(tester, rig, '/tasks');
-      _queue(tester, const OfflineQueueState(phase: SyncBannerPhase.offline));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 400));
-      final r = tester.getRect(find.byKey(_banner));
-      expect(r.left, 12);
-      expect(390 - r.right, 12);
-      expect(844 - r.bottom, 96);
-      expect(r.height, 40);
     });
 
-    testWidgets('does not take taps: the tab behind it still works', (
+    testWidgets('syncing and All synced are not drawn by the shell', (
       tester,
     ) async {
       final rig = await _pump(tester);
       await _go(tester, rig, '/tasks');
-      _queue(tester, const OfflineQueueState(phase: SyncBannerPhase.offline));
-      await _settle(tester);
-      final r = tester.getRect(find.byKey(_banner));
-      await tester.tapAt(r.center);
-      expect(find.text('page tasks'), findsOneWidget);
-      await tester.tap(find.text('Home'));
-      await _settle(tester);
-      expect(find.byKey(_banner), findsNothing);
-    });
-  });
-
-  group('D9: the offline queue banner on Tasks', () {
-    testWidgets('offline, then syncing, then All synced, then gone', (
-      tester,
-    ) async {
-      final rig = await _pump(tester);
-      await _go(tester, rig, '/tasks');
-      expect(find.byKey(_banner), findsNothing);
-
-      _queue(tester, const OfflineQueueState(phase: SyncBannerPhase.offline));
-      await _settle(tester);
-      expect(find.text(_offlineText), findsOneWidget);
-      BoxDecoration deco() =>
-          tester.widget<AnimatedContainer>(find.byKey(_banner)).decoration!
-              as BoxDecoration;
-      expect(deco().color, AuroraColors.ink);
-
       _queue(
         tester,
         const OfflineQueueState(phase: SyncBannerPhase.syncing, syncing: 2),
       );
       await _settle(tester);
-      expect(find.text('Back online · syncing 2 changes'), findsOneWidget);
-      expect(find.text(_offlineText), findsNothing);
-
+      expect(find.text('Back online · syncing 2 changes'), findsNothing);
       _queue(tester, const OfflineQueueState(phase: SyncBannerPhase.allSynced));
       await _settle(tester);
-      expect(find.text('All synced'), findsOneWidget);
-      expect(deco().color, AuroraColors.lime);
-
-      _queue(tester, const OfflineQueueState());
-      await _settle(tester);
-      expect(find.byKey(_banner), findsNothing);
       expect(find.text('All synced'), findsNothing);
-    });
-
-    testWidgets('it leaves with motion, not in one frame', (tester) async {
-      final rig = await _pump(tester);
-      await _go(tester, rig, '/tasks');
-      _queue(tester, const OfflineQueueState(phase: SyncBannerPhase.offline));
-      await _settle(tester);
-      _queue(tester, const OfflineQueueState());
-      await tester.pump(const Duration(milliseconds: 100));
-      expect(find.byKey(_banner), findsOneWidget);
-      await tester.pump(const Duration(milliseconds: 300));
-      expect(find.byKey(_banner), findsNothing);
-    });
-
-    testWidgets('the queue banner is not shown on the other tabs', (
-      tester,
-    ) async {
-      final rig = await _pump(tester);
-      _queue(tester, const OfflineQueueState(phase: SyncBannerPhase.offline));
-      for (final p in ['/home', '/docs', '/projects', '/settings']) {
-        await _go(tester, rig, p);
-        expect(find.text(_offlineText), findsNothing, reason: p);
-      }
-    });
-  });
-
-  group('D5: offline on Docs, one message per screen', () {
-    testWidgets('Docs offline: the uploads banner, only there', (tester) async {
-      final rig = await _pump(tester, offline: true);
-      await _go(tester, rig, '/docs');
-      expect(find.text(_uploadsText), findsOneWidget);
-      for (final p in ['/home', '/tasks', '/projects', '/settings']) {
-        await _go(tester, rig, p);
-        expect(find.text(_uploadsText), findsNothing, reason: p);
-      }
-    });
-
-    testWidgets('Docs online: nothing', (tester) async {
-      final rig = await _pump(tester);
-      await _go(tester, rig, '/docs');
-      expect(find.byKey(_banner), findsNothing);
-    });
-
-    testWidgets('Tasks offline with an empty queue: no second message', (
-      tester,
-    ) async {
-      final rig = await _pump(tester, offline: true);
-      await _go(tester, rig, '/tasks');
-      expect(find.byKey(_banner), findsNothing);
-    });
-
-    testWidgets('Home offline: the kit draws its own, the shell none', (
-      tester,
-    ) async {
-      await _pump(tester, offline: true);
-      expect(find.byKey(_banner), findsNothing);
-    });
-
-    testWidgets('coming back online takes the Docs banner away', (
-      tester,
-    ) async {
-      final rig = await _pump(tester, offline: true);
-      await _go(tester, rig, '/docs');
-      expect(find.text(_uploadsText), findsOneWidget);
-      rig.online.add(true);
-      await tester.pump();
-      await _settle(tester);
-      expect(find.byKey(_banner), findsNothing);
-    });
-
-    testWidgets('a queued change on Docs shows only the uploads message', (
-      tester,
-    ) async {
-      final rig = await _pump(tester, offline: true);
-      _queue(tester, const OfflineQueueState(phase: SyncBannerPhase.offline));
-      await _go(tester, rig, '/docs');
-      expect(find.text(_uploadsText), findsOneWidget);
-      expect(find.text(_offlineText), findsNothing);
-      expect(find.byKey(_banner), findsOneWidget);
-    });
-  });
-
-  group('R6: Emergency', () {
-    testWidgets('over an Emergency path the banner is cut in one frame', (
-      tester,
-    ) async {
-      final rig = await _pump(tester);
-      await _go(tester, rig, '/tasks');
-      _queue(tester, const OfflineQueueState(phase: SyncBannerPhase.offline));
-      await _settle(tester);
-      expect(find.byKey(_banner), findsOneWidget);
-
-      rig.router.go('/emergency');
-      await tester.pump();
-      await tester.pump();
-      expect(find.text('emergency'), findsOneWidget);
-      expect(find.byKey(_banner), findsNothing, reason: 'hard cut, no fade');
-    });
-
-    testWidgets('and it does not animate in while Emergency is open', (
-      tester,
-    ) async {
-      final rig = await _pump(tester);
-      await _go(tester, rig, '/emergency');
-      _queue(tester, const OfflineQueueState(phase: SyncBannerPhase.offline));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 400));
-      expect(find.byKey(_banner), findsNothing);
-      expect(tester.hasRunningAnimations, isFalse);
-    });
-
-    testWidgets('it comes back with its normal motion when Emergency closes', (
-      tester,
-    ) async {
-      final rig = await _pump(tester);
-      await _go(tester, rig, '/emergency');
-      _queue(tester, const OfflineQueueState(phase: SyncBannerPhase.offline));
-      await _settle(tester);
-      rig.router.go('/tasks');
-      await _settle(tester);
-      expect(find.byKey(_banner), findsOneWidget);
     });
   });
 

@@ -13,11 +13,9 @@ import '../theme/aurora_sizes.dart';
 import '../theme/aurora_spacing.dart';
 import '../theme/aurora_tab_icons.dart';
 import '../theme/aurora_typography.dart';
-import 'app_router.dart';
 import 'shell/docs_fly_controller.dart';
 import 'shell/docs_fly_host.dart';
 import 'shell/docs_tab_icon.dart';
-import 'shell/shell_banner_layer.dart';
 
 /// Persistent bottom-navigation shell that wraps the five primary tabs.
 ///
@@ -25,9 +23,9 @@ import 'shell/shell_banner_layer.dart';
 /// Tab state is preserved when switching — the user returns to where they left
 /// off in each branch.
 ///
-/// It also hosts, once for the whole app, the floating banners above the tab
-/// bar ([ShellBannerLayer]: D5 offline uploads, D9 offline queue) and C4's
-/// flight into the Docs tab ([DocsFlyHost], bump and badge on the Docs icon).
+/// It also hosts C4's flight into the Docs tab ([DocsFlyHost], bump and badge
+/// on the Docs icon). The offline message is not here: each tab root shows the
+/// one inline `OfflineBanner` at the top of its content.
 class AppShell extends StatefulWidget {
   const AppShell({super.key, required this.navigationShell});
 
@@ -43,25 +41,13 @@ class _AppShellState extends State<AppShell> {
   @override
   Widget build(BuildContext context) {
     final shell = widget.navigationShell;
-    final emergency = GoRouterState.of(
-      context,
-    ).uri.path.startsWith(AppRoutes.emergency);
     return DocsFlyHost(
       currentIndex: shell.currentIndex,
       iconKey: _docsIconKey,
       child: SheetDepthScaler(
         child: Scaffold(
           backgroundColor: AuroraColors.paper,
-          body: Stack(
-            fit: StackFit.expand,
-            children: [
-              shell,
-              ShellBannerLayer(
-                tabIndex: shell.currentIndex,
-                emergency: emergency,
-              ),
-            ],
-          ),
+          body: shell,
           bottomNavigationBar: Consumer(
             builder: (context, ref, _) {
               final fly = ref.read(shellDocsFlyProvider);

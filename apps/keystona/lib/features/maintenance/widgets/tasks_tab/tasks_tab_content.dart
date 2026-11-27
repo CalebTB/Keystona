@@ -47,7 +47,7 @@ class TasksTabContent extends ConsumerWidget {
     final a = context.aurora;
     final gap = SizedBox(height: a.of(AuroraSpacing.space8));
     // A rejected offline change: its row is already back; say so. (The D9
-    // banner itself floats above the tab bar, hosted by the app shell.)
+    // sync status is the inline OfflineBanner at the top of the Tasks tab.)
     ref.listen(offlineTaskQueueProvider.select((s) => s.rejections), (
       prev,
       next,

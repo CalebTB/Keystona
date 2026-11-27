@@ -10,6 +10,7 @@ import '../../home/providers/home_task_completer_provider.dart';
 import '../../home/providers/home_user_provider.dart';
 import '../../home/services/home_format.dart';
 import 'home_health_score_provider.dart';
+import '../services/task_error_reporter.dart';
 import 'maintenance_tasks_provider.dart';
 
 part 'offline_task_queue_provider.g.dart';
@@ -88,7 +89,9 @@ class OfflineTaskQueue extends _$OfflineTaskQueue {
   @override
   OfflineQueueState build() {
     final userId = ref.watch(homeUserIdProvider);
-    var online = true;
+    // Null until the first connectivity reading: an unknown network is not
+    // "online" (a launch without network would try to send and fail).
+    bool? online;
     ref.onDispose(() => _hold?.cancel());
 
     final sub = HomeOfflineQueue.events.listen((e) {
@@ -101,8 +104,8 @@ class OfflineTaskQueue extends _$OfflineTaskQueue {
       _load();
     });
     ref.listen(isOnlineProvider, (_, next) {
-      final now = next.value ?? true;
-      if (now == online) return;
+      final now = next.value;
+      if (now == null || now == online) return;
       online = now;
       if (!ref.mounted) return;
       if (now) {
@@ -119,7 +122,7 @@ class OfflineTaskQueue extends _$OfflineTaskQueue {
     Future.microtask(() {
       if (!ref.mounted) return;
       _queue = ref.read(homeLocalStoreProvider).value?.queue;
-      online = ref.read(isOnlineProvider).value ?? true;
+      online = ref.read(isOnlineProvider).value;
       _load();
     });
     return const OfflineQueueState();
@@ -131,7 +134,8 @@ class OfflineTaskQueue extends _$OfflineTaskQueue {
     final ids = q.pendingTaskIds;
     if (ids.isEmpty) return;
     state = state.copyWith(queued: ids);
-    final online = ref.read(isOnlineProvider).value ?? true;
+    final online = ref.read(isOnlineProvider).value;
+    if (online == null) return; // the connectivity listener decides
     if (online) {
       _drain();
     } else {
@@ -207,11 +211,19 @@ class OfflineTaskQueue extends _$OfflineTaskQueue {
   Future<void> _drain() async {
     final q = _queue;
     if (q == null || q.all().isEmpty) return;
-    final completer = ref.read(homeTaskCompleterProvider);
+    // Nothing else watches the completer while the Tasks tab is closed.
+    final hold = ref.listen(homeTaskCompleterProvider, (_, _) {});
     try {
-      await q.replay((e) => completer.complete(e.taskId, e.completedOn));
-    } catch (_) {
-      // replay reports per entry; nothing else to do here.
+      final completer = ref.read(homeTaskCompleterProvider);
+      await q.replay(
+        (e) => completer.complete(e.taskId, e.completedOn),
+        onError: (e, stack) =>
+            TaskErrorReporter.report(e, stack, where: 'offline_queue_replay'),
+      );
+    } catch (e, stack) {
+      TaskErrorReporter.report(e, stack, where: 'offline_queue_drain');
+    } finally {
+      hold.close();
     }
   }
 

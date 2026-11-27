@@ -2,6 +2,7 @@ import 'package:keystona/core/widgets/aurora/aurora_reveal.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:keystona/core/widgets/offline_banner.dart';
 import 'package:keystona/core/widgets/aurora/aurora_arch_refresh.dart';
 import 'package:keystona/core/widgets/error_view.dart';
 import 'package:keystona/features/projects/projects_copy.dart';
@@ -53,6 +54,29 @@ void main() {
   );
 
   setUp(() => SharedPreferences.setMockInitialValues({}));
+
+  for (final online in [false, true]) {
+    testWidgets(
+      online
+          ? 'online: no offline banner'
+          : 'offline: one banner at the top, full width',
+      (t) async {
+        await _open(t, busyRepos(), online: online);
+        if (online) {
+          expect(find.byKey(OfflineBanner.boxKey), findsNothing);
+          return;
+        }
+        expect(find.byKey(OfflineBanner.boxKey), findsOneWidget);
+        expect(find.text('You’re offline'), findsOneWidget);
+        expect(find.text('EDITS NEED A CONNECTION'), findsOneWidget);
+        final r = t.getRect(find.byKey(OfflineBanner.boxKey));
+        final view = t.view.physicalSize / t.view.devicePixelRatio;
+        expect(r.left, 0);
+        expect(r.width, view.width);
+        expect(r.top, 0);
+      },
+    );
+  }
 
   testShellResponsive(
     'projects tab, busy',

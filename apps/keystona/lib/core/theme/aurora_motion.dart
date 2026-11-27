@@ -1090,19 +1090,13 @@ abstract final class AuroraMotionOffline {
   /// After the last ack the row folds (C1 fold) and the list refetches.
   static const Duration settle = Duration(milliseconds: 800);
 
-  /// Banner (J1..J5): slides up 20 px and fades in over 300 ms on `out`; the
+  /// Banner (J1..J5): reveals and fades in over 300 ms on `out`; the
   /// copy swaps with a 100 ms crossfade; "All synced" holds 700 ms, then the
   /// banner leaves in 250 ms on `inn`.
   static const Duration bannerIn = Duration(milliseconds: 300);
   static const Duration bannerSwap = Duration(milliseconds: 100);
   static const Duration bannerHold = Duration(milliseconds: 700);
   static const Duration bannerOut = Duration(milliseconds: 250);
-  static const double bannerRise = 20;
-
-  /// Banner chrome (board: 40 px tall, 12 px radius, 13.5 px bold).
-  static const double bannerHeight = 40;
-  static const double bannerRadius = 12;
-  static const double bannerFont = 13.5;
 }
 
 // ═══ Projects (P7: C2, C6, D6, D7) ═══
@@ -1125,8 +1119,9 @@ abstract final class AuroraMotionProjects {
   /// spec's 220 ms step is used for the lift too).
   static const Duration reorderLift = Duration(milliseconds: 220);
 
-  /// D7 (MxReorder `G12`): "Order saved · dates shifted" stays this long
-  /// after the save before it fades (the board holds it to the end of the loop).
+  /// D7 (MxReorder `G12`): "Order saved" stays this long after the save
+  /// before it fades (the board holds it to the end of the loop). The board
+  /// adds "· dates shifted"; dates stay with the phase (Caleb, 2026-11-26).
   static const Duration orderSavedHold = Duration(milliseconds: 3000);
 
   /// C2 (MmBudget `c4`, spec C2): the bar grows to its new fraction, the
@@ -1358,20 +1353,10 @@ abstract final class AuroraMotionSync {
 /// Motion and layout values of the app shell (P11 track C): the floating
 /// banners above the tab bar (D5, D9) and the C4 fly into the Docs tab.
 ///
-/// Boards: `design/motion/MxOffline.dc.html`, `MxUpload.dc.html` (banner
-/// `left: 12px; right: 12px; bottom: 96px`) and `MmScan.dc.html` (bump and
-/// badge). Banner chrome (height, radius, font, in/out timing) is
-/// `AuroraMotionOffline`.
+/// Board: `design/motion/MmScan.dc.html` (bump and badge). The offline
+/// banner is inline (`OfflineBanner`, timing in `AuroraMotionOffline`);
+/// the floating pills were removed (Caleb, 2026-11-26).
 abstract final class AuroraMotionShell {
-  // ── Floating banner (D5, D9) ─────────────────────────────────────────────
-
-  /// Gap to each side of the screen (board `left: 12px; right: 12px`).
-  static const double bannerSide = 12;
-
-  /// Distance from the bottom of the screen to the banner's bottom edge
-  /// (board `bottom: 96px`: 12 px above the 84 px tab bar).
-  static const double bannerBottom = 96;
-
   // ── C4: the page flies into the Docs tab (MmScan) ────────────────────────
 
   /// The page leaves from the middle of the screen at this size.

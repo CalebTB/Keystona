@@ -82,7 +82,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         bottom: false,
         child: Column(
           children: [
-            if (snapshot != null && !snapshot.online)
+            if (snapshot != null)
               HomeOfflineBanner(lastSynced: snapshot.lastSynced),
             Expanded(
               // C10: only the first load reveals; a refresh, a state change

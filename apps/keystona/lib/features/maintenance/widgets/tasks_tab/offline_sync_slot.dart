@@ -24,7 +24,9 @@ class OfflineSyncSlot extends StatelessWidget {
       width: a.of(AuroraMotionOffline.slotWidth),
       height: a.of(AuroraMotionOffline.slotWidth),
       child: AnimatedSwitcher(
-        duration: animates ? AuroraMotionOffline.dotsOut : AuroraMotionOffline.limePop,
+        duration: animates
+            ? AuroraMotionOffline.dotsOut
+            : AuroraMotionOffline.limePop,
         child: acked
             ? const _LimeCheck(key: ValueKey('lime'))
             : const WaitingDots(key: ValueKey('dots')),
@@ -87,7 +89,10 @@ class _WaitingDotsState extends State<WaitingDots>
   @override
   void initState() {
     super.initState();
-    _c = AnimationController(vsync: this, duration: AuroraMotionOffline.dotsPeriod);
+    _c = AnimationController(
+      vsync: this,
+      duration: AuroraMotionOffline.dotsPeriod,
+    );
   }
 
   @override
