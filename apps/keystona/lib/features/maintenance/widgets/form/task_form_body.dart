@@ -14,6 +14,7 @@ import 'task_cost_section.dart';
 import 'task_details_section.dart';
 import 'task_due_section.dart';
 import 'task_frequency_section.dart';
+import 'task_house_field.dart';
 import 'task_link_section.dart';
 import 'task_suggestion_chips.dart';
 import 'task_summary_box.dart';
@@ -96,19 +97,26 @@ class TaskFormBody extends StatelessWidget {
               TaskSuggestionChips(
                 title: TaskSuggestions.titleFor(draft),
                 labels: suggestions,
-                onPick: (label) =>
-                    onChanged(TaskSuggestions.apply(draft, label, options)),
+                onPick: (label) {
+                  final next = TaskSuggestions.apply(draft, label, options);
+                  // Around the house stays tied to no item.
+                  onChanged(
+                    draft.aroundTheHouse ? next.copyWith(link: null) : next,
+                  );
+                },
               ),
             ],
             gap,
             _target(
               linkSlot,
-              TaskLinkSection(
-                options: options,
-                link: draft.link,
-                showError: showErrors,
-                onChanged: (o) => onChanged(draft.copyWith(link: o)),
-              ),
+              draft.aroundTheHouse
+                  ? const TaskHouseField()
+                  : TaskLinkSection(
+                      options: options,
+                      link: draft.link,
+                      showError: showErrors,
+                      onChanged: (o) => onChanged(draft.copyWith(link: o)),
+                    ),
             ),
             gap,
             TaskFrequencySection(

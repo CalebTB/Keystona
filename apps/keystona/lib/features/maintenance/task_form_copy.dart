@@ -17,6 +17,11 @@ abstract final class TaskFormCopy {
   static const String linkPlaceholder = 'Choose one';
   static const String linkHelper =
       "Every task belongs to something — it's how your home score stays honest";
+
+  /// The fixed field of a reminder for the house as a whole.
+  static const String houseLabel = 'Belongs to';
+  static const String houseName = 'Around the house';
+  static const String houseMeta = 'NOT TIED TO A SYSTEM';
   static const String systemsTab = 'Systems';
   static const String appliancesTab = 'Appliances';
   static const String nothingToPick =

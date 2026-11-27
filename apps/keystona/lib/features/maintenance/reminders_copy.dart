@@ -85,7 +85,7 @@ abstract final class RemindersCopy {
 
   /// "Every fall · Added Sep 14".
   static String yoursMeta(String frequency, DateTime added) =>
-      '$frequency · Added ${DateFormat('MMM d').format(added)}';
+      '$frequency · Added ${DateFormat('MMM d').format(added.toLocal())}';
 
   /// "Off since Aug 30 · You turned it off", or the [reason] it was turned
   /// off when there is one.

@@ -229,6 +229,17 @@ void main() {
       );
     });
 
+    test('next after this follows the completion rule when overdue', () {
+      final late = fixtureDetail(
+        task: fixtureTask(due: daysFromToday(-100)),
+        completions: fixtureCompletions(),
+      );
+      expect(
+        TaskDetailView.of(late, today: today).nextAfterThis,
+        TaskDates.next(RecurrenceType.quarterly, today),
+      );
+    });
+
     test('done today names how early, and Undo needs the old due date', () {
       final done = fixtureDetail(
         task: fixtureTask(due: daysFromToday(90)),
@@ -279,6 +290,34 @@ void main() {
       expect(history.totalSpent, 66);
       expect(history.marks.length, 4);
       expect(history.entries.last.completion.id, 'c1');
+    });
+
+    test('same-day entries: the most recently created comes first', () {
+      final day = DateTime(2026, 11, 26);
+      // Listed oldest-created first, as an unstable sort might leave them.
+      final history = TaskHistory.from(
+        fixtureDetail(
+          completions: [
+            fixtureCompletion('a', day, createdAt: DateTime(2026, 11, 26, 9)),
+            fixtureCompletion('z', day, createdAt: DateTime(2026, 11, 26, 8)),
+            fixtureCompletion(
+              'new',
+              day,
+              createdAt: DateTime(2026, 11, 26, 12),
+            ),
+            fixtureCompletion('old', DateTime(2026, 11, 20)),
+          ],
+        ),
+        const {},
+      );
+      final ids = [
+        for (final i in history.items)
+          if (i is CompletionLogItem) i.entry.completion.id,
+      ];
+      expect(ids, ['new', 'a', 'z', 'old']);
+      expect([for (final e in history.entries) e.completion.id], ids);
+      // The strip stays oldest to newest: its last square is the newest item.
+      expect(history.marks.length, 4);
     });
   });
 

@@ -8,6 +8,8 @@ import 'package:keystona/core/widgets/aurora/aurora_shake.dart';
 import 'package:keystona/core/widgets/error_view.dart';
 import 'package:keystona/features/maintenance/models/task_draft.dart';
 import 'package:keystona/features/maintenance/models/task_form_options.dart';
+import 'package:keystona/features/maintenance/models/task_link_option.dart';
+import 'package:keystona/features/maintenance/models/task_suggestions.dart';
 import 'package:keystona/features/maintenance/screens/task_form_screen.dart';
 import 'package:keystona/features/maintenance/task_form_copy.dart';
 import 'package:keystona/features/maintenance/widgets/form/task_form_body.dart';
@@ -98,6 +100,86 @@ void main() {
         AppRoutes.maintenanceCreateFor('s-furnace'),
         '/maintenance/create?link=s-furnace',
       );
+    });
+  });
+
+  group('around the house', () {
+    TaskFormScreen house() =>
+        TaskFormScreen(today: kToday, initialLinkId: TaskLinkOption.houseId);
+
+    testWidgets('shows a fixed field instead of the system picker', (
+      tester,
+    ) async {
+      await _pumpForm(tester, FakeTaskFormRepository(), screen: house());
+      expect(find.text(TaskFormCopy.houseName), findsOneWidget);
+      expect(find.text(TaskFormCopy.houseMeta), findsOneWidget);
+      expect(find.text(TaskFormCopy.linkLabel), findsNothing);
+      expect(find.text(TaskFormCopy.linkPlaceholder), findsNothing);
+    });
+
+    testWidgets('saves with only a name, tied to no system or appliance', (
+      tester,
+    ) async {
+      final repo = FakeTaskFormRepository();
+      await _pumpForm(tester, repo, screen: house());
+      await _type(tester, 0, 'Change the porch bulb');
+      await tester.tap(_save);
+      await settle(tester);
+      await settle(tester);
+
+      final saved = repo.created.single;
+      expect(saved.draft.name, 'Change the porch bulb');
+      expect(saved.draft.link, isNull);
+      final fields = saved.draft.toFields(
+        today: kToday,
+        category: TaskDraft.houseCategory,
+        editing: false,
+      );
+      expect(fields['linked_system_id'], isNull);
+      expect(fields['linked_appliance_id'], isNull);
+      expect(find.byType(TaskFormScreen), findsNothing);
+    });
+
+    testWidgets('a common task fill keeps it around the house', (tester) async {
+      await _pumpForm(tester, FakeTaskFormRepository(), screen: house());
+      await tester.tap(find.text(TaskSuggestions.common.first.label));
+      await tester.pump();
+      expect(find.text(TaskFormCopy.houseName), findsOneWidget);
+      expect(find.text(TaskFormCopy.linkLabel), findsNothing);
+    });
+
+    testWidgets('the normal New task still needs a system', (tester) async {
+      final repo = FakeTaskFormRepository();
+      await _pumpForm(tester, repo, screen: _create());
+      expect(find.text(TaskFormCopy.houseName), findsNothing);
+      expect(find.text(TaskFormCopy.linkPlaceholder), findsOneWidget);
+      await _type(tester, 0, 'Change the porch bulb');
+      await tester.tap(_save);
+      await settle(tester);
+      expect(repo.created, isEmpty);
+      expect(
+        find.text(TaskFormCopy.linkRequired.toUpperCase()),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('editing a reminder with no system keeps it around the house', (
+      tester,
+    ) async {
+      final repo = FakeTaskFormRepository(
+        task: savedTask(systemId: null, category: 'interior'),
+      );
+      await _pumpForm(
+        tester,
+        repo,
+        screen: TaskFormScreen(today: kToday, taskId: 't-1'),
+      );
+      expect(find.text(TaskFormCopy.houseName), findsOneWidget);
+      await tester.tap(_save);
+      await settle(tester);
+      await settle(tester);
+      expect(repo.updated.single.draft.link, isNull);
+      expect(repo.updated.single.category, 'interior');
     });
   });
 

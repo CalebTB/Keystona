@@ -95,7 +95,7 @@ class TaskHistory {
           timing: timings[c.id] ?? TaskTiming.unknown,
           photos: photos[c.id] ?? const [],
         ),
-    ];
+    ]..sort((a, b) => newestCompletionFirst(a.completion, b.completion));
     var onTime = 0;
     var known = 0;
     var spent = 0.0;
@@ -126,11 +126,29 @@ class TaskHistory {
     );
   }
 
-  /// Newest first; on the same day a completion comes before a skip.
+  /// Newest day first; within a day the most recently created completion
+  /// first (so an entry just logged lands on top), then by id so the order is
+  /// stable.
+  static int newestCompletionFirst(TaskCompletion a, TaskCompletion b) {
+    final byDate = b.completedDate.compareTo(a.completedDate);
+    if (byDate != 0) return byDate;
+    final byCreated = b.createdAt.compareTo(a.createdAt);
+    if (byCreated != 0) return byCreated;
+    return b.id.compareTo(a.id);
+  }
+
+  /// Newest first; on the same day a completion comes before a skip, and
+  /// completions by [newestCompletionFirst].
   static int _newestFirst(TaskLogItem a, TaskLogItem b) {
     final byDate = b.date.compareTo(a.date);
     if (byDate != 0) return byDate;
-    return (a is SkipLogItem ? 1 : 0).compareTo(b is SkipLogItem ? 1 : 0);
+    final aSkip = a is SkipLogItem;
+    final bSkip = b is SkipLogItem;
+    if (aSkip != bSkip) return aSkip ? 1 : -1;
+    if (a is CompletionLogItem && b is CompletionLogItem) {
+      return newestCompletionFirst(a.entry.completion, b.entry.completion);
+    }
+    return 0;
   }
 
   final MaintenanceTask task;

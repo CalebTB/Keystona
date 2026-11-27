@@ -145,7 +145,7 @@ class SupabaseTaskFormRepository implements TaskFormRepository {
     await _client.from('maintenance_tasks').insert({
       ...draft.toFields(
         today: today,
-        category: draft.link!.category,
+        category: draft.link?.category ?? TaskDraft.houseCategory,
         editing: false,
       ),
       'property_id': propertyId,

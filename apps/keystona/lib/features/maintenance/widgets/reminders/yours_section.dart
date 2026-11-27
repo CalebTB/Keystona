@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/aurora_colors.dart';
+import '../../../../core/theme/aurora_motion.dart';
 import '../../../../core/theme/aurora_scale.dart';
 import '../../../../core/theme/aurora_sizes.dart';
 import '../../../../core/theme/aurora_spacing.dart';
@@ -99,8 +100,11 @@ class _YoursSectionState extends State<YoursSection> {
                     setState(() => _slidOut.add(item.id));
                     widget.onDeleteConfirmed(item);
                   },
-                  child: ColoredBox(
-                    color: AuroraColors.paper,
+                  // No opaque fill here: the B4 lime is painted behind the
+                  // row, and the swipe's red panel only fills the gap the
+                  // row slides out of.
+                  child: _ScrollIntoViewOnce(
+                    active: item.id == _flashId,
                     child: ReminderOwnRow(
                       name: item.name,
                       meta: RemindersCopy.yoursMeta(
@@ -124,4 +128,36 @@ class _YoursSectionState extends State<YoursSection> {
       ],
     );
   }
+}
+
+/// Scrolls its child into view once when it is mounted [active] (the reminder
+/// that just arrived, B4), so a new row below the fold is seen.
+class _ScrollIntoViewOnce extends StatefulWidget {
+  const _ScrollIntoViewOnce({required this.active, required this.child});
+
+  final bool active;
+  final Widget child;
+
+  @override
+  State<_ScrollIntoViewOnce> createState() => _ScrollIntoViewOnceState();
+}
+
+class _ScrollIntoViewOnceState extends State<_ScrollIntoViewOnce> {
+  @override
+  void initState() {
+    super.initState();
+    if (!widget.active) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      Scrollable.ensureVisible(
+        context,
+        duration: AuroraMotion.of(context).jump(AuroraMotionRows.insert),
+        curve: AuroraMotion.out,
+        alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
+      );
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
 }

@@ -13,6 +13,7 @@ import '../../../core/widgets/error_view.dart';
 import '../../../core/widgets/snackbar_service.dart';
 import '../models/reminder_frequency.dart';
 import '../models/reminder_item.dart';
+import '../models/task_link_option.dart';
 import '../providers/reminders_providers.dart';
 import '../providers/task_deletion.dart';
 import '../reminders_copy.dart';
@@ -135,6 +136,12 @@ class HomeRemindersScreen extends ConsumerWidget {
     }
   }
 
+  /// "Add a reminder": the task form for the house as a whole, so no system
+  /// or appliance is asked for and the reminder lands in Yours.
+  void _add(BuildContext context) => context.push(
+    '${AppRoutes.maintenanceCreate}?link=${TaskLinkOption.houseId}',
+  );
+
   void _edit(BuildContext context, ReminderItem item) => context.push(
     AppRoutes.maintenanceEditTask.replaceFirst(':taskId', item.id),
   );
@@ -190,7 +197,7 @@ class HomeRemindersScreen extends ConsumerWidget {
                         _confirmDelete(context, item.name),
                     onDeleteConfirmed: (item) =>
                         _deleteConfirmed(context, ref, item),
-                    onAdd: () => context.push(AppRoutes.maintenanceCreate),
+                    onAdd: () => _add(context),
                   ),
           ),
         ],

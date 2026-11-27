@@ -47,6 +47,8 @@ class TaskFormScreen extends ConsumerStatefulWidget {
 
   /// Create mode: the system or appliance (by id) the new task starts linked to,
   /// e.g. "Add a task" opened from that item's screen. Ignored when editing.
+  /// [TaskLinkOption.houseId] makes it a reminder for the house as a whole
+  /// ("Add a reminder" on Around the house): no system or appliance.
   final String? initialLinkId;
 
   @override
@@ -182,7 +184,10 @@ class _TaskFormScreenState extends ConsumerState<TaskFormScreen> {
             await repository.update(
               id,
               draft,
-              category: existing?.category ?? draft.link!.category,
+              category:
+                  existing?.category ??
+                  draft.link?.category ??
+                  TaskDraft.houseCategory,
               today: _today,
               currentOrigin: existing?.taskOrigin,
             );
@@ -225,10 +230,16 @@ class _TaskFormScreenState extends ConsumerState<TaskFormScreen> {
     TaskDraft? draft = _edited;
     if (draft == null && data != null && !waitingForTask) {
       draft = loadedTask == null
-          ? TaskDraft(link: _initialLink(data.options))
+          ? TaskDraft(
+              link: _initialLink(data.options),
+              aroundTheHouse: widget.initialLinkId == TaskLinkOption.houseId,
+            )
           : TaskDraft.fromTask(
               loadedTask,
               link: _linkFor(loadedTask, data.options),
+              aroundTheHouse:
+                  loadedTask.linkedSystemId == null &&
+                  loadedTask.linkedApplianceId == null,
             );
       if (!_seeded) _seed(draft);
     }

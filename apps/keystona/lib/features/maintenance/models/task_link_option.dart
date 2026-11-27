@@ -4,6 +4,11 @@ enum TaskLinkKind { system, appliance }
 /// A system or appliance a new task can belong to (the "For which system or
 /// appliance" picker).
 class TaskLinkOption {
+  /// The `link` query value that opens the form for a reminder that belongs to
+  /// the house as a whole ("Add a reminder" on Around the house), not to a
+  /// system or appliance.
+  static const String houseId = 'around-the-house';
+
   const TaskLinkOption({
     required this.id,
     required this.kind,

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:keystona/core/widgets/aurora/aurora_flash.dart';
 import 'package:keystona/core/widgets/aurora/aurora_row_transition.dart';
 import 'package:keystona/core/widgets/aurora/aurora_text_field.dart';
 import 'package:keystona/features/maintenance/models/maintenance_task.dart';
@@ -98,6 +99,38 @@ void main() {
       // Mid-grow: the list is taller than before but not yet at full height.
       final growing = tester.getSize(animated).height;
       expect(growing, greaterThan(settledHeight));
+
+      // The new reminder is the one that flashes.
+      expect(
+        tester.widget<AuroraAnimatedRows<ReminderItem>>(animated).flashKey,
+        'm9',
+      );
+
+      // The lime is painted behind the row: nothing opaque may sit between
+      // the flash and the new reminder's text, or the flash never shows.
+      final text = find.text('Flush the water heater');
+      final covers = find.ancestor(
+        of: text,
+        matching: find.byWidgetPredicate(
+          (w) =>
+              (w is ColoredBox && w.color.a == 1) ||
+              (w is DecoratedBox &&
+                  w.decoration is BoxDecoration &&
+                  ((w.decoration as BoxDecoration).color?.a ?? 0) == 1),
+        ),
+      );
+      final flash = find.ancestor(
+        of: text,
+        matching: find.byType(AuroraFlash),
+      );
+      expect(flash, findsOneWidget);
+      final opaqueInside = covers.evaluate().where(
+        (e) => find
+            .descendant(of: flash, matching: find.byWidget(e.widget))
+            .evaluate()
+            .isNotEmpty,
+      );
+      expect(opaqueInside, isEmpty);
 
       await settle(tester);
       expect(find.text('Flush the water heater'), findsOneWidget);

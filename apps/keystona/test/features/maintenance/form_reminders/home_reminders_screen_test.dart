@@ -198,12 +198,17 @@ void main() {
       expect(find.text('at /maintenance/edit/m1'), findsOneWidget);
     });
 
-    testWidgets('Add a reminder opens the task form', (tester) async {
+    testWidgets('Add a reminder opens the task form around the house', (
+      tester,
+    ) async {
       await _open(tester);
       await reveal(tester, find.text(RemindersCopy.addReminder));
       await tester.tap(find.text(RemindersCopy.addReminder));
       await settle(tester);
-      expect(find.text('at /maintenance/create'), findsOneWidget);
+      expect(
+        find.text('at /maintenance/create?link=around-the-house'),
+        findsOneWidget,
+      );
     });
 
     testWidgets('Delete asks first, then removes the row', (tester) async {

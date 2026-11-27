@@ -73,10 +73,14 @@ class SupabaseTaskDetailRepository implements TaskDetailRepository {
     );
     task = _fillFromTemplate(task, template);
 
-    final completions = [
-      for (final c in completionRows)
-        TaskCompletion.fromJson(Map<String, dynamic>.from(c as Map)),
-    ]..sort((a, b) => b.completedDate.compareTo(a.completedDate));
+    final completions =
+        [
+          for (final c in completionRows)
+            TaskCompletion.fromJson(Map<String, dynamic>.from(c as Map)),
+        ]..sort((a, b) {
+          final byDate = b.completedDate.compareTo(a.completedDate);
+          return byDate != 0 ? byDate : b.createdAt.compareTo(a.createdAt);
+        });
 
     final skips = [
       for (final r in skipRows)

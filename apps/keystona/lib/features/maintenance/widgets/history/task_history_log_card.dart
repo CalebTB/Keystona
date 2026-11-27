@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/aurora_colors.dart';
+import '../../../../core/theme/aurora_motion.dart';
 import '../../../../core/theme/aurora_radius.dart';
 import '../../../../core/theme/aurora_scale.dart';
 import '../../../../core/theme/aurora_sizes.dart';
@@ -25,8 +26,11 @@ class TaskHistoryLogCard extends StatefulWidget {
 }
 
 class _TaskHistoryLogCardState extends State<TaskHistoryLogCard> {
-  late final Set<String> _known = {for (final i in widget.items) _idOf(i)};
+  // Filled in initState: a lazy initializer would first run in
+  // didUpdateWidget, when the new entry is already in widget.items.
+  late final Set<String> _known;
   final Set<String> _fresh = <String>{};
+  final GlobalKey _topKey = GlobalKey();
 
   static String _idOf(TaskLogItem item) => switch (item) {
     CompletionLogItem(:final entry) => entry.completion.id,
@@ -34,10 +38,34 @@ class _TaskHistoryLogCardState extends State<TaskHistoryLogCard> {
   };
 
   @override
+  void initState() {
+    super.initState();
+    _known = {for (final i in widget.items) _idOf(i)};
+  }
+
+  @override
   void didUpdateWidget(TaskHistoryLogCard old) {
     super.didUpdateWidget(old);
-    for (final item in widget.items) {
-      if (_known.add(_idOf(item))) _fresh.add(_idOf(item));
+    var topIsNew = false;
+    for (final (index, item) in widget.items.indexed) {
+      if (_known.add(_idOf(item))) {
+        _fresh.add(_idOf(item));
+        if (index == 0) topIsNew = true;
+      }
+    }
+    // A new entry lands on top: bring the top of the log into view when the
+    // page is scrolled down (B4: scrolls into view if needed).
+    if (topIsNew) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        final top = _topKey.currentContext;
+        if (!mounted || top == null) return;
+        Scrollable.ensureVisible(
+          top,
+          duration: AuroraMotion.of(context).jump(AuroraMotionRows.insert),
+          curve: AuroraMotion.out,
+          alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtStart,
+        );
+      });
     }
   }
 
@@ -68,16 +96,19 @@ class _TaskHistoryLogCardState extends State<TaskHistoryLogCard> {
                 AuroraRowEnterOnce(
                   key: ValueKey(_idOf(items[i])),
                   active: _fresh.contains(_idOf(items[i])),
-                  child: switch (items[i]) {
-                    CompletionLogItem(:final entry) => TaskHistoryEntryView(
-                      entry: entry,
-                      isLast: i == items.length - 1,
-                    ),
-                    SkipLogItem(:final skip) => TaskHistorySkipView(
-                      skip: skip,
-                      isLast: i == items.length - 1,
-                    ),
-                  },
+                  child: KeyedSubtree(
+                    key: i == 0 ? _topKey : null,
+                    child: switch (items[i]) {
+                      CompletionLogItem(:final entry) => TaskHistoryEntryView(
+                        entry: entry,
+                        isLast: i == items.length - 1,
+                      ),
+                      SkipLogItem(:final skip) => TaskHistorySkipView(
+                        skip: skip,
+                        isLast: i == items.length - 1,
+                      ),
+                    },
+                  ),
                 ),
             ],
           ),

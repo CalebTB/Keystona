@@ -23,28 +23,33 @@ class TaskDraft {
     this.who = TaskWho.me,
     this.cost = '',
     this.supplies = '',
+    this.aroundTheHouse = false,
   });
 
   /// Starts from a saved task (edit mode). Its due date shows under "Other".
-  factory TaskDraft.fromTask(MaintenanceTask task, {TaskLinkOption? link}) =>
-      TaskDraft(
-        name: task.name,
-        link: link,
-        frequency: TaskFrequency.fromRecurrence(
-          task.recurrence,
-          intervalYears: task.recurrenceIntervalYears,
-        ),
-        years: _clampYears(task.recurrenceIntervalYears),
-        due: DueChoice.other,
-        customDate: dateOnly(task.dueDate),
-        remindDays: task.reminderDaysBefore ?? RemindOptions.defaultDays,
-        notes: task.notes ?? '',
-        minutes: task.estimatedMinutes,
-        effort: TaskEffort.fromDifficulty(task.difficulty),
-        who: TaskWho.fromDiyOrPro(task.diyOrPro),
-        cost: _costText(task.estimatedCost),
-        supplies: task.suppliesNeeded.join(', '),
-      );
+  factory TaskDraft.fromTask(
+    MaintenanceTask task, {
+    TaskLinkOption? link,
+    bool aroundTheHouse = false,
+  }) => TaskDraft(
+    name: task.name,
+    link: link,
+    aroundTheHouse: aroundTheHouse,
+    frequency: TaskFrequency.fromRecurrence(
+      task.recurrence,
+      intervalYears: task.recurrenceIntervalYears,
+    ),
+    years: _clampYears(task.recurrenceIntervalYears),
+    due: DueChoice.other,
+    customDate: dateOnly(task.dueDate),
+    remindDays: task.reminderDaysBefore ?? RemindOptions.defaultDays,
+    notes: task.notes ?? '',
+    minutes: task.estimatedMinutes,
+    effort: TaskEffort.fromDifficulty(task.difficulty),
+    who: TaskWho.fromDiyOrPro(task.diyOrPro),
+    cost: _costText(task.estimatedCost),
+    supplies: task.suppliesNeeded.join(', '),
+  );
 
   static int _clampYears(int? years) => years == null
       ? YearsRange.initial
@@ -92,6 +97,14 @@ class TaskDraft {
   /// "Tools & supplies", comma separated.
   final String supplies;
 
+  /// The reminder belongs to the house as a whole: no system or appliance
+  /// (`linked_system_id` and `linked_appliance_id` stay null). It stands in
+  /// for [link], so Save needs no item.
+  final bool aroundTheHouse;
+
+  /// `maintenance_tasks.category` (NOT NULL) for a reminder around the house.
+  static const String houseCategory = 'interior';
+
   TaskDraft copyWith({
     String? name,
     Object? link = _keep,
@@ -107,6 +120,7 @@ class TaskDraft {
     String? cost,
     String? supplies,
   }) => TaskDraft(
+    aroundTheHouse: aroundTheHouse,
     name: name ?? this.name,
     link: identical(link, _keep) ? this.link : link as TaskLinkOption?,
     frequency: frequency ?? this.frequency,
@@ -126,7 +140,7 @@ class TaskDraft {
   // ─── Validation ─────────────────────────────────────────────────────────
 
   bool get hasName => name.trim().isNotEmpty;
-  bool get hasLink => link != null;
+  bool get hasLink => link != null || aroundTheHouse;
 
   /// The largest estimate `estimated_cost` (NUMERIC(10,2)) can hold.
   static const double maxCost = 99999999.99;
@@ -226,8 +240,8 @@ class TaskDraft {
   /// "What saving does, in one sentence", or what is still missing.
   String summary(DateTime today) {
     final item = link;
-    if (!hasName || item == null) {
-      if (!hasName && item == null) {
+    if (!hasName || !hasLink) {
+      if (!hasName && !hasLink) {
         return "Add a name and pick what it's for to save.";
       }
       return !hasName ? 'Add a name to save.' : "Pick what it's for to save.";
@@ -236,6 +250,10 @@ class TaskDraft {
     final when = date == dateOnly(today)
         ? 'today'
         : DateFormat('EEEE, MMM d').format(date);
+    if (item == null) {
+      return 'Due $when$_repeatSuffix. It shows up under Around the house '
+          'and in Tasks.';
+    }
     return 'Due $when$_repeatSuffix. It shows up under the '
         '${item.name.toLowerCase()} and in Tasks.';
   }
@@ -254,7 +272,7 @@ class TaskDraft {
     TaskOrigin? currentOrigin,
   }) {
     final editedOrigin = editing ? originOnEdit(currentOrigin) : null;
-    final item = link!;
+    final item = link;
     final trimmedNotes = notes.trim();
     return {
       'name': name.trim(),
@@ -268,9 +286,9 @@ class TaskDraft {
       'diy_or_pro': who.diyOrPro.value,
       'estimated_minutes': minutes,
       'supplies_needed': suppliesList,
-      'linked_system_id': item.kind == TaskLinkKind.system ? item.id : null,
-      'linked_appliance_id': item.kind == TaskLinkKind.appliance
-          ? item.id
+      'linked_system_id': item?.kind == TaskLinkKind.system ? item!.id : null,
+      'linked_appliance_id': item?.kind == TaskLinkKind.appliance
+          ? item!.id
           : null,
       if (!editing || remindTouched) 'reminder_days_before': remindDays,
       if (editedOrigin != null) 'task_origin': editedOrigin.value,

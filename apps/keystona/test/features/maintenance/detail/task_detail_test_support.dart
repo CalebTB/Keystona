@@ -85,6 +85,7 @@ TaskCompletion fixtureCompletion(
   String? phone,
   List<String> findings = const [],
   DateTime? dueDate,
+  DateTime? createdAt,
 }) => TaskCompletion(
   id: id,
   taskId: 't1',
@@ -101,7 +102,7 @@ TaskCompletion fixtureCompletion(
   notes: notes,
   findings: findings,
   dueDate: dueDate,
-  createdAt: date,
+  createdAt: createdAt ?? date,
 );
 
 const TaskParent kFurnace = TaskParent(
