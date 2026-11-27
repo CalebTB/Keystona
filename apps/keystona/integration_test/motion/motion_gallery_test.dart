@@ -5,6 +5,7 @@ import 'package:integration_test/integration_test.dart';
 import 'package:keystona/core/motion/motion_scope.dart';
 import 'package:keystona/core/widgets/aurora/aurora_pressable.dart';
 import 'package:keystona/features/dev/screens/motion_gallery_screen.dart';
+import 'package:keystona/features/settings/widgets/hub/settings_top_bar.dart';
 
 import 'motion_scenario.dart';
 
@@ -25,11 +26,18 @@ void main() {
         ),
       ),
     );
-    await tester.pumpAndSettle();
+    // The gallery has looping demos (pulse, loader), so it never settles:
+    // pump for a fixed time instead of pumpAndSettle.
+    await tester.pump(const Duration(seconds: 1));
 
     await runMotionScenario(binding, 'gallery_smoke', () async {
-      // Press every third tappable on the page: demos, token replays.
-      final pressables = find.byType(AuroraPressable);
+      // Press every third tappable on the page: demos, token replays. Not
+      // Back: it pops through GoRouter, which this harness doesn't host.
+      final pressables = find.byElementPredicate(
+        (e) =>
+            e.widget is AuroraPressable &&
+            e.findAncestorWidgetOfExactType<SettingsTopBar>() == null,
+      );
       final count = pressables.evaluate().length;
       for (var i = 0; i < count; i += 3) {
         await tester.ensureVisible(pressables.at(i));
@@ -40,9 +48,9 @@ void main() {
 
       final scroll = find.byType(Scrollable).first;
       await tester.fling(scroll, const Offset(0, -600), 2000);
-      await tester.pumpAndSettle();
+      await tester.pump(const Duration(seconds: 1));
       await tester.fling(scroll, const Offset(0, 600), 2000);
-      await tester.pumpAndSettle();
+      await tester.pump(const Duration(seconds: 1));
     });
   });
 }

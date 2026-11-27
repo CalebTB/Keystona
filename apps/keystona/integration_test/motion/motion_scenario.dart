@@ -61,11 +61,18 @@ class MotionPerf {
 /// (`IntegrationTestWidgetsFlutterBinding.watchPerformance`), prints the
 /// 60 Hz and ProMotion numbers from spec §3, and enforces the gate chosen by
 /// [kMotionGate]. Run in profile mode on a real device (`make motion-perf`).
+///
+/// [driver] runs once unmeasured first (Caleb, Nov 26): the first frame of
+/// each new surface pays a one-off pipeline cost on Impeller (28-31 ms for
+/// the first sheet and dialog on an iPhone 17 Pro Max), so the gate measures
+/// steady-state motion. The first-open hitch is tracked in FOLLOW_UPS.
+/// [driver] must leave the screen as it found it.
 Future<MotionPerf> runMotionScenario(
   IntegrationTestWidgetsFlutterBinding binding,
   String name,
   Future<void> Function() driver,
 ) async {
+  await driver();
   await binding.watchPerformance(driver, reportKey: name);
   final summary = binding.reportData![name] as Map<String, dynamic>;
   final build = (summary['frame_build_times'] as List<dynamic>).cast<int>();

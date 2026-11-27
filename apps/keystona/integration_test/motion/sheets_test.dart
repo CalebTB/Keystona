@@ -28,10 +28,12 @@ void main() {
               body: Builder(
                 builder: (context) => Column(
                   children: [
-                    ListView.builder(
-                      shrinkWrap: true,
-                      itemCount: 30,
-                      itemBuilder: (_, i) => ListTile(title: Text('Row $i')),
+                    // Fills what's left so the buttons stay on screen.
+                    Expanded(
+                      child: ListView.builder(
+                        itemCount: 30,
+                        itemBuilder: (_, i) => ListTile(title: Text('Row $i')),
+                      ),
                     ),
                     TextButton(
                       key: const Key('open-sheet'),
@@ -54,7 +56,7 @@ void main() {
                           ),
                         ),
                       ),
-                      child: const Text('Sheet'),
+                      child: const Text('Open sheet'),
                     ),
                     TextButton(
                       key: const Key('open-dialog'),

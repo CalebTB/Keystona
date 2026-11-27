@@ -75,6 +75,9 @@ void main() {
     final nav = tester.state<NavigatorState>(find.byType(Navigator));
     nav.pop();
     await tester.pump(const Duration(milliseconds: 351));
+    // On a device the route is removed a frame after its animation ends;
+    // the exact 350 ms close is pinned by test/core/motion/routes/.
+    await tester.pumpAndSettle();
     expect(find.byKey(detail), findsNothing);
   });
 

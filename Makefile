@@ -208,7 +208,7 @@ motion-perf:
 		exit 1; }
 	cd $(APP) && for t in integration_test/motion/*_test.dart; do \
 		flutter drive --driver=test_driver/integration_test.dart --target=$$t \
-			--profile -d $(DEVICE) --dart-define=MOTION_GATE=$(GATE) || exit 1; \
+			--profile --no-dds -d $(DEVICE) --dart-define=MOTION_GATE=$(GATE) || exit 1; \
 	done
 
 app-clean:
