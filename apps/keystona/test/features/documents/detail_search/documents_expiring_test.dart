@@ -1,12 +1,17 @@
 import 'dart:async';
+import 'dart:ui' show AccessibilityFeatures;
 
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:keystona/features/documents/widgets/expiring/expiry_countdown.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:keystona/core/widgets/aurora/aurora_glide_group.dart';
+import 'package:keystona/core/widgets/aurora/aurora_pressable.dart';
 import 'package:keystona/core/widgets/empty_state.dart';
 import 'package:keystona/core/widgets/error_view.dart';
 import 'package:keystona/features/documents/providers/document_repositories_provider.dart';
+import 'package:keystona/features/documents/models/expiring_groups.dart';
 import 'package:keystona/features/documents/screens/documents_expiring_screen.dart';
+import 'package:keystona/features/documents/widgets/expiring/expiring_range_tabs.dart';
 import 'package:keystona/features/documents/widgets/expiring/expiring_skeleton.dart';
 
 import '../../../support/responsive_harness.dart';
@@ -217,4 +222,132 @@ void main() {
       findsOneWidget,
     );
   });
+
+  group('range tabs', () {
+    final tabs = find.byType(ExpiringRangeTabs);
+    final glide = find.byType(AuroraGlideGroup<ExpiringRange>);
+
+    testWidgets('the pills are short, the touch target is not', (tester) async {
+      final option = find
+          .descendant(of: tabs, matching: find.byType(AuroraPressable))
+          .first;
+      await _open(tester, _repo());
+      await tester.pump();
+
+      // Was 38 high inside a 3 pt frame (46 in all).
+      final pill = tester.getSize(option);
+      expect(pill.height, lessThan(36));
+      expect(tester.getSize(glide).height, lessThan(46 - 6));
+      expect(tester.getSize(tabs).height, greaterThanOrEqualTo(44));
+
+      // Position: the control spans the content width, options in order.
+      final left = tester.getCenter(find.text('30 days')).dx;
+      final mid = tester.getCenter(find.text('90 days')).dx;
+      final right = tester.getCenter(find.text('All')).dx;
+      expect(left < mid && mid < right, isTrue);
+      expect(tester.getRect(tabs).left, lessThan(left));
+      expect(tester.getRect(tabs).right, greaterThan(right));
+
+      // A tap just above the pill, inside the 44 pt box, still picks it.
+      final pillRect = tester.getRect(option);
+      final inset = (44 - pillRect.height) / 2 - 1;
+      await tester.tapAt(Offset(pillRect.center.dx, pillRect.top - inset));
+      await tester.pumpAndSettle();
+      expect(find.text('NEXT 90 DAYS').hitTestable(), findsNothing);
+    });
+
+    testWidgets('the ink pill glides to the tapped option', (tester) async {
+      await _open(tester, _repo());
+      await tester.pump();
+      final from = tester.getCenter(find.text('90 days')).dx;
+      final to = tester.getCenter(find.text('30 days')).dx;
+
+      await tester.tap(find.text('30 days'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      final mid = debugGlidePills(tester.renderObject(glide));
+      expect(mid, hasLength(1));
+      final x = tester.getTopLeft(glide).dx + mid.single.center.dx;
+      expect(x, lessThan(from));
+      expect(x, greaterThan(to));
+
+      await tester.pumpAndSettle();
+      final end = debugGlidePills(tester.renderObject(glide));
+      expect(
+        tester.getTopLeft(glide).dx + end.single.center.dx,
+        closeTo(to, 1),
+      );
+    });
+  });
+
+  group('a range with nothing in it', () {
+    const line = 'Nothing ends in the next 90 days.';
+
+    FakeExpiringRepository later() => FakeExpiringRepository([
+      expiring('a', 'Termite bond', 200),
+      expiring('b', 'Roof warranty', 220),
+    ]);
+
+    testWidgets('the footer glides instead of jumping', (tester) async {
+      await _open(tester, later());
+      await tester.pumpAndSettle();
+      final footer = find.textContaining('WE REMIND YOU');
+      final before = _top(tester, footer);
+      expect(find.text(line), findsOneWidget);
+
+      await tester.tap(find.text('All'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      final mid = _top(tester, footer);
+      // Still fading out: the line is painted, nothing overlaps yet.
+      expect(find.text(line), findsOneWidget);
+      await tester.pumpAndSettle();
+      final after = _top(tester, footer);
+      expect(find.text(line), findsNothing);
+      expect(after, isNot(closeTo(before, 1)));
+      expect(mid, isNot(closeTo(before, 0.01)));
+      expect(mid, isNot(closeTo(after, 0.01)));
+
+      // And back: the line returns, the footer moves back up smoothly.
+      await tester.tap(find.text('90 days'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      final back = _top(tester, footer);
+      expect(back, isNot(closeTo(after, 0.01)));
+      expect(back, isNot(closeTo(before, 0.01)));
+      await tester.pumpAndSettle();
+      expect(find.text(line), findsOneWidget);
+      expect(_top(tester, footer), closeTo(before, 1));
+    });
+
+    testWidgets('Reduce Motion: the space switches at once', (tester) async {
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const _Reduce();
+      addTearDown(
+        tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+      );
+      await _open(tester, later());
+      await tester.pumpAndSettle();
+      final footer = find.textContaining('WE REMIND YOU');
+      final before = _top(tester, footer);
+
+      await tester.tap(find.text('All'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 20));
+      // Rows are in their slots at once; the line only crossfades.
+      expect(_top(tester, footer), greaterThan(before));
+      await tester.pumpAndSettle();
+      expect(find.text(line), findsNothing);
+    });
+  });
+}
+
+class _Reduce implements AccessibilityFeatures {
+  const _Reduce();
+
+  @override
+  bool get disableAnimations => true;
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => false;
 }

@@ -13,10 +13,13 @@ import '../../../core/widgets/aurora/aurora_resort_list.dart';
 import '../../../core/widgets/aurora/aurora_reveal.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../../core/widgets/error_view.dart';
+import '../docs_copy.dart';
+import '../models/docs_expiry.dart';
 import '../models/document_renewal.dart';
 import '../models/expiring_document.dart';
 import '../models/expiring_groups.dart';
 import '../providers/expiring_documents_provider.dart';
+import '../widgets/expiring/expiring_empty_range.dart';
 import '../widgets/expiring/expiring_ended_section.dart';
 import '../widgets/expiring/expiring_group_section.dart';
 import '../widgets/expiring/expiring_range_tabs.dart';
@@ -73,12 +76,15 @@ class _DocumentsExpiringScreenState
                     ),
                     child: Align(
                       alignment: Alignment.centerLeft,
-                      child: DocsBackLink(label: 'Documents', onTap: _back),
+                      child: DocsBackLink(
+                        label: DocsCopy.expiringBack,
+                        onTap: _back,
+                      ),
                     ),
                   ),
                   Expanded(
                     child: ErrorView(
-                      message: "Couldn't load your documents.",
+                      message: DocsCopy.expiringLoadError,
                       onRetry: () => ref.invalidate(expiringDocumentsProvider),
                     ),
                   ),
@@ -94,15 +100,17 @@ class _DocumentsExpiringScreenState
                     ),
                     child: Align(
                       alignment: Alignment.centerLeft,
-                      child: DocsBackLink(label: 'Documents', onTap: _back),
+                      child: DocsBackLink(
+                        label: DocsCopy.expiringBack,
+                        onTap: _back,
+                      ),
                     ),
                   ),
                   const Expanded(
                     child: EmptyState(
                       icon: CupertinoIcons.calendar,
-                      title: 'Nothing has an end date',
-                      subtitle:
-                          'Add an end date to a warranty, policy or permit and it shows up here.',
+                      title: DocsCopy.expiringNoDatesTitle,
+                      subtitle: DocsCopy.expiringNoDatesSubtitle,
                     ),
                   ),
                 ],
@@ -145,14 +153,13 @@ class _DocumentsExpiringScreenState
           ),
         ),
         gap,
-        if (!groups.hasUpcoming)
-          Text(
-            _range == ExpiringRange.days30
-                ? 'Nothing ends in the next 30 days.'
-                : 'Nothing ends in the next 90 days.',
-            textAlign: TextAlign.center,
-            style: AuroraType.body.copyWith(color: AuroraColors.inkSecondary),
+        ExpiringEmptyRange(
+          visible: !groups.hasUpcoming,
+          message: DocsCopy.nothingEndsWithin(
+            _range.withinDays ?? DocsExpiry.soonDays,
           ),
+          gap: a.of(AuroraSpacing.space9),
+        ),
         AuroraRevealItem(
           index: 1,
           child: AuroraResortList<ExpiringGroup>(
@@ -187,7 +194,7 @@ class _DocumentsExpiringScreenState
         AuroraRevealItem(
           index: 3,
           child: Text(
-            'WE REMIND YOU 30 DAYS BEFORE EACH ONE · CHANGE IT IN SETTINGS',
+            DocsCopy.expiringFooter,
             textAlign: TextAlign.center,
             style: AuroraType.helper,
           ),
@@ -206,19 +213,22 @@ class _DocumentsExpiringScreenState
         children: [
           Align(
             alignment: Alignment.centerLeft,
-            child: DocsBackLink(label: 'Documents', onTap: _back),
+            child: DocsBackLink(label: DocsCopy.expiringBack, onTap: _back),
           ),
           SizedBox(height: a.of(AuroraSpacing.space3)),
           Text(
             count == null
-                ? 'EVERYTHING WITH AN END DATE'
-                : 'EVERYTHING WITH AN END DATE · $count',
+                ? DocsCopy.expiringEyebrow
+                : DocsCopy.expiringEyebrowCount(count),
             style: AuroraType.label,
           ),
           SizedBox(height: a.of(AuroraSpacing.space2)),
           Semantics(
             header: true,
-            child: Text('Expiring', style: AuroraDocsCType.screenTitle),
+            child: Text(
+              DocsCopy.expiringTitle,
+              style: AuroraDocsCType.screenTitle,
+            ),
           ),
           SizedBox(height: a.of(AuroraSpacing.space7)),
           body,

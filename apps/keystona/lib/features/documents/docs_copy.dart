@@ -30,6 +30,25 @@ abstract final class DocsCopy {
   static const String remindUnavailable =
       "Reminders for documents aren't available yet.";
 
+  // ─── Expiring screen ────────────────────────────────────────────────────────
+
+  static const String expiringBack = 'Documents';
+  static const String expiringTitle = 'Expiring';
+  static const String expiringLoadError = "Couldn't load your documents.";
+  static const String expiringNoDatesTitle = 'Nothing has an end date';
+  static const String expiringNoDatesSubtitle =
+      'Add an end date to a warranty, policy or permit and it shows up here.';
+  static const String expiringFooter =
+      'WE REMIND YOU 30 DAYS BEFORE EACH ONE · CHANGE IT IN SETTINGS';
+  static const String expiringEyebrow = 'EVERYTHING WITH AN END DATE';
+
+  /// "EVERYTHING WITH AN END DATE · 7".
+  static String expiringEyebrowCount(int count) => '$expiringEyebrow · $count';
+
+  /// "Nothing ends in the next 30 days."
+  static String nothingEndsWithin(int days) =>
+      'Nothing ends in the next $days days.';
+
   static String allExpiring(int count) => 'All expiring dates · $count';
 
   /// "9 days left", "Expired", "Today" for the pill on the expiring card.

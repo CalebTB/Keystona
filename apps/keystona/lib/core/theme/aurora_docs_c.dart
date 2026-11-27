@@ -92,8 +92,10 @@ abstract final class AuroraDocsCSizes {
 
   // ─── Expiring ─────────────────────────────────────────────────────────────
 
-  /// Range tab height.
-  static const double rangeTabHeight = 38;
+  /// Range tab (pill) height. The kit draws 38; Caleb asked for shorter
+  /// pills on the simulator, so this sits just under the Home segmented
+  /// control (36). The 44 pt touch target is kept by the control, not the pill.
+  static const double rangeTabHeight = 32;
 
   /// Already-ended row minimum height.
   static const double endedRowMinHeight = 56;
