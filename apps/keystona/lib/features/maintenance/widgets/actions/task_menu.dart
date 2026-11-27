@@ -46,7 +46,7 @@ abstract final class TaskMenu {
           AppRoutes.maintenanceTaskDetail.replaceFirst(':taskId', task.id),
         );
       case TaskMenuAction.skip:
-        await TaskActions.skip(toast, notifier, task);
+        await TaskActions.skip(toast, notifier, task, today);
       case TaskMenuAction.stop:
         await TaskActions.stop(toast, notifier, task);
       case TaskMenuAction.frequency:

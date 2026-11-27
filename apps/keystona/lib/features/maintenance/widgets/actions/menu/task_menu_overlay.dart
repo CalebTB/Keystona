@@ -79,7 +79,7 @@ class _TaskMenuOverlayState extends State<TaskMenuOverlay>
   Widget build(BuildContext context) {
     final a = context.aurora;
     final task = widget.task;
-    final next = SkipPlan.nextAfter(task, task.dueDate);
+    final next = SkipPlan.nextAfter(task, widget.today);
     final skipSub = TasksCopy.menuSkipSub(
       next == null ? null : TasksCopy.comesBack(next, widget.today),
     );

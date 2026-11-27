@@ -108,7 +108,8 @@ class _YearMonthPagerState extends State<YearMonthPager>
         velocity.abs() > AuroraTasksA.swipeVelocity &&
         (velocity < 0 ? 1 : -1) == _dir;
     final commit =
-        _other != null && (_slide.value > AuroraMotionYear.swipeCommit || flung);
+        _other != null &&
+        (_slide.value > AuroraMotionYear.swipeCommit || flung);
     _dragging = false;
     _dx = 0;
     if (commit) {

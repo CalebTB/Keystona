@@ -4,6 +4,7 @@ import '../models/maintenance_task.dart';
 import '../models/task_completion.dart';
 import '../models/task_detail.dart';
 import '../models/task_log_draft.dart';
+import '../models/task_schedule.dart';
 import '../services/task_dates.dart';
 import 'home_health_score_provider.dart';
 import 'maintenance_tasks_provider.dart';
@@ -42,11 +43,7 @@ class TaskDetailNotifier extends _$TaskDetailNotifier {
         ).isBefore(TaskDates.dateOnly(detail.completions.first.completedDate));
     final recurring = task.recurrence != RecurrenceType.none;
     final nextDue = recurring
-        ? TaskDates.next(
-            task.recurrence,
-            draft.completedDate,
-            intervalYears: task.recurrenceIntervalYears,
-          )
+        ? TaskSchedule.nextAfterCompletion(task, draft.completedDate)
         : task.dueDate;
     final nextStatus = recurring ? TaskStatus.scheduled : TaskStatus.completed;
 

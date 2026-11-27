@@ -5,6 +5,7 @@ import '../models/maintenance_task.dart';
 import '../models/task_detail.dart';
 import '../models/task_finding.dart';
 import '../models/task_log_draft.dart';
+import '../models/task_schedule.dart';
 import 'task_dates.dart';
 import 'task_format.dart';
 import 'task_log_input.dart';
@@ -180,11 +181,7 @@ class TaskLogFormState extends ChangeNotifier {
       _ => 'On time',
     };
     if (_task.recurrence == RecurrenceType.none) return when;
-    final next = TaskDates.next(
-      _task.recurrence,
-      d,
-      intervalYears: _task.recurrenceIntervalYears,
-    );
+    final next = TaskSchedule.nextAfterCompletion(_task, d);
     return '$when · Next one ${TaskFormat.nextOne(next, season: _task.season)}';
   }
 

@@ -80,6 +80,7 @@ abstract final class TaskSkipSheet {
           toast,
           notifier,
           task,
+          today,
           reason: TasksCopy.reasonSkip,
         );
     }

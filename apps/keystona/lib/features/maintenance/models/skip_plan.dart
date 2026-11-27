@@ -44,12 +44,13 @@ class SkipPlan {
     return DateTime(base.year, base.month, base.day + delay.days);
   }
 
-  /// When a recurring task next comes due after being done or skipped today,
-  /// or null for a one-time task.
-  static DateTime? nextAfter(MaintenanceTask task, DateTime from) =>
+  /// When a recurring task next comes due after being skipped (or done) on
+  /// [on], or null for a one-time task. A skip counts as a completion, so
+  /// this is the same date the skip writes.
+  static DateTime? nextAfter(MaintenanceTask task, DateTime on) =>
       task.recurrence == RecurrenceType.none
       ? null
-      : TaskSchedule.nextDate(task, base: from);
+      : TaskSchedule.nextAfterCompletion(task, on);
 
   /// The sentence in the result box.
   String result(MaintenanceTask task, DateTime today) {
@@ -73,7 +74,7 @@ class SkipPlan {
               : TasksCopy.manageWhere(task.linkedSystemName!),
         );
       case SkipReason.skip:
-        final next = nextAfter(task, task.dueDate);
+        final next = nextAfter(task, today);
         return TasksCopy.resultSkip(
           next == null ? null : TasksCopy.nextDue(next),
         );

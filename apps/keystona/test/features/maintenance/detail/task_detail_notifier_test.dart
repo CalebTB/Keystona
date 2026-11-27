@@ -3,9 +3,9 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:keystona/features/maintenance/models/maintenance_task.dart';
+import 'package:keystona/features/maintenance/models/task_schedule.dart';
 import 'package:keystona/features/maintenance/models/task_log_draft.dart';
 import 'package:keystona/features/maintenance/providers/task_detail_provider.dart';
-import 'package:keystona/features/maintenance/services/task_dates.dart';
 
 import 'task_detail_test_support.dart';
 
@@ -36,16 +36,17 @@ void main() {
     () async {
       final (container, repo) = await _setup();
       final oldDue = repo.detail.task.dueDate;
+      final expectedNext = TaskSchedule.nextAfterCompletion(
+        repo.detail.task,
+        today,
+      );
       final notifier = container.read(taskDetailProvider('t1').notifier);
 
       final receipt = await notifier.logCompletion(_draft(today));
 
       expect(repo.inserted, hasLength(1));
       expect(repo.schedules.single.status, TaskStatus.scheduled);
-      expect(
-        repo.schedules.single.due,
-        TaskDates.next(RecurrenceType.quarterly, today),
-      );
+      expect(repo.schedules.single.due, expectedNext);
       expect(receipt.completionId, 'new-1');
       expect(receipt.originalDueDate, oldDue);
 

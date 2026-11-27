@@ -36,11 +36,15 @@ class _TasksAllYearScreenState extends ConsumerState<TasksAllYearScreen> {
         query: _query,
       );
 
-  /// Picks a system (or none) and jumps to the next month that has one.
+  /// Picks a system and jumps to the next month that has one. Clearing it
+  /// (the chip's ×) goes back to the current month (index 0), so the pager
+  /// slides in from the side the earlier month lies on.
   void _pickSystem(String? system, List<MaintenanceTask> all, DateTime today) {
     setState(() {
       _system = system;
-      _selected = YearSystems.monthToShow(_data(all, today), _selected);
+      _selected = system == null
+          ? 0
+          : YearSystems.monthToShow(_data(all, today), _selected);
     });
   }
 

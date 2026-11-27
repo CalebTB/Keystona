@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:keystona/features/maintenance/models/maintenance_task.dart';
 import 'package:keystona/features/maintenance/models/quick_completion.dart';
+import 'package:keystona/features/maintenance/models/skip_plan.dart';
 import 'package:keystona/features/maintenance/models/task_completion.dart';
 import 'package:keystona/features/maintenance/models/task_draft.dart';
 import 'package:keystona/features/maintenance/models/task_finding.dart';
@@ -17,6 +18,7 @@ import 'package:keystona/features/maintenance/repositories/task_rows.dart';
 import 'package:keystona/features/maintenance/services/reminder_switch.dart';
 import 'package:keystona/features/maintenance/services/task_dates.dart';
 import 'package:keystona/features/maintenance/services/task_timing.dart';
+import 'package:keystona/features/maintenance/tasks_copy.dart';
 
 import '../detail/task_detail_test_support.dart' as detail;
 import '../form_reminders/form_reminders_support.dart' as form;
@@ -324,12 +326,13 @@ void main() {
       );
     });
 
-    test('marking it done moves the due date three years out', () {
+    test('marking it done early moves the due date three years out', () {
       final rolled = MaintenanceTasksNotifier.rolledForward(
         _task(years: 3),
         DateTime(2026, 10, 30),
       );
-      expect(rolled.dueDate, DateTime(2029, 10, 30));
+      // Done early: the due date (Nov 1) plus three years.
+      expect(rolled.dueDate, DateTime(2029, 11, 1));
       expect(rolled.status, TaskStatus.scheduled);
     });
 
@@ -616,7 +619,7 @@ void main() {
     });
 
     test(
-      'an every-3-years task is due three years after the day it was done',
+      'an every-3-years task done early is due three years after its due date',
       () async {
         final (c, repo) = await open([
           task(
@@ -633,7 +636,7 @@ void main() {
           previous,
           QuickCompletion(completedOn: kToday),
         );
-        expect(repo.updates.single['due_date'], '2029-10-04');
+        expect(repo.updates.single['due_date'], '2029-10-07');
         expect(repo.updates.single['status'], 'scheduled');
       },
     );
@@ -641,7 +644,11 @@ void main() {
     test('skipping logs the skipped occurrence and its reason', () async {
       final (c, repo) = await open(kitTasks());
       final notifier = c.read(maintenanceTasksProvider.notifier);
-      final undo = await notifier.skipTask('hvac', reason: 'Alex was away');
+      final undo = await notifier.skipTask(
+        'hvac',
+        reason: 'Alex was away',
+        on: kToday,
+      );
       expect(repo.skips.single.taskId, 'hvac');
       expect(repo.skips.single.due, day(10, 7));
       expect(repo.skips.single.reason, 'Alex was away');
@@ -650,10 +657,75 @@ void main() {
       expect(repo.updates.single['due_date'], '2027-01-07');
     });
 
+    group('skip follows the completion rule', () {
+      final due = DateTime(2026, 10, 7);
+      // (recurrence, skipped on, expected next due)
+      final cases = <(RecurrenceType, DateTime, DateTime)>[
+        (RecurrenceType.monthly, DateTime(2026, 10, 4), DateTime(2026, 11, 7)),
+        (RecurrenceType.monthly, DateTime(2026, 10, 7), DateTime(2026, 11, 7)),
+        // 74 days late: more than two intervals.
+        (RecurrenceType.monthly, DateTime(2026, 12, 20), DateTime(2027, 1, 20)),
+        (RecurrenceType.quarterly, DateTime(2026, 10, 4), DateTime(2027, 1, 7)),
+        (RecurrenceType.quarterly, DateTime(2026, 10, 7), DateTime(2027, 1, 7)),
+        (RecurrenceType.quarterly, DateTime(2027, 3, 1), DateTime(2027, 6, 1)),
+        (RecurrenceType.annual, DateTime(2026, 10, 4), DateTime(2027, 10, 7)),
+        (RecurrenceType.annual, DateTime(2026, 10, 7), DateTime(2027, 10, 7)),
+        (RecurrenceType.annual, DateTime(2027, 12, 20), DateTime(2028, 12, 20)),
+      ];
+      for (final (recurrence, on, expected) in cases) {
+        test(
+          '${recurrence.name} skipped on ${TaskSchedule.dateColumn(on)}',
+          () async {
+            final t = task('t', 'Task', due: due, recurrence: recurrence);
+            final (c, repo) = await open([t]);
+            final preview = SkipPlan.nextAfter(t, on);
+            await c
+                .read(maintenanceTasksProvider.notifier)
+                .skipTask('t', on: on);
+            expect(
+              repo.updates.single['due_date'],
+              TaskSchedule.dateColumn(expected),
+            );
+            expect(
+              preview,
+              expected,
+              reason: 'the preview shows the written date',
+            );
+            expect(repo.skips.single.due, due);
+          },
+        );
+      }
+
+      test('the sheet sentences show the written date', () async {
+        final t = task(
+          't',
+          'Task',
+          due: due,
+          recurrence: RecurrenceType.monthly,
+        );
+        final on = DateTime(2026, 12, 20);
+        final (c, repo) = await open([t]);
+        await c.read(maintenanceTasksProvider.notifier).skipTask('t', on: on);
+        final written = repo.updates.single['due_date'] as String;
+        final sentence = const SkipPlan(reason: SkipReason.skip).result(t, on);
+        expect(sentence, contains(TasksCopy.nextDue(DateTime.parse(written))));
+      });
+
+      test('a one-time task skipped late stays skipped', () async {
+        final t = task('t', 'Task', due: due);
+        final (c, repo) = await open([t]);
+        await c
+            .read(maintenanceTasksProvider.notifier)
+            .skipTask('t', on: DateTime(2026, 12, 20));
+        expect(repo.updates.single['status'], 'skipped');
+        expect(SkipPlan.nextAfter(t, DateTime(2026, 12, 20)), isNull);
+      });
+    });
+
     test('Undo deletes the skip row and puts the date back', () async {
       final (c, repo) = await open(kitTasks());
       final notifier = c.read(maintenanceTasksProvider.notifier);
-      final undo = await notifier.skipTask('hvac');
+      final undo = await notifier.skipTask('hvac', on: kToday);
       await notifier.undo(undo!);
       expect(repo.deletedSkips, [undo.skipId]);
       expect(repo.updates.last['due_date'], '2026-10-07');
@@ -661,7 +733,9 @@ void main() {
 
     test('a one-time task skipped is logged too', () async {
       final (c, repo) = await open(kitTasks());
-      await c.read(maintenanceTasksProvider.notifier).skipTask('smoke');
+      await c
+          .read(maintenanceTasksProvider.notifier)
+          .skipTask('smoke', on: kToday);
       expect(repo.skips.single.taskId, 'smoke');
       expect(repo.updates.single['status'], 'skipped');
     });
@@ -671,7 +745,10 @@ void main() {
       final notifier = c.read(maintenanceTasksProvider.notifier);
       // Let the skip insert through, then fail the task update.
       repo.failUpdates = true;
-      await expectLater(notifier.skipTask('hvac'), throwsStateError);
+      await expectLater(
+        notifier.skipTask('hvac', on: kToday),
+        throwsStateError,
+      );
       expect(repo.skips, hasLength(1));
       expect(repo.deletedSkips, [repo.skips.single.id]);
     });

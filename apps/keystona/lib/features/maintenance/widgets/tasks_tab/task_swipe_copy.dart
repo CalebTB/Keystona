@@ -7,5 +7,6 @@ abstract final class TaskSwipeCopy {
   static const String thisWeekend = 'This weekend';
   static const String nextWeek = 'Next week';
   static const String pickDate = 'Pick a date';
+  static const String pickDateDetail = '…';
   static String snoozedTo(String date) => 'Snoozed to $date';
 }

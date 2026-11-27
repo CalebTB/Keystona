@@ -33,7 +33,7 @@ class _SkipSheetBodyState extends State<SkipSheetBody> {
   Widget build(BuildContext context) {
     final a = context.aurora;
     final gap = SizedBox(height: a.of(AuroraSpacing.space8));
-    final nextForSkip = SkipPlan.nextAfter(widget.task, widget.task.dueDate);
+    final nextForSkip = SkipPlan.nextAfter(widget.task, widget.today);
     final reasons = <({SkipReason reason, String title, String sub})>[
       (
         reason: SkipReason.later,

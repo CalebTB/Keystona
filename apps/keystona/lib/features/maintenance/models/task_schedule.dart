@@ -1,3 +1,4 @@
+import '../services/task_dates.dart';
 import 'maintenance_task.dart';
 import 'task_form_options.dart';
 
@@ -33,10 +34,11 @@ abstract final class TaskSchedule {
 
   /// Whole calendar days from [from] to [to]. UTC dates, because local
   /// midnights are 23 h apart across a clock change.
-  static int _calendarDays(DateTime from, DateTime to) =>
-      DateTime.utc(to.year, to.month, to.day)
-          .difference(DateTime.utc(from.year, from.month, from.day))
-          .inDays;
+  static int _calendarDays(DateTime from, DateTime to) => DateTime.utc(
+    to.year,
+    to.month,
+    to.day,
+  ).difference(DateTime.utc(from.year, from.month, from.day)).inDays;
 
   /// How many days before its due date [task] counts as "soon" (amber): the
   /// task's own reminder window (`reminder_days_before`), or the default
@@ -62,20 +64,28 @@ abstract final class TaskSchedule {
     DateTime? base,
     RecurrenceType? recurrence,
   }) {
-    final b = (base ?? task.dueDate).toLocal();
-    return switch (recurrence ?? task.recurrence) {
-      RecurrenceType.none => b,
-      RecurrenceType.weekly => DateTime(b.year, b.month, b.day + 7),
-      RecurrenceType.biweekly => DateTime(b.year, b.month, b.day + 14),
-      RecurrenceType.monthly => DateTime(b.year, b.month + 1, b.day),
-      RecurrenceType.quarterly => DateTime(b.year, b.month + 3, b.day),
-      RecurrenceType.biannual => DateTime(b.year, b.month + 6, b.day),
-      RecurrenceType.annual => DateTime(
-        b.year + (recurrence == null ? task.recurrenceIntervalYears ?? 1 : 1),
-        b.month,
-        b.day,
-      ),
-    };
+    final b = TaskDates.dateOnly(base ?? task.dueDate);
+    final type = recurrence ?? task.recurrence;
+    return TaskDates.next(
+      type,
+      b,
+      intervalYears: recurrence == null ? task.recurrenceIntervalYears : null,
+    );
+  }
+
+  /// When a recurring [task] next comes due once it is done on [completedOn]
+  /// (spec: error-handling.md section 14.2). Done early or on the due date,
+  /// the next date is the due date plus the interval, so checking off a
+  /// monthly task a few days early still moves it a full month. Done late,
+  /// it is the completion date plus the interval, so it never lands in the
+  /// past. A one-time task returns its own due date.
+  static DateTime nextAfterCompletion(
+    MaintenanceTask task,
+    DateTime completedOn,
+  ) {
+    final due = dayOf(task.dueDate);
+    final done = dayOf(completedOn);
+    return nextDate(task, base: done.isAfter(due) ? done : due);
   }
 
   /// A DATE column value: `YYYY-MM-DD`.

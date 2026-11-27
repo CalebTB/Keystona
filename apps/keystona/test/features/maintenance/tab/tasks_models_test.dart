@@ -205,7 +205,7 @@ void main() {
           reason: SkipReason.other,
           byPro: true,
         ).result(hvac, kToday),
-        'Logged as done today by a pro. Next one is due Jan 4, 2027.',
+        'Logged as done today by a pro. Next one is due Jan 7, 2027.',
       );
       expect(const SkipPlan(reason: SkipReason.skip).cta, 'Skip this one');
     });

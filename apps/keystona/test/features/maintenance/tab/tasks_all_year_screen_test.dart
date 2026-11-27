@@ -168,4 +168,32 @@ void main() {
     () => const TasksAllYearScreen(),
     tasks: () => [],
   );
+
+  testWidgets('clearing the system chip returns to the current month', (
+    tester,
+  ) async {
+    await _load(
+      tester,
+      tasks: [
+        task('a', 'Check smoke alarms', due: day(10, 7), category: 'Safety'),
+        task(
+          'b',
+          'Inspect shingles',
+          due: day(3, 10, 2027),
+          category: 'Roof',
+          system: 'Roof',
+        ),
+      ],
+    );
+    expect(find.text('October 2026'), findsOneWidget);
+    await tester.tap(find.byType(TextField));
+    await settle(tester);
+    await tapAndSettle(tester, find.text('Roof'));
+    expect(find.text('March 2027'), findsOneWidget);
+
+    await tapAndSettle(tester, find.byIcon(Icons.close_rounded));
+    expect(find.text('October 2026'), findsOneWidget);
+    expect(find.text('March 2027'), findsNothing);
+    expect(find.text('Check smoke alarms'), findsOneWidget);
+  });
 }

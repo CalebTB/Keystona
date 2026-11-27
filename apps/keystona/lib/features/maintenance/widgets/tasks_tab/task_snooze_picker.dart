@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../../../../core/theme/aurora_colors.dart';
+import '../../../../core/theme/aurora_radius.dart';
 import '../../../../core/theme/aurora_scale.dart';
 import '../../../../core/theme/aurora_sizes.dart';
 import '../../../../core/theme/aurora_spacing.dart';
@@ -89,28 +90,51 @@ class _PickerBody extends StatelessWidget {
   Widget build(BuildContext context) {
     final a = context.aurora;
     final format = DateFormat('EEE, MMM d');
+    final options = TaskSnoozePicker.options(today);
+    final tiles = [
+      for (final option in options)
+        _Tile(
+          label: option.label,
+          detail: format.format(option.date),
+          onTap: () => onPick(option.date),
+        ),
+      _Tile(
+        label: TaskSwipeCopy.pickDate,
+        detail: TaskSwipeCopy.pickDateDetail,
+        onTap: () => _pickDate(context),
+      ),
+    ];
+    final gap = a.of(AuroraSpacing.space3);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(taskName, style: AuroraType.meta),
         SizedBox(height: a.of(AuroraSpacing.space4)),
-        for (final option in TaskSnoozePicker.options(today))
-          _Option(
-            label: option.label,
-            detail: format.format(option.date),
-            onTap: () => onPick(option.date),
+        for (var row = 0; row < tiles.length; row += 2) ...[
+          if (row > 0) SizedBox(height: gap),
+          // Tiles in a row share the taller one's height at large text sizes.
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(child: tiles[row]),
+                SizedBox(width: gap),
+                Expanded(child: tiles[row + 1]),
+              ],
+            ),
           ),
-        _Option(label: TaskSwipeCopy.pickDate, onTap: () => _pickDate(context)),
+        ],
       ],
     );
   }
 }
 
-class _Option extends StatelessWidget {
-  const _Option({required this.label, required this.onTap, this.detail});
+/// One bordered tile: the day label over its date.
+class _Tile extends StatelessWidget {
+  const _Tile({required this.label, required this.detail, required this.onTap});
 
   final String label;
-  final String? detail;
+  final String detail;
   final VoidCallback onTap;
 
   @override
@@ -118,25 +142,37 @@ class _Option extends StatelessWidget {
     final a = context.aurora;
     return AuroraPressable(
       onTap: onTap,
-      semanticLabel: detail == null ? label : '$label, $detail',
+      semanticLabel: '$label, $detail',
       child: Container(
         constraints: BoxConstraints(
           minHeight: a.minControl(AuroraSizes.minTouch),
         ),
-        alignment: Alignment.centerLeft,
-        decoration: const BoxDecoration(
-          border: Border(
-            bottom: BorderSide(
-              color: AuroraColors.inkBorder,
-              width: AuroraBorders.hairline,
-            ),
+        padding: EdgeInsets.symmetric(
+          horizontal: a.of(AuroraSpacing.space2),
+          vertical: a.of(AuroraSpacing.space2),
+        ),
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          borderRadius: AuroraRadius.lg,
+          border: Border.all(
+            color: AuroraColors.inkBorderStrong,
+            width: AuroraBorders.hairline,
           ),
         ),
         child: ExcludeSemantics(
-          child: Row(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
             children: [
-              Expanded(child: Text(label, style: AuroraType.rowTitle)),
-              if (detail != null) Text(detail!, style: AuroraType.rowDate),
+              Text(
+                label,
+                style: AuroraType.rowTitle,
+                textAlign: TextAlign.center,
+              ),
+              Text(
+                detail,
+                style: AuroraType.rowDate,
+                textAlign: TextAlign.center,
+              ),
             ],
           ),
         ),

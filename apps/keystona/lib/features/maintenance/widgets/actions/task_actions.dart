@@ -6,6 +6,7 @@ import '../../models/quick_completion.dart';
 import '../../models/task_schedule.dart';
 import '../../models/task_undo.dart';
 import '../../providers/maintenance_tasks_provider.dart';
+import '../../services/task_error_reporter.dart';
 import '../../tasks_copy.dart';
 
 /// The one-step task actions (skip, stop reminding, change how often, push
@@ -20,24 +21,20 @@ abstract final class TaskActions {
   static Future<void> skip(
     BuildContext toast,
     MaintenanceTasksNotifier notifier,
-    MaintenanceTask task, {
+    MaintenanceTask task,
+    DateTime today, {
     String? reason,
   }) {
     return _run(
       toast,
       notifier,
       task,
-      () => notifier.skipTask(task.id, reason: reason),
+      () => notifier.skipTask(task.id, reason: reason, on: today),
       (_) {
         final next = notifier.taskById(task.id);
         final recurring = next != null && TaskSchedule.isOpen(next);
         final title = recurring
-            ? TasksCopy.skippedTitle(
-                TasksCopy.comesBack(
-                  next.dueDate,
-                  TaskSchedule.dayOf(DateTime.now()),
-                ),
-              )
+            ? TasksCopy.skippedTitle(TasksCopy.comesBack(next.dueDate, today))
             : TasksCopy.skippedOneTime(task.name);
         return (title: title, subtitle: TasksCopy.skippedSub);
       },
@@ -122,21 +119,47 @@ abstract final class TaskActions {
     MaintenanceTask previous,
     QuickCompletion completion,
   ) async {
+    final TaskUndo result;
     try {
-      final result = await notifier.commitDone(previous, completion);
-      if (toast.mounted) {
-        SnackbarService.showUndo(
-          toast,
-          message: TasksCopy.doneTitle(previous.name),
-          subtitle: TasksCopy.doneSub,
-          onUndo: () => undo(notifier, result),
-        );
-      }
-      return result;
-    } catch (_) {
-      notifier.revertLocally(previous);
+      result = await notifier.commitDone(previous, completion);
+    } catch (e, st) {
+      TaskErrorReporter.report(e, st, where: 'commit_done_write');
+      _revert(notifier, previous);
       if (toast.mounted) SnackbarService.showError(toast, TasksCopy.saveError);
       return null;
+    }
+    // The write succeeded: nothing below may revert it or report a failed save.
+    if (!toast.mounted) return result;
+    _announce(
+      where: 'commit_done_toast',
+      () => SnackbarService.showUndo(
+        toast,
+        message: TasksCopy.doneTitle(previous.name),
+        subtitle: TasksCopy.doneSub,
+        onUndo: () => undo(notifier, result),
+      ),
+    );
+    return result;
+  }
+
+  /// Puts the task back after a failed write.
+  static void _revert(
+    MaintenanceTasksNotifier notifier,
+    MaintenanceTask previous,
+  ) {
+    try {
+      notifier.revertLocally(previous);
+    } catch (e, st) {
+      TaskErrorReporter.report(e, st, where: 'revert');
+    }
+  }
+
+  /// Shows a toast after a successful write; a failure is reported only.
+  static void _announce(void Function() show, {required String where}) {
+    try {
+      show();
+    } catch (e, st) {
+      TaskErrorReporter.report(e, st, where: where);
     }
   }
 
@@ -159,19 +182,25 @@ abstract final class TaskActions {
     Future<TaskUndo?> Function() action,
     ({String title, String subtitle}) Function(TaskUndo undo) message,
   ) async {
+    final TaskUndo? result;
     try {
-      final result = await action();
-      if (result == null || !toast.mounted) return;
-      final text = message(result);
+      result = await action();
+    } catch (e, st) {
+      TaskErrorReporter.report(e, st, where: 'action_write');
+      _revert(notifier, previous);
+      if (toast.mounted) SnackbarService.showError(toast, TasksCopy.saveError);
+      return;
+    }
+    if (result == null) return;
+    if (!toast.mounted) return;
+    _announce(where: 'action_toast', () {
+      final text = message(result!);
       SnackbarService.showUndo(
         toast,
         message: text.title,
         subtitle: text.subtitle,
-        onUndo: () => undo(notifier, result),
+        onUndo: () => undo(notifier, result!),
       );
-    } catch (_) {
-      notifier.revertLocally(previous);
-      if (toast.mounted) SnackbarService.showError(toast, TasksCopy.saveError);
-    }
+    });
   }
 }

@@ -5,6 +5,7 @@ import '../models/quick_completion.dart';
 import '../models/task_schedule.dart';
 import '../models/task_undo.dart';
 import '../services/reminder_switch.dart';
+import '../services/task_error_reporter.dart';
 import 'home_health_score_provider.dart';
 import 'maintenance_repository_provider.dart';
 import 'task_detail_provider.dart';
@@ -56,7 +57,7 @@ class MaintenanceTasksNotifier extends _$MaintenanceTasksNotifier {
     }
     return task.copyWith(
       status: TaskStatus.scheduled,
-      dueDate: TaskSchedule.nextDate(task, base: completedOn),
+      dueDate: TaskSchedule.nextAfterCompletion(task, completedOn),
     );
   }
 
@@ -101,15 +102,21 @@ class MaintenanceTasksNotifier extends _$MaintenanceTasksNotifier {
 
   /// Skips a task. A recurring task rolls forward; a one-time task is marked
   /// skipped. The skipped occurrence is logged in `task_skips` ([reason]
-  /// says why, when known).
-  Future<TaskUndo?> skipTask(String taskId, {String? reason}) async {
+  /// says why, when known). A skip counts as a completion on [on] (today):
+  /// the next date follows [TaskSchedule.nextAfterCompletion].
+  Future<TaskUndo?> skipTask(
+    String taskId, {
+    String? reason,
+    DateTime? on,
+  }) async {
     final previous = taskById(taskId);
     if (previous == null) return null;
+    final today = TaskSchedule.dayOf(on ?? DateTime.now());
     final isRecurring = previous.recurrence != RecurrenceType.none;
     final next = isRecurring
         ? previous.copyWith(
             status: TaskStatus.scheduled,
-            dueDate: TaskSchedule.nextDate(previous),
+            dueDate: TaskSchedule.nextAfterCompletion(previous, today),
             skipReason: reason,
           )
         : previous.copyWith(status: TaskStatus.skipped, skipReason: reason);
@@ -118,7 +125,7 @@ class MaintenanceTasksNotifier extends _$MaintenanceTasksNotifier {
     final skipId = await repository.insertSkip(
       previous,
       dueDate: previous.dueDate,
-      skippedOn: TaskSchedule.dayOf(DateTime.now()),
+      skippedOn: today,
       reason: reason,
     );
     try {
@@ -217,9 +224,16 @@ class MaintenanceTasksNotifier extends _$MaintenanceTasksNotifier {
     'recurrence_interval_years': task.recurrenceIntervalYears,
   };
 
+  /// Refreshes what depends on the tasks. The write already succeeded, so a
+  /// failure here is reported, never thrown (it must not look like a failed
+  /// save).
   void _afterWrite() {
-    ref.invalidate(taskProgressProvider);
-    ref.invalidate(homeHealthScoreProvider);
+    try {
+      ref.invalidate(taskProgressProvider);
+      ref.invalidate(homeHealthScoreProvider);
+    } catch (e, st) {
+      TaskErrorReporter.report(e, st, where: 'after_write');
+    }
   }
 
   // ─── Create and edit ────────────────────────────────────────────────────────

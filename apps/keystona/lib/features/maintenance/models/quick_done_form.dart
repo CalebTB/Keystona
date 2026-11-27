@@ -43,7 +43,7 @@ class QuickDoneForm {
   DateTime? nextFor(MaintenanceTask task) =>
       task.recurrence == RecurrenceType.none
       ? null
-      : TaskSchedule.nextDate(task, base: completedOn);
+      : TaskSchedule.nextAfterCompletion(task, completedOn);
 
   /// A cost typed as "$22.00", "22" or "1,200" becomes a number; anything
   /// else (or nothing) is null.

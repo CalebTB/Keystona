@@ -1,5 +1,6 @@
 import '../models/maintenance_task.dart';
 import '../models/task_detail.dart';
+import '../models/task_schedule.dart';
 import 'task_dates.dart';
 import 'task_due.dart';
 import 'task_format.dart';
@@ -83,11 +84,7 @@ class TaskDetailView {
       nextAfterThis: !recurring
           ? null
           : phase == TaskPhase.open
-          ? TaskDates.next(
-              task.recurrence,
-              task.dueDate,
-              intervalYears: task.recurrenceIntervalYears,
-            )
+          ? TaskSchedule.nextAfterCompletion(task, today)
           : task.dueDate,
     );
   }

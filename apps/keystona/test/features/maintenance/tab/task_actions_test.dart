@@ -54,7 +54,7 @@ void main() {
       expect(find.text('COST'), findsOneWidget);
       expect(find.text('QUICK NOTE'), findsOneWidget);
       expect(find.text('Add photos, a receipt or more'), findsOneWidget);
-      expect(find.text('DONE · NEXT ONE JAN 4, 2027'), findsOneWidget);
+      expect(find.text('DONE · NEXT ONE JAN 7, 2027'), findsOneWidget);
     });
 
     testWidgets('Undo in the sheet writes nothing and restores the row', (
@@ -89,7 +89,7 @@ void main() {
       expect(completion.cost, 22.5);
       expect(completion.note, 'new filter');
       // Quarterly from the completion day.
-      expect(repo.updates.single['due_date'], '2027-01-03');
+      expect(repo.updates.single['due_date'], '2027-01-07');
       expect(repo.updates.single['status'], 'scheduled');
       expect(find.text('Replace HVAC air filter done'), findsOneWidget);
       expect(find.text('Replace HVAC air filter'), findsNothing);

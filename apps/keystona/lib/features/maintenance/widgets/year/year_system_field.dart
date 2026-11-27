@@ -264,7 +264,8 @@ class _Suggestions extends StatelessWidget {
       final capped = i < AuroraMotionYear.suggestionStaggerCap
           ? i
           : AuroraMotionYear.suggestionStaggerCap - 1;
-      final start = (AuroraMotionYear.suggestionStagger * capped).inMicroseconds;
+      final start =
+          (AuroraMotionYear.suggestionStagger * capped).inMicroseconds;
       return Interval(
         start / total,
         (start + AuroraMotionYear.suggestionIn.inMicroseconds) / total,
