@@ -111,7 +111,12 @@ class ConfirmDialog extends StatelessWidget {
     }
 
     final confirmButton = isDestructive
-        ? PrimaryButton(label: confirmLabel, expand: true, onPressed: confirm)
+        ? PrimaryButton(
+            label: confirmLabel,
+            tone: AuroraButtonTone.coral,
+            expand: true,
+            onPressed: confirm,
+          )
         : SaveButton(label: confirmLabel, expand: true, onPressed: confirm);
     final cancelButton = SecondaryButton(
       label: cancelLabel,

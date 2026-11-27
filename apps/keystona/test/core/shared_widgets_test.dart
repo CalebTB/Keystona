@@ -48,22 +48,23 @@ void main() {
     ),
   );
 
-  testWidgets('AppTabBar meets height, touch target and tap callback',
-      (tester) async {
+  testWidgets('AppTabBar meets height, touch target and tap callback', (
+    tester,
+  ) async {
     var tapped = -1;
     await pumpScreen(
       tester,
       () => Scaffold(
-        bottomNavigationBar: AppTabBar(currentIndex: 0, onTap: (i) => tapped = i),
+        bottomNavigationBar: AppTabBar(
+          currentIndex: 0,
+          onTap: (i) => tapped = i,
+        ),
       ),
       viewport: kViewports[1],
     );
     final size = tester.getSize(find.byType(AppTabBar));
     expect(size.height, greaterThanOrEqualTo(AuroraSizes.tabBarHeight));
-    expect(
-      tester.getSize(find.text('Docs').first).height,
-      greaterThan(0),
-    );
+    expect(tester.getSize(find.text('Docs').first).height, greaterThan(0));
     await tester.tap(find.text('Tasks'));
     expect(tapped, 2);
   });
@@ -89,7 +90,8 @@ void main() {
     () => const Scaffold(
       body: ErrorView(
         title: 'We couldn’t load your documents',
-        message: 'Your files are safe. Check your connection, or give it '
+        message:
+            'Your files are safe. Check your connection, or give it '
             'another try.',
         onRetry: _noop,
         emergencyLinkLabel: 'Need Emergency? It works offline',
@@ -106,12 +108,10 @@ void main() {
   testResponsive(
     'OfflineBanner',
     () => const Scaffold(
-      body: Column(children: [OfflineBanner(lastSynced: '2:14 pm')]),
+      body: Column(children: [OfflineBanner(detail: 'EMERGENCY STILL WORKS')]),
     ),
     wrap: (child) => ProviderScope(
-      overrides: [
-        isOnlineProvider.overrideWith((ref) => Stream.value(false)),
-      ],
+      overrides: [isOnlineProvider.overrideWith((ref) => Stream.value(false))],
       child: child,
     ),
   );
@@ -137,7 +137,10 @@ void main() {
       body: ListView(
         children: const [
           LoadingSkeletonCard(height: AuroraSizes.buttonHeightLg),
-          LoadingSkeletonCard(height: AuroraSizes.buttonHeight, width: AuroraSizes.switchWidth),
+          LoadingSkeletonCard(
+            height: AuroraSizes.buttonHeight,
+            width: AuroraSizes.switchWidth,
+          ),
         ],
       ),
     ),
@@ -147,9 +150,15 @@ void main() {
 
   for (final viewport in activeViewports) {
     for (final scale in scalesFor(viewport)) {
-      testWidgets('Snackbar with Undo @ ${viewport.name}, text x$scale',
-          (tester) async {
-        await pumpScreen(tester, _Snack.new, viewport: viewport, textScale: scale);
+      testWidgets('Snackbar with Undo @ ${viewport.name}, text x$scale', (
+        tester,
+      ) async {
+        await pumpScreen(
+          tester,
+          _Snack.new,
+          viewport: viewport,
+          textScale: scale,
+        );
         await tester.tap(find.text('show'));
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 400));
@@ -159,8 +168,9 @@ void main() {
         expect(tester.takeException(), isNull);
       });
 
-      testWidgets('ConfirmDialog @ ${viewport.name}, text x$scale',
-          (tester) async {
+      testWidgets('ConfirmDialog @ ${viewport.name}, text x$scale', (
+        tester,
+      ) async {
         await pumpScreen(
           tester,
           () => Scaffold(
@@ -172,7 +182,9 @@ void main() {
                   message: 'This also removes what’s attached to it.',
                   confirmLabel: 'Delete washer',
                   onConfirm: () {},
-                  details: const Text('2 reminders · 3 photos · Service history'),
+                  details: const Text(
+                    '2 reminders · 3 photos · Service history',
+                  ),
                 ),
                 child: const Text('open'),
               ),
@@ -189,8 +201,9 @@ void main() {
     }
   }
 
-  testWidgets('ConfirmDialog returns true on confirm and runs callback',
-      (tester) async {
+  testWidgets('ConfirmDialog returns true on confirm and runs callback', (
+    tester,
+  ) async {
     bool? result;
     var confirmed = false;
     await pumpScreen(

@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:keystona/services/providers/service_providers.dart';
+import 'package:keystona/core/widgets/offline_banner.dart';
 import 'package:go_router/go_router.dart';
 import 'package:keystona/features/documents/docs_copy.dart';
 import 'package:keystona/features/documents/models/docs_tab_data.dart';
@@ -47,6 +49,46 @@ Future<void> _settle(WidgetTester tester) async {
 
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
+
+  group('offline banner (the one indicator)', () {
+    for (final offline in [true, false]) {
+      testWidgets(
+        offline
+            ? 'offline: one banner at the top, full width, with the uploads line'
+            : 'online: no banner',
+        (tester) async {
+          tester.view.physicalSize = const Size(390, 844);
+          tester.view.devicePixelRatio = 1;
+          addTearDown(tester.view.reset);
+          await tester.pumpWidget(
+            RoutedApp(
+              home: const DocumentsScreen(),
+              overrides: [
+                ...tabOverrides(FakeDocsTabRepository(populatedData())),
+                isOnlineProvider.overrideWith((ref) => Stream.value(!offline)),
+              ],
+            ),
+          );
+          await _settle(tester);
+          if (!offline) {
+            expect(find.byKey(OfflineBanner.boxKey), findsNothing);
+            expect(find.text('You’re offline'), findsNothing);
+            return;
+          }
+          expect(find.byKey(OfflineBanner.boxKey), findsOneWidget);
+          expect(find.text('You’re offline'), findsOneWidget);
+          expect(
+            find.text('UPLOADS WILL FINISH WHEN YOU’RE BACK'),
+            findsOneWidget,
+          );
+          final r = tester.getRect(find.byKey(OfflineBanner.boxKey));
+          expect(r.left, 0);
+          expect(r.width, 390);
+          expect(r.top, 0);
+        },
+      );
+    }
+  });
 
   group('Docs tab states', () {
     testWidgets('shows the skeleton on the first frame', (tester) async {

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/theme/aurora_audit_docs.dart';
 import '../../../../core/theme/aurora_colors.dart';
 import '../../../../core/theme/aurora_docs_a.dart';
 import '../../../../core/theme/aurora_radius.dart';
@@ -8,8 +9,13 @@ import '../../../../core/theme/aurora_sizes.dart';
 import '../../../../core/theme/aurora_spacing.dart';
 import '../../../../core/widgets/loading_skeleton_card.dart';
 
-/// First-frame placeholder that mirrors the Docs tab: header, search field,
-/// expiring card, then the recent list.
+/// First-frame placeholder that mirrors the default loaded Docs tab: header,
+/// search field, the thin "All expiring dates" line, the "RECENTLY ADDED"
+/// label row, then the recent card.
+///
+/// The loaded page shows a larger expiring card (and a header subtitle) only
+/// when a document expires within 30 days (`data.urgent()`); the skeleton
+/// draws the default layout without it so no block appears that then vanishes.
 class DocsTabSkeleton extends StatelessWidget {
   const DocsTabSkeleton({super.key});
 
@@ -36,11 +42,6 @@ class DocsTabSkeleton extends StatelessWidget {
                     height: AuroraDocsA.skelTitle,
                     widthFactor: AuroraDocsA.skelTitleWidthFactor,
                   ),
-                  SizedBox(height: a.of(AuroraSpacing.space2)),
-                  _Bar(
-                    height: AuroraDocsA.skelSubtitle,
-                    widthFactor: AuroraDocsA.skelSubtitleWidthFactor,
-                  ),
                 ],
               ),
             ),
@@ -58,11 +59,36 @@ class DocsTabSkeleton extends StatelessWidget {
           borderRadius: AuroraRadius.md,
         ),
         gap,
-        LoadingSkeletonCard(
-          height: a.of(AuroraDocsA.skelHero),
-          borderRadius: AuroraRadius.banner,
+        SizedBox(
+          height: a.minControl(AuroraSizes.minTouch),
+          child: Center(
+            child: _Bar(
+              height: AuroraAuditDocs.skelLinkBarHeight,
+              widthFactor: AuroraAuditDocs.skelLinkBarWidthFactor,
+              alignment: Alignment.center,
+            ),
+          ),
         ),
         gap,
+        SizedBox(
+          height: a.minControl(AuroraSizes.minTouch),
+          child: Row(
+            children: [
+              LoadingSkeletonCard(
+                height: a.of(AuroraAuditDocs.skelLabelBarHeight),
+                width: a.of(AuroraAuditDocs.skelLabelBarWidth),
+                borderRadius: AuroraRadius.sm,
+              ),
+              const Spacer(),
+              LoadingSkeletonCard(
+                height: a.of(AuroraAuditDocs.skelLabelBarHeight),
+                width: a.of(AuroraAuditDocs.skelSeeAllWidth),
+                borderRadius: AuroraRadius.sm,
+              ),
+            ],
+          ),
+        ),
+        SizedBox(height: a.of(AuroraSpacing.space1)),
         DecoratedBox(
           decoration: BoxDecoration(
             borderRadius: AuroraRadius.xl,
@@ -91,17 +117,22 @@ class DocsTabSkeleton extends StatelessWidget {
 }
 
 class _Bar extends StatelessWidget {
-  const _Bar({required this.height, required this.widthFactor});
+  const _Bar({
+    required this.height,
+    required this.widthFactor,
+    this.alignment = Alignment.centerLeft,
+  });
 
   final double height;
   final double widthFactor;
+  final Alignment alignment;
 
   @override
   Widget build(BuildContext context) {
     final a = context.aurora;
     return FractionallySizedBox(
       widthFactor: widthFactor,
-      alignment: Alignment.centerLeft,
+      alignment: alignment,
       child: LoadingSkeletonCard(
         height: a.of(height),
         borderRadius: AuroraRadius.sm,

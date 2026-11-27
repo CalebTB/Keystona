@@ -1,12 +1,14 @@
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:flutter/physics.dart';
 import 'package:flutter/semantics.dart';
 
 import '../../motion/haptics.dart';
+import '../../theme/aurora_audit_docs.dart';
 import '../../theme/aurora_colors.dart';
 import '../../theme/aurora_motion.dart';
 import '../../theme/aurora_scale.dart';
-import '../../theme/aurora_typography.dart';
+import '../../theme/aurora_sizes.dart';
 
 /// B9: swipe a row left to delete it (board TrDelete).
 ///
@@ -140,7 +142,7 @@ class _AuroraSwipeToDeleteState extends State<AuroraSwipeToDelete>
   Widget build(BuildContext context) {
     final animates = AuroraMotion.of(context).animates();
     final slide = _out.drive(CurveTween(curve: AuroraMotion.inn));
-    final label = AuroraType.button.copyWith(color: AuroraColors.paper);
+    final label = AuroraAuditDocs.swipeDeleteLabel;
     return LayoutBuilder(
       builder: (context, constraints) {
         _width = constraints.maxWidth;
@@ -176,18 +178,35 @@ class _AuroraSwipeToDeleteState extends State<AuroraSwipeToDelete>
                                 width: revealed,
                                 height: double.infinity,
                                 child: ColoredBox(
-                                  color: AuroraColors.coral,
+                                  color: AuroraColors.coralDeep,
                                   child: OverflowBox(
                                     alignment: Alignment.centerLeft,
                                     minWidth: w,
                                     maxWidth: w,
                                     child: Center(
                                       child: ExcludeSemantics(
-                                        child: Text(
-                                          widget.actionLabel,
-                                          maxLines: 1,
-                                          softWrap: false,
-                                          style: label,
+                                        child: Column(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            Icon(
+                                              CupertinoIcons.trash,
+                                              size: context.aurora.of(
+                                                AuroraIconSizes.md,
+                                              ),
+                                              color: AuroraColors.paper,
+                                            ),
+                                            SizedBox(
+                                              height: context.aurora.of(
+                                                AuroraAuditDocs.swipeDeleteGap,
+                                              ),
+                                            ),
+                                            Text(
+                                              widget.actionLabel,
+                                              maxLines: 1,
+                                              softWrap: false,
+                                              style: label,
+                                            ),
+                                          ],
                                         ),
                                       ),
                                     ),

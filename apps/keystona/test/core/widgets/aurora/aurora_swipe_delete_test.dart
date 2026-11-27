@@ -1,8 +1,10 @@
 import 'dart:async';
 
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:keystona/core/motion/haptics.dart';
+import 'package:keystona/core/theme/aurora_colors.dart';
 import 'package:keystona/core/widgets/aurora/aurora_swipe_delete.dart';
 
 import '../../../support/motion_harness.dart';
@@ -181,5 +183,26 @@ void main() {
     expect(h.deleted, 0);
     await tester.pump(const Duration(milliseconds: 80));
     expect(h.deleted, 1);
+  });
+
+  testWidgets('B9: the action is deep coral with a white trash icon above '
+      'the word Delete', (tester) async {
+    await tester.pumpWidget(_app(_Harness()));
+    await _swipe(tester, -200);
+    await tester.pumpAndSettle();
+
+    final fill = tester
+        .widgetList<ColoredBox>(find.byType(ColoredBox))
+        .where((b) => b.color == AuroraColors.coralDeep);
+    expect(fill, isNotEmpty);
+    final icon = tester.widget<Icon>(find.byIcon(CupertinoIcons.trash));
+    expect(icon.color, AuroraColors.paper);
+    expect(
+      tester.getCenter(find.byIcon(CupertinoIcons.trash)).dy,
+      lessThan(tester.getCenter(find.text('Delete')).dy),
+    );
+    final label = tester.widget<Text>(find.text('Delete'));
+    expect(label.style?.fontWeight, FontWeight.w700);
+    expect(label.style?.color, AuroraColors.paper);
   });
 }
