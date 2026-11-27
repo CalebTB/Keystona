@@ -98,12 +98,17 @@ class BudgetExpenseEstimateSection extends StatelessWidget {
                   vertical: AuroraSpacing.space2,
                 ),
                 decoration: BoxDecoration(
-                  color: !over && fields.isPaid && fields.estimated != fields.rawAmount
+                  color:
+                      !over &&
+                          fields.isPaid &&
+                          fields.estimated != fields.rawAmount
                       ? AuroraColors.lime
                       : AuroraColors.paper,
                   borderRadius: AuroraRadius.full,
                   border: Border.all(
-                    color: over ? AuroraColors.coral : AuroraColors.inkInputBorder,
+                    color: over
+                        ? AuroraColors.coral
+                        : AuroraColors.inkInputBorder,
                     width: AuroraBorders.regular,
                   ),
                 ),

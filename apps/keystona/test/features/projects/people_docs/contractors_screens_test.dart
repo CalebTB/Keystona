@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:keystona/core/theme/aurora_colors.dart';
+import 'package:keystona/core/widgets/aurora/aurora_row_transition.dart';
 import 'package:keystona/core/widgets/aurora/aurora_shake.dart';
 import 'package:keystona/core/widgets/error_view.dart';
 import 'package:keystona/features/projects/contractors_copy.dart';
@@ -214,6 +216,65 @@ void main() {
       );
       expect(find.text(ContractorsCopy.emptyTitle), findsOneWidget);
       expect(find.text(ContractorsCopy.emptyAction), findsOneWidget);
+    });
+
+    testWidgets('a linked contractor grows in and flashes after the sheet '
+        'closes, not under it', (t) async {
+      final fakes = _fakes();
+      await openScreen(
+        t,
+        const ProjectContractorsScreen(projectId: pid),
+        fakes,
+      );
+      expect(find.byType(AuroraRowEnterOnce), findsNWidgets(2));
+      await t.tap(find.text(ContractorsCopy.add));
+      await t.pumpAndSettle();
+      await t.tap(find.text('Summit Heating'));
+      await t.pumpAndSettle();
+
+      // Linked, details sheet open: the new row waits, nothing plays under it.
+      expect(fakes.contractors.contractors, hasLength(3));
+      expect(find.text(ContractorsCopy.editTitle), findsOneWidget);
+      expect(find.byType(AuroraRowEnterOnce), findsNWidgets(2));
+
+      await t.tap(find.text(ContractorsCopy.cancel));
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 50));
+
+      // Sheet closed: the new row has mounted active, and it is still growing.
+      final rows = t.widgetList<AuroraRowEnterOnce>(
+        find.byType(AuroraRowEnterOnce),
+      );
+      expect(rows, hasLength(3));
+      expect(rows.where((r) => r.active), hasLength(1));
+      final grow = t.widget<SizeTransition>(
+        find
+            .descendant(
+              of: find.byWidgetPredicate(
+                (w) => w is AuroraRowEnterOnce && w.active,
+              ),
+              matching: find.byType(SizeTransition),
+            )
+            .first,
+      );
+      expect(grow.sizeFactor.value, lessThan(1));
+
+      // Once grown, the lime flash runs, then it settles.
+      await t.pump(const Duration(milliseconds: 400));
+      final lime = find.descendant(
+        of: find.byWidgetPredicate((w) => w is AuroraRowEnterOnce && w.active),
+        matching: find.byWidgetPredicate(
+          (w) =>
+              w is DecoratedBox &&
+              w.decoration is BoxDecoration &&
+              (w.decoration as BoxDecoration).color == AuroraColors.lime,
+        ),
+      );
+      final fade = t.widget<FadeTransition>(
+        find.ancestor(of: lime, matching: find.byType(FadeTransition)).first,
+      );
+      expect(fade.opacity.value, greaterThan(0));
+      await t.pumpAndSettle();
     });
 
     testWidgets('error shows retry', (t) async {

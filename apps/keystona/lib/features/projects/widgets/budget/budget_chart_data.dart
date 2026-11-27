@@ -182,19 +182,22 @@ class BudgetChartData {
     final top = math.max(planned, maxSpend);
     final dots = <ChartDot>[];
     var running = 0;
-    final byTime = [...items]..sort((a, b) {
+    final byTime = [...items]
+      ..sort((a, b) {
         final c = a.date.compareTo(b.date);
         return c != 0 ? c : a.createdAt.compareTo(b.createdAt);
       });
     for (final item in byTime) {
       running += ProjectBudgetService.toCents(item.amount);
-      dots.add(ChartDot(
-        date: _day(item.date),
-        amount: ProjectBudgetService.fromCents(running),
-        radius: AuroraBudgetSizes.dotItem,
-        fill: item.isPaid ? AuroraColors.ink : AuroraColors.paper,
-        hollowStroke: item.isPaid ? null : AuroraColors.amber,
-      ));
+      dots.add(
+        ChartDot(
+          date: _day(item.date),
+          amount: ProjectBudgetService.fromCents(running),
+          radius: AuroraBudgetSizes.dotItem,
+          fill: item.isPaid ? AuroraColors.ink : AuroraColors.paper,
+          hollowStroke: item.isPaid ? null : AuroraColors.amber,
+        ),
+      );
     }
     return BudgetChartData(
       start: start,
@@ -220,7 +223,8 @@ class BudgetChartData {
     List<ProjectBudgetItem> items,
     String? selected,
   ) {
-    final sorted = [...items]..sort((a, b) {
+    final sorted = [...items]
+      ..sort((a, b) {
         final c = a.date.compareTo(b.date);
         return c != 0 ? c : a.createdAt.compareTo(b.createdAt);
       });
@@ -229,14 +233,16 @@ class BudgetChartData {
     for (final item in sorted) {
       running += ProjectBudgetService.toCents(item.amount);
       final isSelected = selected != null && item.category == selected;
-      dots.add(ChartDot(
-        date: _day(item.date),
-        amount: ProjectBudgetService.fromCents(running),
-        radius: isSelected
-            ? AuroraBudgetSizes.dotSelected
-            : AuroraBudgetSizes.dotSmall,
-        fill: isSelected ? AuroraColors.coral : AuroraColors.ink,
-      ));
+      dots.add(
+        ChartDot(
+          date: _day(item.date),
+          amount: ProjectBudgetService.fromCents(running),
+          radius: isSelected
+              ? AuroraBudgetSizes.dotSelected
+              : AuroraBudgetSizes.dotSmall,
+          fill: isSelected ? AuroraColors.coral : AuroraColors.ink,
+        ),
+      );
     }
     return dots;
   }
@@ -255,15 +261,17 @@ class BudgetChartData {
               math.sqrt(g.total.abs()) / AuroraBudgetSizes.dotTripDivisor,
             )
           : AuroraBudgetSizes.dotSmall;
-      dots.add(ChartDot(
-        date: g.date,
-        amount: ProjectBudgetService.fromCents(running),
-        radius: radius,
-        fill: big ? AuroraColors.coral : AuroraColors.ink,
-        tag: big && g.total > AuroraBudgetSizes.tripTagMinAmount
-            ? BudgetFormat.money(g.total)
-            : null,
-      ));
+      dots.add(
+        ChartDot(
+          date: g.date,
+          amount: ProjectBudgetService.fromCents(running),
+          radius: radius,
+          fill: big ? AuroraColors.coral : AuroraColors.ink,
+          tag: big && g.total > AuroraBudgetSizes.tripTagMinAmount
+              ? BudgetFormat.money(g.total)
+              : null,
+        ),
+      );
     }
     return dots;
   }
@@ -278,16 +286,18 @@ class BudgetChartData {
       final end = _day(e);
       final done = p.status == 'completed' || end.isBefore(day);
       final now = !done && !start.isAfter(day);
-      out.add(ChartPhase(
-        name: p.name,
-        start: start,
-        end: end.isBefore(start) ? start : end,
-        rule: done
-            ? AuroraColors.olive
-            : now
-                ? AuroraColors.cobalt
-                : AuroraColors.inkTrackOff,
-      ));
+      out.add(
+        ChartPhase(
+          name: p.name,
+          start: start,
+          end: end.isBefore(start) ? start : end,
+          rule: done
+              ? AuroraColors.olive
+              : now
+              ? AuroraColors.cobalt
+              : AuroraColors.inkTrackOff,
+        ),
+      );
     }
     return out;
   }

@@ -36,6 +36,9 @@ abstract final class AuroraPhaseSizes {
   static const double segmentGap = 4;
   static const double segmentPad = 3;
 
+  /// Numbered circle on a reorder row (MxReorder), before text scaling.
+  static const double number = 30;
+
   /// Icons.
   static const double addIcon = 18;
   static const double gripIcon = 18;

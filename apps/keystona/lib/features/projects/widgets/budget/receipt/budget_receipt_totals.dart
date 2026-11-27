@@ -93,10 +93,7 @@ class _Row extends StatelessWidget {
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
         Flexible(
-          child: Text(
-            label,
-            style: AuroraType.meta.copyWith(color: color),
-          ),
+          child: Text(label, style: AuroraType.meta.copyWith(color: color)),
         ),
         Flexible(
           child: Text(

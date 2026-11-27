@@ -5,8 +5,7 @@ abstract final class PhasesCopy {
   static const title = 'Phases';
   static const reorder = 'Reorder';
   static const reorderDone = 'Done';
-  static const reorderHint =
-      'Drag the handle to move a phase. Dates stay with the phase.';
+  static const reorderHint = 'Hold and drag to change the order';
   static const moveUp = 'Move up'; // invented (screen reader action)
   static const moveDown = 'Move down'; // invented (screen reader action)
   static const back = 'Back'; // invented (fallback while the name loads)
@@ -79,8 +78,8 @@ abstract final class PhasesCopy {
   static const couldNotSave = 'Could not save the phase. Try again.';
   static const couldNotAdd = 'Could not add the phase. Try again.';
 
-  /// D7 board MxReorder `G12`.
-  static const orderSaved = 'Order saved · dates shifted';
+  /// D7 board MxReorder `G12` (dates do not shift: Caleb, finding 20).
+  static const orderSaved = 'Order saved';
   static const couldNotReorder = 'Could not move the phase. Try again.';
   static const couldNotDelete = 'Could not delete the phase. Try again.';
   static const couldNotRestore = 'Could not restore the phase. Try again.';

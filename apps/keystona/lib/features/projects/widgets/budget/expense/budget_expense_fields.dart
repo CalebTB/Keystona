@@ -63,10 +63,7 @@ class ExpenseEffect {
 /// effect on the category). Plain Dart: the form widgets read and write it
 /// and call `setState`.
 class BudgetExpenseFields {
-  BudgetExpenseFields({
-    required this.category,
-    required this.date,
-  });
+  BudgetExpenseFields({required this.category, required this.date});
 
   /// Prefills from an existing line (edit mode).
   factory BudgetExpenseFields.fromItem(ProjectBudgetItem item) {
@@ -90,7 +87,9 @@ class BudgetExpenseFields {
         ..mode = CostMode.total
         ..amount = BudgetFormat.field(money);
     }
-    if (item.estimatedCost > 0) f.estimate = BudgetFormat.field(item.estimatedCost);
+    if (item.estimatedCost > 0) {
+      f.estimate = BudgetFormat.field(item.estimatedCost);
+    }
     return f;
   }
 
@@ -135,11 +134,7 @@ class BudgetExpenseFields {
 
   /// `100 × $4.28` (or "ONE AMOUNT").
   String get math => mode == CostMode.quantity
-      ? BudgetCopy.totalMath(
-          '$quantity',
-          unit,
-          BudgetFormat.money2(unitPrice),
-        )
+      ? BudgetCopy.totalMath('$quantity', unit, BudgetFormat.money2(unitPrice))
       : BudgetCopy.oneAmount;
 
   ExpenseDraft toDraft() {

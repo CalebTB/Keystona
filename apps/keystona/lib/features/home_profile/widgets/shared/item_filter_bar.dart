@@ -8,6 +8,7 @@ import '../../../../core/theme/aurora_spacing.dart';
 import '../../../../core/theme/aurora_typography.dart';
 import '../../../../core/widgets/aurora/aurora_chip.dart';
 import '../../../../core/widgets/aurora/aurora_pressable.dart';
+import '../../../../core/widgets/aurora/aurora_glide_group.dart';
 
 /// One filter chip: what it selects, how it reads ("All 5", "Water").
 class ItemFilterOption<T> {
@@ -58,17 +59,16 @@ class ItemFilterBar<T> extends StatelessWidget {
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
           padding: EdgeInsets.symmetric(horizontal: inset),
-          child: Row(
-            children: [
-              for (var i = 0; i < options.length; i++) ...[
-                if (i > 0) SizedBox(width: a.of(AuroraSpacing.space2)),
-                FilterPill(
-                  label: options[i].label,
-                  selected: options[i].value == selected,
-                  onTap: () => onSelected(options[i].value),
-                ),
-              ],
-            ],
+          // Indices stand in for the values: an option's value may be null
+          // ("All"), which the glide group cannot key on.
+          child: AuroraGlideGroup<int>(
+            values: [for (var i = 0; i < options.length; i++) i],
+            selected: options.indexWhere((o) => o.value == selected),
+            onChanged: (i) => onSelected(options[i].value),
+            spacing: a.of(AuroraSpacing.space2),
+            semanticLabelOf: (i) => options[i].label,
+            itemBuilder: (context, i, isSelected) =>
+                FilterPillFace(label: options[i].label, selected: isSelected),
           ),
         ),
         SizedBox(height: a.of(AuroraSpacing.space3)),

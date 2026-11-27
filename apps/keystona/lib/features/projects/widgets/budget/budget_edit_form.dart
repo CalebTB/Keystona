@@ -73,12 +73,15 @@ class _BudgetEditFormState extends ConsumerState<BudgetEditForm> {
     final notifier = ref.read(projectBudgetProvider(widget.projectId).notifier);
     final changed = <String, double>{};
     for (final e in _planned.entries) {
-      final next = ProjectBudgetService.round2(BudgetFormat.parse(e.value.text));
+      final next = ProjectBudgetService.round2(
+        BudgetFormat.parse(e.value.text),
+      );
       final was = widget.data.line(e.key)?.planned ?? 0;
       if (next != ProjectBudgetService.round2(was)) changed[e.key] = next;
     }
     final total = ProjectBudgetService.round2(BudgetFormat.parse(_total.text));
-    final totalChanged = total != ProjectBudgetService.round2(widget.data.summary.total);
+    final totalChanged =
+        total != ProjectBudgetService.round2(widget.data.summary.total);
     setState(() => _saving = true);
     try {
       await notifier.saveBudget(

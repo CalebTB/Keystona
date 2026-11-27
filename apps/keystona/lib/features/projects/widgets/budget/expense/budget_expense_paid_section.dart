@@ -106,8 +106,9 @@ class BudgetExpensePaidSection extends StatelessWidget {
         ),
         AuroraToggleRow(
           label: BudgetCopy.paidInFull,
-          helperText:
-              fields.isPaid ? BudgetCopy.countsAsPaid : BudgetCopy.showsNotPaid,
+          helperText: fields.isPaid
+              ? BudgetCopy.countsAsPaid
+              : BudgetCopy.showsNotPaid,
           value: fields.isPaid,
           onChanged: (v) {
             fields.isPaid = v;

@@ -2,40 +2,13 @@ import 'package:flutter/material.dart';
 
 import '../../../core/theme/aurora_colors.dart';
 import '../../../core/theme/aurora_motion.dart';
-import '../../../core/theme/aurora_projects_phases.dart';
 import '../../../core/theme/aurora_radius.dart';
 import '../../../core/theme/aurora_scale.dart';
 import '../../../core/theme/aurora_spacing.dart';
 import '../../../core/theme/aurora_typography.dart';
 import '../phases_copy.dart';
 
-class PhasesReorderHint extends StatelessWidget {
-  const PhasesReorderHint({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    final a = context.aurora;
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Icon(
-          Icons.drag_indicator_rounded,
-          size: a.of(AuroraPhaseSizes.noteIcon),
-          color: AuroraColors.cobalt,
-        ),
-        SizedBox(width: a.of(AuroraSpacing.space3)),
-        Expanded(
-          child: Text(
-            PhasesCopy.reorderHint,
-            style: AuroraType.body.copyWith(color: AuroraColors.inkBody),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-/// D7 (MxReorder `G12`): the lime "Order saved · dates shifted" chip under the
+/// D7 (MxReorder `G12`): the lime "Order saved" chip under the
 /// list after a reorder saves.
 class PhasesOrderSavedChip extends StatelessWidget {
   const PhasesOrderSavedChip({super.key, required this.visible});

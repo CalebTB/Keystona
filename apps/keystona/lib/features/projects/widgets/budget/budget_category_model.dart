@@ -8,7 +8,12 @@ import 'budget_chart_data.dart';
 
 /// An offer to cover an overage from the Contingency.
 class CoverOffer {
-  const CoverOffer({required this.amount, required this.title, required this.body, required this.button});
+  const CoverOffer({
+    required this.amount,
+    required this.title,
+    required this.body,
+    required this.button,
+  });
 
   final double amount;
   final String title;
@@ -84,8 +89,8 @@ class BudgetCategoryModel {
     final meta = items.isEmpty
         ? BudgetCopy.nothingSpentYet
         : notPaid > 0
-            ? BudgetCopy.purchasesNotPaid(items.length, BudgetFormat.money(notPaid))
-            : BudgetCopy.purchasesAllPaid(items.length);
+        ? BudgetCopy.purchasesNotPaid(items.length, BudgetFormat.money(notPaid))
+        : BudgetCopy.purchasesAllPaid(items.length);
 
     final over = tone == BudgetTone.over;
     String note;

@@ -35,7 +35,9 @@ class BudgetOverviewRow extends StatelessWidget {
       : ProjectBudgetService.toneFor(spent: line.spent, planned: line.planned);
 
   String get _figure {
-    if (line.isContingency) return BudgetCopy.setAside(BudgetFormat.money(line.planned));
+    if (line.isContingency) {
+      return BudgetCopy.setAside(BudgetFormat.money(line.planned));
+    }
     if (line.spent == 0) {
       return line.planned > 0
           ? BudgetFormat.categoryFigure(line)
@@ -90,7 +92,8 @@ class BudgetOverviewRow extends StatelessWidget {
                             children: [
                               if (showCount && line.itemCount > 0)
                                 TextSpan(
-                                  text: ' · ${BudgetCopy.items(line.itemCount)}',
+                                  text:
+                                      ' · ${BudgetCopy.items(line.itemCount)}',
                                   style: AuroraType.bodyLg.copyWith(
                                     color: AuroraColors.inkSecondary,
                                   ),

@@ -13,6 +13,7 @@ import '../../../core/theme/aurora_spacing.dart';
 import '../../../core/theme/aurora_typography.dart';
 import '../../../core/widgets/error_view.dart';
 import '../../../core/widgets/offline_banner.dart';
+import '../../../core/widgets/offline_copy.dart';
 import '../../../core/widgets/snackbar_service.dart';
 import '../models/project.dart';
 import '../models/project_phase.dart';
@@ -254,7 +255,7 @@ class _PhasesScreenState extends ConsumerState<PhasesScreen> {
       body: SafeArea(
         child: Column(
           children: [
-            const OfflineBanner(),
+            const OfflineBanner(detail: OfflineCopy.emergencyWorks),
             Expanded(child: body),
           ],
         ),
@@ -340,38 +341,40 @@ class _Content extends ConsumerWidget {
     return PhasesFrame(
       topBar: topBar,
       projectName: project?.name,
+      hint: reordering && phases.isNotEmpty ? PhasesCopy.reorderHint : null,
       onRefresh: onRefresh,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           if (phases.isNotEmpty) ...[
-            AuroraRevealItem(
-              index: 0,
-              child: PhasesSummaryCard(
-                title: PhasesRules.summaryTitle(phases),
-                range: PhasesRules.summaryRange(phases),
-                segments: [
-                  for (final p in counted)
-                    PhaseSegment(
-                      p.status,
-                      fraction: (p.plannedBudget ?? 0) > 0
-                          ? figures.spentFor(p.id) / p.plannedBudget!
-                          : 0,
-                    ),
-                ],
-                planText: budget > 0
-                    ? PhasesCopy.givenToPhases(
-                        PhasesRules.money(planned),
-                        PhasesRules.money(budget),
-                      )
-                    : PhasesCopy.planNoBudget,
-                chip: budget > 0 ? PhasesRules.planChip(planned, budget) : null,
+            // Reorder mode (MxReorder) drops the overview: just the rows.
+            if (!reordering) ...[
+              AuroraRevealItem(
+                index: 0,
+                child: PhasesSummaryCard(
+                  title: PhasesRules.summaryTitle(phases),
+                  range: PhasesRules.summaryRange(phases),
+                  segments: [
+                    for (final p in counted)
+                      PhaseSegment(
+                        p.status,
+                        fraction: (p.plannedBudget ?? 0) > 0
+                            ? figures.spentFor(p.id) / p.plannedBudget!
+                            : 0,
+                      ),
+                  ],
+                  planText: budget > 0
+                      ? PhasesCopy.givenToPhases(
+                          PhasesRules.money(planned),
+                          PhasesRules.money(budget),
+                        )
+                      : PhasesCopy.planNoBudget,
+                  chip: budget > 0
+                      ? PhasesRules.planChip(planned, budget)
+                      : null,
+                ),
               ),
-            ),
-            gap,
-            if (reordering) ...[
-              const PhasesReorderHint(),
-              SizedBox(height: a.of(AuroraSpacing.space5)),
+              gap,
             ],
             AuroraRevealItem(
               index: 1,

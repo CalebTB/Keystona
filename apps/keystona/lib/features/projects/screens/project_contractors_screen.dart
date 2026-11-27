@@ -56,6 +56,11 @@ class _ProjectContractorsScreenState
   /// The contractor just linked: the row grows in and flashes lime (B4).
   String? _newId;
 
+  /// The contractor just linked while its details sheet is open. Its row is
+  /// held back so it can grow in (and flash) once the sheet has closed,
+  /// instead of animating unseen underneath it.
+  String? _pendingId;
+
   String get _pid => widget.projectId;
 
   void _back() {
@@ -103,13 +108,13 @@ class _ProjectContractorsScreenState
     try {
       final created = await notifier.link(contactId);
       if (!mounted) return;
-      setState(() => _newId = created.id);
+      setState(() => _pendingId = created.id);
       SnackbarService.showSuccess(
         context,
         ContractorsCopy.linkedSnack(ContractorPresenter.title(created)),
       );
-      final phases = ref.read(projdocPhasesProvider(_pid)).value ??
-          const <ProjectPhase>[];
+      final phases =
+          ref.read(projdocPhasesProvider(_pid)).value ?? const <ProjectPhase>[];
       await ContractorEditSheet.show(
         context,
         contractor: created,
@@ -126,8 +131,15 @@ class _ProjectContractorsScreenState
           }
         },
       );
+      if (!mounted) return;
+      setState(() {
+        _newId = created.id;
+        _pendingId = null;
+      });
     } catch (_) {
-      if (mounted) SnackbarService.showError(context, ContractorsCopy.saveFailed);
+      if (!mounted) return;
+      setState(() => _pendingId = null);
+      SnackbarService.showError(context, ContractorsCopy.saveFailed);
     }
   }
 
@@ -141,7 +153,9 @@ class _ProjectContractorsScreenState
           .read(projectContractorsProvider(_pid).notifier)
           .setRating(c.id, stars);
     } catch (_) {
-      if (mounted) SnackbarService.showError(context, ContractorsCopy.saveFailed);
+      if (mounted) {
+        SnackbarService.showError(context, ContractorsCopy.saveFailed);
+      }
     }
   }
 
@@ -154,7 +168,8 @@ class _ProjectContractorsScreenState
     final async = ref.watch(projectContractorsProvider(_pid));
     final phases =
         ref.watch(projdocPhasesProvider(_pid)).value ?? const <ProjectPhase>[];
-    final pool = ref.watch(contractorContactPoolProvider).value ??
+    final pool =
+        ref.watch(contractorContactPoolProvider).value ??
         const <EmergencyContact>[];
     final data = async.value;
     final a = context.aurora;
@@ -252,22 +267,27 @@ class _ProjectContractorsScreenState
       phases,
       keep: _ratedId,
     );
+    final shown = [
+      for (final c in data.contractors)
+        if (c.id != _pendingId) c,
+    ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        AuroraRevealItem(
-          index: 0,
-          child: ProjdocGroupCard(
-            children: [
-              for (final c in data.contractors)
-                AuroraRowEnterOnce(
-                  key: ValueKey(c.id),
-                  active: c.id == _newId,
-                  child: _row(c, data, phases, pinned.contains(c.contactId)),
-                ),
-            ],
+        if (shown.isNotEmpty)
+          AuroraRevealItem(
+            index: 0,
+            child: ProjdocGroupCard(
+              children: [
+                for (final c in shown)
+                  AuroraRowEnterOnce(
+                    key: ValueKey(c.id),
+                    active: c.id == _newId,
+                    child: _row(c, data, phases, pinned.contains(c.contactId)),
+                  ),
+              ],
+            ),
           ),
-        ),
         if (prompt != null) ...[gap, _prompt(prompt, phases)],
         gap,
         AuroraRevealItem(
@@ -291,12 +311,13 @@ class _ProjectContractorsScreenState
     final phase = ContractorPresenter.phaseOf(c, phases);
     final person = ContractorPresenter.person(c);
     final first = phase?.name ?? c.role;
-    final second = person ?? (pinned ? ContractorsCopy.pinnedInEmergency : null);
+    final second =
+        person ?? (pinned ? ContractorsCopy.pinnedInEmergency : null);
     final status = ContractorPresenter.isDone(c, phases)
         ? ContractorStatus.done
         : ContractorPresenter.onSiteToday(c, phases, DateTime.now())
-            ? ContractorStatus.onSite
-            : ContractorStatus.none;
+        ? ContractorStatus.onSite
+        : ContractorStatus.none;
     String? text;
     if (money.hasTotal) {
       text = money.paidInFull

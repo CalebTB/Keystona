@@ -94,11 +94,7 @@ class BudgetReceiptPick extends StatelessWidget {
 }
 
 class _Chosen extends StatelessWidget {
-  const _Chosen({
-    required this.saved,
-    required this.onRemove,
-    this.thumbKey,
-  });
+  const _Chosen({required this.saved, required this.onRemove, this.thumbKey});
 
   final Key? thumbKey;
   final bool saved;

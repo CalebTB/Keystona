@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:keystona/core/widgets/aurora/aurora_chip.dart';
+import 'package:keystona/core/widgets/aurora/aurora_glide_group.dart';
 import 'package:keystona/core/widgets/aurora/aurora_pressable.dart';
 import 'package:keystona/features/home_profile/widgets/shared/item_filter_bar.dart';
 
@@ -35,14 +36,14 @@ void main() {
 
   testWidgets('chips start at the screen inset and scroll sideways', (t) async {
     await pumpPhone(t, bar(), padded: false);
-    expect(t.getTopLeft(find.byType(FilterPill).first).dx, kPad);
-    expect(find.byType(FilterPill), findsNWidgets(5));
+    expect(t.getTopLeft(find.byType(FilterPillFace).first).dx, kPad);
+    expect(find.byType(FilterPillFace), findsNWidgets(5));
     // The row is wider than the screen, so it scrolls.
     final scroll = t.state<ScrollableState>(find.byType(Scrollable).at(1));
     expect(scroll.position.maxScrollExtent, greaterThan(0));
     await t.drag(find.byType(SingleChildScrollView).at(1), const Offset(-200, 0));
     await t.pump();
-    expect(t.getTopLeft(find.byType(FilterPill).first).dx, lessThan(kPad));
+    expect(t.getTopLeft(find.byType(FilterPillFace).first).dx, lessThan(kPad));
   });
 
   testWidgets('N SHOWN at the left, sort toggle ends at the right inset', (
@@ -66,10 +67,42 @@ void main() {
   testWidgets('the selected chip is the filled one', (t) async {
     await pumpPhone(t, bar(selected: 'water'), padded: false);
     final selected = t
-        .widgetList<FilterPill>(find.byType(FilterPill))
+        .widgetList<FilterPillFace>(find.byType(FilterPillFace))
         .where((p) => p.selected)
         .single;
     expect(selected.label, 'Water');
+  });
+
+  testWidgets('the filter pill glides to the tapped chip (C13)', (t) async {
+    var current = 'all';
+    late StateSetter set;
+    await pumpPhone(
+      t,
+      StatefulBuilder(
+        builder: (context, setState) {
+          set = setState;
+          return bar(selected: current, onSelected: (v) => current = v);
+        },
+      ),
+      padded: false,
+    );
+    final group = find.byType(AuroraGlideGroup<int>);
+    final from = t.getCenter(find.text('All 5')).dx;
+    final to = t.getCenter(find.text('Heating & cooling')).dx;
+
+    await t.tap(find.text('Heating & cooling'));
+    set(() {});
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 100));
+    final mid = debugGlidePills(t.renderObject(group));
+    expect(mid, hasLength(1));
+    final x = t.getTopLeft(group).dx + mid.single.center.dx;
+    expect(x, greaterThan(from));
+    expect(x, lessThan(to));
+
+    await t.pumpAndSettle();
+    final end = debugGlidePills(t.renderObject(group));
+    expect(t.getTopLeft(group).dx + end.single.center.dx, closeTo(to, 1));
   });
 
   testWidgets('tapping a chip and a sort option calls back', (t) async {

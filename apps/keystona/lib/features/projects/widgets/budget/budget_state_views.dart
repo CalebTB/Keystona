@@ -8,7 +8,11 @@ import '../../providers/project_budget_provider.dart';
 /// The error body of a budget screen: "Try again" for a load failure, a
 /// plain note when the project itself is gone.
 class BudgetErrorBody extends StatelessWidget {
-  const BudgetErrorBody({super.key, required this.error, required this.onRetry});
+  const BudgetErrorBody({
+    super.key,
+    required this.error,
+    required this.onRetry,
+  });
 
   final Object error;
   final VoidCallback onRetry;

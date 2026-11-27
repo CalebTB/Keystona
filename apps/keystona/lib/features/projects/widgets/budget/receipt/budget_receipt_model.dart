@@ -215,7 +215,9 @@ class BudgetReceiptModel {
     final price = i.unitPrice ?? (qty == 0 ? 0 : i.amount.abs() / qty);
     final q = BudgetFormat.quantity(qty.abs());
     final p = BudgetFormat.money2(price);
-    return (i.isReturn ? BudgetCopy.returnedAt(q, p) : BudgetCopy.quantityAt(q, p))
+    return (i.isReturn
+            ? BudgetCopy.returnedAt(q, p)
+            : BudgetCopy.quantityAt(q, p))
         .toUpperCase();
   }
 }

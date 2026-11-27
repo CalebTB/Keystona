@@ -22,16 +22,17 @@ class BudgetChartPainter extends CustomPainter {
   double _s(double token) => token * scale;
 
   TextPainter _text(String text, TextStyle style) => TextPainter(
-        text: TextSpan(text: text, style: style),
-        textDirection: TextDirection.ltr,
-        maxLines: 1,
-      )..layout();
+    text: TextSpan(text: text, style: style),
+    textDirection: TextDirection.ltr,
+    maxLines: 1,
+  )..layout();
 
   @override
   void paint(Canvas canvas, Size size) {
     final topInset = _s(AuroraBudgetSizes.chartTopInset);
-    final stripHeight =
-        data.phases.isEmpty ? 0.0 : _s(AuroraBudgetSizes.phaseStripHeight);
+    final stripHeight = data.phases.isEmpty
+        ? 0.0
+        : _s(AuroraBudgetSizes.phaseStripHeight);
     final labelRow = (data.monthTicks.isNotEmpty || data.startLabel != null)
         ? _s(AuroraBudgetSizes.chartBottomInset)
         : 0.0;
@@ -62,7 +63,10 @@ class BudgetChartPainter extends CustomPainter {
       final gy = y(v);
       canvas.drawLine(Offset(0, gy), Offset(size.width, gy), line);
       final tp = _text(BudgetChartData.gridLabel(v), style);
-      tp.paint(canvas, Offset(0, gy - tp.height - _s(AuroraBudgetSizes.labelGap) / 2));
+      tp.paint(
+        canvas,
+        Offset(0, gy - tp.height - _s(AuroraBudgetSizes.labelGap) / 2),
+      );
     }
   }
 
@@ -97,7 +101,10 @@ class BudgetChartPainter extends CustomPainter {
     );
     tp.paint(
       canvas,
-      Offset(size.width - tp.width, cy - tp.height - _s(AuroraBudgetSizes.labelGap)),
+      Offset(
+        size.width - tp.width,
+        cy - tp.height - _s(AuroraBudgetSizes.labelGap),
+      ),
     );
   }
 
@@ -107,7 +114,8 @@ class BudgetChartPainter extends CustomPainter {
     double Function(double) y,
   ) {
     if (data.plan.length < 2) return;
-    final path = Path()..moveTo(x(data.plan.first.date), y(data.plan.first.amount));
+    final path = Path()
+      ..moveTo(x(data.plan.first.date), y(data.plan.first.amount));
     for (final p in data.plan.skip(1)) {
       path.lineTo(x(p.date), y(p.amount));
     }
@@ -237,7 +245,15 @@ class BudgetChartPainter extends CustomPainter {
         maxLines: 1,
         ellipsis: '…',
       )..layout(maxWidth: width);
-      tp.paint(canvas, Offset(left, top + _s(AuroraBudgetSizes.phaseRule) + _s(AuroraBudgetSizes.labelGap) / 2));
+      tp.paint(
+        canvas,
+        Offset(
+          left,
+          top +
+              _s(AuroraBudgetSizes.phaseRule) +
+              _s(AuroraBudgetSizes.labelGap) / 2,
+        ),
+      );
     }
   }
 

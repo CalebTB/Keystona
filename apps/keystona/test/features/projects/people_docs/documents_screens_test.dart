@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:keystona/core/widgets/aurora/aurora_arch_refresh.dart';
 import 'package:keystona/core/widgets/aurora/aurora_chip.dart';
+import 'package:keystona/core/widgets/aurora/aurora_glide_group.dart';
 import 'package:keystona/features/projects/models/project_budget_item.dart';
 import 'package:keystona/features/projects/models/project_document_link.dart';
 import 'package:keystona/features/projects/project_documents_copy.dart';
@@ -274,6 +275,32 @@ void main() {
       };
       expect(linked['d4'], 'contract');
       expect(linked['d5'], 'receipt');
+    });
+
+    testWidgets('the chip pill glides to the tapped option (C13)', (t) async {
+      await openScreen(
+        t,
+        const ProjectLinkDocsScreen(projectId: pid),
+        _fakes(),
+      );
+      final group = find.byWidgetPredicate((w) => w is AuroraGlideGroup);
+      final from = t.getCenter(find.text(ProjectDocumentsCopy.chipAll));
+      final target = find.text(ProjectDocumentsCopy.chipReceipts);
+      final to = t.getCenter(target);
+      expect(to.dy, closeTo(from.dy, 1), reason: 'same line');
+
+      await t.tap(target);
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 100));
+      final mid = debugGlidePills(t.renderObject(group));
+      expect(mid, hasLength(1));
+      final x = t.getTopLeft(group).dx + mid.single.center.dx;
+      expect(x, greaterThan(from.dx));
+      expect(x, lessThan(to.dx));
+
+      await t.pumpAndSettle();
+      final end = debugGlidePills(t.renderObject(group));
+      expect(t.getTopLeft(group).dx + end.single.center.dx, closeTo(to.dx, 1));
     });
 
     testWidgets('chips and search narrow the list', (t) async {

@@ -8,6 +8,7 @@ import '../../../../../core/theme/aurora_sizes.dart';
 import '../../../../../core/theme/aurora_spacing.dart';
 import '../../../../../core/theme/aurora_typography.dart';
 import '../../../../../core/widgets/aurora/aurora_pressable.dart';
+import '../../../../../core/widgets/aurora/aurora_row_transition.dart';
 import '../../../budget_format.dart';
 import '../../../models/project_budget_item.dart';
 import 'budget_receipt_line.dart';
@@ -22,12 +23,16 @@ class BudgetTripSection extends StatelessWidget {
     required this.open,
     required this.onToggle,
     required this.onEditLine,
+    this.enterLineId,
   });
 
   final ReceiptTripView view;
   final bool open;
   final VoidCallback onToggle;
   final ValueChanged<ProjectBudgetItem> onEditLine;
+
+  /// The line that was just added: it grows in and flashes lime (B4).
+  final String? enterLineId;
 
   @override
   Widget build(BuildContext context) {
@@ -75,7 +80,9 @@ class BudgetTripSection extends StatelessWidget {
                         ),
                         AnimatedRotation(
                           turns: open ? 0.5 : 0,
-                          duration: AuroraMotion.of(context).jump(AuroraMotion.standard),
+                          duration: AuroraMotion.of(
+                            context,
+                          ).jump(AuroraMotion.standard),
                           curve: AuroraMotion.out,
                           child: Icon(
                             CupertinoIcons.chevron_down,
@@ -112,9 +119,13 @@ class BudgetTripSection extends StatelessWidget {
                 child: Column(
                   children: [
                     for (final line in view.lines)
-                      BudgetReceiptLine(
-                        item: line,
-                        onTap: () => onEditLine(line),
+                      AuroraRowEnterOnce(
+                        key: ValueKey<String>(line.id),
+                        active: line.id == enterLineId,
+                        child: BudgetReceiptLine(
+                          item: line,
+                          onTap: () => onEditLine(line),
+                        ),
                       ),
                   ],
                 ),

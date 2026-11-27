@@ -270,27 +270,22 @@ void main() {
       final h = PhasesHarness();
       await _pump(tester, h);
       await _tap(tester, find.text('Reorder'));
-      expect(
-        find.text(
-          'Drag the handle to move a phase. Dates stay with the phase.',
-        ),
-        findsOneWidget,
-      );
+      expect(find.text('Hold and drag to change the order'), findsOneWidget);
       final gesture = await tester.startGesture(
-        tester.getCenter(find.byType(ReorderableDragStartListener).first),
+        tester.getCenter(find.byIcon(Icons.drag_indicator_rounded).first),
       );
-      await gesture.moveBy(const Offset(0, 40));
+      await gesture.moveBy(const Offset(0, 100));
       await tester.pump();
-      await gesture.moveBy(const Offset(0, 20));
+      await gesture.moveBy(const Offset(0, 80));
       await tester.pump();
       await gesture.up();
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 600));
       // D7: the lime "Order saved" chip shows after the save, then goes.
-      expect(find.text('Order saved · dates shifted'), findsOneWidget);
+      expect(find.text('Order saved'), findsOneWidget);
       await tester.pump(const Duration(seconds: 4));
       await tester.pumpAndSettle();
-      expect(find.text('Order saved · dates shifted'), findsNothing);
+      expect(find.text('Order saved'), findsNothing);
       final order = [...h.phasesRepo.phases]
         ..sort((a, b) => a.sortOrder.compareTo(b.sortOrder));
       expect(order.first.id, 'plumb');

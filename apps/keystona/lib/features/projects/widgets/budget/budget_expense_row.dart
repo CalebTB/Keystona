@@ -22,7 +22,8 @@ class BudgetExpenseRow extends StatelessWidget {
 
   String get _meta {
     final parts = [
-      if ((item.vendor ?? '').trim().isNotEmpty) item.vendor!.trim().toUpperCase(),
+      if ((item.vendor ?? '').trim().isNotEmpty)
+        item.vendor!.trim().toUpperCase(),
       BudgetFormat.dayUpper(item.date),
       if (item.receiptDocumentId != null) BudgetCopy.receiptWord,
     ];
@@ -77,7 +78,9 @@ class BudgetExpenseRow extends StatelessWidget {
                       ),
                       SizedBox(height: a.of(AuroraSpacing.space2)),
                       BudgetTonePill(
-                        label: item.isPaid ? BudgetCopy.paid : BudgetCopy.notPaid,
+                        label: item.isPaid
+                            ? BudgetCopy.paid
+                            : BudgetCopy.notPaid,
                         tone: item.isPaid ? BudgetTone.saved : BudgetTone.watch,
                       ),
                     ],

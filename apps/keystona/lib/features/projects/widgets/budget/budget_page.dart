@@ -5,6 +5,7 @@ import '../../../../core/theme/aurora_colors.dart';
 import '../../../../core/theme/aurora_scale.dart';
 import '../../../../core/theme/aurora_spacing.dart';
 import '../../../../core/widgets/offline_banner.dart';
+import '../../../../core/widgets/offline_copy.dart';
 
 /// The frame of every budget screen: paper scaffold, safe area, pull to
 /// refresh, a scroll view capped at the content width, a top bar and a body.
@@ -47,7 +48,7 @@ class BudgetPage extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        const OfflineBanner(),
+                        const OfflineBanner(detail: OfflineCopy.emergencyWorks),
                         Padding(
                           padding: EdgeInsets.symmetric(horizontal: side),
                           child: topBar,

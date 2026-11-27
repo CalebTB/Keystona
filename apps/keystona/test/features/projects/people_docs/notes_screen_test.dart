@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:keystona/core/widgets/aurora/aurora_button.dart';
 import 'package:keystona/core/widgets/aurora/aurora_chip.dart';
+import 'package:keystona/core/widgets/aurora/aurora_glide_group.dart';
 import 'package:keystona/core/widgets/aurora/aurora_shake.dart';
 import 'package:keystona/features/projects/notes_copy.dart';
+import 'package:keystona/features/projects/presenters/note_presenter.dart';
 import 'package:keystona/features/projects/screens/project_journal_screen.dart';
 import 'package:keystona/features/projects/widgets/note_skeleton.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -107,9 +109,29 @@ void main() {
     );
   });
 
+  testWidgets('the filter pill glides to the tapped option (C13)', (t) async {
+    await openScreen(t, const ProjectJournalScreen(projectId: pid), _fakes());
+    final group = find.byType(AuroraGlideGroup<NoteFilter>);
+    final from = t.getCenter(find.text(NotesCopy.filterAll)).dx;
+    final to = t.getCenter(find.text(NotesCopy.filterDecisions)).dx;
+
+    await t.tap(find.text(NotesCopy.filterDecisions));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 100));
+    final mid = debugGlidePills(t.renderObject(group));
+    expect(mid, hasLength(1));
+    final x = t.getTopLeft(group).dx + mid.single.center.dx;
+    expect(x, greaterThan(from));
+    expect(x, lessThan(to));
+
+    await t.pumpAndSettle();
+    final end = debugGlidePills(t.renderObject(group));
+    expect(t.getTopLeft(group).dx + end.single.center.dx, closeTo(to, 1));
+  });
+
   testWidgets('filters narrow the list', (t) async {
     await openScreen(t, const ProjectJournalScreen(projectId: pid), _fakes());
-    expect(find.byType(FilterPill), findsNWidgets(4));
+    expect(find.byType(FilterPillFace), findsNWidgets(4));
     await t.tap(find.text(NotesCopy.filterDecisions));
     await t.pumpAndSettle();
     // C9: rows that do not match stay built but hidden (no taps, no space).

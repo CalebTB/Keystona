@@ -1,19 +1,15 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/scheduler.dart';
 
-import '../../../../core/motion/haptics.dart';
 import '../../../../core/theme/aurora_colors.dart';
-import '../../../../core/theme/aurora_motion.dart';
-import '../../../../core/theme/aurora_projects_phases.dart';
 import '../../../../core/theme/aurora_radius.dart';
 import '../../../../core/theme/aurora_sizes.dart';
 import '../../models/project_phase.dart';
 import '../../phases_rules.dart';
 import '../phase_card.dart';
-import 'phase_reorder_row.dart';
+import 'phases_reorder_list.dart';
 
-/// The rounded group of phase rows: expandable cards normally, drag rows in
-/// reorder mode.
+/// The rounded group of phase rows: expandable cards normally; in reorder
+/// mode the separate numbered drag rows ([PhasesReorderList]).
 class PhasesListCard extends StatelessWidget {
   const PhasesListCard({
     super.key,
@@ -60,6 +56,15 @@ class PhasesListCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (reordering) {
+      return PhasesReorderList(
+        phases: phases,
+        listKey: listKey,
+        onEdit: onEdit,
+        onDelete: onDelete,
+        onReorder: onReorder,
+      );
+    }
     return DecoratedBox(
       position: DecorationPosition.foreground,
       decoration: BoxDecoration(
@@ -71,10 +76,7 @@ class PhasesListCard extends StatelessWidget {
       ),
       child: ClipRRect(
         borderRadius: AuroraRadius.xl,
-        child: ColoredBox(
-          color: AuroraColors.paper,
-          child: reordering ? _reorderList() : _cardList(),
-        ),
+        child: ColoredBox(color: AuroraColors.paper, child: _cardList()),
       ),
     );
   }
@@ -102,39 +104,6 @@ class PhasesListCard extends StatelessWidget {
       ],
     );
   }
-
-  Widget _reorderList() {
-    return ReorderableListView.builder(
-      key: listKey,
-      shrinkWrap: true,
-      primary: false,
-      padding: EdgeInsets.zero,
-      physics: const NeverScrollableScrollPhysics(),
-      buildDefaultDragHandles: false,
-      itemCount: phases.length,
-      proxyDecorator: (child, _, animation) => _LiftedRow(
-        animation: animation,
-        listBox: listKey,
-        rows: phases.length,
-        child: child,
-      ),
-      onReorder: (oldIndex, newIndex) =>
-          onReorder(oldIndex, newIndex > oldIndex ? newIndex - 1 : newIndex),
-      itemBuilder: (context, i) => Column(
-        key: ValueKey(phases[i].id),
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (i > 0) const _Hairline(),
-          PhaseReorderRow(
-            phase: phases[i],
-            index: i,
-            total: phases.length,
-            onMove: (delta) => onReorder(i, i + delta),
-          ),
-        ],
-      ),
-    );
-  }
 }
 
 class _Hairline extends StatelessWidget {
@@ -146,92 +115,4 @@ class _Hairline extends StatelessWidget {
     thickness: AuroraBorders.hairline,
     color: AuroraColors.inkBorder,
   );
-}
-
-/// D7: the held row lifts to 104% with the cobalt ring and shadow, and ticks
-/// once for every slot it crosses (the other rows step aside as it goes).
-class _LiftedRow extends StatefulWidget {
-  const _LiftedRow({
-    required this.animation,
-    required this.listBox,
-    required this.rows,
-    required this.child,
-  });
-
-  final Animation<double> animation;
-  final GlobalKey? listBox;
-  final int rows;
-  final Widget child;
-
-  @override
-  State<_LiftedRow> createState() => _LiftedRowState();
-}
-
-class _LiftedRowState extends State<_LiftedRow>
-    with SingleTickerProviderStateMixin {
-  Ticker? _ticker;
-  int? _slot;
-
-  @override
-  void initState() {
-    super.initState();
-    _ticker = createTicker((_) => _check())..start();
-  }
-
-  @override
-  void dispose() {
-    _ticker?.dispose();
-    super.dispose();
-  }
-
-  void _check() {
-    final list = widget.listBox?.currentContext?.findRenderObject();
-    final me = context.findRenderObject();
-    if (list is! RenderBox ||
-        me is! RenderBox ||
-        !list.hasSize ||
-        !me.hasSize) {
-      return;
-    }
-    if (widget.rows < 1 || list.size.height <= 0) return;
-    final rowHeight = list.size.height / widget.rows;
-    final centre = me.localToGlobal(me.size.center(Offset.zero));
-    final dy = list.globalToLocal(centre).dy;
-    final slot = (dy / rowHeight).floor().clamp(0, widget.rows - 1);
-    final last = _slot;
-    _slot = slot;
-    if (last != null && last != slot) AuroraHaptics.selection(context);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final motion = AuroraMotion.of(context);
-    return AnimatedBuilder(
-      animation: widget.animation,
-      builder: (context, child) {
-        final t = motion.animates()
-            ? AuroraMotion.overshoot.transform(widget.animation.value)
-            : widget.animation.value;
-        return Transform.scale(
-          scale: 1 + (AuroraMotionProjects.reorderLiftScale - 1) * t,
-          child: child,
-        );
-      },
-      child: Material(
-        type: MaterialType.transparency,
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            color: AuroraColors.paper,
-            borderRadius: AuroraRadius.lg,
-            boxShadow: AuroraPhaseShadows.lift,
-            border: Border.all(
-              color: AuroraPhaseShadows.liftRing,
-              width: AuroraBorders.emphasis,
-            ),
-          ),
-          child: widget.child,
-        ),
-      ),
-    );
-  }
 }

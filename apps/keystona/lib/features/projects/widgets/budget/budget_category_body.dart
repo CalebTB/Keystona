@@ -20,7 +20,7 @@ import 'receipt/budget_receipt_view.dart';
 
 /// A category's page body. Plain list with a chart for small categories; the
 /// itemized receipt for big ones.
-class BudgetCategoryBody extends StatelessWidget {
+class BudgetCategoryBody extends StatefulWidget {
   const BudgetCategoryBody({
     super.key,
     required this.model,
@@ -41,7 +41,35 @@ class BudgetCategoryBody extends StatelessWidget {
   final VoidCallback onCover;
 
   @override
+  State<BudgetCategoryBody> createState() => _BudgetCategoryBodyState();
+}
+
+class _BudgetCategoryBodyState extends State<BudgetCategoryBody> {
+  /// The line that appeared last (a saved expense, Undo). The receipt view
+  /// animates it in, also when this very add flipped the page to receipt mode.
+  String? _enterId;
+
+  @override
+  void didUpdateWidget(BudgetCategoryBody old) {
+    super.didUpdateWidget(old);
+    final before = {for (final i in old.model.items) i.id};
+    for (final i in widget.model.items) {
+      if (!before.contains(i.id)) {
+        _enterId = i.id;
+        break;
+      }
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final model = widget.model;
+    final projectId = widget.projectId;
+    final projectName = widget.projectName;
+    final trips = widget.trips;
+    final onEditLine = widget.onEditLine;
+    final onAddExpense = widget.onAddExpense;
+    final onCover = widget.onCover;
     final a = context.aurora;
     final gap = SizedBox(height: a.of(AuroraSpacing.space7));
     final cover = model.cover;
@@ -60,6 +88,7 @@ class BudgetCategoryBody extends StatelessWidget {
               trips: trips,
               budget: model.planned,
               onEditLine: onEditLine,
+              enterId: _enterId,
             ),
           )
         else ...[

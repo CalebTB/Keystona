@@ -17,12 +17,16 @@ class PhasesFrame extends StatelessWidget {
     required this.topBar,
     required this.projectName,
     required this.child,
+    this.hint,
     this.onRefresh,
   });
 
   final Widget topBar;
   final String? projectName;
   final Widget child;
+
+  /// Line under the title (reorder mode: "Hold and drag to change the order").
+  final String? hint;
   final Future<void> Function()? onRefresh;
 
   @override
@@ -52,7 +56,7 @@ class PhasesFrame extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        PhasesHeader(projectName: projectName),
+                        PhasesHeader(projectName: projectName, hint: hint),
                         SizedBox(height: a.of(AuroraSpacing.space8)),
                         child,
                       ],

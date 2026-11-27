@@ -10,6 +10,7 @@ import '../../../../../core/theme/aurora_spacing.dart';
 import '../../../../../core/theme/aurora_typography.dart';
 import '../../../../../core/widgets/aurora/aurora_pressable.dart';
 import '../../../../../core/widgets/aurora/aurora_resort_list.dart';
+import '../../../../../core/widgets/aurora/aurora_row_transition.dart';
 import '../../../budget_copy.dart';
 import '../../../budget_format.dart';
 import '../../../models/project_budget_item.dart';
@@ -36,6 +37,7 @@ class BudgetReceiptView extends StatefulWidget {
     required this.trips,
     required this.budget,
     required this.onEditLine,
+    this.enterId,
   });
 
   final String projectName;
@@ -44,6 +46,10 @@ class BudgetReceiptView extends StatefulWidget {
   final List<ProjectTrip> trips;
   final double budget;
   final ValueChanged<ProjectBudgetItem> onEditLine;
+
+  /// The line that was just added (or restored by Undo). It opens its trip,
+  /// grows in at its place and flashes lime (B4); a new trip grows in too.
+  final String? enterId;
 
   @override
   State<BudgetReceiptView> createState() => _BudgetReceiptViewState();
@@ -59,18 +65,48 @@ class _BudgetReceiptViewState extends State<BudgetReceiptView> {
   bool _openedFirst = false;
   late BudgetReceiptModel _model;
 
+  /// The line and trip that animate in on the next build, then rest.
+  String? _enterLine;
+  String? _enterTrip;
+  String? _consumedEnter;
+
   @override
   void initState() {
     super.initState();
     _model = _build();
     _openNewest();
+    _takeEnter(const <String>{}, firstBuild: true);
   }
 
   @override
   void didUpdateWidget(BudgetReceiptView old) {
     super.didUpdateWidget(old);
+    final tripsBefore = {for (final t in _model.trips) t.id};
     _model = _build();
     _openNewest();
+    _takeEnter(tripsBefore);
+  }
+
+  /// Picks up [BudgetReceiptView.enterId] once: opens its trip and marks the
+  /// line (and its trip, when that trip is new) to animate. They are cleared
+  /// after the frame, so a trip folded and reopened later does not replay.
+  void _takeEnter(Set<String> tripsBefore, {bool firstBuild = false}) {
+    final id = widget.enterId;
+    if (id == null || id == _consumedEnter) return;
+    ReceiptTripView? trip;
+    for (final t in _model.trips) {
+      if (t.lines.any((l) => l.id == id)) trip = t;
+    }
+    if (trip == null) return;
+    _open.add(trip.id);
+    _enterLine = id;
+    _enterTrip = !firstBuild && !tripsBefore.contains(trip.id) ? trip.id : null;
+    _consumedEnter = id;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _enterLine = null;
+      _enterTrip = null;
+    });
   }
 
   @override
@@ -81,13 +117,13 @@ class _BudgetReceiptViewState extends State<BudgetReceiptView> {
   }
 
   BudgetReceiptModel _build() => BudgetReceiptModel.from(
-        items: widget.items,
-        allTrips: widget.trips,
-        budget: widget.budget,
-        query: _query,
-        showAllItems: _showAllItems,
-        topItems: AuroraBudgetSizes.topItems,
-      );
+    items: widget.items,
+    allTrips: widget.trips,
+    budget: widget.budget,
+    query: _query,
+    showAllItems: _showAllItems,
+    topItems: AuroraBudgetSizes.topItems,
+  );
 
   /// The newest trip starts open; the rest are folded.
   void _openNewest() {
@@ -223,15 +259,19 @@ class _BudgetReceiptViewState extends State<BudgetReceiptView> {
             items: _model.trips,
             keyOf: (t) => t.id,
             isVisible: (t) => t.visible,
-            builder: (context, t) => Padding(
-              padding: EdgeInsets.only(bottom: a.of(AuroraSpacing.space5)),
-              child: BudgetTripSection(
-                view: t,
-                open: _model.searching || _open.contains(t.id),
-                onToggle: () => setState(() {
-                  if (!_open.remove(t.id)) _open.add(t.id);
-                }),
-                onEditLine: widget.onEditLine,
+            builder: (context, t) => AuroraRowEnterOnce(
+              active: t.id == _enterTrip,
+              child: Padding(
+                padding: EdgeInsets.only(bottom: a.of(AuroraSpacing.space5)),
+                child: BudgetTripSection(
+                  view: t,
+                  open: _model.searching || _open.contains(t.id),
+                  onToggle: () => setState(() {
+                    if (!_open.remove(t.id)) _open.add(t.id);
+                  }),
+                  onEditLine: widget.onEditLine,
+                  enterLineId: t.id == _enterTrip ? null : _enterLine,
+                ),
               ),
             ),
           )

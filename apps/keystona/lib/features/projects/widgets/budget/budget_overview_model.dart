@@ -60,23 +60,34 @@ class BudgetOverviewModel {
       finished: finished,
     );
     final tripMode = _isBig(data);
-    final tripCount = ProjectBudgetService.groupByTrip(data.items, data.trips)
-        .where((g) => g.trip != null || g.lines.length > 1)
-        .length;
+    final tripCount = ProjectBudgetService.groupByTrip(
+      data.items,
+      data.trips,
+    ).where((g) => g.trip != null || g.lines.length > 1).length;
     final left = s.left;
     final String meta;
     if (tripMode) {
       meta = left >= 0
           ? BudgetCopy.leftLines(
-              BudgetFormat.money(left), s.itemCount, tripCount)
+              BudgetFormat.money(left),
+              s.itemCount,
+              tripCount,
+            )
           : BudgetCopy.overLines(
-              BudgetFormat.money(-left), s.itemCount, tripCount);
+              BudgetFormat.money(-left),
+              s.itemCount,
+              tripCount,
+            );
     } else {
       meta = left >= 0
           ? BudgetCopy.leftNotPaid(
-              BudgetFormat.money(left), BudgetFormat.money(s.notPaid))
+              BudgetFormat.money(left),
+              BudgetFormat.money(s.notPaid),
+            )
           : BudgetCopy.overNotPaid(
-              BudgetFormat.money(-left), BudgetFormat.money(s.notPaid));
+              BudgetFormat.money(-left),
+              BudgetFormat.money(s.notPaid),
+            );
     }
 
     String? chip;

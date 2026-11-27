@@ -6,12 +6,12 @@ import 'budget_expense_fields.dart';
 /// (created in `initState`, disposed with it).
 class BudgetExpenseControllers {
   BudgetExpenseControllers(BudgetExpenseFields f)
-      : name = TextEditingController(text: f.name),
-        qty = TextEditingController(text: f.qty),
-        price = TextEditingController(text: f.price),
-        amount = TextEditingController(text: f.amount),
-        vendor = TextEditingController(text: f.vendor),
-        estimate = TextEditingController(text: f.estimate);
+    : name = TextEditingController(text: f.name),
+      qty = TextEditingController(text: f.qty),
+      price = TextEditingController(text: f.price),
+      amount = TextEditingController(text: f.amount),
+      vendor = TextEditingController(text: f.vendor),
+      estimate = TextEditingController(text: f.estimate);
 
   final TextEditingController name;
   final TextEditingController qty;

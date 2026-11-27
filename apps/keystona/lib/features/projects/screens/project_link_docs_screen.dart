@@ -27,6 +27,7 @@ import '../widgets/projdoc_online.dart';
 import '../widgets/projdoc_scan_new_row.dart';
 import '../widgets/projdoc_sheet_frame.dart';
 import '../widgets/projdoc_skeleton.dart';
+import '../../../core/widgets/aurora/aurora_glide_group.dart';
 
 /// The chips of the Link documents list (they map to link types).
 enum _LinkChip { all, receipt, permit, contract, warranty }
@@ -239,17 +240,15 @@ class _ProjectLinkDocsScreenState extends ConsumerState<ProjectLinkDocsScreen> {
       _LinkChip.contract: ProjectDocumentsCopy.chipContracts,
       _LinkChip.warranty: ProjectDocumentsCopy.chipWarranties,
     };
-    return Wrap(
+    return AuroraGlideGroup<_LinkChip>(
+      values: _LinkChip.values,
+      selected: _chip,
+      onChanged: (c) => setState(() => _chip = c),
       spacing: a.of(AuroraSpacing.space3),
       runSpacing: a.of(AuroraSpacing.space3),
-      children: [
-        for (final c in _LinkChip.values)
-          FilterPill(
-            label: labels[c]!,
-            selected: _chip == c,
-            onTap: () => setState(() => _chip = c),
-          ),
-      ],
+      semanticLabelOf: (c) => labels[c]!,
+      itemBuilder: (context, c, selected) =>
+          FilterPillFace(label: labels[c]!, selected: selected),
     );
   }
 

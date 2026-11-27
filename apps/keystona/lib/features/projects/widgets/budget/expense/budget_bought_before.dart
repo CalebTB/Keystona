@@ -50,7 +50,11 @@ class BoughtBeforeOffer {
 /// "Bought before · $4.28 each / VALLEY LUMBER · JUN 21 · 30 OF THEM" with a
 /// "Use" action that fills price, unit and store.
 class BudgetBoughtBefore extends StatelessWidget {
-  const BudgetBoughtBefore({super.key, required this.offer, required this.onUse});
+  const BudgetBoughtBefore({
+    super.key,
+    required this.offer,
+    required this.onUse,
+  });
 
   final BoughtBeforeOffer offer;
   final VoidCallback onUse;

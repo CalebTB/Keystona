@@ -40,6 +40,7 @@ import '../widgets/projdoc_online.dart';
 import '../widgets/projdoc_page.dart';
 import '../widgets/projdoc_top_bar.dart';
 import '../../../core/theme/aurora_motion.dart';
+import '../../../core/widgets/aurora/aurora_glide_group.dart';
 
 /// A project's notes (kit 5.19): a quick composer, filter chips, and cards
 /// with the kind, phase, photos and links to a contractor or document.
@@ -325,17 +326,15 @@ class _ProjectJournalScreenState extends ConsumerState<ProjectJournalScreen> {
       NoteFilter.followUp: NotesCopy.filterFollowUp,
       NoteFilter.photos: NotesCopy.filterPhotos,
     };
-    return Wrap(
+    return AuroraGlideGroup<NoteFilter>(
+      values: NoteFilter.values,
+      selected: _filter,
+      onChanged: (f) => setState(() => _filter = f),
       spacing: a.of(AuroraSpacing.space3),
       runSpacing: a.of(AuroraSpacing.space3),
-      children: [
-        for (final f in NoteFilter.values)
-          FilterPill(
-            label: labels[f]!,
-            selected: _filter == f,
-            onTap: () => setState(() => _filter = f),
-          ),
-      ],
+      semanticLabelOf: (f) => labels[f]!,
+      itemBuilder: (context, f, selected) =>
+          FilterPillFace(label: labels[f]!, selected: selected),
     );
   }
 

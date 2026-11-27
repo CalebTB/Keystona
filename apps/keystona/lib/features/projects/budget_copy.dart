@@ -1,6 +1,13 @@
 /// Words on the Projects budget screens (BudgetTimeline, BudgetScale,
 /// AddExpense), copied from the kit. Keep every string here.
 abstract final class BudgetCopy {
+  /// "1 LINE", "2 LINES": [noun] keeps its own case and gets an "S"/"s".
+  static String _count(int n, String noun) {
+    if (n == 1) return '$n $noun';
+    final upper = noun == noun.toUpperCase();
+    return '$n $noun${upper ? 'S' : 's'}';
+  }
+
   // ── Top bar ──────────────────────────────────────────────────────────────
 
   static const String edit = 'Edit';
@@ -17,11 +24,11 @@ abstract final class BudgetCopy {
   static String leftNotPaid(String left, String notPaid) =>
       '$left LEFT · $notPaid NOT PAID YET';
   static String leftLines(String left, int lines, int trips) =>
-      '$left LEFT · $lines LINES ACROSS $trips TRIPS';
+      '$left LEFT · ${_count(lines, 'LINE')} ACROSS ${_count(trips, 'TRIP')}';
   static String overNotPaid(String over, String notPaid) =>
       '$over OVER · $notPaid NOT PAID YET';
   static String overLines(String over, int lines, int trips) =>
-      '$over OVER · $lines LINES ACROSS $trips TRIPS';
+      '$over OVER · ${_count(lines, 'LINE')} ACROSS ${_count(trips, 'TRIP')}';
   static String overChip(String category, String over) =>
       '${category.toUpperCase()} $over OVER';
   static const String everyCategoryOnBudget = 'EVERY CATEGORY ON BUDGET';
@@ -91,18 +98,19 @@ abstract final class BudgetCopy {
   static const String showAll = 'Show all';
 
   static String searchHint(int lines) =>
-      'Search $lines lines — try “2×4” or “drywall”';
+      'Search ${_count(lines, 'line')} — try “2×4” or “drywall”';
   static String noMatch(String query) => 'Nothing matches “$query”';
 
   static String receiptHead(int lines, int trips, String spent, String of) =>
-      '$lines LINES · $trips TRIPS · $spent OF $of';
+      '${_count(lines, 'LINE')} · ${_count(trips, 'TRIP')} · $spent OF $of';
   static String receiptHeadNoTrips(int lines, String spent, String of) =>
-      '$lines LINES · $spent OF $of';
+      '${_count(lines, 'LINE')} · $spent OF $of';
   static String itemized(String category) =>
       '${category.toUpperCase()} · ITEMIZED';
 
   static String tripMeta(int lines, bool hasReceipt, {int? matches}) {
-    final base = '$lines LINES · ${hasReceipt ? 'RECEIPT SAVED' : 'NO RECEIPT'}';
+    final base =
+        '${_count(lines, 'LINE')} · ${hasReceipt ? 'RECEIPT SAVED' : 'NO RECEIPT'}';
     return matches == null ? base : '$base · $matches MATCH';
   }
 
@@ -112,8 +120,9 @@ abstract final class BudgetCopy {
   static String returnedAt(String qty, String unitPrice) =>
       'RETURNED $qty @ $unitPrice';
   static String itemTotals(String total, String parts, int trips) =>
-      '$total TOTAL · $parts · $trips TRIPS';
-  static String smallerItems(int n) => '$n smaller items';
+      '$total TOTAL · $parts · ${_count(trips, 'TRIP')}';
+  static String smallerItems(int n) =>
+      '$n smaller ${n == 1 ? 'item' : 'items'}';
 
   static const String subtotal = 'SUBTOTAL';
   static const String matching = 'MATCHING';
@@ -160,11 +169,7 @@ abstract final class BudgetCopy {
 
   static String boughtBefore(String price, String unit) =>
       'Bought before · $price ${unit == 'each' ? 'each' : 'per $unit'}';
-  static String boughtBeforeMeta(
-    String vendor,
-    String date,
-    String quantity,
-  ) =>
+  static String boughtBeforeMeta(String vendor, String date, String quantity) =>
       [vendor, date, quantity].where((s) => s.isNotEmpty).join(' · ');
   static String ofThem(String qty) => '$qty OF THEM';
   static const String use = 'Use';
@@ -178,8 +183,7 @@ abstract final class BudgetCopy {
     required int percent,
     required String budget,
     required String left,
-  }) =>
-      '$percent% OF $budget · $left LEFT';
+  }) => '$percent% OF $budget · $left LEFT';
   static String putsOver(String category, String over) =>
       'PUTS ${category.toUpperCase()} $over OVER BUDGET';
   static String givesBack(String money, String category) =>
@@ -202,7 +206,7 @@ abstract final class BudgetCopy {
   static const String cameraFailed = 'Couldn’t open the camera.';
   static const String removeReceipt = 'Remove receipt';
   static String tripsWithReceipt(int withReceipt, int trips) =>
-      '$withReceipt OF $trips STORE TRIPS ON THIS PROJECT HAVE ONE';
+      '$withReceipt OF ${_count(trips, 'STORE TRIP')} ON THIS PROJECT HAVE ONE';
 
   static const String compareToEstimate = 'Compare to an estimate';
   static const String youExpected = 'You expected';
@@ -216,7 +220,8 @@ abstract final class BudgetCopy {
   static String added(String name) => 'Added $name';
   static String deleted(String name) => 'Deleted $name';
   static const String deleteFailed = 'Couldn’t delete. Try again.';
-  static const String expenseSaveFailed = 'Couldn’t save the expense. Try again.';
+  static const String expenseSaveFailed =
+      'Couldn’t save the expense. Try again.';
   static const String receiptFailed =
       'Saved, but the receipt photo didn’t upload. Try adding it again.';
   static const String undoFailed = 'Couldn’t undo that. Try again.';

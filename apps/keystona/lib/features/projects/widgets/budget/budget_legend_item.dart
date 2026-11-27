@@ -45,7 +45,10 @@ class BudgetLegendItem extends StatelessWidget {
         return Container(
           width: d,
           height: d,
-          decoration: BoxDecoration(color: color, borderRadius: AuroraRadius.full),
+          decoration: BoxDecoration(
+            color: color,
+            borderRadius: AuroraRadius.full,
+          ),
         );
       case BudgetLegendMark.solid:
         return Container(width: dash * 2 + gap, height: stroke, color: color);

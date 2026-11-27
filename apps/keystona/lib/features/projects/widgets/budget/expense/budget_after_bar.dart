@@ -41,8 +41,12 @@ class BudgetAfterBar extends StatelessWidget {
           borderRadius: AuroraRadius.full,
           child: CustomPaint(
             painter: _AfterBarPainter(
-              low: planned <= 0 ? 0 : (before < after ? before : after) / planned,
-              high: planned <= 0 ? 0 : (before < after ? after : before) / planned,
+              low: planned <= 0
+                  ? 0
+                  : (before < after ? before : after) / planned,
+              high: planned <= 0
+                  ? 0
+                  : (before < after ? after : before) / planned,
               addColor: addColor,
               hatched: hatched,
               step: a.of(AuroraBudgetSizes.hatchStep),
