@@ -12,6 +12,7 @@ import '../../../../core/theme/aurora_typography.dart';
 import '../../../../core/widgets/aurora/aurora_pressable.dart';
 import '../../models/document.dart';
 import '../../providers/document_repositories_provider.dart';
+import 'document_first_page.dart';
 
 /// The document on graph paper, with a page tag and an Open pill.
 ///
@@ -67,7 +68,11 @@ class DocumentPreviewCard extends ConsumerWidget {
                   right: 0,
                   child: FractionallySizedBox(
                     widthFactor: AuroraDocsCSizes.previewPaperWidthFactor,
-                    child: _Paper(thumbnailUrl: thumbnail, cacheKey: path),
+                    child: _Paper(
+                      document: document,
+                      thumbnailUrl: thumbnail,
+                      cacheKey: path,
+                    ),
                   ),
                 ),
                 Positioned(
@@ -123,7 +128,13 @@ class _GridPainter extends CustomPainter {
 }
 
 class _Paper extends StatelessWidget {
-  const _Paper({required this.thumbnailUrl, this.cacheKey});
+  const _Paper({
+    required this.document,
+    required this.thumbnailUrl,
+    this.cacheKey,
+  });
+
+  final Document document;
 
   final String? thumbnailUrl;
 
@@ -151,6 +162,41 @@ class _Paper extends StatelessWidget {
   Widget build(BuildContext context) {
     final a = context.aurora;
     final url = thumbnailUrl;
+    final placeholder = ExcludeSemantics(
+      child: Padding(
+        padding: a.symmetric(
+          horizontal: AuroraDocsCSizes.previewPaperPadH,
+          vertical: AuroraDocsCSizes.previewPaperPadV,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            for (final line in _lines) ...[
+              if (line.share == 0)
+                SizedBox(height: a.of(AuroraDocsCSizes.previewLineGap))
+              else
+                FractionallySizedBox(
+                  widthFactor: line.share,
+                  child: Container(
+                    height: a.of(
+                      line.title
+                          ? AuroraDocsCSizes.previewTitleLine
+                          : AuroraDocsCSizes.previewTextLine,
+                    ),
+                    decoration: BoxDecoration(
+                      color: line.title
+                          ? AuroraColors.inkCheckBorder
+                          : AuroraColors.inkBorder,
+                      borderRadius: AuroraRadius.xs,
+                    ),
+                  ),
+                ),
+              SizedBox(height: a.of(AuroraDocsCSizes.previewLineSpacing)),
+            ],
+          ],
+        ),
+      ),
+    );
     return DecoratedBox(
       decoration: BoxDecoration(
         color: AuroraColors.paper,
@@ -173,41 +219,17 @@ class _Paper extends StatelessWidget {
                 alignment: Alignment.topCenter,
                 errorWidget: (_, _, _) => const SizedBox.shrink(),
               )
-            : ExcludeSemantics(
-                child: Padding(
-                  padding: a.symmetric(
-                    horizontal: AuroraDocsCSizes.previewPaperPadH,
-                    vertical: AuroraDocsCSizes.previewPaperPadV,
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      for (final line in _lines) ...[
-                        if (line.share == 0)
-                          SizedBox(height: a.of(AuroraDocsCSizes.previewLineGap))
-                        else
-                          FractionallySizedBox(
-                            widthFactor: line.share,
-                            child: Container(
-                              height: a.of(
-                                line.title
-                                    ? AuroraDocsCSizes.previewTitleLine
-                                    : AuroraDocsCSizes.previewTextLine,
-                              ),
-                              decoration: BoxDecoration(
-                                color: line.title
-                                    ? AuroraColors.inkCheckBorder
-                                    : AuroraColors.inkBorder,
-                                borderRadius: AuroraRadius.xs,
-                              ),
-                            ),
-                          ),
-                        SizedBox(height: a.of(AuroraDocsCSizes.previewLineSpacing)),
-                      ],
-                    ],
-                  ),
+            : DocumentFirstPage.canDraw(document)
+            // No thumbnail is stored: show the file itself over the
+            // placeholder page, which stays while it loads or if it fails.
+            ? LayoutBuilder(
+                builder: (_, box) => DocumentFirstPage(
+                  document: document,
+                  size: box.biggest,
+                  placeholder: placeholder,
                 ),
-              ),
+              )
+            : placeholder,
       ),
     );
   }

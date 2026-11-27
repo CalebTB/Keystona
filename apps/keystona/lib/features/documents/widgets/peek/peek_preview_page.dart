@@ -1,14 +1,16 @@
-import 'dart:typed_data';
-
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:pdfx/pdfx.dart';
 
+import '../../../../core/theme/aurora_audit_docs.dart';
 import '../../../../core/theme/aurora_colors.dart';
+import '../../../../core/theme/aurora_radius.dart';
+import '../../../../core/theme/aurora_scale.dart';
 import '../../../../core/theme/aurora_motion.dart';
+import '../../../../core/widgets/loading_skeleton_card.dart';
 import '../../models/document.dart';
 import '../../providers/document_repositories_provider.dart';
+import '../detail/document_first_page.dart';
 
 /// D3: the first page inside the peek. The stored thumbnail shows first;
 /// once the page is decoded at display size it fades in over it.
@@ -31,60 +33,6 @@ class PeekPreviewPage extends ConsumerStatefulWidget {
 }
 
 class _PeekPreviewPageState extends ConsumerState<PeekPreviewPage> {
-  Uint8List? _page;
-  String? _imageUrl;
-  bool _disposed = false;
-
-  @override
-  void initState() {
-    super.initState();
-    // After the first frame: the pixel ratio comes from MediaQuery.
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _decode();
-    });
-  }
-
-  @override
-  void dispose() {
-    _disposed = true;
-    _page = null;
-    super.dispose();
-  }
-
-  Future<void> _decode() async {
-    final d = widget.document;
-    final files = ref.read(documentFilesRepositoryProvider);
-    final mime = d.mimeType ?? '';
-    final ratio = MediaQuery.devicePixelRatioOf(context);
-    try {
-      if (mime.contains('pdf')) {
-        final doc = await PdfDocument.openData(files.download(d.filePath));
-        try {
-          final page = await doc.getPage(1);
-          try {
-            final image = await page.render(
-              width: widget.size.width * ratio,
-              height: widget.size.width * ratio * page.height / page.width,
-              backgroundColor: AuroraMotionDocs.pdfPageBackground,
-            );
-            if (!_disposed && image != null) {
-              setState(() => _page = image.bytes);
-            }
-          } finally {
-            await page.close();
-          }
-        } finally {
-          await doc.close();
-        }
-      } else if (mime.startsWith('image/')) {
-        final url = await files.signedUrl(d.filePath);
-        if (!_disposed && url != null) setState(() => _imageUrl = url);
-      }
-    } catch (_) {
-      // The thumbnail stays; a failed decode is not an error to show.
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final path = widget.document.thumbnailPath;
@@ -92,50 +40,80 @@ class _PeekPreviewPageState extends ConsumerState<PeekPreviewPage> {
         ? null
         : ref.watch(documentThumbnailUrlProvider(path)).value;
     final fade = AuroraMotion.of(context).duration(AuroraMotion.fade);
-    final width = widget.size.width;
     return ColoredBox(
       color: AuroraColors.paper,
       child: Stack(
         fit: StackFit.expand,
         children: [
+          // Always underneath: the card is never a blank white sheet while
+          // the thumbnail URL and the page decode are still on their way.
+          const PeekPlaceholderPage(),
           if (thumb != null)
             CachedNetworkImage(
               imageUrl: thumb,
               cacheKey: path,
-              width: width,
+              width: widget.size.width,
               height: widget.size.height,
               fit: BoxFit.cover,
               alignment: Alignment.topCenter,
               fadeInDuration: fade,
               errorWidget: (_, _, _) => const SizedBox.shrink(),
             ),
-          AnimatedOpacity(
-            opacity: _page != null || _imageUrl != null ? 1 : 0,
-            duration: fade,
-            child: _page != null
-                ? Image.memory(
-                    _page!,
-                    width: width,
-                    height: widget.size.height,
-                    fit: BoxFit.cover,
-                    alignment: Alignment.topCenter,
-                  )
-                : _imageUrl != null
-                ? CachedNetworkImage(
-                    imageUrl: _imageUrl!,
-                    cacheKey: widget.document.filePath,
-                    width: width,
-                    height: widget.size.height,
-                    memCacheWidth:
-                        (width * MediaQuery.devicePixelRatioOf(context))
-                            .round(),
-                    fit: BoxFit.cover,
-                    alignment: Alignment.topCenter,
-                    errorWidget: (_, _, _) => const SizedBox.shrink(),
-                  )
-                : const SizedBox.shrink(),
+          // The real file (a photo or a PDF's first page) fades in over them.
+          DocumentFirstPage(
+            document: widget.document,
+            size: widget.size,
+            placeholder: const SizedBox.shrink(),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// D3: what the preview shows before the document, its thumbnail or its first
+/// page has arrived: a paper page with a title bar and lines of text, so the
+/// card never reads as a blank white sheet. The decoded page covers it.
+class PeekPlaceholderPage extends StatelessWidget {
+  const PeekPlaceholderPage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final a = context.aurora;
+    final inset = a.of(AuroraAuditDocs.peekPlaceholderInset);
+    final gap = SizedBox(height: a.of(AuroraAuditDocs.peekPlaceholderGap));
+    return ColoredBox(
+      color: AuroraColors.paper,
+      // Scrollable only so the card can be smaller than the page while it grows
+      // out of the row without overflowing; it never scrolls.
+      child: SingleChildScrollView(
+        physics: const NeverScrollableScrollPhysics(),
+        padding: EdgeInsets.all(inset),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            FractionallySizedBox(
+              widthFactor: AuroraAuditDocs.peekPlaceholderTitleWidthFactor,
+              child: LoadingSkeletonCard(
+                height: a.of(AuroraAuditDocs.peekPlaceholderTitleHeight),
+                borderRadius: AuroraRadius.sm,
+              ),
+            ),
+            gap,
+            for (var i = 0; i < AuroraAuditDocs.peekPlaceholderLines; i++) ...[
+              FractionallySizedBox(
+                widthFactor: i == AuroraAuditDocs.peekPlaceholderLines - 1
+                    ? AuroraAuditDocs.peekPlaceholderLastLineWidthFactor
+                    : 1,
+                child: LoadingSkeletonCard(
+                  height: a.of(AuroraAuditDocs.peekPlaceholderLineHeight),
+                  borderRadius: AuroraRadius.sm,
+                ),
+              ),
+              gap,
+            ],
+          ],
+        ),
       ),
     );
   }

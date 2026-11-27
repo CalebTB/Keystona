@@ -7,6 +7,7 @@ import '../../../../core/motion/motion_flags.dart';
 import '../../../../core/theme/aurora_colors.dart';
 import '../../../../core/theme/aurora_motion.dart';
 import '../../../../core/theme/aurora_scale.dart';
+import '../../../../core/theme/aurora_shadows.dart';
 import '../../../../core/theme/aurora_spacing.dart';
 import '../../../../core/theme/aurora_typography.dart';
 import '../../models/document.dart';
@@ -213,14 +214,20 @@ class _PeekOverlayState extends ConsumerState<PeekOverlay>
                 child: IgnorePointer(
                   child: Semantics(
                     label: 'Preview of ${widget.title}',
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(radius),
-                      child: doc == null
-                          ? const ColoredBox(color: AuroraColors.paper)
-                          : PeekPreviewPage(
-                              document: doc,
-                              size: Size(peekW, peekH),
-                            ),
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(radius),
+                        boxShadow: AuroraShadows.modal,
+                      ),
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(radius),
+                        child: doc == null
+                            ? const PeekPlaceholderPage()
+                            : PeekPreviewPage(
+                                document: doc,
+                                size: Size(peekW, peekH),
+                              ),
+                      ),
                     ),
                   ),
                 ),

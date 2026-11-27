@@ -6,10 +6,10 @@ import '../../../../core/theme/aurora_scale.dart';
 import '../../../../core/theme/aurora_spacing.dart';
 import '../../../../core/theme/aurora_typography.dart';
 import '../../../../core/widgets/aurora/aurora_button.dart';
-import '../../../../core/widgets/aurora/aurora_row_transition.dart';
 
-/// D10 (MxFailed): the generic reason in amber and "Try again", which slides
-/// in under the amber bar. Nothing from the server is shown (S8). The file and
+/// D10 (MxFailed): the generic reason in amber and "Try again", which rise
+/// into place from below under the amber bar (a short translate up with a
+/// fade; Reduce Motion fades only). Nothing from the server is shown (S8). The file and
 /// every field stay where they are; Try again saves again in place.
 class UploadFailedRow extends StatefulWidget {
   const UploadFailedRow({super.key, required this.onRetry});
@@ -47,30 +47,48 @@ class _UploadFailedRowState extends State<UploadFailedRow>
   @override
   Widget build(BuildContext context) {
     final a = context.aurora;
-    return AuroraRowEnter(
-      animation: _in,
-      child: Padding(
-        padding: a.symmetric(
-          horizontal: AuroraSpacing.screenPadH,
-          vertical: AuroraSpacing.space4,
-        ),
-        child: Row(
-          children: [
-            Expanded(
-              child: Text(
-                UploadFailedRow.reason,
-                style: AuroraType.bodySm.copyWith(
-                  color: AuroraColors.amberDeep,
-                  fontWeight: AuroraMotionUpload.failedReasonWeight,
-                ),
+    final animates = AuroraMotion.of(context).animates();
+    final eased = _in.drive(CurveTween(curve: AuroraMotion.out));
+    final row = Padding(
+      padding: a.symmetric(
+        horizontal: AuroraSpacing.screenPadH,
+        vertical: AuroraSpacing.space4,
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              UploadFailedRow.reason,
+              style: AuroraType.bodySm.copyWith(
+                color: AuroraColors.amberDeep,
+                fontWeight: AuroraMotionUpload.failedReasonWeight,
               ),
             ),
-            SizedBox(width: a.of(AuroraSpacing.space4)),
-            PrimaryButton(
-              label: UploadFailedRow.retryLabel,
-              onPressed: widget.onRetry,
+          ),
+          SizedBox(width: a.of(AuroraSpacing.space4)),
+          PrimaryButton(
+            label: UploadFailedRow.retryLabel,
+            onPressed: widget.onRetry,
+          ),
+        ],
+      ),
+    );
+    // Reduce Motion: a fade, and the height snaps.
+    if (!animates) return FadeTransition(opacity: _in, child: row);
+    // The space grows (nothing below jumps) while the row rises from the
+    // bottom edge of that space, one row height, into place.
+    return ClipRect(
+      child: SizeTransition(
+        sizeFactor: eased,
+        axisAlignment: -1,
+        child: FadeTransition(
+          opacity: eased,
+          child: SlideTransition(
+            position: eased.drive(
+              Tween<Offset>(begin: const Offset(0, 1), end: Offset.zero),
             ),
-          ],
+            child: row,
+          ),
         ),
       ),
     );
