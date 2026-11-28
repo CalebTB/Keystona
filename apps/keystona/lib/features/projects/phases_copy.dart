@@ -65,6 +65,12 @@ abstract final class PhasesCopy {
 
   // Delete + Undo.
   static String deleted(String name) => 'Deleted “$name”';
+  // Confirm before delete (invented: the kit draws no confirm).
+  static const deleteConfirmTitle = 'Delete this phase?'; // invented
+  static const deleteConfirmBody =
+      'Its budget items and notes stay on the project. '
+      'You can undo this for a few seconds.'; // invented
+  static const deleteConfirmAction = 'Delete'; // invented
   static const deletedSub = 'ITS BUDGET ITEMS STAY ON THE PROJECT';
 
   // States (invented: the kit draws none).

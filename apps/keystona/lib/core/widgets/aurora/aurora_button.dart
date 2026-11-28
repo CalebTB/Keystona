@@ -227,7 +227,8 @@ class SaveButton extends StatelessWidget {
     this.status = SaveStatus.idle,
     this.expand = false,
     this.compact = false,
-  });
+    this.large = false,
+  }) : assert(!(compact && large), 'A SaveButton is compact or large, not both');
 
   final String label;
   final VoidCallback? onPressed;
@@ -244,6 +245,9 @@ class SaveButton extends StatelessWidget {
   /// 36 pt header pill (14/600) instead of the 46 pt button.
   final bool compact;
 
+  /// 54 pt bottom CTA instead of 46 pt (as [PrimaryButton.large]).
+  final bool large;
+
   @override
   Widget build(BuildContext context) {
     return _Pill(
@@ -258,6 +262,8 @@ class SaveButton extends StatelessWidget {
       textStyle: compact ? AuroraType.buttonSm : AuroraType.button,
       minHeight: compact
           ? AuroraSizes.buttonHeightSm
+          : large
+          ? AuroraSizes.buttonHeightLg
           : AuroraSizes.buttonHeight,
       horizontalPadding: compact
           ? AuroraSpacing.pillHCompact

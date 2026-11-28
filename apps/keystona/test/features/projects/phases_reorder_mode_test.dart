@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:keystona/core/widgets/confirm_dialog.dart';
+import 'package:keystona/features/projects/phases_copy.dart';
 import 'package:keystona/features/projects/screens/phases_screen.dart';
 
 import '../../support/responsive_harness.dart';
@@ -125,6 +127,22 @@ void main() {
         await _pump(tester, h);
         await _reorderMode(tester);
         await _tap(tester, find.text('Delete').last);
+        expect(find.text(PhasesCopy.deleteConfirmTitle), findsOneWidget);
+        final before = tester.getRect(find.text('Final walkthrough')).left;
+        await tester.tap(
+          find.descendant(
+            of: find.byType(ConfirmDialog),
+            matching: find.text(PhasesCopy.deleteConfirmAction),
+          ),
+        );
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 150));
+        expect(
+          tester.getRect(find.text('Final walkthrough')).left,
+          lessThan(before),
+          reason: 'the row slides out before it is removed',
+        );
+        await tester.pumpAndSettle();
         expect(find.text('Deleted “Final walkthrough”'), findsOneWidget);
         expect(
           h.phasesRepo.phases.firstWhere((p) => p.id == 'final').deletedAt,

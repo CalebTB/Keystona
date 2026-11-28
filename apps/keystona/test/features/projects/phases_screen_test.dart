@@ -5,6 +5,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:keystona/core/widgets/aurora/aurora_arch_refresh.dart';
 import 'package:go_router/go_router.dart';
 import 'package:keystona/core/widgets/aurora/aurora_pressable.dart';
+import 'package:keystona/core/widgets/confirm_dialog.dart';
+import 'package:keystona/features/projects/phases_copy.dart';
 import 'package:keystona/features/projects/screens/phases_screen.dart';
 import 'package:keystona/features/projects/widgets/phase_list_skeleton.dart';
 
@@ -41,6 +43,18 @@ Future<void> _tap(WidgetTester tester, Finder finder) async {
 
 Future<void> _open(WidgetTester tester, String name) =>
     _tap(tester, find.text(name));
+
+/// Confirms the delete dialog, then lets the row exit and the delete run.
+Future<void> _confirmDelete(WidgetTester tester) async {
+  expect(find.text(PhasesCopy.deleteConfirmTitle), findsOneWidget);
+  await tester.tap(
+    find.descendant(
+      of: find.byType(ConfirmDialog),
+      matching: find.text(PhasesCopy.deleteConfirmAction),
+    ),
+  );
+  await tester.pumpAndSettle();
+}
 
 void main() {
   group('layout', () {
@@ -136,8 +150,8 @@ void main() {
         ),
       );
       expect(find.byType(PhaseListSkeleton), findsOneWidget);
-    // C10: the skeleton hands over to the content through the switcher.
-    expect(find.byType(AuroraSkeletonSwitcher), findsOneWidget);
+      // C10: the skeleton hands over to the content through the switcher.
+      expect(find.byType(AuroraSkeletonSwitcher), findsOneWidget);
       await tester.pumpAndSettle();
       expect(find.byType(PhaseListSkeleton), findsNothing);
     });
@@ -238,6 +252,7 @@ void main() {
       await _pump(tester, h);
       await _open(tester, 'Final walkthrough');
       await _tap(tester, find.text('Delete'));
+      await _confirmDelete(tester);
       expect(find.text('Deleted “Final walkthrough”'), findsOneWidget);
       expect(find.text('ITS BUDGET ITEMS STAY ON THE PROJECT'), findsOneWidget);
       expect(
@@ -251,6 +266,59 @@ void main() {
         isNull,
       );
       expect(find.text('Final walkthrough'), findsOneWidget);
+    });
+
+    testWidgets('Delete asks first; Cancel keeps the phase', (tester) async {
+      final h = PhasesHarness();
+      await _pump(tester, h);
+      await _open(tester, 'Final walkthrough');
+      await _tap(tester, find.text('Delete'));
+      expect(find.text(PhasesCopy.deleteConfirmTitle), findsOneWidget);
+      expect(
+        h.phasesRepo.phases.firstWhere((p) => p.id == 'final').deletedAt,
+        isNull,
+      );
+      await tester.tap(find.text(PhasesCopy.cancel).last);
+      await tester.pumpAndSettle();
+      expect(find.text('Final walkthrough'), findsOneWidget);
+      expect(
+        h.phasesRepo.phases.firstWhere((p) => p.id == 'final').deletedAt,
+        isNull,
+      );
+    });
+
+    testWidgets('a confirmed delete collapses the row before removing it', (
+      tester,
+    ) async {
+      final h = PhasesHarness();
+      await _pump(tester, h);
+      await _open(tester, 'Final walkthrough');
+      await _tap(tester, find.text('Delete'));
+      final before = tester.getRect(find.text('Final walkthrough')).left;
+      await tester.tap(
+        find.descendant(
+          of: find.byType(ConfirmDialog),
+          matching: find.text(PhasesCopy.deleteConfirmAction),
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 150));
+      // Mid-exit: the row is still there (sliding left), not deleted yet.
+      expect(find.text('Final walkthrough'), findsOneWidget);
+      expect(
+        tester.getRect(find.text('Final walkthrough')).left,
+        lessThan(before),
+      );
+      expect(
+        h.phasesRepo.phases.firstWhere((p) => p.id == 'final').deletedAt,
+        isNull,
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Final walkthrough'), findsNothing);
+      expect(
+        h.phasesRepo.phases.firstWhere((p) => p.id == 'final').deletedAt,
+        isNotNull,
+      );
     });
 
     testWidgets('adding a phase appends it and opens it', (tester) async {

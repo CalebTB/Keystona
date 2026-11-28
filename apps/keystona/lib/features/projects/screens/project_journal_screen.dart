@@ -4,7 +4,6 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/theme/aurora_scale.dart';
 import '../../../core/theme/aurora_spacing.dart';
-import '../../../core/theme/aurora_typography.dart';
 import '../../../core/widgets/aurora/aurora_chip.dart';
 import '../../../core/widgets/aurora/aurora_resort_list.dart';
 import '../../../core/widgets/aurora/aurora_reveal.dart';
@@ -34,6 +33,7 @@ import '../services/project_status_service.dart';
 import '../widgets/note_card.dart';
 import '../widgets/note_composer.dart';
 import '../widgets/note_edit_sheet.dart';
+import '../widgets/note_filter_empty.dart';
 import '../widgets/note_skeleton.dart';
 import '../widgets/projdoc_header.dart';
 import '../widgets/projdoc_online.dart';
@@ -294,7 +294,7 @@ class _ProjectJournalScreenState extends ConsumerState<ProjectJournalScreen> {
       children: [
         AuroraRevealItem(index: 0, child: _filters()),
         SizedBox(height: a.of(AuroraSpacing.space5)),
-        if (shown.isEmpty) Text(_emptyFilterText(), style: AuroraType.body),
+        NoteFilterEmpty(visible: shown.isEmpty, message: _emptyFilterText()),
         AuroraRevealItem(
           index: 1,
           child: _cards(

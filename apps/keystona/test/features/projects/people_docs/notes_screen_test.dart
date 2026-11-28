@@ -152,6 +152,36 @@ void main() {
     );
   });
 
+  testWidgets('a filter with no notes fades its empty line in (C9)', (t) async {
+    await openScreen(t, const ProjectJournalScreen(projectId: pid), _fakes());
+    final line = find.text(NotesCopy.filterEmptyPhotos);
+    expect(line, findsNothing);
+    await t.tap(find.text(NotesCopy.filterPhotos));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 50));
+    // The rows are still fading out: the line must not be on screen yet.
+    double opacity() => t
+        .widget<Opacity>(
+          find.ancestor(of: line, matching: find.byType(Opacity)).first,
+        )
+        .opacity;
+    if (line.evaluate().isNotEmpty) expect(opacity(), lessThan(0.5));
+    final filters = t.getRect(find.byType(FilterPillFace).first);
+    await t.pumpAndSettle();
+    expect(opacity(), 1);
+    // Position: the line sits below the filter chips, at the left edge.
+    final rect = t.getRect(line);
+    expect(rect.top, greaterThan(filters.bottom));
+    expect(
+      rect.left,
+      lessThan(t.getSize(find.byType(ProjectJournalScreen)).width / 4),
+    );
+    // Back to All: the line goes away.
+    await t.tap(find.text(NotesCopy.filterAll));
+    await t.pumpAndSettle();
+    expect(line, findsNothing);
+  });
+
   testWidgets(
     'Post stays disabled until typed; kind cycles; first sentence is the title',
     (t) async {

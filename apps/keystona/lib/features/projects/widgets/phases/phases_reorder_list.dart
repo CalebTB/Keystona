@@ -10,6 +10,7 @@ import '../../../../core/theme/aurora_scale.dart';
 import '../../../../core/theme/aurora_sizes.dart';
 import '../../../../core/theme/aurora_spacing.dart';
 import '../../models/project_phase.dart';
+import 'phase_exit_row.dart';
 import 'phase_reorder_row.dart';
 
 /// Reorder mode (MxReorder): separate rounded rows, each with its number,
@@ -21,6 +22,8 @@ class PhasesReorderList extends StatelessWidget {
     required this.onEdit,
     required this.onDelete,
     required this.onReorder,
+    this.exitingIds = const {},
+    required this.onExited,
     this.listKey,
   });
 
@@ -30,6 +33,12 @@ class PhasesReorderList extends StatelessWidget {
   final GlobalKey? listKey;
   final ValueChanged<ProjectPhase> onEdit;
   final ValueChanged<ProjectPhase> onDelete;
+
+  /// Phases whose delete was confirmed: their row plays the exit.
+  final Set<String> exitingIds;
+
+  /// A confirmed phase finished leaving; delete it for real.
+  final ValueChanged<ProjectPhase> onExited;
 
   /// Moves the phase at `from` to index `to` (already adjusted for removal).
   final void Function(int from, int to) onReorder;
@@ -53,18 +62,22 @@ class PhasesReorderList extends StatelessWidget {
       ),
       onReorder: (oldIndex, newIndex) =>
           onReorder(oldIndex, newIndex > oldIndex ? newIndex - 1 : newIndex),
-      itemBuilder: (context, i) => Padding(
+      itemBuilder: (context, i) => PhaseExitRow(
         key: ValueKey(phases[i].id),
-        padding: EdgeInsets.only(
-          bottom: i < phases.length - 1 ? a.of(AuroraSpacing.space3) : 0,
-        ),
-        child: PhaseReorderRow(
-          phase: phases[i],
-          index: i,
-          total: phases.length,
-          onMove: (delta) => onReorder(i, i + delta),
-          onEdit: () => onEdit(phases[i]),
-          onDelete: () => onDelete(phases[i]),
+        exiting: exitingIds.contains(phases[i].id),
+        onExited: () => onExited(phases[i]),
+        child: Padding(
+          padding: EdgeInsets.only(
+            bottom: i < phases.length - 1 ? a.of(AuroraSpacing.space3) : 0,
+          ),
+          child: PhaseReorderRow(
+            phase: phases[i],
+            index: i,
+            total: phases.length,
+            onMove: (delta) => onReorder(i, i + delta),
+            onEdit: () => onEdit(phases[i]),
+            onDelete: () => onDelete(phases[i]),
+          ),
         ),
       ),
     );

@@ -66,4 +66,34 @@ void main() {
     expect(find.text('Saved'), findsOneWidget);
     expect(tester.hasRunningAnimations, isFalse);
   });
+  testWidgets('large is as tall as a large PrimaryButton, also while saving',
+      (tester) async {
+    Future<double> heightOf(Widget w) async {
+      await tester.pumpWidget(motionApp(SizedBox(width: 300, child: w)));
+      await tester.pump(const Duration(milliseconds: 100));
+      return tester.getSize(find.byWidget(w)).height;
+    }
+
+    final primary = await heightOf(
+      PrimaryButton(label: 'Link', onPressed: () {}, expand: true, large: true),
+    );
+    final normal = await heightOf(
+      SaveButton(label: 'Link', onPressed: () {}, expand: true),
+    );
+    final idle = await heightOf(
+      SaveButton(label: 'Link', onPressed: () {}, expand: true, large: true),
+    );
+    final saving = await heightOf(
+      SaveButton(
+        label: 'Link',
+        onPressed: () {},
+        expand: true,
+        large: true,
+        status: SaveStatus.saving,
+      ),
+    );
+    expect(idle, primary);
+    expect(saving, primary);
+    expect(idle, greaterThan(normal));
+  });
 }

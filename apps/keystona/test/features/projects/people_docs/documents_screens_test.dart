@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:keystona/core/widgets/aurora/aurora_arch_refresh.dart';
+import 'package:keystona/core/widgets/aurora/aurora_button.dart';
 import 'package:keystona/core/widgets/aurora/aurora_chip.dart';
 import 'package:keystona/core/widgets/aurora/aurora_glide_group.dart';
 import 'package:keystona/features/projects/models/project_budget_item.dart';
@@ -346,5 +347,38 @@ void main() {
         );
       },
     );
+
+    testWidgets('the bottom CTA plays the full save too, like Done', (t) async {
+      final fakes = _fakes();
+      await openScreenInRouter(
+        t,
+        const ProjectLinkDocsScreen(projectId: pid),
+        fakes,
+      );
+      await _tapVisible(t, find.text("Mike's Tile & Bath contract"));
+      final cta = find.widgetWithText(SaveButton, ProjectDocumentsCopy.cta(1));
+      expect(cta, findsOneWidget);
+      await t.ensureVisible(cta);
+      await t.pumpAndSettle();
+      await t.tap(cta);
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 50));
+      final buttons = t.widgetList<SaveButton>(find.byType(SaveButton));
+      expect(buttons, hasLength(2), reason: 'header Done and bottom CTA');
+      for (final b in buttons) {
+        expect(b.status, isNot(SaveStatus.idle));
+      }
+      expect(
+        find.byType(ProjectLinkDocsScreen),
+        findsOneWidget,
+        reason: 'still open while the save plays',
+      );
+      await t.pumpAndSettle();
+      expect(
+        find.text(ProjectDocumentsCopy.linkedSnack(1)),
+        findsOneWidget,
+        reason: 'onDone runs after the save has played',
+      );
+    });
   });
 }

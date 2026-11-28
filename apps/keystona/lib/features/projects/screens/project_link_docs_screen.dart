@@ -53,6 +53,11 @@ class _ProjectLinkDocsScreenState extends ConsumerState<ProjectLinkDocsScreen> {
 
   String get _pid => widget.projectId;
 
+  /// What the header Done and the bottom CTA both show: the one save status.
+  SaveStatus get _saveStatus => _status != SaveStatus.idle
+      ? _status
+      : (_busy ? SaveStatus.saving : SaveStatus.idle);
+
   @override
   void dispose() {
     _search.dispose();
@@ -189,9 +194,7 @@ class _ProjectLinkDocsScreenState extends ConsumerState<ProjectLinkDocsScreen> {
           onCancel: _close,
           saveLabel: ProjectDocumentsCopy.done,
           onSave: _busy || all == null ? null : () => _done(all),
-          status: _status != SaveStatus.idle
-              ? _status
-              : (_busy ? SaveStatus.saving : SaveStatus.idle),
+          status: _saveStatus,
           onRefresh: () async {
             ref.invalidate(projdocCandidatesProvider(_pid));
             await ref.read(projdocCandidatesProvider(_pid).future);
@@ -236,11 +239,12 @@ class _ProjectLinkDocsScreenState extends ConsumerState<ProjectLinkDocsScreen> {
                 : AuroraRevealItem(index: 0, child: _list(all)),
           ),
         gap,
-        PrimaryButton(
+        SaveButton(
           label: count == 0
               ? ProjectDocumentsCopy.ctaNone
               : ProjectDocumentsCopy.cta(count),
           onPressed: count == 0 || _busy ? null : () => _done(all!),
+          status: _saveStatus,
           expand: true,
           large: true,
         ),

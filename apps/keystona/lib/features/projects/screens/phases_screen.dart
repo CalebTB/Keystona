@@ -11,6 +11,7 @@ import '../../../services/providers/service_providers.dart';
 import '../../../core/theme/aurora_scale.dart';
 import '../../../core/theme/aurora_spacing.dart';
 import '../../../core/theme/aurora_typography.dart';
+import '../../../core/widgets/confirm_dialog.dart';
 import '../../../core/widgets/error_view.dart';
 import '../../../core/widgets/offline_banner.dart';
 import '../../../core/widgets/offline_copy.dart';
@@ -173,9 +174,31 @@ class _PhasesScreenState extends ConsumerState<PhasesScreen> {
     }
   }
 
+  /// Phases confirmed for delete: their row plays the B9 exit, then the
+  /// delete runs.
+  final Set<String> _exiting = {};
+
   Future<void> _delete(ProjectPhase phase) async {
+    if (!PhasesOnlineGuard.ensure(context, ref)) return;
+    final ok = await ConfirmDialog.show(
+      context,
+      title: PhasesCopy.deleteConfirmTitle,
+      message: PhasesCopy.deleteConfirmBody,
+      confirmLabel: PhasesCopy.deleteConfirmAction,
+      cancelLabel: PhasesCopy.cancel,
+      onConfirm: () {},
+    );
+    if (ok != true || !mounted) return;
+    setState(() => _exiting.add(phase.id));
+  }
+
+  Future<void> _finishDelete(ProjectPhase phase) async {
     final deleted = await PhasesDeleteFlow.delete(context, ref, phase);
-    if (deleted && mounted) setState(() => _openId = null);
+    if (!mounted) return;
+    setState(() {
+      _exiting.remove(phase.id);
+      if (deleted) _openId = null;
+    });
   }
 
   void _edit(ProjectPhase phase) => context.push<void>(
@@ -241,6 +264,8 @@ class _PhasesScreenState extends ConsumerState<PhasesScreen> {
                 onStatus: _setStatus,
                 onEdit: _edit,
                 onDelete: _delete,
+                exitingIds: _exiting,
+                onExited: _finishDelete,
                 onReorder: _reorder,
                 onAdd: _add,
                 onConflictMarkDone: _markOtherDone,
@@ -281,6 +306,8 @@ class _Content extends ConsumerWidget {
     required this.onStatus,
     required this.onEdit,
     required this.onDelete,
+    required this.exitingIds,
+    required this.onExited,
     required this.onReorder,
     required this.onAdd,
     required this.onConflictMarkDone,
@@ -301,6 +328,8 @@ class _Content extends ConsumerWidget {
   final void Function(ProjectPhase, String) onStatus;
   final ValueChanged<ProjectPhase> onEdit;
   final ValueChanged<ProjectPhase> onDelete;
+  final Set<String> exitingIds;
+  final ValueChanged<ProjectPhase> onExited;
   final void Function(int, int) onReorder;
   final ValueChanged<String> onAdd;
   final VoidCallback onConflictMarkDone;
@@ -392,6 +421,8 @@ class _Content extends ConsumerWidget {
                 onStatus: onStatus,
                 onEdit: onEdit,
                 onDelete: onDelete,
+                exitingIds: exitingIds,
+                onExited: onExited,
                 onReorder: onReorder,
                 conflictName: conflictName,
                 onConflictMarkDone: onConflictMarkDone,
