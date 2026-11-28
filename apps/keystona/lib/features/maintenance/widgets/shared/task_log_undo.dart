@@ -20,7 +20,7 @@ abstract final class TaskLogUndo {
       subtitle: subtitle,
       onUndo: () async {
         try {
-          await notifier.undoCompletion(receipt);
+          await notifier.undoCompletion(receipt, refreshHome: true);
         } catch (_) {
           if (context.mounted) {
             SnackbarService.showError(context, "Couldn't undo. Try again.");

@@ -25,6 +25,14 @@ abstract final class TasksCopy {
   static const String caughtUpBody =
       'Nothing overdue and nothing due today. '
       "Your maintenance score is the highest it's been.";
+  // No task has ever been added. Title and body: docs/product/empty-states-catalog.md
+  // section 2.3 ("No tasks yet"), verbatim. The kit draws no such state.
+  static const String emptyTitle = 'Stay ahead of home repairs';
+  static const String emptyBody =
+      "We'll build a personalized maintenance plan based on your home's "
+      'systems and climate. Add your first system to get started.';
+  static const String emptyAction = 'Add your first task'; // invented
+  static const String emptySecondary = 'Add a system';
   static const String loadError = "We couldn't load your tasks.";
   static const String noMatches = 'No tasks match that search.';
   static const String matchesHeading = 'MATCHING TASKS';

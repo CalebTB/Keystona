@@ -105,7 +105,10 @@ class _TaskLogScreenState extends ConsumerState<TaskLogScreen> {
           if (mounted) setState(() => _status = s);
         },
         save: () async {
-          receipt = await notifier.logCompletion(form.buildDraft());
+          receipt = await notifier.logCompletion(
+            form.buildDraft(),
+            refreshHome: true,
+          );
           return SaveOutcome.saved;
         },
         onDone: () {

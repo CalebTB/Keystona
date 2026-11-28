@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:keystona/core/theme/aurora_motion.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:keystona/core/widgets/aurora/aurora_button.dart';
 import 'package:keystona/core/widgets/aurora/aurora_toggle_row.dart';
@@ -314,7 +315,7 @@ void main() {
       expect(find.text('Replace HVAC air filter'), findsOneWidget);
       expect(find.textContaining('3 of 3 on'), findsOneWidget);
       expect(
-        find.widgetWithText(PrimaryButton, 'Looks good — keep 3'),
+        find.widgetWithText(SaveButton, 'Looks good — keep 3'),
         findsOneWidget,
       );
     });
@@ -361,8 +362,9 @@ void main() {
         expect(find.textContaining('2 of 3 on'), findsOneWidget);
         await tapVisible(
           tester,
-          find.widgetWithText(PrimaryButton, 'Looks good — keep 2'),
+          find.widgetWithText(SaveButton, 'Looks good — keep 2'),
         );
+        await settle(tester);
 
         expect(result, isTrue);
         expect(closed, isTrue);
@@ -381,6 +383,25 @@ void main() {
         );
       },
     );
+
+    testWidgets('keep plays Saved and holds before the sheet closes', (
+      tester,
+    ) async {
+      final (_, fake) = await run(tester);
+      final keep = find.widgetWithText(SaveButton, 'Looks good — keep 3');
+      await tester.ensureVisible(keep);
+      await tester.pump();
+      await tester.tap(keep);
+      await tester.pump();
+      await tester.pump();
+      expect(fake.added, hasLength(1));
+      expect(tester.widget<SaveButton>(keep).status, SaveStatus.saved);
+      await tester.pump(AuroraMotion.saveHold ~/ 2);
+      expect(find.byType(TaskReviewSheet), findsOneWidget);
+      await settle(tester);
+      await settle(tester);
+      expect(find.byType(TaskReviewSheet), findsNothing);
+    });
 
     testWidgets('Skip returns false and adds nothing', (tester) async {
       final fake = FakeGeneratedTasksRepository();
@@ -438,8 +459,8 @@ void main() {
         await tester.tap(find.byType(AuroraSwitch).at(i));
       }
       await settle(tester);
-      final button = tester.widget<PrimaryButton>(
-        find.widgetWithText(PrimaryButton, 'Looks good — keep 0'),
+      final button = tester.widget<SaveButton>(
+        find.widgetWithText(SaveButton, 'Looks good — keep 0'),
       );
       expect(button.onPressed, isNull);
     });
@@ -452,15 +473,16 @@ void main() {
       await run(tester, repo: fake);
       await tapVisible(
         tester,
-        find.widgetWithText(PrimaryButton, 'Looks good — keep 3'),
+        find.widgetWithText(SaveButton, 'Looks good — keep 3'),
       );
       expect(find.byType(TaskReviewSheet), findsOneWidget);
       expect(find.text(RemindersCopy.changeError), findsOneWidget);
       fake.error = null;
       await tapVisible(
         tester,
-        find.widgetWithText(PrimaryButton, 'Looks good — keep 3'),
+        find.widgetWithText(SaveButton, 'Looks good — keep 3'),
       );
+      await settle(tester);
       expect(fake.added, hasLength(1));
       expect(find.byType(TaskReviewSheet), findsNothing);
     });

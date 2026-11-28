@@ -11,6 +11,7 @@ import '../models/maintenance_task.dart';
 import '../models/task_draft.dart';
 import '../models/task_form_options.dart';
 import '../models/task_link_option.dart';
+import '../../home/providers/home_provider.dart';
 import '../providers/reminders_providers.dart';
 import '../providers/maintenance_tasks_provider.dart';
 import '../providers/task_detail_provider.dart';
@@ -201,6 +202,7 @@ class _TaskFormScreenState extends ConsumerState<TaskFormScreen> {
           }
           container
             ..invalidate(maintenanceTasksProvider)
+            ..invalidate(homeProvider)
             ..invalidate(remindersProvider);
           return SaveOutcome.saved;
         },

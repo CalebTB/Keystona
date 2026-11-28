@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/theme/aurora_colors.dart';
 import '../../../../core/theme/aurora_scale.dart';
+import '../../../../core/theme/aurora_sizes.dart';
 import '../../../../core/theme/aurora_spacing.dart';
 import '../../../../core/theme/aurora_tasks_c.dart';
 import '../../../../core/theme/aurora_typography.dart';
@@ -45,7 +46,9 @@ class TaskReviewSheet extends StatefulWidget {
 
 class _TaskReviewSheetState extends State<TaskReviewSheet> {
   late final List<bool> _on;
-  bool _saving = false;
+  SaveStatus _status = SaveStatus.idle;
+
+  bool get _saving => _status == SaveStatus.saving;
 
   @override
   void initState() {
@@ -63,16 +66,22 @@ class _TaskReviewSheetState extends State<TaskReviewSheet> {
   void _turnAllOn() => setState(() => _on.fillRange(0, _on.length, true));
 
   Future<void> _confirm() async {
-    setState(() => _saving = true);
     try {
-      await widget.onConfirm(_selected);
+      await runSave(
+        context,
+        onStatus: (s) {
+          if (mounted) setState(() => _status = s);
+        },
+        save: () async {
+          await widget.onConfirm(_selected);
+          return SaveOutcome.saved;
+        },
+        onDone: () => Navigator.of(context).pop(true),
+      );
     } catch (_) {
       if (!mounted) return;
-      setState(() => _saving = false);
       SnackbarService.showError(context, RemindersCopy.changeError);
-      return;
     }
-    if (mounted) Navigator.of(context).pop(true);
   }
 
   @override
@@ -133,12 +142,18 @@ class _TaskReviewSheetState extends State<TaskReviewSheet> {
         gap,
         const ReviewFooterNote(),
         gap,
-        PrimaryButton(
-          label: RemindersCopy.keepLabel(selected.length),
-          expand: true,
-          large: true,
-          loading: _saving,
-          onPressed: selected.isEmpty || _saving ? null : _confirm,
+        // The kit's large (54 pt) button: SaveButton has no large flag, so the
+        // minimum height is raised around it.
+        ConstrainedBox(
+          constraints: BoxConstraints(
+            minHeight: a.minControl(AuroraSizes.buttonHeightLg),
+          ),
+          child: SaveButton(
+            label: RemindersCopy.keepLabel(selected.length),
+            expand: true,
+            status: _status,
+            onPressed: selected.isEmpty || _saving ? null : _confirm,
+          ),
         ),
       ],
     );

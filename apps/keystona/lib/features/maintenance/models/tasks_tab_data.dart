@@ -33,6 +33,7 @@ class TasksTabData {
     required this.daysUntilNext,
     required this.today,
     required this.hasQuery,
+    required this.hasTasks,
   });
 
   /// Builds the data for [today] from every task in the property.
@@ -106,6 +107,7 @@ class TasksTabData {
           : TaskSchedule.daysUntil(upcoming.first, today),
       today: today,
       hasQuery: needle.isNotEmpty,
+      hasTasks: all.isNotEmpty,
     );
   }
 
@@ -197,6 +199,10 @@ class TasksTabData {
 
   /// A search is active: show [matches] instead of the groups.
   final bool hasQuery;
+
+  /// The property has at least one task of any status. False means the first
+  /// reminder has never been added, which is an empty state, not caught up.
+  final bool hasTasks;
 
   /// Nothing overdue and nothing due today.
   bool get caughtUp => overdueCount == 0 && dueTodayCount == 0;

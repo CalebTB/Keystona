@@ -17,13 +17,14 @@ import 'task_list_card.dart';
 import 'task_row_tile.dart';
 import 'tasks_caught_up_section.dart';
 import 'tasks_done_banner.dart';
+import 'tasks_empty_section.dart';
 import 'tasks_header.dart';
 import 'tasks_overdue_section.dart';
 import 'tasks_search_field.dart';
 import 'tasks_upcoming_section.dart';
 
 /// The loaded Tasks tab: header and search, then either search results, the
-/// caught-up view, or the overdue card with this month's grouped list.
+/// empty state (no task ever), the caught-up view, or the overdue card with this month's grouped list.
 class TasksTabContent extends ConsumerWidget {
   const TasksTabContent({
     super.key,
@@ -33,6 +34,7 @@ class TasksTabContent extends ConsumerWidget {
     required this.onQuery,
     required this.onAdd,
     required this.onSeeAll,
+    required this.onAddSystem,
   });
 
   final TasksTabData data;
@@ -41,6 +43,7 @@ class TasksTabContent extends ConsumerWidget {
   final ValueChanged<String> onQuery;
   final VoidCallback onAdd;
   final VoidCallback onSeeAll;
+  final VoidCallback onAddSystem;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -84,6 +87,14 @@ class TasksTabContent extends ConsumerWidget {
         gap,
         if (data.hasQuery)
           AuroraRevealItem(index: 2, child: _Matches(data: data))
+        else if (!data.hasTasks)
+          AuroraRevealItem(
+            index: 2,
+            child: TasksEmptySection(
+              onAddTask: onAdd,
+              onAddSystem: onAddSystem,
+            ),
+          )
         else if (data.caughtUp)
           AuroraRevealItem(
             index: 2,

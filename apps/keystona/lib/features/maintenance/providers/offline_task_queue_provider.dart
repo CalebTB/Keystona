@@ -6,6 +6,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import '../../../core/theme/aurora_motion.dart';
 import '../../../services/providers/service_providers.dart';
 import '../../home/providers/home_offline_queue.dart';
+import '../../home/providers/home_provider.dart';
 import '../../home/providers/home_task_completer_provider.dart';
 import '../../home/providers/home_user_provider.dart';
 import '../../home/services/home_format.dart';
@@ -198,6 +199,7 @@ class OfflineTaskQueue extends _$OfflineTaskQueue {
       state = state.copyWith(acked: const {});
       ref.invalidate(maintenanceTasksProvider);
       ref.invalidate(homeHealthScoreProvider);
+      ref.invalidate(homeProvider);
       _hold = Timer(AuroraMotionOffline.bannerHold, () {
         _setPhase(
           state.queued.isEmpty

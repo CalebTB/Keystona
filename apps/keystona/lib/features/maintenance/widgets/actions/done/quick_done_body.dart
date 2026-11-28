@@ -6,8 +6,10 @@ import '../../../../../core/theme/aurora_typography.dart';
 import '../../../../../core/widgets/aurora/aurora_button.dart';
 import '../../../../../core/widgets/aurora/aurora_pressable.dart';
 import '../../../models/maintenance_task.dart';
+import '../../../models/quick_completion.dart';
 import '../../../models/quick_done_form.dart';
 import '../../../models/quick_done_result.dart';
+import '../../../models/task_undo.dart';
 import '../../../tasks_copy.dart';
 import '../skip/choice_chips.dart';
 import 'quick_done_add_more.dart';
@@ -17,10 +19,18 @@ import 'quick_done_fields.dart';
 /// The body of the quick-done sheet: Undo | title | Save, what was done, when
 /// and by whom, an optional cost and note, and a way to log more.
 class QuickDoneBody extends StatefulWidget {
-  const QuickDoneBody({super.key, required this.task, required this.today});
+  const QuickDoneBody({
+    super.key,
+    required this.task,
+    required this.today,
+    required this.commit,
+  });
 
   final MaintenanceTask task;
   final DateTime today;
+
+  /// Writes the completion. Throws when the write fails.
+  final Future<TaskUndo> Function(QuickCompletion completion) commit;
 
   @override
   State<QuickDoneBody> createState() => _QuickDoneBodyState();
@@ -30,6 +40,12 @@ class _QuickDoneBodyState extends State<QuickDoneBody> {
   late QuickDoneForm _form = QuickDoneForm(today: widget.today);
   final _cost = TextEditingController();
   final _note = TextEditingController();
+  SaveStatus _status = SaveStatus.idle;
+
+  bool get _busy =>
+      _status == SaveStatus.saving ||
+      _status == SaveStatus.saved ||
+      _status == SaveStatus.savedQueued;
 
   @override
   void dispose() {
@@ -55,7 +71,37 @@ class _QuickDoneBodyState extends State<QuickDoneBody> {
     );
   }
 
-  void _close(QuickDoneResult result) => Navigator.of(context).pop(result);
+  void _close(QuickDoneResult result) {
+    if (_busy) return;
+    Navigator.of(context).pop(result);
+  }
+
+  Future<void> _save() async {
+    if (_busy) return;
+    final completion = _form.toCompletion(cost: _cost.text, note: _note.text);
+    TaskUndo? undo;
+    try {
+      await runSave(
+        context,
+        onStatus: (s) {
+          if (mounted) setState(() => _status = s);
+        },
+        save: () async {
+          undo = await widget.commit(completion);
+          return SaveOutcome.saved;
+        },
+        onDone: () {
+          if (mounted) {
+            Navigator.of(
+              context,
+            ).pop(QuickDoneResult(QuickDoneOutcome.save, completion, undo));
+          }
+        },
+      );
+    } catch (_) {
+      // The caller's commit already reported it; the sheet stays open.
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -72,12 +118,8 @@ class _QuickDoneBodyState extends State<QuickDoneBody> {
         children: [
           _Header(
             onUndo: () => _close(const QuickDoneResult(QuickDoneOutcome.undo)),
-            onSave: () => _close(
-              QuickDoneResult(
-                QuickDoneOutcome.save,
-                _form.toCompletion(cost: _cost.text, note: _note.text),
-              ),
-            ),
+            status: _status,
+            onSave: _save,
           ),
           gap,
           QuickDoneBadgeRow(
@@ -123,8 +165,13 @@ class _QuickDoneBodyState extends State<QuickDoneBody> {
 
 /// Undo (left), the title, and the Save pill (right).
 class _Header extends StatelessWidget {
-  const _Header({required this.onUndo, required this.onSave});
+  const _Header({
+    required this.onUndo,
+    required this.onSave,
+    required this.status,
+  });
 
+  final SaveStatus status;
   final VoidCallback onUndo;
   final VoidCallback onSave;
 
@@ -162,6 +209,7 @@ class _Header extends StatelessWidget {
             child: SaveButton(
               label: TasksCopy.save,
               onPressed: onSave,
+              status: status,
               compact: true,
             ),
           ),

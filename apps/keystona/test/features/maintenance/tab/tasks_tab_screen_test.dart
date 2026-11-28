@@ -2,6 +2,9 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:keystona/core/theme/aurora_motion.dart';
+import 'package:keystona/core/theme/aurora_scale.dart';
+import 'package:keystona/core/widgets/aurora/aurora_empty_arch.dart';
 import 'package:keystona/features/maintenance/screens/maintenance_screen.dart';
 import 'package:keystona/features/maintenance/widgets/tasks_tab/task_check_button.dart';
 import 'package:keystona/features/maintenance/widgets/tasks_tab/task_row_item.dart';
@@ -91,6 +94,43 @@ void main() {
       expect(find.text('See all upcoming'), findsOneWidget);
       expect(find.text('Replace HVAC air filter'), findsOneWidget);
       expect(find.text('OVERDUE'), findsNothing);
+      expect(find.byType(AuroraEmptyArch), findsNothing);
+    });
+
+    testWidgets('no tasks at all shows the empty state, not caught up', (
+      tester,
+    ) async {
+      await _load(tester, FakeMaintenanceTasksRepository(const []));
+      expect(find.text("You're all caught up"), findsNothing);
+      expect(find.text('Stay ahead of home repairs'), findsOneWidget);
+      expect(find.text('Add your first task'), findsOneWidget);
+      expect(find.text('Add a system'), findsOneWidget);
+      // The header and search row stay.
+      expect(find.text('Tasks'), findsOneWidget);
+      final arch = find.byType(AuroraEmptyArch);
+      expect(arch, findsOneWidget);
+      final factor = tester.element(arch).aurora.of(1);
+      expect(
+        tester.getSize(arch),
+        Size.square(AuroraMotionControls.emptyArchSize * factor),
+      );
+    });
+
+    testWidgets('the empty state opens Add task, and the systems screen', (
+      tester,
+    ) async {
+      final visited = <String>[];
+      await _load(
+        tester,
+        FakeMaintenanceTasksRepository(const []),
+        visited: visited,
+      );
+      await tapAndSettle(tester, find.text('Add your first task'));
+      expect(visited, ['/maintenance/create']);
+      tester.state<NavigatorState>(find.byType(Navigator).first).pop();
+      await settle(tester);
+      await tapAndSettle(tester, find.text('Add a system'));
+      expect(visited.last, '/home/systems');
     });
   });
 

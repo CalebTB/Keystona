@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../home/providers/home_provider.dart';
 import 'home_health_score_provider.dart';
 import 'maintenance_tasks_provider.dart';
 import 'reminders_providers.dart';
@@ -20,6 +21,7 @@ abstract final class TaskDeletion {
     container
       ..invalidate(maintenanceTasksProvider)
       ..invalidate(homeHealthScoreProvider)
+      ..invalidate(homeProvider)
       ..invalidate(remindersProvider)
       ..invalidate(taskDetailProvider(taskId));
   }

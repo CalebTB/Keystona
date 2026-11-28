@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:keystona/core/widgets/aurora/aurora_empty_arch.dart';
 import 'package:keystona/features/maintenance/screens/maintenance_screen.dart';
 
 import 'tasks_test_support.dart';
@@ -40,6 +41,28 @@ void main() {
       'nothing scheduled',
       () => const MaintenanceScreen(),
       tasks: () => [],
+    );
+    testResponsiveFlow(
+      'no tasks ever: actions reachable and centered',
+      () => const MaintenanceScreen(),
+      tasks: () => [],
+      act: (tester) async {
+        for (final label in ['Add your first task', 'Add a system']) {
+          await tester.ensureVisible(find.text(label));
+          await tester.pump();
+          final view = tester.view.physicalSize / tester.view.devicePixelRatio;
+          final center = tester.getCenter(find.text(label));
+          expect(center.dx, closeTo(view.width / 2, 1));
+          expect(center.dy, lessThan(view.height));
+        }
+        // Arch above the title, title above the primary action.
+        expect(
+          tester.getBottomLeft(find.byType(AuroraEmptyArch)).dy,
+          lessThanOrEqualTo(
+            tester.getTopLeft(find.text('Stay ahead of home repairs')).dy,
+          ),
+        );
+      },
     );
     testResponsiveFlow(
       'loading',

@@ -129,7 +129,19 @@ abstract final class TaskActions {
       return null;
     }
     // The write succeeded: nothing below may revert it or report a failed save.
-    if (!toast.mounted) return result;
+    if (toast.mounted) announceDone(toast, notifier, previous, result);
+    return result;
+  }
+
+  /// The Undo snackbar after a completion that is already written (the
+  /// quick-done sheet writes it itself). Never throws.
+  static void announceDone(
+    BuildContext toast,
+    MaintenanceTasksNotifier notifier,
+    MaintenanceTask previous,
+    TaskUndo result,
+  ) {
+    if (!toast.mounted) return;
     _announce(
       where: 'commit_done_toast',
       () => SnackbarService.showUndo(
@@ -139,7 +151,6 @@ abstract final class TaskActions {
         onUndo: () => undo(notifier, result),
       ),
     );
-    return result;
   }
 
   /// Puts the task back after a failed write.

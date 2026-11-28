@@ -88,6 +88,8 @@ class _MaintenanceScreenState extends ConsumerState<MaintenanceScreen> {
                               context.push(AppRoutes.maintenanceCreate),
                           onSeeAll: () =>
                               context.push(AppRoutes.maintenanceAll),
+                          onAddSystem: () =>
+                              context.push(AppRoutes.homeSystems),
                         )
                       : ErrorView(
                           message: TasksCopy.loadError,

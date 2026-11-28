@@ -102,7 +102,7 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
     );
     _dueBeforeDone = null;
     try {
-      await notifier.undoCompletion(receipt);
+      await notifier.undoCompletion(receipt, refreshHome: true);
     } catch (_) {
       if (mounted) {
         SnackbarService.showError(context, "Couldn't undo. Try again.");

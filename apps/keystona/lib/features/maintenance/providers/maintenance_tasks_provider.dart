@@ -1,5 +1,6 @@
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
+import '../../home/providers/home_provider.dart';
 import '../models/maintenance_task.dart';
 import '../models/quick_completion.dart';
 import '../models/task_schedule.dart';
@@ -33,9 +34,10 @@ class MaintenanceTasksNotifier extends _$MaintenanceTasksNotifier {
 
   /// Refetches the list. Keeps showing the current list while it loads.
   Future<void> refresh() async {
-    state = await AsyncValue.guard(
+    final next = await AsyncValue.guard(
       ref.read(maintenanceTasksRepositoryProvider).fetchTasks,
     );
+    if (ref.mounted) state = next;
   }
 
   // ─── Local state ────────────────────────────────────────────────────────────
@@ -198,6 +200,7 @@ class MaintenanceTasksNotifier extends _$MaintenanceTasksNotifier {
   /// restores the task as it was.
   Future<void> undo(TaskUndo undo) async {
     _replace(undo.previous);
+    final container = ref.container;
     final repository = ref.read(maintenanceTasksRepositoryProvider);
     if (undo.completionId != null) {
       await repository.deleteCompletion(undo.completionId!);
@@ -207,7 +210,7 @@ class MaintenanceTasksNotifier extends _$MaintenanceTasksNotifier {
     _afterWrite();
     // The task's detail screen may be open behind the snackbar: refetch it so
     // it doesn't keep showing the action that was just taken back.
-    ref.invalidate(taskDetailProvider(undo.previous.id));
+    container.invalidate(taskDetailProvider(undo.previous.id));
   }
 
   /// The columns an action can change, written back as one update.
@@ -229,8 +232,13 @@ class MaintenanceTasksNotifier extends _$MaintenanceTasksNotifier {
   /// save).
   void _afterWrite() {
     try {
-      ref.invalidate(taskProgressProvider);
-      ref.invalidate(homeHealthScoreProvider);
+      // Through the container: it outlives this notifier, so the lists refresh
+      // even when the write finishes after the screen left.
+      final container = ref.container;
+      container.invalidate(taskProgressProvider);
+      container.invalidate(homeHealthScoreProvider);
+      // Home shows overdue, coming up and the score from the same rows.
+      container.invalidate(homeProvider);
     } catch (e, st) {
       TaskErrorReporter.report(e, st, where: 'after_write');
     }
@@ -243,6 +251,7 @@ class MaintenanceTasksNotifier extends _$MaintenanceTasksNotifier {
   Future<void> addTask(Map<String, dynamic> fields) async {
     await ref.read(maintenanceTasksRepositoryProvider).insertTask(fields);
     await refresh();
+    _afterWrite();
   }
 
   /// Updates the changed columns of an existing task.
@@ -251,5 +260,6 @@ class MaintenanceTasksNotifier extends _$MaintenanceTasksNotifier {
         .read(maintenanceTasksRepositoryProvider)
         .updateTask(taskId, fields);
     await refresh();
+    _afterWrite();
   }
 }

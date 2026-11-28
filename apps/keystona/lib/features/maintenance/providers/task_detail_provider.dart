@@ -1,5 +1,6 @@
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
+import '../../home/providers/home_provider.dart';
 import '../models/maintenance_task.dart';
 import '../models/task_completion.dart';
 import '../models/task_detail.dart';
@@ -31,7 +32,13 @@ class TaskDetailNotifier extends _$TaskDetailNotifier {
   /// The task's schedule rolls forward only when this is the newest
   /// completion; logging a past one adds history without moving the due date.
   /// Returns what is needed to undo it.
-  Future<CompletionReceipt> logCompletion(TaskLogDraft draft) async {
+  ///
+  /// Home refreshes only when [refreshHome] is set (the Tasks side): Home's own
+  /// check-off calls this too and keeps its optimistic state.
+  Future<CompletionReceipt> logCompletion(
+    TaskLogDraft draft, {
+    bool refreshHome = false,
+  }) async {
     final detail = state.value ?? await future;
     final repo = ref.read(taskDetailRepositoryProvider);
     final task = detail.task;
@@ -94,11 +101,12 @@ class TaskDetailNotifier extends _$TaskDetailNotifier {
         );
       }
     } catch (_) {
-      state = AsyncData(detail);
+      if (ref.mounted) state = AsyncData(detail);
       _invalidateSiblings();
       rethrow;
     }
     _invalidateSiblings();
+    if (refreshHome) ref.container.invalidate(homeProvider);
     return CompletionReceipt(
       completionId: completionId,
       originalDueDate: newest ? task.dueDate : null,
@@ -107,7 +115,10 @@ class TaskDetailNotifier extends _$TaskDetailNotifier {
 
   /// Takes a log back: deletes the completion and, when it had moved the
   /// schedule, puts the old due date (and the status it implies) back.
-  Future<void> undoCompletion(CompletionReceipt receipt) async {
+  Future<void> undoCompletion(
+    CompletionReceipt receipt, {
+    bool refreshHome = false,
+  }) async {
     final detail = state.value;
     final repo = ref.read(taskDetailRepositoryProvider);
     final original = receipt.originalDueDate;
@@ -138,27 +149,33 @@ class TaskDetailNotifier extends _$TaskDetailNotifier {
         await repo.updateSchedule(taskId, status: restored!, dueDate: original);
       }
     } catch (_) {
-      if (detail != null) state = AsyncData(detail);
+      if (detail != null && ref.mounted) state = AsyncData(detail);
       _invalidateSiblings();
       rethrow;
     }
     _invalidateSiblings();
+    if (refreshHome) ref.container.invalidate(homeProvider);
   }
 
   /// Soft-deletes this task (`soft_delete_task`). The caller pops the screen
   /// afterwards and offers Undo through [TaskDeletion.restore].
   Future<void> deleteTask() async {
+    final container = ref.container;
     await ref.read(taskDetailRepositoryProvider).deleteTask(taskId);
-    ref.invalidate(maintenanceTasksProvider);
-    ref.invalidate(homeHealthScoreProvider);
-    ref.invalidate(remindersProvider);
+    container
+      ..invalidate(maintenanceTasksProvider)
+      ..invalidate(homeHealthScoreProvider)
+      ..invalidate(homeProvider)
+      ..invalidate(remindersProvider);
   }
 
-  /// Sibling providers read the same rows; invalidate them (safe even when
-  /// they are disposed) and refetch this one from the database.
+  /// Sibling providers read the same rows; invalidate them through the
+  /// container (it outlives this notifier) and refetch this one from the
+  /// database when it is still alive.
   void _invalidateSiblings() {
-    ref.invalidate(maintenanceTasksProvider);
-    ref.invalidate(homeHealthScoreProvider);
-    ref.invalidateSelf();
+    ref.container
+      ..invalidate(maintenanceTasksProvider)
+      ..invalidate(homeHealthScoreProvider);
+    if (ref.mounted) ref.invalidateSelf();
   }
 }

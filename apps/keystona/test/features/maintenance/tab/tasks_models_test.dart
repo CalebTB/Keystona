@@ -97,6 +97,11 @@ void main() {
       expect(caught.daysUntilNext, 3);
     });
 
+    test('hasTasks is false only when the property has no task at all', () {
+      expect(TasksTabData.from(const [], today: kToday).hasTasks, isFalse);
+      expect(TasksTabData.from(kitTasks(), today: kToday).hasTasks, isTrue);
+    });
+
     test('grouping by area titles groups by system or category', () {
       final byArea = TasksTabData.from(
         kitTasks(),

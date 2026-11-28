@@ -221,6 +221,7 @@ class RoutedApp extends StatelessWidget {
              AppRoutes.maintenanceAll,
              AppRoutes.maintenanceCompleteTask,
              AppRoutes.maintenanceTaskDetail,
+             AppRoutes.homeSystems,
            ])
              GoRoute(
                path: path,
