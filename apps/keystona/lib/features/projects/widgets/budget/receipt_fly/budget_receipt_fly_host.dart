@@ -12,8 +12,9 @@ import 'budget_receipt_fly.dart';
 /// ([trackKey]) on the root overlay, 500 ms, and when it lands the hold ends,
 /// so the bar grows and the total counts up.
 ///
-/// [builder] gets `holding` true while the overview must keep its old
-/// numbers. Reduce Motion, or no bar to land on: no flight, the hold ends at
+/// [builder] gets `holding` true while the page must keep its old numbers.
+/// The category page hosts too, with a [trackKey] that has no bar: it holds
+/// its total until the sheet has closed, and the hold then ends at once. Reduce Motion, or no bar to land on: no flight, the hold ends at
 /// once.
 class BudgetReceiptFlyHost extends ConsumerStatefulWidget {
   const BudgetReceiptFlyHost({
@@ -56,7 +57,10 @@ class _BudgetReceiptFlyHostState extends ConsumerState<BudgetReceiptFlyHost> {
 
   void _onChange() {
     if (!mounted) return;
-    final flight = _fly.takeFlight();
+    // A page covered by another budget page (the overview under a category)
+    // only follows the hold; the page on top takes the flight.
+    final covered = ModalRoute.of(context)?.isCurrent == false;
+    final flight = covered ? null : _fly.takeFlight();
     if (flight != null) _start(flight);
     setState(() {});
   }

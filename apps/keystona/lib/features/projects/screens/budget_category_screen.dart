@@ -18,6 +18,7 @@ import '../widgets/budget/budget_paths.dart';
 import '../widgets/budget/budget_state_views.dart';
 import '../widgets/budget/budget_top_bar.dart';
 import '../widgets/budget/expense/budget_expense_sheet.dart';
+import '../widgets/budget/receipt_fly/budget_receipt_fly_host.dart';
 import '../widgets/budget_skeleton.dart';
 
 /// One budget category: its purchases against its own budget, or the
@@ -45,6 +46,13 @@ class _BudgetCategoryScreenState extends ConsumerState<BudgetCategoryScreen> {
   BudgetData? _modelData;
   BudgetCategoryModel? _model;
 
+  /// The model of the newest data, and the one on screen: they differ while a
+  /// save's sheet is still closing, so the total does not grow behind it.
+  BudgetCategoryModel? _latest;
+
+  /// This page has no bar for a receipt to land on.
+  final GlobalKey _noBarKey = GlobalKey();
+
   static const String _contingency = 'contingency';
 
   void _back() {
@@ -55,14 +63,17 @@ class _BudgetCategoryScreenState extends ConsumerState<BudgetCategoryScreen> {
     }
   }
 
-  BudgetCategoryModel _modelFor(BudgetData data) {
+  BudgetCategoryModel _modelFor(BudgetData data, {required bool holding}) {
     if (!identical(data, _modelData)) {
       _modelData = data;
-      _model = BudgetCategoryModel.from(
+      _latest = BudgetCategoryModel.from(
         data,
         widget.category,
         today: DateTime.now(),
       );
+      if (!holding || _model == null) _model = _latest;
+    } else if (!holding) {
+      _model = _latest;
     }
     return _model!;
   }
@@ -108,7 +119,16 @@ class _BudgetCategoryScreenState extends ConsumerState<BudgetCategoryScreen> {
   Widget build(BuildContext context) {
     final async = ref.watch(projectBudgetProvider(widget.projectId));
     final data = async.value;
-    final model = data == null ? null : _modelFor(data);
+    return BudgetReceiptFlyHost(
+      projectId: widget.projectId,
+      trackKey: _noBarKey,
+      targetFraction: () => null,
+      builder: (context, holding) => _page(async, data, holding),
+    );
+  }
+
+  Widget _page(AsyncValue<BudgetData> async, BudgetData? data, bool holding) {
+    final model = data == null ? null : _modelFor(data, holding: holding);
     final receipt = model?.receiptMode ?? false;
     return BudgetPage(
       topBar: BudgetTopBar(

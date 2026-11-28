@@ -11,23 +11,17 @@ import '../../../../../core/theme/aurora_sizes.dart';
 import '../../../../../core/theme/aurora_spacing.dart';
 import '../../../../../core/theme/aurora_typography.dart';
 import '../../../../../core/widgets/aurora/aurora_pressable.dart';
-import '../../../../../core/widgets/aurora/save_flow.dart';
 import '../../../../../core/widgets/error_view.dart';
 import '../../../../../core/widgets/photo_picker.dart';
 import '../../../../../core/widgets/snackbar_service.dart';
-import '../../../../../services/providers/service_providers.dart';
 import '../../../budget_copy.dart';
 import '../../../budget_format.dart';
 import '../../../models/project_budget_item.dart';
 import '../../../models/project_budget_summary.dart';
 import '../../../providers/budget_data.dart';
-import '../../../providers/budget_expense_writer.dart';
-import '../../../providers/budget_receipt_uploader.dart';
 import '../../../providers/project_budget_provider.dart';
 import '../../../providers/project_budget_repository_provider.dart';
 import '../../../services/project_plan_service.dart';
-import '../budget_actions.dart';
-import '../receipt_fly/budget_receipt_fly.dart';
 import 'budget_bought_before.dart';
 import 'budget_expense_controllers.dart';
 import 'budget_expense_cost_section.dart';
@@ -36,6 +30,7 @@ import 'budget_expense_fields.dart';
 import '../budget_sheet_header.dart';
 import 'budget_expense_item_section.dart';
 import 'budget_expense_paid_section.dart';
+import 'budget_expense_submit.dart';
 
 /// The add / edit expense form (kit AddExpense): header, then the item, cost,
 /// paid & receipt and estimate sections. Used inside the sheet and the
@@ -63,21 +58,20 @@ class BudgetExpenseForm extends ConsumerStatefulWidget {
   ConsumerState<BudgetExpenseForm> createState() => _BudgetExpenseFormState();
 }
 
-class _BudgetExpenseFormState extends ConsumerState<BudgetExpenseForm> {
+class _BudgetExpenseFormState extends ConsumerState<BudgetExpenseForm>
+    with BudgetExpenseSubmit {
   late final BudgetExpenseFields _fields;
   late final BudgetExpenseControllers _controllers;
   Timer? _debounce;
   BoughtBefore? _before;
   File? _photo;
-  bool _saving = false;
-  SaveStatus _status = SaveStatus.idle;
 
-  /// The budget as it was when Save (or Delete) was pressed; the total card
-  /// reads its category line from here so the write that is already in the
-  /// overview's data is not counted a second time.
-  BudgetData? _base;
+  @override
+  BudgetExpenseFields get fields => _fields;
+
+  @override
+  File? get photo => _photo;
   bool _estimateOpen = false;
-  final GlobalKey _thumbKey = GlobalKey();
 
   /// Most recent stores offered as chips.
   static const int _recentVendorCount = 3;
@@ -156,161 +150,6 @@ class _BudgetExpenseFormState extends ConsumerState<BudgetExpenseForm> {
     }
   }
 
-  /// Where the receipt thumbnail is on screen now (C2 flies from it).
-  Rect? _thumbRect() {
-    final box = _thumbKey.currentContext?.findRenderObject();
-    if (box is! RenderBox || !box.attached || !box.hasSize) return null;
-    return box.localToGlobal(Offset.zero) & box.size;
-  }
-
-  Future<void> _save() async {
-    if (!_fields.isValid || _saving) return;
-    final online = ref.read(isOnlineProvider).value ?? true;
-    if (!BudgetActions.requireOnline(context, online: online)) return;
-    final container = ProviderScope.containerOf(context);
-    final notifier = ref.read(projectBudgetProvider(widget.projectId).notifier);
-    final uploader = ref.read(budgetReceiptUploaderProvider);
-    final fly = ref.read(budgetReceiptFlyProvider);
-    final route = ModalRoute.of(context);
-    final draft = _fields.toDraft();
-    final existing = widget.existing;
-    final photo = _photo;
-    // C2: the thumbnail's place is read before anything can close the sheet.
-    final from = photo == null ? null : _thumbRect();
-    // The overview keeps its old bar until the sheet has fully closed (and
-    // the receipt, if any, has landed).
-    final holding = fly.hold(widget.projectId);
-    // The total card keeps the category as it was when Save was pressed: the
-    // write lands in the overview's data before the sheet closes.
-    _base = ref.read(projectBudgetProvider(widget.projectId)).value;
-    var closed = false;
-    setState(() => _saving = true);
-
-    try {
-      String? documentId;
-      var receiptFailed = false;
-      SavedExpense? saved;
-      await runSave(
-        context,
-        onStatus: (s) {
-          if (mounted) setState(() => _status = s);
-        },
-        save: () async {
-          if (photo != null) {
-            try {
-              documentId = await uploader.upload(photo, name: _receiptName());
-            } catch (_) {
-              receiptFailed = true;
-            }
-          }
-          saved = existing == null
-              ? await notifier.addExpense(draft, receiptDocumentId: documentId)
-              : await notifier.updateExpense(
-                  existing,
-                  draft,
-                  receiptDocumentId: documentId,
-                );
-          return SaveOutcome.saved;
-        },
-        // After "Saved" has played: close, then, once the sheet is gone, the
-        // snackbars and the receipt flight (or the bar's growth).
-        onDone: () {
-          closed = true;
-          final item = saved!.item;
-          final flight = !receiptFailed && documentId != null && from != null
-              ? BudgetReceiptFlight(
-                  projectId: widget.projectId,
-                  file: photo!,
-                  from: from,
-                )
-              : null;
-          if (flight != null) {
-            unawaited(
-              precacheImage(
-                ResizeImage(
-                  FileImage(photo!),
-                  width: AuroraMotionBudgetFly.snapshotCacheWidth,
-                ),
-                context,
-                onError: (_, _) {},
-              ),
-            );
-          }
-          final sheet = context;
-          widget.onClose();
-          afterClosed(route?.animation, () {
-            if (sheet.mounted) {
-              if (receiptFailed) {
-                SnackbarService.showWarning(sheet, BudgetCopy.receiptFailed);
-              } else if (existing == null) {
-                BudgetActions.addedUndo(
-                  sheet,
-                  container: container,
-                  item: item,
-                );
-              }
-            }
-            if (!holding) return;
-            if (flight != null) {
-              fly.launch(flight);
-            } else {
-              fly.release();
-            }
-          });
-        },
-      );
-    } catch (_) {
-      _base = null;
-      if (!mounted) return;
-      setState(() => _saving = false);
-      SnackbarService.showError(context, BudgetCopy.expenseSaveFailed);
-    } finally {
-      // Every way out before the sheet closed ends the hold.
-      if (holding && !closed) fly.release();
-    }
-  }
-
-  String _receiptName() {
-    final vendor = _fields.vendor.trim();
-    final what = vendor.isEmpty ? _fields.name.trim() : vendor;
-    return BudgetCopy.receiptName(what);
-  }
-
-  Future<void> _delete() async {
-    final item = widget.existing;
-    if (item == null || _saving) return;
-    final online = ref.read(isOnlineProvider).value ?? true;
-    if (!BudgetActions.requireOnline(context, online: online)) return;
-    final container = ProviderScope.containerOf(context);
-    final notifier = ref.read(projectBudgetProvider(widget.projectId).notifier);
-    final fly = ref.read(budgetReceiptFlyProvider);
-    final route = ModalRoute.of(context);
-    final holding = fly.hold(widget.projectId);
-    _base = ref.read(projectBudgetProvider(widget.projectId)).value;
-    setState(() => _saving = true);
-    try {
-      await notifier.deleteExpense(item);
-      if (!mounted) {
-        if (holding) fly.release();
-        return;
-      }
-      final sheet = context;
-      widget.onClose();
-      afterClosed(route?.animation, () {
-        if (sheet.mounted) {
-          BudgetActions.deletedUndo(sheet, container: container, item: item);
-        }
-        if (holding) fly.release();
-      });
-    } catch (_) {
-      if (holding) fly.release();
-      _base = null;
-      if (!mounted) return;
-      setState(() => _saving = false);
-      SnackbarService.showError(context, BudgetCopy.deleteFailed);
-    }
-  }
-
   List<String> _recentVendors(BudgetData data) {
     final seen = <String>[];
     for (final i in data.items) {
@@ -346,9 +185,9 @@ class _BudgetExpenseFormState extends ConsumerState<BudgetExpenseForm> {
                 ? BudgetCopy.editExpenseTitle
                 : BudgetCopy.newExpenseTitle,
             canSave: _fields.isValid && data != null,
-            status: _status,
+            status: status,
             onCancel: widget.onClose,
-            onSave: _save,
+            onSave: save,
           ),
         ),
         const Divider(
@@ -382,7 +221,7 @@ class _BudgetExpenseFormState extends ConsumerState<BudgetExpenseForm> {
     final offer = _fields.price.trim().isEmpty && !_editing
         ? BoughtBeforeOffer.from(_before)
         : null;
-    final line = (_base ?? data).line(_fields.category);
+    final line = (base ?? data).line(_fields.category);
     final tripsHelp = data.trips.isEmpty
         ? null
         : BudgetCopy.tripsWithReceipt(data.tripsWithReceipt, data.trips.length);
@@ -414,7 +253,7 @@ class _BudgetExpenseFormState extends ConsumerState<BudgetExpenseForm> {
           recentVendors: _recentVendors(data),
           hasPhoto: _photo != null,
           alreadySaved: _receiptSaved(data),
-          thumbKey: _thumbKey,
+          thumbKey: thumbKey,
           tripsHelp: tripsHelp,
           onTakePhoto: _takePhoto,
           onRemovePhoto: () => setState(() => _photo = null),
@@ -432,7 +271,7 @@ class _BudgetExpenseFormState extends ConsumerState<BudgetExpenseForm> {
           SizedBox(height: a.of(AuroraSpacing.formSection)),
           Align(
             child: AuroraPressable(
-              onTap: _saving ? null : _delete,
+              onTap: saving ? null : delete,
               semanticLabel: BudgetCopy.deleteExpense,
               enforceTouchTarget: true,
               child: Text(

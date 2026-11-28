@@ -73,7 +73,9 @@ ProjectBudgetItem testItem(
 }) {
   _seq++;
   return ProjectBudgetItem(
-    id: 'item-$_seq',
+    // Not `item-N`: the fake repository mints those, and a shared id made an
+    // added expense replace the seeded line with the same number.
+    id: 'seed-item-$_seq',
     projectId: kProjectId,
     userId: 'user-1',
     name: name,

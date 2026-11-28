@@ -59,6 +59,20 @@ void main() {
     expect(data.categories, hasLength(5));
   });
 
+  test('an added line never replaces a seeded one: \$7,000 more is \$15,420', () async {
+    // Regression: seeded lines were `item-N`, the same ids the fake
+    // repository mints, so the first added line swallowed "Demo crew" and
+    // the total read $14,220.
+    final c = _container(bathBudget());
+    await _load(c);
+    await _notifier(c).addExpense(_draft(amount: 7000));
+    final data = _now(c);
+    expect(data.summary.spent, 15420);
+    expect(data.summary.itemCount, 14);
+    expect(data.line('labor')!.spent, 4200);
+    expect(data.line('materials')!.spent, 9180);
+  });
+
   test('a missing project is an error the screen can name', () async {
     final c = ProviderContainer(
       retry: noAutomaticRetry,
