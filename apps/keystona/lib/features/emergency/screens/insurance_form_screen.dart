@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/theme/aurora_colors.dart';
-import '../../../core/theme/aurora_motion.dart';
 import '../../../core/theme/aurora_scale.dart';
 import '../../../core/theme/aurora_spacing.dart';
 import '../../../core/widgets/aurora/aurora_button.dart';
@@ -17,6 +16,7 @@ import '../providers/insurance_provider.dart';
 import '../services/insurance_form_controller.dart';
 import '../services/insurance_scan_service.dart';
 import '../widgets/document_link_picker.dart';
+import '../widgets/emergency_sheet.dart';
 import '../widgets/insurance/insurance_actions.dart';
 import '../widgets/insurance/insurance_form_body.dart';
 import '../widgets/insurance/insurance_form_header.dart';
@@ -94,11 +94,7 @@ class _InsuranceFormScreenState extends ConsumerState<InsuranceFormScreen> {
     _refs.shake(first);
     final field = _refs.contextOf(first);
     if (field == null) return;
-    Scrollable.ensureVisible(
-      field,
-      curve: AuroraMotion.out,
-      duration: AuroraMotion.of(context).jump(AuroraMotion.fade),
-    );
+    revealEmergencyField(context, field);
   }
 
   Future<void> _save() async {

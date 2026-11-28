@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../../../services/supabase_service.dart';
+import '../../home/providers/home_provider.dart';
 import '../models/appliance.dart';
 import '../repositories/appliances_repository.dart';
 import '../repositories/supabase_appliances_repository.dart';
@@ -33,7 +34,8 @@ class AppliancesNotifier extends _$AppliancesNotifier {
     return ref.read(appliancesRepositoryProvider).list();
   }
 
-  AppliancesRepository get _repository => ref.read(appliancesRepositoryProvider);
+  AppliancesRepository get _repository =>
+      ref.read(appliancesRepositoryProvider);
 
   List<Appliance> get _items => state.value ?? const [];
 
@@ -45,7 +47,9 @@ class AppliancesNotifier extends _$AppliancesNotifier {
   /// Adds an appliance and returns its id.
   Future<String> addAppliance(Map<String, dynamic> fields) async {
     final id = await _repository.add(fields);
-    ref.invalidate(homeProfileProvider);
+    ref
+      ..invalidate(homeProfileProvider)
+      ..invalidate(homeProvider);
     await refresh();
     return id;
   }
@@ -73,14 +77,18 @@ class AppliancesNotifier extends _$AppliancesNotifier {
       state = AsyncData(before);
       rethrow;
     }
-    ref.invalidate(homeProfileProvider);
+    ref
+      ..invalidate(homeProfileProvider)
+      ..invalidate(homeProvider);
   }
 
   /// Undo of [softDelete].
   Future<void> restore(String id) async {
     await _repository.restore(id);
-    ref.invalidate(applianceDetailProvider(id));
-    ref.invalidate(homeProfileProvider);
+    ref
+      ..invalidate(applianceDetailProvider(id))
+      ..invalidate(homeProfileProvider)
+      ..invalidate(homeProvider);
     await refresh();
   }
 }

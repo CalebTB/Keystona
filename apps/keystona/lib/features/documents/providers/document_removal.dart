@@ -1,5 +1,6 @@
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
+import '../../home/providers/home_provider.dart';
 import 'docs_tab_provider.dart';
 import 'document_detail_provider.dart';
 import 'document_repositories_provider.dart';
@@ -17,6 +18,8 @@ void invalidateDocumentLists(void Function(ProviderOrFamily) invalidate) {
   invalidate(docsTabProvider);
   invalidate(expiringDocumentsProvider);
   invalidate(documentSearchProvider);
+  // Home's setup guide counts documents ("Add one document").
+  invalidate(homeProvider);
 }
 
 /// Soft-deletes a document and refreshes every list.

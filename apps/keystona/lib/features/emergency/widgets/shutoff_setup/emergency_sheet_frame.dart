@@ -1,9 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/motion/emergency_motion_scope.dart';
-import '../../../../core/theme/aurora_breakpoints.dart';
 import '../../../../core/theme/aurora_colors.dart';
-import '../../../../core/theme/aurora_motion.dart';
 import '../../../../core/theme/aurora_radius.dart';
 import '../../../../core/theme/aurora_scale.dart';
 import '../../../../core/theme/aurora_sizes.dart';
@@ -11,8 +8,8 @@ import '../../../../core/theme/aurora_spacing.dart';
 import '../../../../core/theme/aurora_typography.dart';
 import '../../../../core/widgets/aurora/aurora_button.dart';
 import '../../../../core/widgets/aurora/aurora_pressable.dart';
-import '../../../../core/widgets/aurora/aurora_sheet.dart';
 import '../../shutoff_copy.dart';
+import '../emergency_sheet.dart';
 
 /// The chrome of the Setup and Local sheets: grabber, a header of
 /// `Cancel | title | action` and a scrolling body. Unlike `AuroraSheet.show`
@@ -42,29 +39,7 @@ class EmergencySheetFrame extends StatelessWidget {
 
   /// Shows [builder] in a tall sheet that rises above the keyboard.
   static Future<T?> present<T>(BuildContext context, WidgetBuilder builder) {
-    return showModalBottomSheet<T>(
-      context: context,
-      isScrollControlled: true,
-      // R6: an Emergency screen's sheets hard cut too.
-      sheetAnimationStyle: EmergencyMotionScope.sheetAnimationStyle(context),
-      backgroundColor: AuroraColors.paper,
-      barrierColor: AuroraColors.scrim,
-      constraints: AuroraBreakpoints.isTablet(context)
-          ? const BoxConstraints(
-              maxWidth: AuroraBreakpoints.tabletSheetMaxWidth,
-            )
-          : null,
-      shape: const RoundedRectangleBorder(borderRadius: AuroraRadius.sheetTop),
-      builder: (sheetContext) => Padding(
-        padding: EdgeInsets.only(
-          bottom: MediaQuery.viewInsetsOf(sheetContext).bottom,
-        ),
-        child: SizedBox(
-          height: AuroraSheetHeight.extra.resolve(sheetContext),
-          child: builder(sheetContext),
-        ),
-      ),
-    );
+    return showEmergencySheet<T>(context, builder: builder);
   }
 
   @override
@@ -207,11 +182,5 @@ void revealFirstFormError(BuildContext formContext) {
   (formContext as Element).visitChildren(visit);
   final field = hit;
   if (field == null) return;
-  Scrollable.ensureVisible(
-    field,
-    curve: AuroraMotion.out,
-    duration: EmergencyMotionScope.isInside(formContext)
-        ? Duration.zero
-        : AuroraMotion.of(formContext).jump(AuroraMotion.fade),
-  );
+  revealEmergencyField(formContext, field);
 }

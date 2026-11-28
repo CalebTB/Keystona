@@ -6,6 +6,7 @@ import '../../../../core/theme/aurora_scale.dart';
 import '../../../../core/theme/aurora_sizes.dart';
 import '../../../../core/widgets/aurora/aurora_pressable.dart';
 import '../../models/home_snapshot.dart';
+import '../../services/setup_play_service.dart';
 import 'setup_step_circle.dart';
 import 'setup_step_state.dart';
 
@@ -21,6 +22,7 @@ class SetupStepRow extends StatelessWidget {
     required this.onTap,
     this.guide = false,
     this.topDivider = false,
+    this.play,
   });
 
   final SetupStep step;
@@ -33,6 +35,9 @@ class SetupStepRow extends StatelessWidget {
 
   /// Hairline above the row (every row but the first).
   final bool topDivider;
+
+  /// The motion in progress; only this row's own step plays it.
+  final SetupPlay? play;
 
   Color get _metaColor {
     if (!guide) return AuroraColors.inkSecondary;
@@ -59,6 +64,7 @@ class SetupStepRow extends StatelessWidget {
       number: number,
       guide: guide,
       progress: step.progress,
+      play: play != null && play!.fresh.contains(step.id) ? play : null,
     );
     return AuroraPressable(
       onTap: onTap,

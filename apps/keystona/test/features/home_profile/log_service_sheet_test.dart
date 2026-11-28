@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:keystona/core/theme/aurora_motion.dart';
+import 'package:keystona/core/widgets/aurora/aurora_button.dart';
 import 'package:keystona/features/home_profile/forms/log_service_form.dart';
 import 'package:keystona/features/home_profile/models/item_ref.dart';
 import 'package:keystona/features/home_profile/models/item_service_entry.dart';
@@ -86,6 +88,34 @@ void main() {
     // Closed with its own context: the page beneath is still there.
     expect(find.text('open'), findsOneWidget);
     expect(find.text('Added to history.'), findsOneWidget);
+  });
+
+  testWidgets('Save plays Saved and holds before the sheet closes', (
+    tester,
+  ) async {
+    final repo = FakeItemServiceLogRepository();
+    final results = <bool>[];
+    await pumpHost(tester, repo, results);
+    await tester.enterText(find.byType(TextField).first, 'Annual tune-up');
+    await tester.pump();
+    await tester.ensureVisible(find.text('Save'));
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.tap(find.text('Save'));
+    await tester.pump();
+    await tester.pump();
+    // Written, but the sheet stays open on "Saved" for the hold.
+    expect(repo.entries, hasLength(1));
+    expect(
+      tester.widget<SaveButton>(find.byType(SaveButton)).status,
+      SaveStatus.saved,
+    );
+    expect(find.text('Log a repair or service'), findsOneWidget);
+    expect(results, isEmpty);
+    await tester.pump(AuroraMotion.saveHold ~/ 2);
+    expect(find.text('Log a repair or service'), findsOneWidget);
+    await settle(tester);
+    expect(find.text('Log a repair or service'), findsNothing);
+    expect(results, [true]);
   });
 
   testWidgets('Save waits for a title', (tester) async {

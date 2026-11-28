@@ -193,6 +193,8 @@ Returning: replaces the state block for one session after 30+ days away (setup g
 Offline:   overlays any state while disconnected.
 ```
 
+**Motion (A8).** Swaps between the setup layouts crossfade while the height glides. When a step finishes while Home is the tab on screen (pages pushed on Home's branch count), the layout that shows after the change plays it: the bar segment lays in and the check pops (card), the ring fills from the old fraction (one-liner). The last step shows "Your home is set up." (keystone drop, rise, success haptic) for a moment, then Home crossfades to its normal layout. The first load, a change that lands while another tab is active, a step that already played this session and Reduce Motion show the end state at once. Writes that change a step (systems, appliances, documents, shutoffs) invalidate `homeProvider`.
+
 ---
 
 ## 9. Verification checklist

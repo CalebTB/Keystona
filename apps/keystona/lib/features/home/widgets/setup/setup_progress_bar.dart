@@ -7,16 +7,25 @@ import '../../../../core/theme/aurora_radius.dart';
 import '../../../../core/theme/aurora_scale.dart';
 import '../../../../core/theme/aurora_sizes.dart';
 import '../../models/home_snapshot.dart';
+import '../../services/setup_play_service.dart';
 import 'setup_step_state.dart';
 
 /// One segment per step: olive when done, an outline otherwise. The guide
 /// look fills a partly done segment with cobalt; the day-one look outlines
 /// the next step in cobalt.
 class SetupProgressBar extends StatefulWidget {
-  const SetupProgressBar({super.key, required this.steps, this.guide = false});
+  const SetupProgressBar({
+    super.key,
+    required this.steps,
+    this.guide = false,
+    this.play,
+  });
 
   final List<SetupStep> steps;
   final bool guide;
+
+  /// The motion to play: new done segments lay in, the last one drops.
+  final SetupPlay? play;
 
   @override
   State<SetupProgressBar> createState() => _SetupProgressBarState();
@@ -38,16 +47,32 @@ class _SetupProgressBarState extends State<SetupProgressBar>
     );
   }
 
+  bool _started = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_started) return;
+    _started = true;
+    _play();
+  }
+
   @override
   void didUpdateWidget(SetupProgressBar old) {
     super.didUpdateWidget(old);
-    final was = {for (final s in old.steps) s.id: s.done};
+    if (!identical(old.play, widget.play)) _play();
+  }
+
+  void _play() {
+    final play = widget.play;
+    if (play == null || !AuroraMotion.of(context).animates()) return;
+    final steps = widget.steps;
     final fresh = <int>[
-      for (var i = 0; i < widget.steps.length; i++)
-        if (widget.steps[i].done && was[widget.steps[i].id] == false) i,
+      for (var i = 0; i < steps.length; i++)
+        if (steps[i].done && play.fresh.contains(steps[i].id)) i,
     ];
-    if (fresh.isEmpty || !AuroraMotion.of(context).animates()) return;
-    final last = widget.steps.every((s) => s.done) ? fresh.last : null;
+    if (fresh.isEmpty) return;
+    final last = play.finish ? fresh.last : null;
     _dropping = last;
     _laying = {...fresh}..remove(last);
     _ctrl.duration = last == null

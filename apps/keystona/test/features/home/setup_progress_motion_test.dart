@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:keystona/features/home/models/home_snapshot.dart';
+import 'package:keystona/features/home/services/setup_play_service.dart';
 import 'package:keystona/features/home/services/setup_steps_service.dart';
 import 'package:keystona/features/home/widgets/setup/get_set_up_panel.dart';
 import 'package:keystona/features/home/widgets/setup/setup_copy.dart';
@@ -14,16 +15,32 @@ List<SetupStep> _steps(int done) {
   ];
 }
 
-Widget _panel(List<SetupStep> steps, {bool reduce = false}) => MaterialApp(
-  home: MediaQuery(
-    data: MediaQueryData(disableAnimations: reduce),
-    child: Scaffold(
-      body: SingleChildScrollView(
-        child: GetSetUpPanel(steps: steps, onStep: (_) {}, onSeeHome: () {}),
+/// The play for steps `from` to `to - 1` turning done.
+SetupPlay _play(int from, int to, {bool finish = false}) {
+  final base = SetupStepsService.dayOne();
+  return SetupPlay(
+    fresh: {for (var i = from; i < to; i++) base[i].id},
+    fromFraction: from / base.length,
+    finish: finish,
+  );
+}
+
+Widget _panel(List<SetupStep> steps, {bool reduce = false, SetupPlay? play}) =>
+    MaterialApp(
+      home: MediaQuery(
+        data: MediaQueryData(disableAnimations: reduce),
+        child: Scaffold(
+          body: SingleChildScrollView(
+            child: GetSetUpPanel(
+              steps: steps,
+              play: play,
+              onStep: (_) {},
+              onSeeHome: () {},
+            ),
+          ),
+        ),
       ),
-    ),
-  ),
-);
+    );
 
 Finder _barOpacities() => find.descendant(
   of: find.byType(SetupProgressBar),
@@ -46,13 +63,20 @@ void main() {
   ) async {
     await tester.pumpWidget(_panel(_steps(1)));
     expect(_checkScales(tester), [1.0]);
-    await tester.pumpWidget(_panel(_steps(2)));
+    await tester.pumpWidget(_panel(_steps(2), play: _play(1, 2)));
     await tester.pump(const Duration(milliseconds: 20));
     final mid = _checkScales(tester);
     expect(mid.first, 1.0);
     expect(mid.last, lessThan(1.0));
     await tester.pumpAndSettle();
     expect(_checkScales(tester), [1.0, 1.0]);
+  });
+
+  testWidgets('a steps change without a play stays static', (tester) async {
+    await tester.pumpWidget(_panel(_steps(1)));
+    await tester.pumpWidget(_panel(_steps(2)));
+    expect(_barOpacities(), findsNothing);
+    expect(tester.hasRunningAnimations, isFalse);
   });
 
   testWidgets('first build is static: no segment motion', (tester) async {
@@ -65,7 +89,7 @@ void main() {
     tester,
   ) async {
     await tester.pumpWidget(_panel(_steps(1)));
-    await tester.pumpWidget(_panel(_steps(2)));
+    await tester.pumpWidget(_panel(_steps(2), play: _play(1, 2)));
     await tester.pump(const Duration(milliseconds: 20));
     final laying = tester.widget<Opacity>(_barOpacities());
     expect(laying.opacity, lessThan(1));
@@ -79,7 +103,9 @@ void main() {
   ) async {
     final total = _steps(3).length;
     await tester.pumpWidget(_panel(_steps(total - 1)));
-    await tester.pumpWidget(_panel(_steps(total)));
+    await tester.pumpWidget(
+      _panel(_steps(total), play: _play(total - 1, total, finish: true)),
+    );
     await tester.pump(const Duration(milliseconds: 50));
     // The keystone segment sits above its resting place.
     final drop = tester.widget<Opacity>(_barOpacities());
@@ -108,7 +134,13 @@ void main() {
   ) async {
     final total = _steps(3).length;
     await tester.pumpWidget(_panel(_steps(total - 1), reduce: true));
-    await tester.pumpWidget(_panel(_steps(total), reduce: true));
+    await tester.pumpWidget(
+      _panel(
+        _steps(total),
+        reduce: true,
+        play: _play(total - 1, total, finish: true),
+      ),
+    );
     await tester.pump();
     expect(_barOpacities(), findsNothing);
     expect(tester.hasRunningAnimations, isFalse);

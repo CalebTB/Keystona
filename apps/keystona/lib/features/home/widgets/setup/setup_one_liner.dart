@@ -8,6 +8,7 @@ import '../../../../core/theme/aurora_scale.dart';
 import '../../../../core/theme/aurora_sizes.dart';
 import '../../../../core/widgets/aurora/aurora_pressable.dart';
 import '../../models/home_snapshot.dart';
+import '../../services/setup_play_service.dart';
 import '../../services/setup_steps_service.dart';
 import 'setup_copy.dart';
 import 'setup_step_circle.dart';
@@ -22,6 +23,7 @@ class SetupOneLiner extends StatelessWidget {
     required this.steps,
     required this.onNext,
     required this.onHide,
+    this.play,
   });
 
   final List<SetupStep> steps;
@@ -29,6 +31,9 @@ class SetupOneLiner extends StatelessWidget {
   /// Called with the next unfinished step.
   final ValueChanged<SetupStep> onNext;
   final VoidCallback onHide;
+
+  /// The motion in progress: the ring fills from the old fraction.
+  final SetupPlay? play;
 
   @override
   Widget build(BuildContext context) {
@@ -92,6 +97,7 @@ class SetupOneLiner extends StatelessWidget {
                     number: 0,
                     guide: true,
                     progress: doneFraction,
+                    play: play,
                   ),
                   SizedBox(width: a.of(AuroraSetupSizes.rowGapGuide)),
                   Expanded(

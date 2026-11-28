@@ -1,17 +1,26 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:keystona/core/widgets/aurora/aurora_odometer.dart';
 import 'package:keystona/features/home/models/home_snapshot.dart';
 import 'package:keystona/features/home/services/home_score_service.dart';
 import 'package:keystona/features/home/widgets/overdue/health_pip.dart';
 import 'package:keystona/features/home/widgets/shared/home_hero.dart';
 import 'package:keystona/features/home/widgets/shared/home_rings_painter.dart';
 
-HomeScore _score(int maint, {int docs = 90, int emerg = 80}) => HomeScore(
-  composite: 70,
+import '../../support/responsive_harness.dart';
+
+HomeScore _score(
+  int maint, {
+  int docs = 90,
+  int emerg = 80,
+  int composite = 70,
+  int trend = 1,
+}) => HomeScore(
+  composite: composite,
   maint: maint,
   docs: docs,
   emerg: emerg,
-  trendDelta: 1,
+  trendDelta: trend,
   propertyAgeDays: 400,
   withheld: false,
 );
@@ -125,4 +134,100 @@ void main() {
     await tester.pump(const Duration(milliseconds: 400));
     expect(card().scale.value, 1);
   });
+
+  for (final viewport in activeViewports) {
+    for (final scale in scalesFor(viewport)) {
+      testWidgets(
+        'C1 the +N chip overlays: number, trend and pillars never move '
+        '@ ${viewport.name}, text x$scale',
+        (tester) async {
+          Future<void> pumpAt(int composite) => pumpScreen(
+            tester,
+            () => Scaffold(
+              body: SingleChildScrollView(
+                child: HomeHero(
+                  score: HomeScoreService.display(
+                    _score(48, composite: composite, trend: 25),
+                  ),
+                  rings: HomeScoreService.ringFractions(_score(48)),
+                  eyebrow: 'HOME HEALTH',
+                  homeSuffix: '· 5 systems',
+                  onOpenHealth: () {},
+                  onOpenHome: () {},
+                ),
+              ),
+            ),
+            viewport: viewport,
+            textScale: scale,
+          );
+
+          final number = find.byType(AuroraOdometer);
+          final trend = find.textContaining('+25');
+          final pillars = find.textContaining('MAINT');
+          final eyebrow = find.text('HOME HEALTH');
+          final chip = find.text('+5');
+          final hero = find.byType(HomeHero);
+          double trendOpacity() => tester
+              .widget<Opacity>(
+                find.ancestor(of: trend, matching: find.byType(Opacity)).first,
+              )
+              .opacity;
+
+          await pumpAt(26);
+          await tester.pumpAndSettle();
+          expect(trend, findsOneWidget);
+          final numberX = tester.getTopLeft(number).dx;
+          final trendPos = tester.getTopLeft(trend);
+          final pillarsPos = tester.getTopLeft(pillars);
+          expect(chip, findsNothing);
+          expect(trendOpacity(), 1);
+
+          await pumpAt(31);
+          var sawChip = false;
+          var sawTrendHidden = false;
+          for (var i = 0; i < 40; i++) {
+            await tester.pump(const Duration(milliseconds: 50));
+            expect(tester.getTopLeft(number).dx, numberX, reason: 'number x');
+            expect(tester.getTopLeft(trend), trendPos, reason: 'trend');
+            expect(tester.getTopLeft(pillars), pillarsPos, reason: 'pillars');
+            if (chip.evaluate().isNotEmpty) {
+              sawChip = true;
+              final c = tester.getRect(chip);
+              // A true crossfade: where the chip sits over the trend, their
+              // opacities sum to at most 1, so two texts never stack at full.
+              if (c.overlaps(tester.getRect(trend))) {
+                final chipOpacity = tester
+                    .widget<Opacity>(
+                      find
+                          .ancestor(of: chip, matching: find.byType(Opacity))
+                          .first,
+                    )
+                    .opacity;
+                expect(trendOpacity() + chipOpacity, lessThanOrEqualTo(1.001));
+              }
+              if (trendOpacity() == 0) sawTrendHidden = true;
+              for (final f in [number, pillars, eyebrow]) {
+                expect(
+                  c.overlaps(tester.getRect(f)),
+                  isFalse,
+                  reason: 'chip clear of $f',
+                );
+              }
+              final h = tester.getRect(hero);
+              expect(c.left, greaterThanOrEqualTo(h.left));
+              expect(c.right, lessThanOrEqualTo(h.right));
+              expect(c.top, greaterThanOrEqualTo(h.top));
+              expect(c.bottom, lessThanOrEqualTo(h.bottom));
+            }
+          }
+          expect(sawChip, isTrue, reason: 'the chip played');
+          expect(sawTrendHidden, isTrue, reason: 'the trend faded under it');
+          await tester.pumpAndSettle();
+          expect(tester.getTopLeft(number).dx, numberX, reason: 'after');
+          expect(tester.getTopLeft(trend), trendPos, reason: 'after');
+          expect(trendOpacity(), 1);
+        },
+      );
+    }
+  }
 }

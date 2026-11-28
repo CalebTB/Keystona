@@ -4,6 +4,8 @@ import 'package:keystona/features/home_profile/item_copy.dart';
 import 'package:keystona/features/maintenance/ai_tasks_copy.dart';
 import 'package:keystona/features/subscription/subscription_copy.dart';
 import 'package:flutter/material.dart';
+import 'package:keystona/core/theme/aurora_motion.dart';
+import 'package:keystona/core/widgets/aurora/aurora_button.dart';
 import 'package:keystona/core/widgets/aurora/aurora_toggle_row.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image_picker/image_picker.dart';
@@ -146,6 +148,27 @@ void main() {
     await settle(tester);
     expect(o.systems.created.single['name'], 'Main floor HVAC');
     expect(o.systems.created.single['category'], 'hvac');
+    expect(o.visits.single.path, '/home/systems/new1');
+  });
+
+  testWidgets('Save plays Saved and holds before the form closes', (
+    tester,
+  ) async {
+    final o = await open(tester, const SystemFormScreen(), premium: true);
+    await tester.enterText(find.byType(TextField).first, 'Main floor HVAC');
+    await tester.pump();
+    await tester.tap(find.text('Save system'));
+    await tester.pump();
+    await tester.pump();
+    expect(o.systems.created, hasLength(1));
+    expect(
+      tester.widget<SaveButton>(find.byType(SaveButton)).status,
+      SaveStatus.saved,
+    );
+    expect(o.visits, isEmpty, reason: 'still on the form while Saved plays');
+    await tester.pump(AuroraMotion.saveHold ~/ 2);
+    expect(o.visits, isEmpty);
+    await settle(tester);
     expect(o.visits.single.path, '/home/systems/new1');
   });
 

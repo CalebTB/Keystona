@@ -41,9 +41,10 @@ class LogServiceBody extends StatefulWidget {
 
 class _LogServiceBodyState extends State<LogServiceBody> {
   late final LogServiceForm _form;
-  bool _saving = false;
+  SaveStatus _status = SaveStatus.idle;
   bool _removing = false;
 
+  bool get _saving => _status == SaveStatus.saving;
   bool get _busy => _saving || _removing;
 
   @override
@@ -83,16 +84,22 @@ class _LogServiceBodyState extends State<LogServiceBody> {
 
   Future<void> _save() async {
     if (_busy || !_form.canSave) return;
-    setState(() => _saving = true);
     try {
-      await widget.onSave(_form.toDraft());
-      if (!mounted) return;
-      // The sheet's own context: a root pop would close the page beneath it.
-      Navigator.of(context).pop(LogServiceOutcome.saved);
+      await runSave(
+        context,
+        onStatus: (s) {
+          if (mounted) setState(() => _status = s);
+        },
+        save: () async {
+          await widget.onSave(_form.toDraft());
+          return SaveOutcome.saved;
+        },
+        // The sheet's own context: a root pop would close the page beneath it.
+        onDone: () => Navigator.of(context).pop(LogServiceOutcome.saved),
+      );
     } catch (_) {
       if (!mounted) return;
       SnackbarService.showError(context, SystemsCopy.logFailed);
-      setState(() => _saving = false);
     }
   }
 
@@ -190,10 +197,10 @@ class _LogServiceBodyState extends State<LogServiceBody> {
               onTap: _pickDocument,
             ),
             SizedBox(height: a.of(AuroraSpacing.space9)),
-            PrimaryButton(
+            SaveButton(
               label: SystemsCopy.logSave,
-              loading: _saving,
-              onPressed: _form.canSave ? _save : null,
+              status: _status,
+              onPressed: _form.canSave && !_busy ? _save : null,
               expand: true,
             ),
             if (widget.editing != null && widget.onRemove != null) ...[

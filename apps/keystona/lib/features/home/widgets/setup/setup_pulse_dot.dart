@@ -38,10 +38,7 @@ class _SetupPulseDotState extends State<SetupPulseDot>
     // The ring ends as wide as the dot plus the ring on both sides.
     final grow = 1 + 2 * a.of(AuroraSetupSizes.pulseRing) / size;
     final ring = ScaleTransition(
-      scale: Tween<double>(
-        begin: 1,
-        end: grow,
-      ).animate(_controller),
+      scale: Tween<double>(begin: 1, end: grow).animate(_controller),
       child: FadeTransition(
         opacity: Tween<double>(
           begin: AuroraOpacity.ghost,
@@ -57,10 +54,7 @@ class _SetupPulseDotState extends State<SetupPulseDot>
         width: size,
         height: size,
         child: RepaintBoundary(
-          child: Stack(
-            clipBehavior: Clip.none,
-            children: [ring, _disc(size)],
-          ),
+          child: Stack(clipBehavior: Clip.none, children: [ring, _disc(size)]),
         ),
       ),
     );

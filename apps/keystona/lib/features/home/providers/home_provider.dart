@@ -110,9 +110,12 @@ class HomeNotifier extends _$HomeNotifier {
     if (synced > 0) _invalidateSiblings();
   }
 
+  /// Through the container: it outlives this notifier, so the lists refresh
+  /// even when the write finishes after Home was disposed.
   void _invalidateSiblings() {
-    ref.invalidate(maintenanceTasksProvider);
-    ref.invalidate(homeHealthScoreProvider);
+    ref.container
+      ..invalidate(maintenanceTasksProvider)
+      ..invalidate(homeHealthScoreProvider);
   }
 
   /// Pull-to-refresh and the error view's retry.

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -72,7 +74,7 @@ class SystemFormScreen extends ConsumerStatefulWidget {
 class _SystemFormScreenState extends ConsumerState<SystemFormScreen> {
   late final SystemFormController _form;
   Future<List<SuggestedTask>>? _tasks;
-  bool _saving = false;
+  SaveStatus _status = SaveStatus.idle;
 
   // A6: Save stays tappable; an invalid field shakes and scrolls into view.
   final _formKey = GlobalKey<FormState>();
@@ -193,50 +195,68 @@ class _SystemFormScreenState extends ConsumerState<SystemFormScreen> {
   }
 
   Future<void> _save() async {
-    if (_saving) return;
+    if (_status == SaveStatus.saving) return;
     if (!_form.canSave || _form.priceInvalid) {
       _showInvalid();
       return;
     }
-    setState(() => _saving = true);
-    try {
-      if (_editing) {
-        await _saveEdit();
-      } else {
-        await _saveNew();
-      }
-    } catch (_) {
-      if (!mounted) return;
-      SnackbarService.showError(context, SystemsCopy.saveFailed);
-      setState(() => _saving = false);
-    }
-  }
-
-  Future<void> _saveEdit() async {
-    final id = widget.existingSystem!.id;
-    await ref
-        .read(systemDetailProvider(id).notifier)
-        .updateSystem(_form.toRow());
-    if (!mounted) return;
-    SnackbarService.showSuccess(context, SystemsCopy.updated);
-    context.pop();
-  }
-
-  Future<void> _saveNew() async {
     // Everything needed after the awaits is read first: the screen may close.
     final systems = ref.read(systemsProvider.notifier);
     final photos = ref.read(systemPhotosRepositoryProvider);
     final online = ref.read(isOnlineProvider).value ?? true;
-    final id = await systems.addSystem(_form.toRow());
+    final existing = widget.existingSystem;
+    String? createdId;
     var photoFailed = false;
-    for (final p in _form.photos) {
-      try {
-        await photos.upload(id, p.file, photoType: p.photoType);
-      } catch (_) {
-        photoFailed = true;
-      }
+    try {
+      await runSave(
+        context,
+        onStatus: (s) {
+          if (mounted) setState(() => _status = s);
+        },
+        save: () async {
+          if (existing != null) {
+            await ref
+                .read(systemDetailProvider(existing.id).notifier)
+                .updateSystem(_form.toRow());
+            return SaveOutcome.saved;
+          }
+          final id = await systems.addSystem(_form.toRow());
+          createdId = id;
+          for (final p in _form.photos) {
+            try {
+              await photos.upload(id, p.file, photoType: p.photoType);
+            } catch (_) {
+              photoFailed = true;
+            }
+          }
+          return SaveOutcome.saved;
+        },
+        // "Saved" has played: now the post-save sheet and the way out.
+        onDone: () => unawaited(
+          _finishSave(
+            id: createdId,
+            online: online,
+            photoFailed: photoFailed,
+          ),
+        ),
+      );
+    } catch (_) {
+      if (!mounted) return;
+      SnackbarService.showError(context, SystemsCopy.saveFailed);
     }
+  }
+
+  Future<void> _finishSave({
+    required String? id,
+    required bool online,
+    required bool photoFailed,
+  }) async {
     if (!mounted) return;
+    if (id == null) {
+      SnackbarService.showSuccess(context, SystemsCopy.updated);
+      if (context.canPop()) context.pop();
+      return;
+    }
     if (_form.addTasks && online) await _reviewTasks(id);
     if (!mounted) return;
     if (photoFailed) {
@@ -377,7 +397,7 @@ class _SystemFormScreenState extends ConsumerState<SystemFormScreen> {
                 saveLabel: _editing
                     ? SystemsCopy.saveEdit
                     : SystemsCopy.saveNew,
-                saving: _saving,
+                status: _status,
                 onCancel: _cancel,
                 onSave: _save,
               ),
@@ -385,7 +405,7 @@ class _SystemFormScreenState extends ConsumerState<SystemFormScreen> {
                 SizedBox(height: a.of(AuroraSpacing.space8)),
                 SecondaryButton(
                   label: SystemsCopy.delete,
-                  onPressed: _saving ? null : _delete,
+                  onPressed: _status == SaveStatus.saving ? null : _delete,
                   expand: true,
                 ),
               ],

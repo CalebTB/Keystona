@@ -2,6 +2,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../models/property_brief.dart';
 import '../models/system.dart';
+import '../../home/providers/home_provider.dart';
 import 'home_profile_provider.dart';
 import 'system_repositories_provider.dart';
 
@@ -62,7 +63,9 @@ class SystemsNotifier extends _$SystemsNotifier {
       state = AsyncData(before);
       rethrow;
     }
-    ref.invalidate(homeProfileProvider);
+    ref
+      ..invalidate(homeProfileProvider)
+      ..invalidate(homeProvider);
   }
 
   /// Undo of [deleteSystem] (`restore_system`).
@@ -72,7 +75,9 @@ class SystemsNotifier extends _$SystemsNotifier {
   }
 
   Future<void> _refreshAfterWrite() async {
-    ref.invalidate(homeProfileProvider);
+    ref
+      ..invalidate(homeProfileProvider)
+      ..invalidate(homeProvider);
     await refresh();
   }
 }

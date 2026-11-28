@@ -12,6 +12,7 @@ import '../../../../core/theme/aurora_typography.dart';
 import '../../../../core/widgets/aurora/aurora_button.dart';
 import '../../../../core/widgets/aurora/aurora_pressable.dart';
 import '../../models/home_snapshot.dart';
+import '../../services/setup_play_service.dart';
 import '../../services/setup_steps_service.dart';
 import 'setup_copy.dart';
 import 'setup_progress_bar.dart';
@@ -27,11 +28,16 @@ class GetSetUpPanel extends StatefulWidget {
     required this.steps,
     required this.onStep,
     required this.onSeeHome,
+    this.play,
   });
 
   final List<SetupStep> steps;
   final ValueChanged<SetupStep> onStep;
   final VoidCallback onSeeHome;
+
+  /// The motion in progress. A finishing play drops the last segment and
+  /// raises "Your home is set up." with a success haptic.
+  final SetupPlay? play;
 
   @override
   State<GetSetUpPanel> createState() => _GetSetUpPanelState();
@@ -49,6 +55,7 @@ class _GetSetUpPanelState extends State<GetSetUpPanel>
     super.initState();
     final total = AuroraMotionSetup.panelDelay + AuroraMotionSetup.panelRise;
     _rise = AnimationController(vsync: this, duration: total, value: 1);
+    _rise.addListener(_onRise);
     _riseCurve = CurvedAnimation(
       parent: _rise,
       curve: Interval(
@@ -59,16 +66,37 @@ class _GetSetUpPanelState extends State<GetSetUpPanel>
     );
   }
 
+  bool _started = false;
+  bool _hapticDue = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_started) return;
+    _started = true;
+    _play();
+  }
+
   @override
   void didUpdateWidget(GetSetUpPanel old) {
     super.didUpdateWidget(old);
-    if (SetupStepsService.isComplete(old.steps) ||
-        !SetupStepsService.isComplete(widget.steps)) {
-      return;
-    }
+    if (!identical(old.play, widget.play)) _play();
+  }
+
+  void _play() {
+    final play = widget.play;
+    if (play == null || !play.finish) return;
     if (!AuroraMotion.of(context).animates()) return;
-    AuroraHaptics.success(context);
+    _hapticDue = true;
     _rise.forward(from: 0);
+  }
+
+  /// The success haptic fires when the rise really starts running (a covered
+  /// tab holds its tickers, so nothing is felt before Home is seen).
+  void _onRise() {
+    if (!_hapticDue || _rise.value <= 0) return;
+    _hapticDue = false;
+    AuroraHaptics.success(context);
   }
 
   @override
@@ -134,7 +162,9 @@ class _GetSetUpPanelState extends State<GetSetUpPanel>
         Row(
           key: const ValueKey('setup-bar'),
           children: [
-            Expanded(child: SetupProgressBar(steps: steps)),
+            Expanded(
+              child: SetupProgressBar(steps: steps, play: widget.play),
+            ),
             SizedBox(width: a.of(AuroraSetupSizes.barCountGap)),
             Text(
               SetupCopy.doneCount(
@@ -165,6 +195,7 @@ class _GetSetUpPanelState extends State<GetSetUpPanel>
                   number: i + 1,
                   state: SetupStepState.of(steps[i], next),
                   topDivider: i > 0,
+                  play: widget.play,
                   onTap: () => widget.onStep(steps[i]),
                 ),
             ],

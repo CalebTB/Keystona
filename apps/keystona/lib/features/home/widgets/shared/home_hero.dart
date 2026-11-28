@@ -158,15 +158,7 @@ class _ScoreRow extends StatelessWidget {
                     style: AuroraHomeTabType.heroEyebrow,
                   ),
                   SizedBox(height: a.of(AuroraHomeTabSizes.heroTextGap)),
-                  Wrap(
-                    crossAxisAlignment: WrapCrossAlignment.end,
-                    spacing: a.of(AuroraHomeTabSizes.heroNumberGap),
-                    children: [
-                      _ScoreNumber(number: score.number),
-                      if (trend != null)
-                        Text(trend, style: AuroraHomeTabType.heroTrend),
-                    ],
-                  ),
+                  _ScoreNumber(number: score.number, trend: trend),
                   SizedBox(height: a.of(AuroraHomeTabSizes.heroTextGap)),
                   Text(score.pillars, style: AuroraHomeTabType.heroPillars),
                 ],
@@ -289,13 +281,15 @@ class _AgingChip extends StatelessWidget {
 }
 
 /// The big score. It rolls like an odometer when the server's number changes
-/// (C1) and a lime "+N" chip pops beside it when it went up. It is the
+/// (C1) and a lime "+N" chip pops when it went up. The chip is an overlay on
+/// the trend label's slot (the trend fades out under it), so nothing moves. It is the
 /// target the completing task's pip flies to ([HealthPipTarget]). The dash
 /// (no score yet) is plain text.
 class _ScoreNumber extends StatefulWidget {
-  const _ScoreNumber({required this.number});
+  const _ScoreNumber({required this.number, required this.trend});
 
   final int? number;
+  final String? trend;
 
   @override
   State<_ScoreNumber> createState() => _ScoreNumberState();
@@ -341,59 +335,83 @@ class _ScoreNumberState extends State<_ScoreNumber>
   Widget build(BuildContext context) {
     final a = context.aurora;
     final number = widget.number;
-    if (number == null) {
-      return KeyedSubtree(
-        key: _key,
-        child: Text('—', style: AuroraType.scoreNumber),
-      );
-    }
+    final trend = widget.trend;
     final reduce = !AuroraMotion.of(context).animates();
     final total = _chip.duration!.inMilliseconds;
     double at(Duration d) => d.inMilliseconds / total;
     final popEnd = at(AuroraMotionTasks.chipPop);
     final outStart = at(AuroraMotionTasks.chipPop + AuroraMotionTasks.chipHold);
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.end,
+    return Wrap(
+      crossAxisAlignment: WrapCrossAlignment.end,
+      spacing: a.of(AuroraHomeTabSizes.heroNumberGap),
       children: [
-        AnimatedBuilder(
-          animation: _chip,
-          builder: (context, _) {
-            final t = _chip.value;
-            if (!_chip.isAnimating || _delta == 0) {
-              return const SizedBox.shrink();
-            }
-            final pop = reduce
-                ? (t / popEnd).clamp(0.0, 1.0)
-                : Interval(
-                    0,
-                    popEnd,
-                    curve: AuroraMotion.overshoot,
-                  ).transform(t);
-            final out = Interval(
-              outStart,
-              1,
-              curve: AuroraMotion.inn,
-            ).transform(t);
-            final rise = reduce ? 0.0 : (1 - pop) * AuroraMotionTasks.chipRise;
-            return Opacity(
-              opacity: (pop.clamp(0.0, 1.0)) * (1 - out),
-              child: Padding(
-                padding: EdgeInsets.only(
-                  right: a.of(AuroraHomeTabSizes.heroNumberGap),
-                ),
-                child: Transform.translate(
-                  offset: Offset(0, a.of(rise)),
-                  child: _DeltaChip(delta: _delta),
-                ),
-              ),
-            );
-          },
-        ),
-        KeyedSubtree(
-          key: _key,
-          child: AuroraOdometer(value: number, style: AuroraType.scoreNumber),
-        ),
+        if (number == null)
+          KeyedSubtree(
+            key: _key,
+            child: Text('—', style: AuroraType.scoreNumber),
+          )
+        else
+          KeyedSubtree(
+            key: _key,
+            child: AuroraOdometer(value: number, style: AuroraType.scoreNumber),
+          ),
+        if (trend != null || number != null)
+          AnimatedBuilder(
+            animation: _chip,
+            builder: (context, _) {
+              final t = _chip.value;
+              final playing = _chip.isAnimating && _delta != 0;
+              final pop = !playing
+                  ? 0.0
+                  : reduce
+                  ? (t / popEnd).clamp(0.0, 1.0)
+                  : Interval(
+                      0,
+                      popEnd,
+                      curve: AuroraMotion.overshoot,
+                    ).transform(t);
+              final out = !playing
+                  ? 0.0
+                  : Interval(outStart, 1, curve: AuroraMotion.inn).transform(t);
+              final shown = (pop.clamp(0.0, 1.0)) * (1 - out);
+              final trendOpacity = 1 - shown;
+              final rise = reduce || !playing
+                  ? 0.0
+                  : (1 - pop) * AuroraMotionTasks.chipRise;
+              // The chip overlays the trend's own slot; the slot keeps the
+              // trend's size, so nothing around it moves.
+              return Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  Opacity(
+                    opacity: trendOpacity,
+                    child: trend == null
+                        ? const SizedBox.shrink()
+                        : Text(trend, style: AuroraHomeTabType.heroTrend),
+                  ),
+                  if (playing)
+                    Positioned.fill(
+                      child: IgnorePointer(
+                        child: OverflowBox(
+                          alignment: Alignment.centerLeft,
+                          minWidth: 0,
+                          maxWidth: double.infinity,
+                          minHeight: 0,
+                          maxHeight: double.infinity,
+                          child: Opacity(
+                            opacity: shown,
+                            child: Transform.translate(
+                              offset: Offset(0, a.of(rise)),
+                              child: _DeltaChip(delta: _delta),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              );
+            },
+          ),
       ],
     );
   }

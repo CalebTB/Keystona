@@ -7,6 +7,7 @@ import '../../../../core/theme/aurora_radius.dart';
 import '../../../../core/theme/aurora_scale.dart';
 import '../../../../core/theme/aurora_spacing.dart';
 import '../../../../core/widgets/snackbar_service.dart';
+import '../../../home/providers/home_provider.dart';
 import '../../models/breaker_entry.dart';
 import '../../models/shutoff_detail.dart';
 import '../../models/shutoff_photo.dart';
@@ -192,7 +193,9 @@ class _ShutoffSetupSheetState extends ConsumerState<ShutoffSetupSheet> {
           if (!mounted) return;
           ref
             ..invalidate(emergencyHubProvider)
-            ..invalidate(shutoffDetailProvider(widget.utilityType));
+            ..invalidate(shutoffDetailProvider(widget.utilityType))
+            // Home's setup guide counts finished shutoffs.
+            ..invalidate(homeProvider);
           if (photoFailures > 0) {
             SnackbarService.showWarning(context, ShutoffCopy.photoFailed);
           }

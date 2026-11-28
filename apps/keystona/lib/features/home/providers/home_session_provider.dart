@@ -16,13 +16,15 @@ class HomeAwayBaseline {
 }
 
 /// What lasts for one app session on Home: hidden banners, the away list, and
-/// whether `last_app_open` was written. In memory only, per signed-in user.
+/// whether `last_app_open` was written, and which setup steps played their
+/// motion. In memory only, per signed-in user.
 class HomeSession {
   const HomeSession({
     this.hiddenBannerIds = const {},
     this.awayBaseline,
     this.awaySeen = false,
     this.appOpenRecorded = false,
+    this.playedSetupSteps = const {},
   });
 
   final Set<String> hiddenBannerIds;
@@ -30,16 +32,21 @@ class HomeSession {
   final bool awaySeen;
   final bool appOpenRecorded;
 
+  /// Setup steps whose "finished" motion already played (once per step).
+  final Set<SetupStepId> playedSetupSteps;
+
   HomeSession copyWith({
     Set<String>? hiddenBannerIds,
     HomeAwayBaseline? awayBaseline,
     bool? awaySeen,
     bool? appOpenRecorded,
+    Set<SetupStepId>? playedSetupSteps,
   }) => HomeSession(
     hiddenBannerIds: hiddenBannerIds ?? this.hiddenBannerIds,
     awayBaseline: awayBaseline ?? this.awayBaseline,
     awaySeen: awaySeen ?? this.awaySeen,
     appOpenRecorded: appOpenRecorded ?? this.appOpenRecorded,
+    playedSetupSteps: playedSetupSteps ?? this.playedSetupSteps,
   );
 }
 
@@ -75,6 +82,11 @@ class HomeSessionNotifier extends _$HomeSessionNotifier {
 
   /// The user acted on "While you were away" (Catch up): it stops showing.
   void markAwaySeen() => state = state.copyWith(awaySeen: true);
+
+  /// The A8 motion played for [steps]; it does not play for them again.
+  void markSetupStepsPlayed(Set<SetupStepId> steps) => state = state.copyWith(
+    playedSetupSteps: {...state.playedSetupSteps, ...steps},
+  );
 
   void markAppOpenRecorded() => state = state.copyWith(appOpenRecorded: true);
 }

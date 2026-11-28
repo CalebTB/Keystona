@@ -15,7 +15,7 @@ class SystemFormFooter extends StatelessWidget {
     required this.saveLabel,
     required this.onCancel,
     required this.onSave,
-    required this.saving,
+    required this.status,
   });
 
   final String saveLabel;
@@ -23,7 +23,7 @@ class SystemFormFooter extends StatelessWidget {
 
   /// Null disables Save (no name yet).
   final VoidCallback? onSave;
-  final bool saving;
+  final SaveStatus status;
 
   @override
   Widget build(BuildContext context) {
@@ -35,13 +35,13 @@ class SystemFormFooter extends StatelessWidget {
           children: [
             SecondaryButton(
               label: SystemsCopy.cancel,
-              onPressed: saving ? null : onCancel,
+              onPressed: status == SaveStatus.saving ? null : onCancel,
             ),
             SizedBox(width: a.of(AuroraSpacing.space4)),
             Expanded(
-              child: PrimaryButton(
+              child: SaveButton(
                 label: saveLabel,
-                loading: saving,
+                status: status,
                 onPressed: onSave,
                 expand: true,
               ),

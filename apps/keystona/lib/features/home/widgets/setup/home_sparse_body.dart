@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/aurora_home_tab_a.dart';
 import '../../../../core/theme/aurora_scale.dart';
 import '../../models/home_snapshot.dart';
+import '../../services/setup_play_service.dart';
 import '../shared/this_week_panel.dart';
 import 'setup_guide_hider.dart';
 import 'setup_hero_section.dart';
@@ -14,9 +15,10 @@ import 'setup_quick_actions.dart';
 /// setting up" row, quick actions, and the panel with the "That's all for
 /// now" note under Coming up.
 class HomeSparseBody extends StatelessWidget {
-  const HomeSparseBody({super.key, required this.snapshot});
+  const HomeSparseBody({super.key, required this.snapshot, this.play});
 
   final HomeSnapshot snapshot;
+  final SetupPlay? play;
 
   @override
   Widget build(BuildContext context) {
@@ -37,6 +39,7 @@ class HomeSparseBody extends StatelessWidget {
               hasHome: snapshot.propertyId != null,
             ),
             onHide: hide,
+            play: play,
           ),
         ),
         gap,

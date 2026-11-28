@@ -7,6 +7,7 @@ import '../../../../core/theme/aurora_scale.dart';
 import '../../../../core/theme/aurora_sizes.dart';
 import '../../../../core/widgets/aurora/aurora_pressable.dart';
 import '../../models/home_snapshot.dart';
+import '../../services/setup_play_service.dart';
 import '../../services/setup_steps_service.dart';
 import 'setup_copy.dart';
 import 'setup_progress_bar.dart';
@@ -23,11 +24,13 @@ class SetupChecklistCard extends StatelessWidget {
     required this.steps,
     required this.onStep,
     required this.onHide,
+    this.play,
   });
 
   final List<SetupStep> steps;
   final ValueChanged<SetupStep> onStep;
   final VoidCallback onHide;
+  final SetupPlay? play;
 
   @override
   Widget build(BuildContext context) {
@@ -62,7 +65,7 @@ class SetupChecklistCard extends StatelessWidget {
                   children: [
                     _Header(steps: steps),
                     SizedBox(height: a.of(AuroraSetupSizes.cardHeadGap)),
-                    SetupProgressBar(steps: steps, guide: true),
+                    SetupProgressBar(steps: steps, guide: true, play: play),
                     SizedBox(height: a.of(AuroraSetupSizes.cardHeadGap)),
                     Text(SetupCopy.guideHelper, style: AuroraSetupType.helper),
                   ],
@@ -75,6 +78,7 @@ class SetupChecklistCard extends StatelessWidget {
                   state: SetupStepState.of(steps[i], next),
                   guide: true,
                   topDivider: true,
+                  play: play,
                   onTap: () => onStep(steps[i]),
                 ),
             ],

@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/motion/emergency_motion_scope.dart';
 import '../../../core/theme/aurora_colors.dart';
 import '../../../core/theme/aurora_emergency_contacts.dart';
 import '../../../core/theme/aurora_scale.dart';
@@ -9,7 +8,6 @@ import '../../../core/theme/aurora_sizes.dart';
 import '../../../core/theme/aurora_spacing.dart';
 import '../../../core/theme/aurora_typography.dart';
 import '../../../core/widgets/aurora/aurora_pressable.dart';
-import '../../../core/theme/aurora_motion.dart';
 import '../../../core/widgets/aurora/aurora_shake.dart';
 import '../../../core/widgets/aurora/aurora_sheet.dart';
 import '../../../core/widgets/aurora/aurora_text_field.dart';
@@ -28,6 +26,7 @@ import '../providers/phone_contact_picker_provider.dart';
 import '../services/phone_contact_picker.dart';
 import 'contact_category_picker.dart';
 import 'contact_form_header.dart';
+import 'emergency_sheet.dart';
 import 'contact_pick_button.dart';
 import '../../../core/widgets/aurora/save_flow.dart';
 
@@ -39,22 +38,14 @@ Future<String?> showAddContactSheet(
   BuildContext context, {
   EmergencyContact? existing,
 }) {
-  return showModalBottomSheet<String>(
-    context: context,
-    isScrollControlled: true,
-    // R6: an Emergency screen's sheets hard cut too.
-    sheetAnimationStyle: EmergencyMotionScope.sheetAnimationStyle(context),
-    backgroundColor: AuroraColors.paper,
-    barrierColor: AuroraColors.scrim,
-    shape: RoundedRectangleBorder(borderRadius: AuroraSheet.topRadius(context)),
-    builder: (sheetContext) => SizedBox(
-      height: AuroraSheetHeight.full.resolve(sheetContext),
-      child: ContactFormSheet(
-        existing: existing,
-        asSheet: true,
-        // The sheet's own context pops the sheet.
-        onClose: (id) => Navigator.of(sheetContext).pop(id),
-      ),
+  return showEmergencySheet<String>(
+    context,
+    height: AuroraSheetHeight.full,
+    builder: (sheetContext) => ContactFormSheet(
+      existing: existing,
+      asSheet: true,
+      // The sheet's own context pops the sheet (it lives on the root navigator).
+      onClose: (id) => Navigator.of(sheetContext).pop(id),
     ),
   );
 }
@@ -202,11 +193,7 @@ class _ContactFormSheetState extends ConsumerState<ContactFormSheet> {
     (nameBad ? _nameShake : _phoneShake).shake();
     final field = (nameBad ? _nameKey : _phoneKey).currentContext;
     if (field == null) return;
-    Scrollable.ensureVisible(
-      field,
-      curve: AuroraMotion.out,
-      duration: AuroraMotion.of(context).jump(AuroraMotion.fade),
-    );
+    revealEmergencyField(context, field);
   }
 
   Future<void> _save() async {

@@ -107,6 +107,121 @@ void main() {
     expect(repo.contacts, isEmpty);
   });
 
+  testWidgets('inside Emergency, Save on an invalid form jumps to the bad '
+      'field: the offset is final after one pump', (t) async {
+    await _open(
+      t,
+      FakeEmergencyRepository(),
+      form: EmergencyMotionScope(child: _form()),
+    );
+    final scrollable = t.state<ScrollableState>(
+      find
+          .descendant(
+            of: find.byType(SingleChildScrollView),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    // Name is the first bad field; scroll it out of view first.
+    scrollable.position.jumpTo(scrollable.position.maxScrollExtent);
+    await t.pump();
+    expect(scrollable.position.pixels, greaterThan(0));
+    final before = scrollable.position.pixels;
+    await t.tap(find.byType(SaveButton));
+    await t.pump();
+    final landed = scrollable.position.pixels;
+    expect(landed, lessThan(before));
+    // Final: another 300 ms moves nothing (an eased scroll would still travel).
+    await t.pump(const Duration(milliseconds: 300));
+    expect(scrollable.position.pixels, landed);
+  });
+
+  group('sheet', () {
+    // A phone with a notch / Dynamic Island: 62 pt of status bar.
+    const topInset = 62.0;
+
+    Future<List<String?>> openSheet(WidgetTester t, {bool emergency = true}) async {
+      final results = <String?>[];
+      t.view.physicalSize = kViewports[1].size;
+      t.view.devicePixelRatio = 1.0;
+      addTearDown(t.view.reset);
+      await t.pumpWidget(
+        contactsScope(repo: FakeEmergencyRepository())(
+          MaterialApp(
+            builder: (context, child) => MediaQuery(
+              data: MediaQuery.of(
+                context,
+              ).copyWith(padding: const EdgeInsets.only(top: topInset)),
+              child: child!,
+            ),
+            home: Builder(
+              builder: (context) {
+                // A nested navigator stands in for the tab shell.
+                final page = Navigator(
+                  onGenerateRoute: (_) => MaterialPageRoute<void>(
+                    builder: (inner) => Scaffold(
+                      body: Center(
+                        child: TextButton(
+                          onPressed: () => showAddContactSheet(inner).then(
+                            results.add,
+                          ),
+                          child: const Text('open'),
+                        ),
+                      ),
+                    ),
+                  ),
+                );
+                return emergency ? EmergencyMotionScope(child: page) : page;
+              },
+            ),
+          ),
+        ),
+      );
+      await t.tap(find.text('open'));
+      await t.pump();
+      return results;
+    }
+
+    testWidgets('header sits below the status bar, above the tab shell', (
+      t,
+    ) async {
+      await openSheet(t);
+      expect(
+        t.getTopLeft(find.text(ContactsCopy.cancel)).dy,
+        greaterThanOrEqualTo(topInset),
+      );
+      expect(
+        t.getTopLeft(find.text(ContactsCopy.save)).dy,
+        greaterThanOrEqualTo(topInset),
+      );
+      // Root navigator only: a sheet on the tab's navigator has two.
+      expect(
+        find.ancestor(
+          of: find.byType(ContactFormSheet),
+          matching: find.byType(Navigator),
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('Cancel closes the sheet and returns null', (t) async {
+      final results = await openSheet(t);
+      await t.tap(find.text(ContactsCopy.cancel));
+      await t.pump();
+      expect(find.byType(ContactFormSheet), findsNothing);
+      expect(results, [null]);
+    });
+
+    testWidgets('Save on an empty form shows the outline and help', (t) async {
+      final results = await openSheet(t);
+      await t.tap(find.byType(SaveButton));
+      await t.pump();
+      expect(find.text(ContactsCopy.nameMissing.toUpperCase()), findsOneWidget);
+      expect(find.byType(ContactFormSheet), findsOneWidget);
+      expect(results, isEmpty);
+    });
+  });
+
   testWidgets('positions: Cancel at the left, Save at the right', (t) async {
     await _open(t, FakeEmergencyRepository());
     final w = t.getSize(find.byType(ContactFormSheet)).width;

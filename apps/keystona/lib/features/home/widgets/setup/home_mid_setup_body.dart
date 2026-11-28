@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/aurora_home_tab_a.dart';
 import '../../../../core/theme/aurora_scale.dart';
 import '../../models/home_snapshot.dart';
+import '../../services/setup_play_service.dart';
 import 'setup_checklist_card.dart';
 import 'setup_guide_hider.dart';
 import 'setup_hero_section.dart';
@@ -12,9 +13,10 @@ import 'setup_quick_actions.dart';
 /// Mid setup (kit 2.24): the coral hero with its dash, the four-step
 /// "Set up your home" card, and quick actions. No panel, no banners.
 class HomeMidSetupBody extends StatelessWidget {
-  const HomeMidSetupBody({super.key, required this.snapshot});
+  const HomeMidSetupBody({super.key, required this.snapshot, this.play});
 
   final HomeSnapshot snapshot;
+  final SetupPlay? play;
 
   @override
   Widget build(BuildContext context) {
@@ -35,6 +37,7 @@ class HomeMidSetupBody extends StatelessWidget {
               hasHome: snapshot.propertyId != null,
             ),
             onHide: hide,
+            play: play,
           ),
         ),
         gap,
