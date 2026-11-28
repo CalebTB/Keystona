@@ -81,11 +81,13 @@ class ScanSession extends _$ScanSession {
     state = state.copyWith(capturing: true, captureFailed: false);
     try {
       final page = await scanner.capturePage(flash: state.flash);
+      if (!ref.mounted) return;
       state = state.copyWith(
         capturing: false,
         pages: page == null ? state.pages : [...state.pages, page],
       );
     } catch (_) {
+      if (!ref.mounted) return;
       state = state.copyWith(capturing: false, captureFailed: true);
     }
   }
@@ -97,7 +99,7 @@ class ScanSession extends _$ScanSession {
     try {
       return await builder.build(state.pages, smart: state.smart);
     } finally {
-      state = state.copyWith(building: false);
+      if (ref.mounted) state = state.copyWith(building: false);
     }
   }
 }

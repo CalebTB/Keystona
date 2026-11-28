@@ -27,7 +27,7 @@ class RecentSearches extends _$RecentSearches {
       trimmed,
       ...current.where((s) => s.toLowerCase() != trimmed.toLowerCase()),
     ].take(limit).toList();
-    state = AsyncData(next);
+    if (ref.mounted) state = AsyncData(next);
     final prefs = await SharedPreferences.getInstance();
     await prefs.setStringList(_key, next);
   }

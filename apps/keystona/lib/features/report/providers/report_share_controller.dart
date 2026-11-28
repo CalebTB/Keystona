@@ -63,7 +63,7 @@ class ReportShareController extends _$ReportShareController {
           .updateLink(id: report.id, mode: mode);
       _adopt(updated);
     } on Object {
-      state = AsyncData(before);
+      if (ref.mounted) state = AsyncData(before);
       rethrow;
     }
   }
@@ -81,7 +81,7 @@ class ReportShareController extends _$ReportShareController {
           .updateLink(id: report.id, expiry: expiry, closingDate: closingDate);
       _adopt(updated);
     } on Object {
-      state = AsyncData(before);
+      if (ref.mounted) state = AsyncData(before);
       rethrow;
     }
   }
@@ -92,14 +92,16 @@ class ReportShareController extends _$ReportShareController {
     final report = before.report;
     if (report == null) return;
     final repo = ref.read(reportRepositoryProvider);
+    final refreshStore = ref.read(reportRefreshStoreProvider);
+    final container = ref.container;
     state = AsyncData(before.copyWith(clearReport: true));
     try {
       final changed = await repo.revoke(report.id);
       if (!changed) throw const ReportNotFoundException();
-      await ref.read(reportRefreshStoreProvider).clear(propertyId);
-      ref.invalidate(activeHomeReportProvider(propertyId));
+      await refreshStore.clear(propertyId);
+      container.invalidate(activeHomeReportProvider(propertyId));
     } on Object {
-      state = AsyncData(before);
+      if (ref.mounted) state = AsyncData(before);
       rethrow;
     }
   }
@@ -112,6 +114,7 @@ class ReportShareController extends _$ReportShareController {
       return ReportLink.linkFor(existing.linkToken);
     }
     state = AsyncData(current.copyWith(busy: true));
+    final container = ref.container;
     try {
       final published = await ref
           .read(reportPublisherProvider)
@@ -123,10 +126,10 @@ class ReportShareController extends _$ReportShareController {
             closingDate: current.closingDate,
           );
       _adopt(published.report);
-      ref.invalidate(activeHomeReportProvider(propertyId));
+      container.invalidate(activeHomeReportProvider(propertyId));
       return ReportLink.linkFor(published.report.linkToken);
     } finally {
-      state = AsyncData(_s.copyWith(busy: false));
+      if (ref.mounted) state = AsyncData(_s.copyWith(busy: false));
     }
   }
 
@@ -140,6 +143,9 @@ class ReportShareController extends _$ReportShareController {
 
   Future<void> shareLink({Rect? origin}) async {
     final link = await ensureLink();
+    // The sheet was dismissed while the link published: it is saved, but there
+    // is no sheet left to share from.
+    if (!ref.mounted) return;
     await ref.read(reportSharerProvider).shareLink(link, origin: origin);
   }
 
@@ -148,6 +154,7 @@ class ReportShareController extends _$ReportShareController {
     final data = await ref.read(
       reportPreviewProvider(propertyId, config).future,
     );
+    if (!ref.mounted) return;
     await ref
         .read(reportSharerProvider)
         .shareFile(
@@ -161,7 +168,9 @@ class ReportShareController extends _$ReportShareController {
   /// "Share QR code" and "Save image": the share sheet carries Save Image.
   Future<void> shareQr({Rect? origin}) async {
     final link = await ensureLink();
+    if (!ref.mounted) return;
     final png = await ref.read(reportQrPngProvider)(link.toString());
+    if (!ref.mounted) return;
     await ref
         .read(reportSharerProvider)
         .shareFile(png, qrFileName, pngMime, origin: origin);
@@ -169,6 +178,7 @@ class ReportShareController extends _$ReportShareController {
 
   Future<void> printSign() async {
     final link = await ensureLink();
+    if (!ref.mounted) return;
     final code = _s.report?.code ?? '';
     final data = await ref.read(
       reportPreviewProvider(propertyId, config).future,
@@ -178,12 +188,14 @@ class ReportShareController extends _$ReportShareController {
       link: link,
       code: code,
     );
+    if (!ref.mounted) return;
     await ref
         .read(reportSharerProvider)
         .printPdf(pdf, data.snapshot.property.street ?? '');
   }
 
   void _adopt(HomeReport updated) {
+    if (!ref.mounted) return;
     final current = _s.report;
     state = AsyncData(
       _s.copyWith(

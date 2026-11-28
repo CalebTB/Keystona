@@ -30,8 +30,9 @@ class RemindersNotifier extends _$RemindersNotifier {
   RemindersRepository get _repository => ref.read(remindersRepositoryProvider);
 
   /// Other screens list tasks: have them re-read after a change. Safe when
-  /// the Tasks provider was never built.
-  void _refreshTasks() => ref.invalidate(maintenanceTasksProvider);
+  /// the Tasks provider was never built, and through the container so it still
+  /// works when the write finishes after this screen's provider was disposed.
+  void _refreshTasks() => ref.container.invalidate(maintenanceTasksProvider);
 
   /// Turns a reminder on or off. Turning one off records when (now, or
   /// [offAt] when Undo puts back an earlier time) and [reason] when there is
@@ -94,7 +95,7 @@ class RemindersNotifier extends _$RemindersNotifier {
       await _repository.setManyEnabled(off, enabled: true);
       _refreshTasks();
     } catch (_) {
-      state = AsyncData(before);
+      if (ref.mounted) state = AsyncData(before);
       rethrow;
     }
   }
@@ -126,12 +127,13 @@ class RemindersNotifier extends _$RemindersNotifier {
       await _repository.delete(id);
       _refreshTasks();
     } catch (_) {
-      state = AsyncData(before);
+      if (ref.mounted) state = AsyncData(before);
       rethrow;
     }
   }
 
   void _restore(RemindersData Function(RemindersData current) undo) {
+    if (!ref.mounted) return;
     final current = state.value;
     if (current != null) state = AsyncData(undo(current));
   }

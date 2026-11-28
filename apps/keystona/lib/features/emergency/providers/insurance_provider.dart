@@ -25,23 +25,26 @@ Future<String?> insuranceAddress(Ref ref) async {
 class InsurancePolicies extends _$InsurancePolicies {
   @override
   Future<List<InsurancePolicy>> build() async => InsuranceSummary.sorted(
-        await ref.watch(emergencyRepositoryProvider).fetchInsurance(),
-      );
+    await ref.watch(emergencyRepositoryProvider).fetchInsurance(),
+  );
 
   /// Pull-to-refresh: refetch (the cached repository also re-syncs).
   Future<void> refresh() async {
     final repo = ref.read(emergencyRepositoryProvider);
-    state = await AsyncValue.guard(
+    final container = ref.container;
+    final next = await AsyncValue.guard(
       () async => InsuranceSummary.sorted(await repo.fetchInsurance()),
     );
-    ref.invalidate(emergencyHubProvider);
+    if (ref.mounted) state = next;
+    container.invalidate(emergencyHubProvider);
   }
 
   Future<InsurancePolicy> addPolicy(Map<String, dynamic> data) async {
     final repo = ref.read(emergencyRepositoryProvider);
+    final container = ref.container;
     final saved = await repo.addInsurance(data);
     _replace((list) => [...list, saved]);
-    ref.invalidate(emergencyHubProvider);
+    container.invalidate(emergencyHubProvider);
     return saved;
   }
 
@@ -50,27 +53,30 @@ class InsurancePolicies extends _$InsurancePolicies {
     Map<String, dynamic> data,
   ) async {
     final repo = ref.read(emergencyRepositoryProvider);
+    final container = ref.container;
     final saved = await repo.updateInsurance(id, data);
     _replace((list) => [for (final p in list) p.id == id ? saved : p]);
-    ref.invalidate(emergencyHubProvider);
+    container.invalidate(emergencyHubProvider);
     return saved;
   }
 
   /// Soft delete: the row leaves the list now and comes back on failure.
   Future<void> deletePolicy(String id) async {
     final repo = ref.read(emergencyRepositoryProvider);
+    final container = ref.container;
     final before = state.value;
     _replace((list) => list.where((p) => p.id != id).toList());
     try {
       await repo.softDeleteInsurance(id);
     } catch (_) {
-      if (before != null) state = AsyncData(before);
+      if (before != null && ref.mounted) state = AsyncData(before);
       rethrow;
     }
-    ref.invalidate(emergencyHubProvider);
+    container.invalidate(emergencyHubProvider);
   }
 
   void _replace(List<InsurancePolicy> Function(List<InsurancePolicy>) change) {
+    if (!ref.mounted) return;
     final current = state.value;
     if (current == null) return;
     state = AsyncData(InsuranceSummary.sorted(change(current)));

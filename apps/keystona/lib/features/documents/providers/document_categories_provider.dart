@@ -25,7 +25,14 @@ class DocumentCategoriesNotifier extends _$DocumentCategoriesNotifier {
   Future<List<DocumentCategory>> build() =>
       ref.watch(documentCategoriesRepositoryProvider).fetchAll();
 
-  List<DocumentCategory> get _current => state.value ?? const [];
+  /// Empty once the provider is disposed: a write that finishes after its
+  /// screen left must not touch `state` (Riverpod 3.4 throws).
+  List<DocumentCategory> get _current =>
+      (ref.mounted ? state.value : null) ?? const [];
+
+  void _set(List<DocumentCategory> list) {
+    if (ref.mounted) state = AsyncData(list);
+  }
 
   /// Creates a user-defined category after the existing ones.
   Future<DocumentCategory> create({
@@ -39,7 +46,7 @@ class DocumentCategoriesNotifier extends _$DocumentCategoriesNotifier {
       color: color,
       sortOrder: CategoryLists(_current).nextSortOrder,
     );
-    state = AsyncData([..._current, category]);
+    _set([..._current, category]);
     return category;
   }
 
@@ -51,14 +58,14 @@ class DocumentCategoriesNotifier extends _$DocumentCategoriesNotifier {
     required String color,
   }) async {
     final before = _current;
-    state = AsyncData([
+    _set([
       for (final c in before)
         if (c.id == id) c.copyWith(name: name, icon: icon, color: color) else c,
     ]);
     try {
       await _repo.update(id, name: name, icon: icon, color: color);
     } catch (_) {
-      state = AsyncData(before);
+      _set(before);
       rethrow;
     }
   }
@@ -72,7 +79,7 @@ class DocumentCategoriesNotifier extends _$DocumentCategoriesNotifier {
     final target = moveToId ?? CategoryLists(before).defaultMoveTarget?.id;
     if (target == null) throw StateError('No category to move documents to');
 
-    state = AsyncData([
+    _set([
       for (final c in before)
         if (c.id != id) c,
     ]);
@@ -80,7 +87,7 @@ class DocumentCategoriesNotifier extends _$DocumentCategoriesNotifier {
       final deleted = await _repo.delete(category, moveToId: target);
       return deleted;
     } catch (_) {
-      state = AsyncData(before);
+      _set(before);
       rethrow;
     }
   }
@@ -88,21 +95,21 @@ class DocumentCategoriesNotifier extends _$DocumentCategoriesNotifier {
   /// Undoes [deleteCategory].
   Future<void> restoreCategory(DeletedCategory deleted) async {
     await _repo.restore(deleted);
-    state = AsyncData([..._current, deleted.category]);
+    _set([..._current, deleted.category]);
   }
 
   /// Persists a drag of custom category [oldIndex] to [newIndex].
   Future<void> reorderCustom(int oldIndex, int newIndex) async {
     final before = _current;
     final order = CategoryLists(before).reorder(oldIndex, newIndex);
-    state = AsyncData([
+    _set([
       for (final c in before)
         if (order.containsKey(c.id)) c.copyWith(sortOrder: order[c.id]!) else c,
     ]);
     try {
       await _repo.reorder(order);
     } catch (_) {
-      state = AsyncData(before);
+      _set(before);
       rethrow;
     }
   }

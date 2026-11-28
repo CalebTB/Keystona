@@ -25,10 +25,15 @@ class ItemServiceLog extends _$ItemServiceLog {
   Future<List<ItemServiceEntry>> build(ItemRef item) =>
       ref.read(itemServiceLogRepositoryProvider).list(item);
 
-  List<ItemServiceEntry> get _entries => state.value ?? const [];
+  /// Empty once the provider is disposed: a write that finishes after its
+  /// screen left must not touch `state` (Riverpod 3.4 throws).
+  List<ItemServiceEntry> get _entries =>
+      (ref.mounted ? state.value : null) ?? const [];
 
-  void _set(List<ItemServiceEntry> entries) =>
-      state = AsyncData([...entries]..sort(ItemServiceEntry.newestFirst));
+  void _set(List<ItemServiceEntry> entries) {
+    if (!ref.mounted) return;
+    state = AsyncData([...entries]..sort(ItemServiceEntry.newestFirst));
+  }
 
   /// Logs a new entry and returns it.
   Future<ItemServiceEntry> add(ItemServiceDraft draft) async {

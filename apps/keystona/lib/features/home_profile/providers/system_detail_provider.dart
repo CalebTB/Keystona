@@ -25,11 +25,14 @@ class SystemDetailNotifier extends _$SystemDetailNotifier {
 
   /// Updates columns of the system, then refreshes this screen and the list.
   Future<void> updateSystem(Map<String, dynamic> fields) async {
+    final container = ref.container;
     await ref.read(systemsRepositoryProvider).update(systemId, fields);
-    ref
+    container
       ..invalidate(systemsProvider)
-      ..invalidate(homeProfileProvider)
-      ..invalidateSelf();
+      ..invalidate(homeProfileProvider);
+    // A screen that left during the write has nothing to reload.
+    if (!ref.mounted) return;
+    ref.invalidateSelf();
     await future;
   }
 }

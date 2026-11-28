@@ -23,7 +23,9 @@ class DocumentDetailNotifier extends _$DocumentDetailNotifier {
   Future<String?> signedUrl() async {
     final document = state.value;
     if (document == null) return null;
-    return ref.read(documentFilesRepositoryProvider).signedUrl(document.filePath);
+    return ref
+        .read(documentFilesRepositoryProvider)
+        .signedUrl(document.filePath);
   }
 
   /// Saves edits. The screen shows them immediately; they are rolled back
@@ -32,6 +34,7 @@ class DocumentDetailNotifier extends _$DocumentDetailNotifier {
     final current = state.value;
     if (current == null) return;
     final documents = ref.read(documentsProvider.notifier);
+    final container = ref.container;
 
     state = AsyncData(
       current.copyWith(
@@ -50,8 +53,9 @@ class DocumentDetailNotifier extends _$DocumentDetailNotifier {
       rethrow;
     }
 
+    // The container outlives this notifier: the lists refresh either way.
+    invalidateDocumentLists(container.invalidate);
     if (!ref.mounted) return;
-    invalidateDocumentLists(ref.invalidate);
     // Re-fetch so the joined category and timestamps are the persisted ones.
     ref.invalidateSelf();
     await future;

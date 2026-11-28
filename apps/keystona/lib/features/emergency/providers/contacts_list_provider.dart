@@ -25,8 +25,10 @@ class ContactsList extends _$ContactsList {
 
   /// Creates a contact and returns it.
   Future<EmergencyContact> addContact(Map<String, dynamic> data) async {
-    final created = await ref.read(emergencyRepositoryProvider).addContact(data);
-    _set(_sorted([...?state.value, created]));
+    final created = await ref
+        .read(emergencyRepositoryProvider)
+        .addContact(data);
+    _set(_sorted([...?_value, created]));
     _syncHub();
     return created;
   }
@@ -40,10 +42,12 @@ class ContactsList extends _$ContactsList {
     final repo = ref.read(emergencyRepositoryProvider);
     try {
       final saved = await repo.updateContact(id, data);
-      _set(_sorted([
-        for (final c in state.value ?? const <EmergencyContact>[])
-          if (c.id == id) saved else c,
-      ]));
+      _set(
+        _sorted([
+          for (final c in _value ?? const <EmergencyContact>[])
+            if (c.id == id) saved else c,
+        ]),
+      );
       _syncHub();
       return saved;
     } catch (_) {
@@ -56,10 +60,12 @@ class ContactsList extends _$ContactsList {
   Future<void> setFavorite(String id, bool isFavorite) async {
     final before = state.value;
     if (before == null) return;
-    _set(_sorted([
-      for (final c in before)
-        if (c.id == id) c.copyWith(isFavorite: isFavorite) else c,
-    ]));
+    _set(
+      _sorted([
+        for (final c in before)
+          if (c.id == id) c.copyWith(isFavorite: isFavorite) else c,
+      ]),
+    );
     try {
       await ref.read(emergencyRepositoryProvider).setFavorite(id, isFavorite);
       _syncHub();
@@ -85,17 +91,24 @@ class ContactsList extends _$ContactsList {
   /// Counts a call for smart sorting. Never blocks or fails the call.
   Future<void> recordCall(EmergencyContact contact) async {
     try {
-      await ref
-          .read(emergencyRepositoryProvider)
-          .updateContact(contact.id, {'times_used': contact.timesUsed + 1});
+      await ref.read(emergencyRepositoryProvider).updateContact(contact.id, {
+        'times_used': contact.timesUsed + 1,
+      });
     } catch (_) {
       // note: secondary write; the call itself already happened.
     }
   }
 
-  void _set(List<EmergencyContact> list) => state = AsyncData(list);
+  /// Null once the provider is disposed: a write that finishes after its
+  /// screen left must not touch `state` (Riverpod 3.4 throws).
+  List<EmergencyContact>? get _value => ref.mounted ? state.value : null;
 
-  void _syncHub() => ref.invalidate(emergencyHubProvider);
+  void _set(List<EmergencyContact> list) {
+    if (ref.mounted) state = AsyncData(list);
+  }
+
+  // The container outlives this notifier, so the hub refreshes either way.
+  void _syncHub() => ref.container.invalidate(emergencyHubProvider);
 
   /// Pinned first, then category, then title (the repository's order).
   List<EmergencyContact> _sorted(List<EmergencyContact> list) {

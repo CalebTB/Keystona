@@ -24,6 +24,7 @@ void sessionHooks(Ref ref) {
   Future<void> onEvent(AuthChangeEvent event, String? uid) async {
     if (uid == null || event == AuthChangeEvent.signedOut) {
       await identity.logOut();
+      if (!ref.mounted) return;
       guard.onSignedOut();
       ref.invalidate(customerInfoStreamProvider);
       return;
@@ -33,6 +34,7 @@ void sessionHooks(Ref ref) {
       return;
     }
     await identity.syncUser(uid);
+    if (!ref.mounted) return;
     ref.invalidate(customerInfoStreamProvider);
     await guard.onSignedIn(uid);
   }

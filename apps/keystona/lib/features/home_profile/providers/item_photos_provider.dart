@@ -43,6 +43,7 @@ class ItemPhotosNotifier extends _$ItemPhotosNotifier {
   }) async {
     final photo = await _repository.add(item, file, type, caption: caption);
     final urls = await _repository.signedUrls([photo]);
+    if (!ref.mounted) return photo;
     final current = state.value ?? const ItemPhotos();
     state = AsyncData(current.plus(photo, urls[photo.filePath]));
     return photo;
@@ -56,7 +57,7 @@ class ItemPhotosNotifier extends _$ItemPhotosNotifier {
     try {
       await _repository.delete(photo);
     } catch (_) {
-      state = AsyncData(before);
+      if (ref.mounted) state = AsyncData(before);
       rethrow;
     }
   }

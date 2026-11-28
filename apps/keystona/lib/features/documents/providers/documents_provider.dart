@@ -103,9 +103,11 @@ class DocumentsNotifier extends _$DocumentsNotifier {
 
     // A provider may not invalidate itself through the shared list helper,
     // so refresh this list with invalidateSelf and the rest through it.
+    final container = ref.container;
+    if (!ref.mounted) throw StateError('Documents were closed during add');
     ref.invalidateSelf();
     invalidateDocumentLists((p) {
-      if (p != documentsProvider) ref.invalidate(p);
+      if (p != documentsProvider) container.invalidate(p);
     });
     await future;
     final docs = state.value ?? [];
@@ -158,12 +160,9 @@ class DocumentsNotifier extends _$DocumentsNotifier {
   ///
   /// Named [updateDocument] to avoid collision with [AsyncNotifier.update].
   Future<void> updateDocument(String id, Map<String, dynamic> changes) async {
-    await SupabaseService.client
-        .from('documents')
-        .update(changes)
-        .eq('id', id);
+    await SupabaseService.client.from('documents').update(changes).eq('id', id);
 
-    ref.invalidateSelf();
-    ref.invalidate(docsTabProvider);
+    ref.container.invalidate(docsTabProvider);
+    if (ref.mounted) ref.invalidateSelf();
   }
 }
