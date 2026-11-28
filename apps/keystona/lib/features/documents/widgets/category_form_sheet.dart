@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/theme/aurora_scale.dart';
 import '../../../core/theme/aurora_spacing.dart';
+import '../../../core/widgets/aurora/aurora_button.dart';
 import '../../../core/widgets/aurora/aurora_field_chrome.dart';
 import '../../../core/widgets/aurora/aurora_sheet.dart';
 import '../categories_copy.dart';
@@ -26,33 +27,22 @@ abstract final class CategoryFormSheet {
     required DocumentCategory category,
     required Future<void> Function(String name, String icon) onSave,
   }) {
-    // The Save pill lives in the sheet's title row, outside the body, so the
-    // body registers its submit handler here.
-    final session = _EditSession();
+    // Save sits in the body (like the document edit sheet) so it can play the
+    // full Saving, Saved sequence before the sheet closes; the title row's
+    // pill has no save status.
     return AuroraSheet.showAuto<void>(
       context,
       title: CategoriesCopy.editTitle,
-      confirmLabel: CategoriesCopy.save,
-      onConfirm: () => session.submit?.call(),
-      child: _EditBody(category: category, onSave: onSave, session: session),
+      child: _EditBody(category: category, onSave: onSave),
     );
   }
 }
 
-class _EditSession {
-  Future<void> Function()? submit;
-}
-
 class _EditBody extends StatefulWidget {
-  const _EditBody({
-    required this.category,
-    required this.onSave,
-    required this.session,
-  });
+  const _EditBody({required this.category, required this.onSave});
 
   final DocumentCategory category;
   final Future<void> Function(String name, String icon) onSave;
-  final _EditSession session;
 
   @override
   State<_EditBody> createState() => _EditBodyState();
@@ -64,23 +54,16 @@ class _EditBodyState extends State<_EditBody> {
   );
   late String _icon = widget.category.icon;
   String? _error;
-  bool _saving = false;
-
-  @override
-  void initState() {
-    super.initState();
-    widget.session.submit = _submit;
-  }
+  SaveStatus _status = SaveStatus.idle;
 
   @override
   void dispose() {
-    widget.session.submit = null;
     _name.dispose();
     super.dispose();
   }
 
   Future<void> _submit() async {
-    if (_saving) return;
+    if (_status != SaveStatus.idle && _status != SaveStatus.failed) return;
     final text = _name.text.trim();
     if (text.isEmpty) {
       setState(() => _error = CategoriesCopy.nameRequired);
@@ -90,14 +73,21 @@ class _EditBodyState extends State<_EditBody> {
       setState(() => _error = CategoriesCopy.nameTooLong);
       return;
     }
-    _saving = true;
     try {
-      await widget.onSave(text, _icon);
-      if (mounted) Navigator.of(context).pop();
+      await runSave(
+        context,
+        onStatus: (s) {
+          if (mounted) setState(() => _status = s);
+        },
+        save: () async {
+          await widget.onSave(text, _icon);
+          return SaveOutcome.saved;
+        },
+        // The sheet's own context, after "Saved" has played.
+        onDone: () => Navigator.of(context).pop(),
+      );
     } catch (_) {
       if (mounted) setState(() => _error = CategoriesCopy.saveFailed);
-    } finally {
-      _saving = false;
     }
   }
 
@@ -132,6 +122,13 @@ class _EditBodyState extends State<_EditBody> {
           CategoryIconPicker(
             selected: _icon,
             onSelected: (key) => setState(() => _icon = key),
+          ),
+          SizedBox(height: a.of(AuroraSpacing.space7)),
+          SaveButton(
+            label: CategoriesCopy.save,
+            expand: true,
+            status: _status,
+            onPressed: _submit,
           ),
         ],
       ),

@@ -106,9 +106,9 @@ class _Hero extends StatelessWidget {
       ),
       child: Column(
         children: [
-          // A10: the dotted arch in the slot of the kit's icon circle (Caleb,
+          // A10: the dotted arch at the board's size (EvEmpty, 150 pt; Caleb,
           // 2026-11-20: every empty state).
-          AuroraEmptyArch(size: a.of(AuroraSharedSizes.emptyIconCircle)),
+          const AuroraEmptyArch(),
           SizedBox(height: a.of(AuroraSpacing.space6)),
           Text(
             DocsCopy.emptyTitle,

@@ -40,17 +40,74 @@ void main() {
       await tester.pumpAndSettle();
     });
 
-    testWidgets('first sight shows the count with no roll; words stay', (
+    testWidgets('first show runs the count up from 0; words stay', (
+      tester,
+    ) async {
+      int shown() =>
+          tester.widget<AuroraOdometer>(find.byType(AuroraOdometer)).value;
+      await tester.pumpWidget(
+        _app(ExpiryCountdownChip(docId: 'd2', expiry: _expiry(8))),
+      );
+      expect(shown(), 0);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      // Mid-roll: the number has its target and the old digit is still
+      // moving out (two glyph columns in the tree).
+      expect(shown(), 8);
+      expect(find.text('0'), findsWidgets);
+      await tester.pumpAndSettle();
+      expect(shown(), 8);
+      expect(find.bySemanticsLabel('8 DAYS'), findsOneWidget);
+
+      // A rebuild and a remount do not replay it.
+      await tester.pumpWidget(_app(const SizedBox()));
+      await tester.pumpWidget(
+        _app(ExpiryCountdownChip(docId: 'd2', expiry: _expiry(8))),
+      );
+      expect(shown(), 8);
+    });
+
+    testWidgets('the roll waits for the reveal to finish', (tester) async {
+      final fade = ValueNotifier<double>(0.2);
+      int shown() =>
+          tester.widget<AuroraOdometer>(find.byType(AuroraOdometer)).value;
+      await tester.pumpWidget(
+        _app(
+          ValueListenableBuilder<double>(
+            valueListenable: fade,
+            builder: (_, v, child) => Opacity(opacity: v, child: child),
+            child: ExpiryCountdownChip(docId: 'd6', expiry: _expiry(8)),
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(shown(), 0);
+      fade.value = 1;
+      await tester.pump();
+      await tester.pump();
+      expect(shown(), 8);
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('Reduce Motion: the count is static from the first frame', (
       tester,
     ) async {
       await tester.pumpWidget(
-        _app(ExpiryCountdownChip(docId: 'd2', expiry: _expiry(8))),
+        MaterialApp(
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context).copyWith(disableAnimations: true),
+            child: child!,
+          ),
+          home: Scaffold(
+            body: ExpiryCountdownChip(docId: 'd7', expiry: _expiry(8)),
+          ),
+        ),
       );
       expect(
         tester.widget<AuroraOdometer>(find.byType(AuroraOdometer)).value,
         8,
       );
-      expect(find.bySemanticsLabel('8 DAYS'), findsOneWidget);
     });
 
     testWidgets('today and expired are plain words, not a roll', (
@@ -84,6 +141,7 @@ void main() {
           .storage[1];
 
       await tester.pumpWidget(bell());
+      await tester.pump();
       await tester.pump(const Duration(milliseconds: 60));
       expect(sin(tester), isNot(0));
       await tester.pumpAndSettle();
@@ -92,8 +150,47 @@ void main() {
       // Remount: already rung this session, so it stays still.
       await tester.pumpWidget(_app(const SizedBox()));
       await tester.pumpWidget(bell());
+      await tester.pump();
       await tester.pump(const Duration(milliseconds: 60));
       expect(sin(tester), 0);
+    });
+
+    testWidgets('the bell waits until the page is revealed, then rings', (
+      tester,
+    ) async {
+      final fade = ValueNotifier<double>(0.3);
+      double sin(WidgetTester t) => t
+          .widget<Transform>(
+            find.descendant(
+              of: find.byType(ExpiryBell),
+              matching: find.byType(Transform),
+            ),
+          )
+          .transform
+          .storage[1];
+      await tester.pumpWidget(
+        _app(
+          ValueListenableBuilder<double>(
+            valueListenable: fade,
+            builder: (_, v, child) => Opacity(opacity: v, child: child),
+            child: const ExpiryBell(
+              docId: 'd8',
+              ring: true,
+              child: SizedBox.square(dimension: 40),
+            ),
+          ),
+        ),
+      );
+      for (var i = 0; i < 5; i++) {
+        await tester.pump(const Duration(milliseconds: 60));
+        expect(sin(tester), 0, reason: 'still revealing');
+      }
+      fade.value = 1;
+      await tester.pump();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 60));
+      expect(sin(tester), isNot(0));
+      await tester.pumpAndSettle();
     });
 
     testWidgets('outside the reminder window it does not claim the ring', (

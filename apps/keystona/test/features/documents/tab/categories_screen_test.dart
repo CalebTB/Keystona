@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:keystona/core/theme/aurora_motion.dart';
+import 'package:keystona/core/widgets/aurora/aurora_button.dart';
 import 'package:keystona/core/widgets/aurora/aurora_pressable.dart';
 import 'package:keystona/features/documents/categories_copy.dart';
 import 'package:keystona/features/documents/models/deleted_category.dart';
@@ -317,6 +318,27 @@ void main() {
       expect(find.text('Solar panels'), findsNothing);
     });
 
+    testWidgets('Save plays Saved and holds before the sheet closes', (
+      tester,
+    ) async {
+      final repo = _repo();
+      await _load(tester, repo);
+      await _tap(tester, find.text('Edit').first);
+      await tester.enterText(find.byType(TextField).last, 'Solar array');
+      await tester.pump();
+      await tester.tap(find.widgetWithText(SaveButton, 'Save'));
+      await tester.pump();
+      await tester.pump();
+      final save = find.byType(SaveButton);
+      expect(repo.calls, ['update:c1:Solar array:sun']);
+      expect(tester.widget<SaveButton>(save).status, SaveStatus.saved);
+      expect(find.text('Edit category'), findsOneWidget);
+      await tester.pump(AuroraMotion.saveHold ~/ 2);
+      expect(find.text('Edit category'), findsOneWidget);
+      await _settle(tester);
+      expect(find.text('Edit category'), findsNothing);
+    });
+
     testWidgets('an empty name is refused in the sheet', (tester) async {
       final repo = _repo();
       await _load(tester, repo);
@@ -335,7 +357,7 @@ void main() {
       await _load(tester, repo);
       tester
           .widget<ReorderableListView>(find.byType(ReorderableListView))
-          .onReorder(0, 3);
+          .onReorder!(0, 3);
       await _settle(tester);
       expect(repo.calls, ['reorder:c2=21,c3=22,c1=23']);
       final y = {

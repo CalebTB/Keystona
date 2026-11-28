@@ -1,6 +1,8 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/scheduler.dart';
 
 import '../../../../core/theme/aurora_colors.dart';
 import '../../../../core/theme/aurora_motion.dart';
@@ -37,12 +39,33 @@ abstract final class ExpiryCountdownMemory {
   }
 }
 
+/// Runs [action] once the content around [context] is actually visible: the
+/// screen's skeleton-to-content reveal (an ancestor opacity below 1) has
+/// finished. Without a reveal in progress it runs on the next frame.
+///
+/// Polls once per frame; the reveal itself drives those frames, so nothing
+/// keeps the app awake. Gives up quietly if [context] unmounts.
+void _afterReveal(BuildContext context, VoidCallback action) {
+  void check(Duration _) {
+    if (!context.mounted) return;
+    final fade = context.findAncestorRenderObjectOfType<RenderOpacity>();
+    if (fade != null && fade.opacity < 1) {
+      SchedulerBinding.instance.addPostFrameCallback(check);
+      return;
+    }
+    action();
+  }
+
+  SchedulerBinding.instance.addPostFrameCallback(check);
+}
+
 /// C3: the day chip. The number rolls when the count changes (date math
 /// only, no timers) and the outline and text colour cross-fade over 200 ms
 /// when the tone changes. Words always carry the status ("8 DAYS").
 ///
-/// A count first shown for [docId] rolls from the count last shown for it
-/// this session, so a day that passed while the app was away is seen.
+/// The first time [docId] shows in a session the count runs up from 0 once
+/// the page is revealed; later it rolls from the count last shown, so a day
+/// that passed while the app was away is seen. Reduce Motion: static.
 class ExpiryCountdownChip extends StatefulWidget {
   const ExpiryCountdownChip({
     super.key,
@@ -59,19 +82,34 @@ class ExpiryCountdownChip extends StatefulWidget {
 
 class _ExpiryCountdownChipState extends State<ExpiryCountdownChip> {
   late int _shown;
+  bool _started = false;
 
   @override
   void initState() {
     super.initState();
     final days = widget.expiry.days;
     final before = ExpiryCountdownMemory.lastDays(widget.docId);
-    _shown = before ?? days;
+    // First time this session: run in from zero. Seen before: roll from the
+    // count last shown (a no-op when it has not moved).
+    _shown = before ?? 0;
     ExpiryCountdownMemory.remember(widget.docId, days);
-    if (_shown != days) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) setState(() => _shown = widget.expiry.days);
-      });
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_started) return;
+    _started = true;
+    final days = widget.expiry.days;
+    if (_shown == days) return;
+    if (!AuroraMotion.of(context).animates() || !_rolls(days)) {
+      _shown = days;
+      return;
     }
+    // Roll only once the page is revealed, so the whole roll is seen.
+    _afterReveal(context, () {
+      if (mounted) setState(() => _shown = widget.expiry.days);
+    });
   }
 
   @override
@@ -82,6 +120,8 @@ class _ExpiryCountdownChipState extends State<ExpiryCountdownChip> {
       _shown = widget.expiry.days;
     }
   }
+
+  static bool _rolls(int days) => days >= 1 && days <= _rollMax;
 
   static const int _rollMax = 59;
 
@@ -97,7 +137,7 @@ class _ExpiryCountdownChipState extends State<ExpiryCountdownChip> {
     final motion = AuroraMotion.of(context);
     final duration = motion.duration(AuroraMotionDocs.chipColor);
     final label = ExpiryLabels.chip(expiry.days);
-    final rolls = expiry.days >= 1 && expiry.days <= _rollMax;
+    final rolls = _rolls(expiry.days);
 
     return Semantics(
       label: label,
@@ -187,7 +227,10 @@ class _ExpiryBellState extends State<ExpiryBell>
       return;
     }
     if (!AuroraMotion.of(context).animates()) return;
-    _controller.forward(from: 0);
+    // The page fades in from its skeleton first; wobble once it is visible.
+    _afterReveal(context, () {
+      if (mounted) _controller.forward(from: 0);
+    });
   }
 
   @override

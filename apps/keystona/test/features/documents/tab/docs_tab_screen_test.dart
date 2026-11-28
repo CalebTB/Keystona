@@ -3,6 +3,9 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:keystona/core/theme/aurora_motion.dart';
+import 'package:keystona/core/theme/aurora_scale.dart';
+import 'package:keystona/core/widgets/aurora/aurora_empty_arch.dart';
 import 'package:keystona/services/providers/service_providers.dart';
 import 'package:keystona/core/widgets/offline_banner.dart';
 import 'package:go_router/go_router.dart';
@@ -184,6 +187,26 @@ void main() {
       expect(find.text('Closing disclosure'), findsOneWidget);
       expect(find.text('An appliance warranty'), findsOneWidget);
       expect(find.text(DocsCopy.emptyFootnote), findsOneWidget);
+    });
+
+    testWidgets('empty vault: the arch is drawn at the board size (A10)', (
+      tester,
+    ) async {
+      await tester.pumpWidget(_app(FakeDocsTabRepository(const DocsTabData())));
+      await tester.pump();
+      await tester.pump();
+      final arch = find.byType(AuroraEmptyArch);
+      final factor = tester.element(arch).aurora.of(1);
+      expect(
+        tester.getSize(arch),
+        Size.square(AuroraMotionControls.emptyArchSize * factor),
+      );
+      expect(
+        tester.getBottomLeft(arch).dy,
+        lessThanOrEqualTo(
+          tester.getTopLeft(find.text('Your vault is ready')).dy,
+        ),
+      );
     });
 
     testWidgets('error shows retry, and retry reloads', (tester) async {

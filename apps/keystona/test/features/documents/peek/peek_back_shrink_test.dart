@@ -142,6 +142,24 @@ void main() {
     await tester.pumpAndSettle();
   });
 
+  testWidgets('a row that is only measurable a frame later still shrinks', (
+    tester,
+  ) async {
+    var calls = 0;
+    const row = Rect.fromLTWH(24, 120, 300, 64);
+    await tester.pumpWidget(_app(rowRect: () => ++calls < 2 ? null : row));
+    await tester.tap(find.byKey(_open));
+    await tester.pump();
+    await tester.pump();
+
+    _navigator(tester).pop();
+    await tester.pump();
+    await tester.pump(AuroraMotionDocs.peekShrink ~/ 2);
+    expect(calls, 2);
+    expect(_viewerRect(tester).top, greaterThan(0));
+    await tester.pumpAndSettle();
+  });
+
   testWidgets('Reduce Motion fades in 150 ms, never shrinks', (tester) async {
     await tester.pumpWidget(
       _app(

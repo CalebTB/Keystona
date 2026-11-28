@@ -121,7 +121,7 @@ class _EmptyStateBody extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 if (arch && !EmergencyMotionScope.isInside(context))
-                  AuroraEmptyArch(size: a.of(AuroraSharedSizes.emptyIconCircle))
+                  const AuroraEmptyArch()
                 else
                   Container(
                     width: a.of(AuroraSharedSizes.emptyIconCircle),

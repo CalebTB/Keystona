@@ -60,6 +60,14 @@ class _PeekShrinkState extends State<_PeekShrink> {
     if (status != AnimationStatus.reverse) return;
     // Re-measure now: the row is where it is after the viewer, not before.
     setState(() => _target = widget.rowRect());
+    if (_target != null) return;
+    // The list under the viewer may only have rebuilt its rows by the next
+    // frame; look once more before settling for the fade.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || _target != null) return;
+      final late = widget.rowRect();
+      if (late != null) setState(() => _target = late);
+    });
   }
 
   @override

@@ -36,6 +36,13 @@ class Peekable extends ConsumerStatefulWidget {
 
 class _PeekableState extends ConsumerState<Peekable>
     with WidgetsBindingObserver {
+  /// Every mounted row by document id, oldest first. A list that rebuilds
+  /// while the viewer is open (search results re-run, a category list
+  /// re-sorts) swaps this row for a new element of the same document; Back
+  /// must shrink into whichever row is on screen when it starts.
+  static final Map<String, List<_PeekableState>> _live =
+      <String, List<_PeekableState>>{};
+
   OverlayEntry? _entry;
   PeekOverlayController? _controller;
   Timer? _hold;
@@ -44,11 +51,15 @@ class _PeekableState extends ConsumerState<Peekable>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    (_live[widget.documentId] ??= <_PeekableState>[]).add(this);
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    final rows = _live[widget.documentId];
+    rows?.remove(this);
+    if (rows != null && rows.isEmpty) _live.remove(widget.documentId);
     _hold?.cancel();
     _remove();
     super.dispose();
@@ -100,12 +111,28 @@ class _PeekableState extends ConsumerState<Peekable>
     _controller?.dismiss();
   }
 
-  /// The row's rectangle now, or null when the row has left the screen.
-  Rect? _measure() {
+  /// This row's rectangle, or null when it is gone or off screen.
+  Rect? _ownRect() {
     if (!mounted) return null;
     final box = context.findRenderObject();
     if (box is! RenderBox || !box.attached || !box.hasSize) return null;
-    return box.localToGlobal(Offset.zero) & box.size;
+    final rect = box.localToGlobal(Offset.zero) & box.size;
+    final screen = Offset.zero & MediaQuery.sizeOf(context);
+    return rect.overlaps(screen) ? rect : null;
+  }
+
+  /// The rectangle of the row for this document now: this one, else the row
+  /// that replaced it, else null (Back then fades, the default).
+  Rect? _measure() {
+    final own = _ownRect();
+    if (own != null) return own;
+    final rows = _live[widget.documentId];
+    if (rows == null) return null;
+    for (final row in rows.reversed) {
+      final rect = row._ownRect();
+      if (rect != null) return rect;
+    }
+    return null;
   }
 
   void _popped(Document? document) {
