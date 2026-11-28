@@ -5,6 +5,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:keystona/core/router/app_router.dart';
 import 'package:keystona/features/settings/providers/account_repository_provider.dart';
+import 'package:keystona/features/subscription/models/premium_access.dart';
+import 'package:keystona/features/subscription/providers/subscription_provider.dart';
+import 'package:keystona/services/providers/service_providers.dart';
 import 'package:keystona/features/subscription/providers/plan_providers.dart';
 import 'package:keystona/features/subscription/providers/subscription_repository_provider.dart';
 
@@ -17,17 +20,33 @@ import '../../support/settings_fixtures.dart';
 List<Override> subscriptionOverrides({
   FakeSubscriptionRepository? subscription,
   FakeAccountRepository? account,
+
+  /// What the account itself says (server tier or profile trial), apart from
+  /// the store. Free unless a test says otherwise.
+  TrialStatus trial = const TrialStatus(subscriptionTier: 'free'),
 }) => [
+  trialStatusProvider.overrideWith((ref) async => trial),
+  isPremiumProvider.overrideWith(
+    (ref) => PremiumAccess.resolve(
+      activeEntitlementIds: null,
+      serverTier: trial.subscriptionTier,
+      trialEndsAt: trial.trialEndsAt,
+      now: DateTime.now(),
+    ).isPremium,
+  ),
   subscriptionRepositoryProvider.overrideWithValue(
     subscription ?? FakeSubscriptionRepository(),
   ),
-  accountRepositoryProvider.overrideWithValue(account ?? FakeAccountRepository()),
+  accountRepositoryProvider.overrideWithValue(
+    account ?? FakeAccountRepository(),
+  ),
   memberSinceProvider.overrideWithValue(DateTime(2026, 6, 12)),
 ];
 
 /// Wraps a screen for [testResponsive] / [pumpScreen].
 Widget Function(Widget) scopeWith(List<Override> overrides) =>
-    (app) => ProviderScope(overrides: overrides, retry: (_, _) => null, child: app);
+    (app) =>
+        ProviderScope(overrides: overrides, retry: (_, _) => null, child: app);
 
 /// Pumps [screen] at [viewport] and waits for its data.
 Future<void> pumpScoped(
@@ -86,7 +105,6 @@ Future<GoRouter> pumpRouted(
 abstract final class SubFixtures {
   static FakeSubscriptionRepository storeFree() => FakeSubscriptionRepository();
 
-  static FakeSubscriptionRepository storeTrial() => FakeSubscriptionRepository(
-    state: SettingsFixtures.storeTrialDay4,
-  );
+  static FakeSubscriptionRepository storeTrial() =>
+      FakeSubscriptionRepository(state: SettingsFixtures.storeTrialDay4);
 }

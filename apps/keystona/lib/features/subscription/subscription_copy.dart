@@ -55,6 +55,11 @@ abstract final class SubscriptionCopy {
       'YOU WON’T BE CHARGED · YOUR RECORDS STAY EITHER WAY';
   static const String planPremiumFooter =
       'IF YOU CANCEL, EVERYTHING YOU ADDED STAYS';
+
+  /// Premium granted by the account itself (no store subscription to show).
+  static const String planAccountStatus = 'ACTIVE ON YOUR ACCOUNT';
+  static const String planAccountFooter =
+      'EVERY LIMIT IS LIFTED · YOUR RECORDS STAY EITHER WAY';
   static const String planSwitchTitle = 'Switch plans?';
   static String planSwitchBody(String target) =>
       'Your plan changes to $target. The store handles the billing.';
@@ -100,6 +105,7 @@ abstract final class SubscriptionCopy {
   static const String alreadyPremiumBody =
       'Every limit is lifted. Your plan and billing details are on your plan page.';
   static const String alreadyPremiumCta = 'See your plan';
+  static const String premiumTitle = 'Premium';
   static const String premiumOn = 'PREMIUM IS ON';
   static const String premiumOnTitle = 'Thanks — you’re all set.';
   static const String premiumRenews = 'Renews';

@@ -89,6 +89,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     final identity = ref.watch(profileIdentityProvider);
     final name = ref.watch(profileNameProvider);
     final address = ref.watch(hubAddressProvider);
+    final homeLoading = address == null && ref.watch(hubHomeLoadingProvider);
     final summary = ref.watch(accountSummaryProvider);
     final store = ref.watch(subscriptionStateProvider).value;
     final isPremium =
@@ -121,12 +122,15 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           SettingsSection(
             title: SettingsCopy.sectionHome,
             rows: [
-              SettingsRow(
-                icon: CupertinoIcons.house,
-                title: address ?? SettingsHubCopy.rowHome,
-                value: HubFormat.built(data?.yearBuilt),
-                onTap: () => context.push(AppRoutes.homeProfile),
-              ),
+              if (homeLoading)
+                const HubRowSkeleton()
+              else
+                SettingsRow(
+                  icon: CupertinoIcons.house,
+                  title: address ?? SettingsHubCopy.rowHome,
+                  value: HubFormat.built(data?.yearBuilt),
+                  onTap: () => context.push(AppRoutes.homeProfile),
+                ),
               SettingsRow(
                 icon: CupertinoIcons.bell,
                 title: SettingsCopy.rowReminders,

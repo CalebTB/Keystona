@@ -1,10 +1,13 @@
 import 'dart:async';
 
+import 'package:flutter_riverpod/flutter_riverpod.dart'
+    show ProviderListenableSelect;
 import 'package:purchases_flutter/purchases_flutter.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../../../core/config.dart';
 import '../../../services/supabase_service.dart';
+import '../../auth/providers/auth_provider.dart';
 
 export '../models/free_limits.dart';
 
@@ -20,10 +23,16 @@ class TrialStatus {
   const TrialStatus({
     this.trialEndsAt,
     required this.subscriptionTier,
+    this.userId,
   });
 
   final DateTime? trialEndsAt;
   final String subscriptionTier;
+
+  /// The account these facts were read for. A rebuild keeps the previous
+  /// value visible while the next fetch runs, so readers compare this with
+  /// the signed-in user and ignore another account's plan.
+  final String? userId;
 
   /// True when the user is on an active trial.
   ///
@@ -42,22 +51,48 @@ class TrialStatus {
 
 // ── Providers ─────────────────────────────────────────────────────────────────
 
+/// The signed-in user's id, null when signed out or not yet known. Every plan
+/// and premium provider watches this so a sign-out or an account switch makes
+/// them resolve again for the new user.
+@riverpod
+String? planUserId(Ref ref) =>
+    ref.watch(authStateProvider.select((s) => s.value?.session?.user.id));
+
+/// Reads `subscription_tier` and `trial_ends_at` of one profile row. A
+/// provider so tests replace it with a fake; never reaches Supabase there.
+typedef ProfilePlanFetcher =
+    Future<Map<String, dynamic>?> Function(String userId);
+
+@riverpod
+ProfilePlanFetcher profilePlanFetcher(Ref ref) =>
+    (userId) => SupabaseService.client
+        .from('profiles')
+        .select('subscription_tier, trial_ends_at')
+        .eq('id', userId)
+        .maybeSingle();
+
 /// Streams [CustomerInfo] updates from RevenueCat.
 ///
 /// Immediately fetches the current state, then subscribes to push
 /// updates so any purchase or cancellation is reflected in real-time.
 @riverpod
 Stream<CustomerInfo> customerInfoStream(Ref ref) {
+  // Another account has another customer: start over when the user changes.
+  ref.watch(planUserIdProvider);
   // No store key yet: never touch the SDK. The stream stays loading, which
   // `PremiumAccess` reads as "unknown" and answers from the server tier.
-  if (!AppConfig.revenuecatConfigured) return const Stream<CustomerInfo>.empty();
+  if (!AppConfig.revenuecatConfigured) {
+    return const Stream<CustomerInfo>.empty();
+  }
 
   final controller = StreamController<CustomerInfo>();
 
   // Eagerly emit the current state so the first frame is not empty.
-  Purchases.getCustomerInfo().then((info) {
-    if (!controller.isClosed) controller.add(info);
-  }).catchError((_) {}); // swallow — listener will catch updates
+  Purchases.getCustomerInfo()
+      .then((info) {
+        if (!controller.isClosed) controller.add(info);
+      })
+      .catchError((_) {}); // swallow — listener will catch updates
 
   void listener(CustomerInfo info) {
     if (!controller.isClosed) controller.add(info);
@@ -92,27 +127,27 @@ String subscriptionTier(Ref ref) {
 /// the user is not authenticated.
 @riverpod
 Future<TrialStatus> trialStatus(Ref ref) async {
-  final user = SupabaseService.client.auth.currentUser;
-  if (user == null) return const TrialStatus(subscriptionTier: 'free');
+  // Watching the user re-runs this on sign-out and on every account switch.
+  final userId = ref.watch(planUserIdProvider);
+  if (userId == null) return const TrialStatus(subscriptionTier: 'free');
+  final fetch = ref.watch(profilePlanFetcherProvider);
 
   try {
-    final row = await SupabaseService.client
-        .from('profiles')
-        .select('subscription_tier, trial_ends_at')
-        .eq('id', user.id)
-        .maybeSingle();
+    final row = await fetch(userId);
 
-    if (row == null) return const TrialStatus(subscriptionTier: 'free');
+    if (row == null) {
+      return TrialStatus(subscriptionTier: 'free', userId: userId);
+    }
 
     return TrialStatus(
-      subscriptionTier:
-          row['subscription_tier'] as String? ?? 'free',
+      userId: userId,
+      subscriptionTier: row['subscription_tier'] as String? ?? 'free',
       trialEndsAt: row['trial_ends_at'] == null
           ? null
           : DateTime.parse(row['trial_ends_at'] as String),
     );
   } catch (_) {
     // Gracefully degrade when the column doesn't exist yet.
-    return const TrialStatus(subscriptionTier: 'free');
+    return TrialStatus(subscriptionTier: 'free', userId: userId);
   }
 }

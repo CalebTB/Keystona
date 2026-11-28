@@ -49,6 +49,22 @@ class PlanDetails {
 
   bool get canCancel => willRenew;
 
+  /// Premium that comes from the account (the server tier or a trial on the
+  /// profile), not from a store subscription: no price, dates or billing
+  /// rows, because none are known. [trialDaysLeft] is set for a profile trial.
+  factory PlanDetails.account({int? trialDaysLeft}) => PlanDetails(
+    isTrial: trialDaysLeft != null,
+    willRenew: false,
+    statusLine: trialDaysLeft == null
+        ? SubscriptionCopy.planAccountStatus
+        : SubscriptionCopy.trialDaysLeft(trialDaysLeft),
+    price: null,
+    perLabel: '',
+    rows: const [],
+    footer: SubscriptionCopy.planAccountFooter,
+    store: BillingStore.other,
+  );
+
   factory PlanDetails.from(
     SubscriptionState state,
     PaywallOffer offer, {

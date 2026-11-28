@@ -59,13 +59,18 @@ final storageServiceProvider = Provider<StorageService>(
 /// the primary signal, with the server tier as a fallback.
 final isPremiumProvider = Provider<bool>((ref) {
   final customerInfo = ref.watch(customerInfoStreamProvider);
-  final trial = ref.watch(trialStatusProvider).value;
+  final userId = ref.watch(planUserIdProvider);
+  // A rebuild for a new account keeps the old account's value visible while
+  // the new one loads; only facts read for the signed-in user count.
+  final loaded = ref.watch(trialStatusProvider).value;
+  final trial = loaded?.userId == userId ? loaded : null;
 
   return PremiumAccess.resolve(
     // null, not an empty set, while RevenueCat is still loading or errored —
     // the resolver treats "unknown" differently from "definitively not
     // subscribed", which is what stops a cold start locking out a subscriber.
-    activeEntitlementIds: customerInfo.hasValue
+    // `isLoading` covers the previous account's info during a user change.
+    activeEntitlementIds: customerInfo.hasValue && !customerInfo.isLoading
         ? customerInfo.value!.entitlements.active.keys.toSet()
         : null,
     serverTier: trial?.subscriptionTier,

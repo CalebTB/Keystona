@@ -36,7 +36,9 @@ ProfileIdentity profileIdentity(Ref ref) {
   var name = clean(meta['display_name']);
   if (name.isEmpty) name = clean(meta['full_name']);
   if (name.isEmpty) {
-    name = email.isNotEmpty ? email.split('@').first : SettingsHubCopy.youFallback;
+    name = email.isNotEmpty
+        ? email.split('@').first
+        : SettingsHubCopy.youFallback;
   }
   final provider = user?.appMetadata['provider'];
   return ProfileIdentity(
@@ -60,7 +62,7 @@ class ProfileName extends _$ProfileName {
     try {
       await repository.updateName(name);
     } catch (_) {
-      state = previous;
+      if (ref.mounted) state = previous;
       rethrow;
     }
   }
@@ -71,6 +73,14 @@ class ProfileName extends _$ProfileName {
 String? hubAddress(Ref ref) => ref.watch(
   homeProfileProvider.select((v) => v.value?.property.addressLine1),
 );
+
+/// True while the home has neither loaded nor failed, so the Hub shows a
+/// placeholder instead of the fallback "Home" label.
+@riverpod
+bool hubHomeLoading(Ref ref) {
+  final home = ref.watch(homeProfileProvider);
+  return !home.hasValue && !home.hasError;
+}
 
 /// `1.0 (42)`, or null when the platform cannot say.
 @riverpod

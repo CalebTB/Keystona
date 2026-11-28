@@ -22,6 +22,7 @@ class SettingsHarness {
     this.premium = false,
     this.usesPassword = true,
     this.address = '1428 Elm Hollow Ln',
+    this.homeLoading = false,
     FakeAccountRepository? account,
   }) : account = account ?? FakeAccountRepository(summary),
        subscription = FakeSubscriptionRepository(state: store);
@@ -31,6 +32,9 @@ class SettingsHarness {
   final bool premium;
   final bool usesPassword;
   final String? address;
+
+  /// The home has not loaded yet (the Home row shows a placeholder).
+  final bool homeLoading;
   int mailOpened = 0;
 
   List<Override> get overrides => [
@@ -45,6 +49,7 @@ class SettingsHarness {
       ),
     ),
     hubAddressProvider.overrideWithValue(address),
+    hubHomeLoadingProvider.overrideWithValue(homeLoading),
     appVersionProvider.overrideWith((ref) async => '1.0 (42)'),
     mailAppLauncherProvider.overrideWithValue(() async {
       mailOpened++;
@@ -52,11 +57,8 @@ class SettingsHarness {
     }),
   ];
 
-  Widget wrap(Widget app) => ProviderScope(
-        retry: noAutomaticRetry,
-        overrides: overrides,
-        child: app,
-      );
+  Widget wrap(Widget app) =>
+      ProviderScope(retry: noAutomaticRetry, overrides: overrides, child: app);
 
   static AccountSummary get free => SettingsFixtures.free;
 }

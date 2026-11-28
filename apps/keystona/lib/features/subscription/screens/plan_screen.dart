@@ -9,6 +9,7 @@ import '../../../core/theme/aurora_scale.dart';
 import '../../../core/theme/aurora_spacing.dart';
 import '../../../core/theme/aurora_subscription.dart';
 import '../../../core/theme/aurora_typography.dart';
+import '../../../services/providers/service_providers.dart';
 import '../../../core/widgets/aurora/aurora_arch_refresh.dart';
 import '../../../core/widgets/aurora/aurora_reveal.dart';
 import '../../../core/widgets/aurora/aurora_button.dart';
@@ -18,8 +19,10 @@ import '../../../core/widgets/snackbar_service.dart';
 import '../../settings/models/account_summary.dart';
 import '../../settings/models/plan_usage.dart';
 import '../../settings/providers/account_repository_provider.dart';
+import '../models/premium_access.dart' show kPremiumTiers;
 import '../models/subscription_state.dart';
 import '../providers/plan_providers.dart';
+import '../providers/subscription_provider.dart';
 import '../providers/subscription_repository_provider.dart';
 import '../services/paywall_controller.dart';
 import '../services/paywall_text.dart';
@@ -131,6 +134,11 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
   Widget build(BuildContext context) {
     final a = context.aurora;
     final store = ref.watch(subscriptionStateProvider);
+    // Same answer as the Settings Plan row: the store, else the account.
+    final accountPremium = ref.watch(isPremiumProvider);
+    final accountKnown = ref.watch(
+      trialStatusProvider.select((t) => t.hasValue || t.hasError),
+    );
     return Scaffold(
       backgroundColor: AuroraColors.paper,
       body: SafeArea(
@@ -165,10 +173,12 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
                           )
                         else
                           AuroraSkeletonSwitcher(
-                            loading: store.value == null,
+                            loading: store.value == null || !accountKnown,
                             skeleton: const PlanSkeleton(),
-                            child: store.value == null
+                            child: store.value == null || !accountKnown
                                 ? const SizedBox.shrink()
+                                : !store.value!.isPremium && accountPremium
+                                ? const _AccountPremiumBody()
                                 : store.value!.isPremium
                                 ? _PremiumBody(
                                     state: store.value!,
@@ -247,9 +257,7 @@ class _FreeBody extends ConsumerWidget {
     return AuroraSkeletonSwitcher(
       loading: data == null,
       skeleton: const PlanSkeleton(),
-      child: data == null
-          ? const SizedBox.shrink()
-          : _freeContent(ref, data),
+      child: data == null ? const SizedBox.shrink() : _freeContent(ref, data),
     );
   }
 
@@ -298,6 +306,40 @@ class _FreeBody extends ConsumerWidget {
               style: AuroraSubType.caption,
             ),
           ),
+      ],
+    );
+  }
+}
+
+/// Premium granted by the account with no store subscription: the card with
+/// what is known and the reassurance line, no billing rows or store actions.
+class _AccountPremiumBody extends ConsumerWidget {
+  const _AccountPremiumBody();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final a = context.aurora;
+    final trial = ref.watch(trialStatusProvider).value;
+    final details = PlanDetails.account(
+      trialDaysLeft:
+          trial != null &&
+              trial.isInTrial &&
+              !kPremiumTiers.contains(trial.subscriptionTier)
+          ? trial.daysRemainingInTrial
+          : null,
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: a.of(AuroraSpacing.space8),
+      children: [
+        AuroraRevealItem(
+          index: 0,
+          child: PlanSubscriptionCard(details: details),
+        ),
+        AuroraRevealItem(
+          index: 1,
+          child: Text(details.footer, style: AuroraType.helper),
+        ),
       ],
     );
   }

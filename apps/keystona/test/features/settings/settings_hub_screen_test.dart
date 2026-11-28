@@ -7,6 +7,7 @@ import 'package:keystona/core/widgets/offline_banner.dart';
 import 'package:keystona/services/providers/service_providers.dart';
 import 'package:keystona/features/settings/screens/settings_screen.dart';
 import 'package:keystona/features/settings/widgets/hub/hub_account_card.dart';
+import 'package:keystona/features/settings/widgets/hub/hub_skeleton.dart';
 import 'package:keystona/features/settings/widgets/hub/settings_row.dart';
 
 import '../../support/responsive_harness.dart';
@@ -84,6 +85,20 @@ void main() {
       },
     );
   }
+
+  testWidgets(
+    'the Home row never shows the fallback label before the address',
+    (tester) async {
+      // Audit 46: "Home · Built 1998" flashed, then became the address.
+      await pumpHub(
+        tester,
+        harness: SettingsHarness(address: null, homeLoading: true),
+      );
+      expect(find.byType(HubRowSkeleton), findsOneWidget);
+      expect(find.text('Home'), findsNothing);
+      expect(find.text('Built 1998'), findsNothing);
+    },
+  );
 
   testWidgets('shows the kit rows and values, hides the deferred ones', (
     tester,
