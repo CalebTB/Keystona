@@ -147,11 +147,17 @@ class _HomeBodyState extends ConsumerState<HomeBody>
 
   /// Only the shown layout sizes the box; the one leaving fades out on top,
   /// clipped by the size animation, so the height glides during the fade.
+  ///
+  /// Every child is a keyed [Positioned] (the shown one has no offsets, so the
+  /// stack still sizes to it). A layout that moves from shown to leaving then
+  /// keeps its element; swapping a plain child for a [Positioned] would
+  /// remount it and replay its motion (and haptic) while it fades out.
   static Widget _stack(Widget? current, List<Widget> previous) => Stack(
     alignment: Alignment.topCenter,
     children: [
-      for (final p in previous) Positioned(top: 0, left: 0, right: 0, child: p),
-      ?current,
+      for (final p in previous)
+        Positioned(key: p.key, top: 0, left: 0, right: 0, child: p),
+      if (current != null) Positioned(key: current.key, child: current),
     ],
   );
 

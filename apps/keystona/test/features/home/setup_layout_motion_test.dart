@@ -98,6 +98,10 @@ void main() {
     haptics = _Haptics();
     AuroraHaptics.debugDriver = haptics;
     AuroraHaptics.debugReset();
+    // A fake clock 1 s apart per haptic: the 50 ms throttle (real time) must
+    // not hide a second fire, which made this test pass or fail by machine speed.
+    var clock = Duration.zero;
+    AuroraHaptics.debugNow = () => clock += const Duration(seconds: 1);
     HomeTabActivity.debugActive = true;
   });
 
