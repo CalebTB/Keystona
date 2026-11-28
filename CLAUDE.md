@@ -24,6 +24,7 @@ The Aurora kit in `design/` is the source of truth for every screen. It wins ove
 - Aurora rules: one coral surface per screen; coral = act now; cobalt = actions and save; lime = wins; amber = soon; no tinted fills; 44 pt touch targets; no ⋯ buttons on task rows (long-press instead).
 - New shared widgets in `lib/core/widgets`, router changes and migrations need Caleb's OK first.
 - **Motion:** spec `design/Keystona_Motion_Spec.md`, boards `design/motion/` (timing references, never port them). Durations, curves and springs only from `AuroraMotion` (`lib/core/theme/aurora_motion.dart`), haptics only via `AuroraHaptics`, Reduce Motion only via `AuroraMotion.of(context)`. Emergency screens never animate (hard cut, no haptics).
+- **Every Save plays the full save before its form closes** (Caleb): arch builds → keystone locks, lime "Saved" → hold → then close. Route the write through `runSave` (`lib/core/widgets/aurora/save_flow.dart`) and close in `onDone`, never right after the write returns. Reference: the task log's Save.
 - UI work is done by the `storyboard-to-flutter` agent, which replaces screens in place and deletes the superseded UI. Its file holds the working rules (layout, navigation, tests, parallel-track etiquette).
 
 ## Commands
