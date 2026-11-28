@@ -49,10 +49,9 @@ abstract final class TaskSnoozePicker {
     required String taskName,
     required DateTime today,
   }) {
-    return AuroraSheet.show<DateTime>(
+    return AuroraSheet.showAuto<DateTime>(
       context,
       title: TaskSwipeCopy.snoozeUntil,
-      height: AuroraSheetHeight.medium,
       child: Builder(
         builder: (sheet) => _PickerBody(
           taskName: taskName,

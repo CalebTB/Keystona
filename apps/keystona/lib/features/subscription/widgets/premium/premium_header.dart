@@ -25,10 +25,7 @@ class PremiumHeader extends StatelessWidget {
           spacing: a.of(AuroraSpacing.space3),
           runSpacing: a.of(AuroraSpacing.space1),
           children: [
-            ArchMark(
-              size: a.of(AuroraSubSizes.logo),
-              tone: ArchTone.paper,
-            ),
+            ArchMark(size: a.of(AuroraSubSizes.logo), tone: ArchTone.paper),
             Text('Keystona', style: AuroraSubType.wordmark),
             const StatusChip(
               label: SubscriptionCopy.premiumPill,

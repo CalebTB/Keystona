@@ -4,14 +4,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/theme/aurora_colors.dart';
 import '../../../core/theme/aurora_emergency_contacts.dart';
 import '../../../core/theme/aurora_scale.dart';
-import '../../../core/theme/aurora_sizes.dart';
 import '../../../core/theme/aurora_spacing.dart';
-import '../../../core/theme/aurora_typography.dart';
-import '../../../core/widgets/aurora/aurora_pressable.dart';
 import '../../../core/widgets/aurora/aurora_shake.dart';
 import '../../../core/widgets/aurora/aurora_sheet.dart';
-import '../../../core/widgets/aurora/aurora_text_field.dart';
-import '../../../core/widgets/aurora/aurora_toggle_row.dart';
 import '../../../core/widgets/snackbar_service.dart';
 import '../../../services/providers/service_providers.dart';
 import '../../subscription/models/free_limits.dart';
@@ -24,10 +19,9 @@ import '../providers/contacts_list_provider.dart';
 import '../providers/online_status_provider.dart';
 import '../providers/phone_contact_picker_provider.dart';
 import '../services/phone_contact_picker.dart';
-import 'contact_category_picker.dart';
 import 'contact_form_header.dart';
 import 'emergency_sheet.dart';
-import 'contact_pick_button.dart';
+import 'contact_form_fields.dart';
 import '../../../core/widgets/aurora/save_flow.dart';
 
 /// Opens the Add / Edit contact sheet. Returns the id of the contact that was
@@ -240,24 +234,15 @@ class _ContactFormSheetState extends ConsumerState<ContactFormSheet> {
   @override
   Widget build(BuildContext context) {
     final a = context.aurora;
-    final values = _values;
     // Watched so the provider lives (and has read connectivity) before a write
     // handler reads it; a bare read would always see the optimistic default.
     ref.watch(onlineStatusProvider);
     final premium = ref.watch(isPremiumProvider);
     final all =
         ref.watch(contactsListProvider).value ?? const <EmergencyContact>[];
-    final digits = values.phoneDigits;
-    final phoneHelp = digits == 0
-        ? null
-        : (values.phoneValid
-              ? ContactsCopy.phoneGood
-              : ContactsCopy.phoneNeeds(digits));
     final used = all
         .where((c) => c.isFavorite && c.id != widget.existing?.id)
         .length;
-    final gap = SizedBox(height: a.of(AuroraSpacing.space8));
-    final tight = SizedBox(height: a.of(AuroraSpacing.space3));
     return Material(
       color: AuroraColors.paper,
       child: Column(
@@ -291,164 +276,39 @@ class _ContactFormSheetState extends ConsumerState<ContactFormSheet> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        ContactPickButton(onTap: _pickFromPhone),
-                        gap,
-                        AuroraShake(
-                          key: _nameKey,
-                          controller: _nameShake,
-                          child: AuroraTextField(
-                            label: ContactsCopy.nameLabel,
-                            required: true,
-                            controller: _name,
-                            hintText: ContactsCopy.nameHint,
-                            validator: (v) => (v ?? '').trim().isEmpty
-                                ? ContactsCopy.nameMissing
-                                : null,
-                            onChanged: (_) => setState(() {}),
-                          ),
-                        ),
-                        gap,
-                        AuroraTextField(
-                          label: ContactsCopy.personLabel,
-                          controller: _person,
-                          hintText: ContactsCopy.optional,
-                          onChanged: (_) => setState(() {}),
-                        ),
-                        gap,
-                        ContactCategoryPicker(
+                        ContactFormFields(
+                          name: _name,
+                          person: _person,
+                          phone: _phone,
+                          afterHours: _afterHours,
+                          email: _email,
+                          hours: _hours,
+                          notes: _notes,
+                          nameKey: _nameKey,
+                          phoneKey: _phoneKey,
+                          nameShake: _nameShake,
+                          phoneShake: _phoneShake,
+                          values: () => _values,
                           category: _category,
-                          onChanged: (v) => setState(() => _category = v),
+                          is24x7: _is24x7,
+                          pin: _pin,
+                          showAfterHours: _showAfterHours,
+                          premium: premium,
+                          pinsUsed: used,
+                          contactCount: all.length,
+                          onPickFromPhone: _pickFromPhone,
+                          onEdited: () => setState(() {}),
+                          onCategory: (v) => setState(() => _category = v),
+                          onShowAfterHours: () =>
+                              setState(() => _showAfterHours = true),
+                          on24x7: (v) => setState(() => _is24x7 = v),
+                          onPin: _setPin,
                         ),
-                        gap,
-                        AuroraShake(
-                          key: _phoneKey,
-                          controller: _phoneShake,
-                          child: AuroraTextField(
-                            label: ContactsCopy.phoneLabel,
-                            required: true,
-                            controller: _phone,
-                            hintText: ContactsCopy.phoneHint,
-                            helperText: phoneHelp,
-                            keyboardType: TextInputType.phone,
-                            validator: (_) => _values.phoneValid
-                                ? null
-                                : (_values.phoneDigits == 0
-                                      ? ContactsCopy.phoneMissing
-                                      : ContactsCopy.phoneNeeds(
-                                          _values.phoneDigits,
-                                        )),
-                            onChanged: (_) => setState(() {}),
-                          ),
-                        ),
-                        tight,
-                        if (_showAfterHours)
-                          AuroraTextField(
-                            label: ContactsCopy.afterHoursLabel,
-                            controller: _afterHours,
-                            hintText: ContactsCopy.optional,
-                            keyboardType: TextInputType.phone,
-                            onChanged: (_) => setState(() {}),
-                          )
-                        else
-                          Align(
-                            alignment: AlignmentDirectional.centerStart,
-                            child: _AddAfterHours(
-                              onTap: () =>
-                                  setState(() => _showAfterHours = true),
-                            ),
-                          ),
-                        gap,
-                        AuroraTextField(
-                          label: ContactsCopy.emailLabel,
-                          controller: _email,
-                          hintText: ContactsCopy.optional,
-                          keyboardType: TextInputType.emailAddress,
-                          onChanged: (_) => setState(() {}),
-                        ),
-                        gap,
-                        AuroraTextField(
-                          label: ContactsCopy.hoursLabel,
-                          controller: _hours,
-                          hintText: ContactsCopy.hoursHint,
-                          onChanged: (_) => setState(() {}),
-                        ),
-                        gap,
-                        AuroraToggleRow(
-                          label: ContactsCopy.answers247,
-                          helperText: ContactsCopy.answers247Helper,
-                          value: _is24x7,
-                          onChanged: (v) => setState(() => _is24x7 = v),
-                        ),
-                        tight,
-                        AuroraToggleRow(
-                          label: ContactsCopy.pinToggle,
-                          helperText: premium
-                              ? ContactsCopy.pinHelperPremium
-                              : ContactsCopy.pinHelper(
-                                  used,
-                                  ContactLimits.freePins,
-                                ),
-                          value: _pin,
-                          onChanged: _setPin,
-                        ),
-                        gap,
-                        AuroraTextField(
-                          label: ContactsCopy.notesLabel,
-                          controller: _notes,
-                          hintText: ContactsCopy.notesHint,
-                          helperText: ContactsCopy.notesHelper,
-                          maxLines: AuroraTextField.textareaOpenLines,
-                          onChanged: (_) => setState(() {}),
-                        ),
-                        if (!premium) ...[
-                          gap,
-                          Text(
-                            ContactsCopy.footerCount(
-                              all.length,
-                              ContactLimits.freeContacts,
-                            ),
-                            textAlign: TextAlign.center,
-                            style: AuroraType.helper,
-                          ),
-                        ],
                       ],
                     ),
                   ),
                 ),
               ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _AddAfterHours extends StatelessWidget {
-  const _AddAfterHours({required this.onTap});
-
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final a = context.aurora;
-    return AuroraPressable(
-      onTap: onTap,
-      semanticLabel: ContactsCopy.addAfterHours,
-      enforceTouchTarget: true,
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(
-            Icons.add,
-            size: a.of(AuroraIconSizes.sm),
-            color: AuroraColors.cobalt,
-          ),
-          SizedBox(width: a.of(AuroraSpacing.space2)),
-          Flexible(
-            child: Text(
-              ContactsCopy.addAfterHours,
-              style: AuroraType.buttonSm.copyWith(color: AuroraColors.cobalt),
             ),
           ),
         ],

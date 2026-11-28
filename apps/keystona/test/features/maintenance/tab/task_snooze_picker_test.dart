@@ -86,4 +86,26 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
     expect(result, DateTime(2026, 10, 24));
   });
+
+  testWidgets('the sheet hugs its tiles: nothing but padding under them', (
+    tester,
+  ) async {
+    await pumpScreen(
+      tester,
+      () => Scaffold(body: _opener((_) {})),
+      viewport: kViewports[1],
+    );
+    await _open(tester);
+    final pick = tester.getRect(
+      find
+          .ancestor(
+            of: find.text('Pick a date'),
+            matching: find.byType(Container),
+          )
+          .first,
+    );
+    final screen = tester.view.physicalSize / tester.view.devicePixelRatio;
+    // Only the sheet's bottom padding and safe area sit below the last row.
+    expect(screen.height - pick.bottom, lessThan(pick.height * 1.5));
+  });
 }

@@ -1043,10 +1043,6 @@ abstract final class AuroraMotionPremium {
   /// Rows in the unlocked list (board: five).
   static const int unlockRows = 5;
 
-  /// Lock and check tile, and the glyph inside it (board: 22 and 14).
-  static const double unlockTile = 22;
-  static const double unlockGlyph = 14;
-
   /// Renewal date the debug gallery's replay shows (a year out).
   static const Duration demoRenewIn = Duration(days: 365);
 }
