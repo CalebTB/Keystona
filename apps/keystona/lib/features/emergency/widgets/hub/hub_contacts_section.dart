@@ -67,7 +67,9 @@ class HubContactsSection extends StatelessWidget {
             children: [
               for (final contact in pinned)
                 HubCallRow(
-                  leading: _Avatar(HubRows.initials(HubRows.contactTitle(contact))),
+                  leading: _Avatar(
+                    HubRows.initials(HubRows.contactTitle(contact)),
+                  ),
                   title: HubRows.contactTitle(contact),
                   tag: contact.is24x7 ? HubCopy.always : null,
                   meta: HubRows.contactMeta(contact),

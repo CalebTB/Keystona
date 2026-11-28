@@ -27,7 +27,9 @@ class HubProgressBar extends StatelessWidget {
             children: [
               for (var i = 0; i < total; i++) ...[
                 if (i > 0) SizedBox(width: a.of(AuroraSpacing.space1)),
-                Expanded(child: _Segment(done: i < ready, current: i == ready)),
+                Expanded(
+                  child: _Segment(done: i < ready, current: i == ready),
+                ),
               ],
             ],
           ),
@@ -51,8 +53,8 @@ class _Segment extends StatelessWidget {
     final color = done
         ? AuroraColors.olive
         : current
-            ? AuroraColors.cobalt
-            : AuroraColors.inkInputBorder;
+        ? AuroraColors.cobalt
+        : AuroraColors.inkInputBorder;
     return Container(
       height: a.of(AuroraEmergencySizes.progressSegment),
       decoration: BoxDecoration(

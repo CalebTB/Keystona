@@ -6,7 +6,11 @@ import '../../../../core/theme/aurora_spacing.dart';
 
 /// Two fields side by side; stacked at large text so labels never collide.
 class InsuranceFieldPair extends StatelessWidget {
-  const InsuranceFieldPair({super.key, required this.first, required this.second});
+  const InsuranceFieldPair({
+    super.key,
+    required this.first,
+    required this.second,
+  });
 
   final Widget first;
   final Widget second;
@@ -18,7 +22,11 @@ class InsuranceFieldPair extends StatelessWidget {
     if (a.textScale >= AuroraInsurance.stackTextScale) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [first, SizedBox(height: gap), second],
+        children: [
+          first,
+          SizedBox(height: gap),
+          second,
+        ],
       );
     }
     return Row(

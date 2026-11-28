@@ -34,7 +34,10 @@ class InsuranceListHeader extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             Flexible(
-              child: RemindersBackLink(label: InsuranceCopy.back, onTap: onBack),
+              child: RemindersBackLink(
+                label: InsuranceCopy.back,
+                onTap: onBack,
+              ),
             ),
             SizedBox(width: a.of(AuroraSpacing.space3)),
             Flexible(child: _AddPill(onTap: onAdd)),
@@ -50,7 +53,10 @@ class InsuranceListHeader extends StatelessWidget {
         SizedBox(height: a.of(AuroraSpacing.space2)),
         Semantics(
           header: true,
-          child: Text(InsuranceCopy.title, style: AuroraInsuranceType.pageTitle),
+          child: Text(
+            InsuranceCopy.title,
+            style: AuroraInsuranceType.pageTitle,
+          ),
         ),
       ],
     );
@@ -70,7 +76,9 @@ class _AddPill extends StatelessWidget {
       enforceTouchTarget: true,
       semanticLabel: InsuranceCopy.addTitle,
       child: Container(
-        constraints: BoxConstraints(minHeight: a.of(AuroraSizes.buttonHeightSm)),
+        constraints: BoxConstraints(
+          minHeight: a.of(AuroraSizes.buttonHeightSm),
+        ),
         padding: a.symmetric(horizontal: AuroraSpacing.pillHCompact),
         alignment: Alignment.center,
         decoration: BoxDecoration(

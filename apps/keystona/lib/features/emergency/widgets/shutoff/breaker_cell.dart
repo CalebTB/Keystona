@@ -29,7 +29,11 @@ class BreakerCell extends StatelessWidget {
     final amps = entry.amps == null ? '' : '${entry.amps} A';
     return Semantics(
       container: true,
-      label: [entry.number, entry.label, amps].where((s) => s.isNotEmpty).join(', '),
+      label: [
+        entry.number,
+        entry.label,
+        amps,
+      ].where((s) => s.isNotEmpty).join(', '),
       excludeSemantics: true,
       child: Opacity(
         opacity: dimmed ? AuroraOpacity.disabled : 1,
@@ -72,7 +76,9 @@ class BreakerCell extends StatelessWidget {
                     child: Text(
                       entry.number,
                       style: AuroraEmergencyType.breakerNumberText.copyWith(
-                        color: highlighted ? AuroraColors.cobalt : AuroraColors.ink,
+                        color: highlighted
+                            ? AuroraColors.cobalt
+                            : AuroraColors.ink,
                       ),
                     ),
                   ),
@@ -87,7 +93,9 @@ class BreakerCell extends StatelessWidget {
                       entry.label,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: AuroraEmergencyType.breakerName.copyWith(color: fg),
+                      style: AuroraEmergencyType.breakerName.copyWith(
+                        color: fg,
+                      ),
                     ),
                     if (amps.isNotEmpty)
                       Text(

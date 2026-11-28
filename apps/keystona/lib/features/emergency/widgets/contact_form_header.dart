@@ -63,7 +63,10 @@ class ContactFormHeader extends StatelessWidget {
                       onTap: onCancel,
                       semanticLabel: ContactsCopy.cancel,
                       enforceTouchTarget: true,
-                      child: Text(ContactsCopy.cancel, style: AuroraType.cancel),
+                      child: Text(
+                        ContactsCopy.cancel,
+                        style: AuroraType.cancel,
+                      ),
                     ),
                   ),
                 ),

@@ -9,7 +9,11 @@ import '../../../../core/theme/aurora_sizes.dart';
 /// "RENEWS OCT 13 · IN 8 DAYS": amber outline when [soon], grey otherwise.
 /// The words always say it; colour only adds urgency.
 class InsuranceRenewalPill extends StatelessWidget {
-  const InsuranceRenewalPill({super.key, required this.label, required this.soon});
+  const InsuranceRenewalPill({
+    super.key,
+    required this.label,
+    required this.soon,
+  });
 
   final String label;
   final bool soon;

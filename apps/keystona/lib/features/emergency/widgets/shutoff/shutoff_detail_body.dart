@@ -54,11 +54,8 @@ class ShutoffDetailBody extends StatelessWidget {
     final shutoff = detail.shutoff;
     final type = shutoff.utilityType;
     final electrical = type == 'electrical';
-    ShutoffPhotoDraft photo(String photoType) => ShutoffPhotoDraft.of(
-          photoType,
-          detail.mainPhotos,
-          detail.photoUrls,
-        );
+    ShutoffPhotoDraft photo(String photoType) =>
+        ShutoffPhotoDraft.of(photoType, detail.mainPhotos, detail.photoUrls);
     final notes = shutoff.specialInstructions?.trim();
     final calls = ShutoffCalls.build(shutoff, contacts);
     final sections = <Widget>[

@@ -36,8 +36,9 @@ class InsuranceListContent extends StatelessWidget {
   Widget build(BuildContext context) {
     final a = context.aurora;
     final next = InsuranceSummary.nextRenewal(policies, now);
-    final nextDays =
-        next == null ? null : InsuranceSummary.daysUntilRenewal(next, now);
+    final nextDays = next == null
+        ? null
+        : InsuranceSummary.daysUntilRenewal(next, now);
     final showNudge = next != null && InsuranceSummary.isRenewalSoon(nextDays);
     final gap = SizedBox(height: a.of(AuroraInsurance.blockGap));
 
@@ -49,8 +50,9 @@ class InsuranceListContent extends StatelessWidget {
             InsuranceSummary.yearlyTotal(policies),
           ),
           yearlyCaption: InsuranceCopy.yearlyCaption(policies.length),
-          renewalValue:
-              nextDays == null ? null : InsuranceCopy.daysValue(nextDays),
+          renewalValue: nextDays == null
+              ? null
+              : InsuranceCopy.daysValue(nextDays),
         ),
         if (showNudge) ...[
           gap,

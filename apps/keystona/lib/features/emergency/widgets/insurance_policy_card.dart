@@ -43,13 +43,13 @@ class InsurancePolicyCard extends StatelessWidget {
   final VoidCallback? onPdf;
 
   static IconData iconFor(String policyType) => switch (policyType) {
-        'homeowners' => Icons.shield_outlined,
-        'umbrella' => Icons.umbrella_outlined,
-        'home_warranty' => Icons.edit_outlined,
-        'flood' => Icons.water_outlined,
-        'earthquake' => Icons.vibration,
-        _ => Icons.shield_outlined,
-      };
+    'homeowners' => Icons.shield_outlined,
+    'umbrella' => Icons.umbrella_outlined,
+    'home_warranty' => Icons.edit_outlined,
+    'flood' => Icons.water_outlined,
+    'earthquake' => Icons.vibration,
+    _ => Icons.shield_outlined,
+  };
 
   @override
   Widget build(BuildContext context) {
@@ -129,8 +129,9 @@ class _Header extends StatelessWidget {
           width: a.of(AuroraInsurance.iconTile),
           height: a.of(AuroraInsurance.iconTile),
           decoration: BoxDecoration(
-            borderRadius:
-                BorderRadius.circular(a.of(AuroraInsurance.iconTileRadius)),
+            borderRadius: BorderRadius.circular(
+              a.of(AuroraInsurance.iconTileRadius),
+            ),
             border: Border.all(
               color: AuroraColors.inkTileBorder,
               width: AuroraBorders.regular,
@@ -151,9 +152,7 @@ class _Header extends StatelessWidget {
                 kind,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: AuroraType.bodyLg.copyWith(
-                  fontWeight: FontWeight.w700,
-                ),
+                style: AuroraType.bodyLg.copyWith(fontWeight: FontWeight.w700),
               ),
               Text(
                 carrierLine,

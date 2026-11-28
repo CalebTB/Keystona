@@ -24,7 +24,9 @@ class ContactDetailSkeleton extends StatelessWidget {
         SizedBox(height: a.of(AuroraSpacing.space5)),
         FractionallySizedBox(
           widthFactor: AuroraContactSizes.skeletonTitleFraction,
-          child: LoadingSkeletonCard(height: a.of(AuroraContactSizes.skeletonName)),
+          child: LoadingSkeletonCard(
+            height: a.of(AuroraContactSizes.skeletonName),
+          ),
         ),
         SizedBox(height: a.of(AuroraContactSizes.sectionGap)),
         LoadingSkeletonCard(height: a.of(AuroraContactSizes.actionHeight)),

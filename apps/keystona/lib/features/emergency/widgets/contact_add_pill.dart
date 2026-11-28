@@ -23,7 +23,9 @@ class ContactAddPill extends StatelessWidget {
       semanticLabel: label,
       enforceTouchTarget: true,
       child: Container(
-        constraints: BoxConstraints(minHeight: a.of(AuroraSizes.buttonHeightSm)),
+        constraints: BoxConstraints(
+          minHeight: a.of(AuroraSizes.buttonHeightSm),
+        ),
         padding: a.symmetric(horizontal: AuroraSpacing.pillHCompact),
         alignment: Alignment.center,
         decoration: BoxDecoration(

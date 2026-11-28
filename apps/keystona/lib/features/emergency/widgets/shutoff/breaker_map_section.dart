@@ -17,11 +17,7 @@ import 'breaker_cell.dart';
 /// "JUST ONE ROOM · FIND A BREAKER": area chips over a numbered grid of the
 /// panel's breakers under a MAIN bar. Picking an area lights the matches.
 class BreakerMapSection extends StatefulWidget {
-  const BreakerMapSection({
-    super.key,
-    required this.breakers,
-    this.mainAmps,
-  });
+  const BreakerMapSection({super.key, required this.breakers, this.mainAmps});
 
   final List<BreakerEntry> breakers;
   final int? mainAmps;
@@ -54,10 +50,7 @@ class _BreakerMapSectionState extends State<BreakerMapSection> {
             onSelect: (area) => setState(() => _area = area),
           ),
           SizedBox(height: a.of(AuroraSpacing.space4)),
-          _Panel(
-            filter: filter,
-            mainAmps: widget.mainAmps,
-          ),
+          _Panel(filter: filter, mainAmps: widget.mainAmps),
           SizedBox(height: a.of(AuroraSpacing.space4)),
           Text(ShutoffCopy.breakerFootnote, style: AuroraType.helper),
         ],
@@ -114,7 +107,10 @@ class _Panel extends StatelessWidget {
       position: DecorationPosition.foreground,
       decoration: BoxDecoration(
         borderRadius: AuroraRadius.xl,
-        border: Border.all(color: AuroraColors.ink, width: AuroraBorders.emphasis),
+        border: Border.all(
+          color: AuroraColors.ink,
+          width: AuroraBorders.emphasis,
+        ),
       ),
       child: Padding(
         padding: a.all(AuroraSpacing.space4),
@@ -136,7 +132,8 @@ class _Panel extends StatelessWidget {
                             ? BreakerCell(
                                 entry: breakers[i + c],
                                 highlighted: filter.matches(breakers[i + c]),
-                                dimmed: filter.area != null &&
+                                dimmed:
+                                    filter.area != null &&
                                     !filter.matches(breakers[i + c]),
                               )
                             : const SizedBox.shrink(),

@@ -49,7 +49,9 @@ class InsuranceRenewalNudge extends StatelessWidget {
                   SizedBox(height: a.of(AuroraInsurance.tileInnerGap)),
                   Text(
                     InsuranceCopy.nudgeBody,
-                    style: AuroraType.body.copyWith(color: AuroraColors.inkBody),
+                    style: AuroraType.body.copyWith(
+                      color: AuroraColors.inkBody,
+                    ),
                   ),
                 ],
               ),

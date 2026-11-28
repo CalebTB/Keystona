@@ -24,7 +24,10 @@ class HubIconTile extends StatelessWidget {
       size: a.of(AuroraIconSizes.md),
       color: dashed ? AuroraColors.inkSecondary : AuroraColors.ink,
     );
-    final tile = SizedBox.square(dimension: side, child: Center(child: glyph));
+    final tile = SizedBox.square(
+      dimension: side,
+      child: Center(child: glyph),
+    );
     return ExcludeSemantics(
       child: dashed
           ? DashedBorder(borderRadius: AuroraRadius.md, child: tile)

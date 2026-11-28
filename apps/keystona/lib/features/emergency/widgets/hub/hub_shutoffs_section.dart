@@ -30,9 +30,8 @@ class HubShutoffsSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final a = context.aurora;
-    final rows = [
-      for (final type in _types) (type, overview.shutoffFor(type)),
-    ]..sort((x, y) {
+    final rows = [for (final type in _types) (type, overview.shutoffFor(type))]
+      ..sort((x, y) {
         final xr = x.$2?.isComplete ?? false;
         final yr = y.$2?.isComplete ?? false;
         return xr == yr ? 0 : (xr ? -1 : 1);
@@ -40,9 +39,7 @@ class HubShutoffsSection extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        MonoSectionLabel(
-          HubCopy.shutoffsLabel(ready, _types.length),
-        ),
+        MonoSectionLabel(HubCopy.shutoffsLabel(ready, _types.length)),
         SizedBox(height: a.of(AuroraSpacing.space3)),
         ItemRowGroup(
           children: [

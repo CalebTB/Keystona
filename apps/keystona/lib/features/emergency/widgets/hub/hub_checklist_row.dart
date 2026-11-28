@@ -83,8 +83,8 @@ class _Circle extends StatelessWidget {
     final color = done
         ? AuroraColors.olive
         : next
-            ? AuroraColors.cobalt
-            : AuroraColors.inkCheckBorder;
+        ? AuroraColors.cobalt
+        : AuroraColors.inkCheckBorder;
     return ExcludeSemantics(
       child: Container(
         width: a.of(AuroraSizes.checkCircle),

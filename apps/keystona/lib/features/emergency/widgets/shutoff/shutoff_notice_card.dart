@@ -46,11 +46,16 @@ class ShutoffNoticeCard extends StatelessWidget {
           vertical: AuroraSpacing.space5,
         ),
         child: Row(
-          crossAxisAlignment:
-              centered ? CrossAxisAlignment.center : CrossAxisAlignment.start,
+          crossAxisAlignment: centered
+              ? CrossAxisAlignment.center
+              : CrossAxisAlignment.start,
           children: [
             ExcludeSemantics(
-              child: Icon(icon, size: a.of(AuroraIconSizes.md), color: iconColor),
+              child: Icon(
+                icon,
+                size: a.of(AuroraIconSizes.md),
+                color: iconColor,
+              ),
             ),
             SizedBox(width: a.of(AuroraSpacing.space5)),
             Expanded(child: child),

@@ -48,7 +48,9 @@ class InsuranceScanBlock extends StatelessWidget {
                   SizedBox(height: a.of(AuroraSpacing.space1)),
                   Text(
                     InsuranceCopy.scanBody,
-                    style: AuroraType.body.copyWith(color: AuroraColors.inkBody),
+                    style: AuroraType.body.copyWith(
+                      color: AuroraColors.inkBody,
+                    ),
                   ),
                 ],
               ),

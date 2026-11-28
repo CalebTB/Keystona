@@ -34,10 +34,10 @@ class BreakerEditor extends StatefulWidget {
 
 class _Draft {
   _Draft(BreakerEntry entry)
-      : number = TextEditingController(text: entry.number),
-        label = TextEditingController(text: entry.label),
-        amps = TextEditingController(text: entry.amps?.toString() ?? ''),
-        area = entry.area;
+    : number = TextEditingController(text: entry.number),
+      label = TextEditingController(text: entry.label),
+      amps = TextEditingController(text: entry.amps?.toString() ?? ''),
+      area = entry.area;
 
   final TextEditingController number;
   final TextEditingController label;
@@ -45,11 +45,11 @@ class _Draft {
   String? area;
 
   BreakerEntry get entry => BreakerEntry(
-        number: number.text.trim(),
-        label: label.text.trim(),
-        amps: int.tryParse(amps.text.trim()),
-        area: area,
-      );
+    number: number.text.trim(),
+    label: label.text.trim(),
+    amps: int.tryParse(amps.text.trim()),
+    area: area,
+  );
 
   void dispose() {
     number.dispose();
@@ -59,9 +59,7 @@ class _Draft {
 }
 
 class _BreakerEditorState extends State<BreakerEditor> {
-  late final List<_Draft> _drafts = [
-    for (final e in widget.initial) _Draft(e),
-  ];
+  late final List<_Draft> _drafts = [for (final e in widget.initial) _Draft(e)];
 
   @override
   void dispose() {
@@ -71,8 +69,7 @@ class _BreakerEditorState extends State<BreakerEditor> {
     super.dispose();
   }
 
-  void _emit() =>
-      widget.onChanged([for (final d in _drafts) d.entry]);
+  void _emit() => widget.onChanged([for (final d in _drafts) d.entry]);
 
   void _add() {
     setState(() => _drafts.add(_Draft(const BreakerEntry(number: ''))));

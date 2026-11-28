@@ -73,9 +73,7 @@ class ContactCard extends StatelessWidget {
                               ),
                               if (is24x7) ...[
                                 SizedBox(width: a.of(AuroraSpacing.space2)),
-                                const ContactPill(
-                                  label: ContactsCopy.badge247,
-                                ),
+                                const ContactPill(label: ContactsCopy.badge247),
                               ],
                             ],
                           ),

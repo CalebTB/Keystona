@@ -27,7 +27,9 @@ class ContactAvatar extends StatelessWidget {
     final side = a.of(
       hero ? AuroraContactSizes.heroAvatar : AuroraContactSizes.avatar,
     );
-    final base = hero ? AuroraContactType.heroInitials : AuroraContactType.initials;
+    final base = hero
+        ? AuroraContactType.heroInitials
+        : AuroraContactType.initials;
     return Container(
       width: side,
       height: side,

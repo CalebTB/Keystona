@@ -32,7 +32,9 @@ class InsuranceDetailRows extends StatelessWidget {
                     ),
             ),
             child: Padding(
-              padding: EdgeInsets.symmetric(vertical: a.of(AuroraInsurance.rowPadV)),
+              padding: EdgeInsets.symmetric(
+                vertical: a.of(AuroraInsurance.rowPadV),
+              ),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [

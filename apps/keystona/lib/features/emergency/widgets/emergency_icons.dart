@@ -3,10 +3,10 @@ import 'package:flutter/material.dart';
 /// Glyphs for the Emergency screens.
 abstract final class EmergencyIcons {
   static IconData forType(String utilityType) => switch (utilityType) {
-        'water' => Icons.water_drop_outlined,
-        'gas' => Icons.local_fire_department_outlined,
-        _ => Icons.bolt_outlined,
-      };
+    'water' => Icons.water_drop_outlined,
+    'gas' => Icons.local_fire_department_outlined,
+    _ => Icons.bolt_outlined,
+  };
 
   static const phone = Icons.phone_outlined;
   static const contacts = Icons.people_outline;
