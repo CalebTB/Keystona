@@ -27,11 +27,10 @@ class ContractorsData {
   ContractorsData copyWith({
     List<ProjectContractor>? contractors,
     List<ProjectPayment>? payments,
-  }) =>
-      ContractorsData(
-        contractors: contractors ?? this.contractors,
-        payments: payments ?? this.payments,
-      );
+  }) => ContractorsData(
+    contractors: contractors ?? this.contractors,
+    payments: payments ?? this.payments,
+  );
 }
 
 /// What a removed contractor took with it, so Undo can put it all back.
@@ -70,7 +69,13 @@ class ProjectContractorsNotifier extends _$ProjectContractorsNotifier {
   ProjectContractorsRepository get _repo =>
       ref.read(projectContractorsRepositoryProvider);
 
-  void _set(ContractorsData data) => state = AsyncData(data);
+  /// The loaded data; null once the provider is disposed (a write that finishes
+  /// after its screen left must not touch `state`: Riverpod 3.4 throws).
+  ContractorsData? get _data => ref.mounted ? state.value : null;
+
+  void _set(ContractorsData data) {
+    if (ref.mounted) state = AsyncData(data);
+  }
 
   /// Runs [write] after showing [optimistic]; on failure restores the data
   /// from before and rethrows.
@@ -78,7 +83,7 @@ class ProjectContractorsNotifier extends _$ProjectContractorsNotifier {
     ContractorsData Function(ContractorsData) optimistic,
     Future<T> Function() write,
   ) async {
-    final before = state.value;
+    final before = _data;
     if (before == null) return write();
     _set(optimistic(before));
     try {
@@ -94,7 +99,7 @@ class ProjectContractorsNotifier extends _$ProjectContractorsNotifier {
   /// Links a contact from the shared pool to this project.
   Future<ProjectContractor> link(String contactId, {String? role}) async {
     final created = await _repo.linkContact(projectId, contactId, role: role);
-    final data = state.value;
+    final data = _data;
     if (data != null) {
       _set(data.copyWith(contractors: [...data.contractors, created]));
     }
@@ -109,24 +114,33 @@ class ProjectContractorsNotifier extends _$ProjectContractorsNotifier {
   }
 
   void _replace(ProjectContractor saved) {
-    final data = state.value;
+    final data = _data;
     if (data == null) return;
-    _set(data.copyWith(contractors: [
-      for (final c in data.contractors)
-        if (c.id == saved.id) saved else c,
-    ]));
+    _set(
+      data.copyWith(
+        contractors: [
+          for (final c in data.contractors)
+            if (c.id == saved.id) saved else c,
+        ],
+      ),
+    );
   }
 
   /// Stars 1-5 (null clears); shown before the write finishes.
   Future<void> setRating(String id, int? rating, {String? reviewNotes}) {
     return _optimistic(
-      (d) => d.copyWith(contractors: [
-        for (final c in d.contractors)
-          if (c.id == id) c.copyWith(rating: rating) else c,
-      ]),
+      (d) => d.copyWith(
+        contractors: [
+          for (final c in d.contractors)
+            if (c.id == id) c.copyWith(rating: rating) else c,
+        ],
+      ),
       () async {
-        final saved =
-            await _repo.setRating(id, rating, reviewNotes: reviewNotes);
+        final saved = await _repo.setRating(
+          id,
+          rating,
+          reviewNotes: reviewNotes,
+        );
         _replace(saved);
       },
     );
@@ -134,7 +148,7 @@ class ProjectContractorsNotifier extends _$ProjectContractorsNotifier {
 
   /// Removes the contractor (hard delete); keep the result for Undo.
   Future<RemovedContractor> remove(String id) async {
-    final data = state.value;
+    final data = _data;
     final contractor = data?.contractor(id);
     if (data == null || contractor == null) {
       throw StateError('Contractor is not loaded.');
@@ -145,9 +159,13 @@ class ProjectContractorsNotifier extends _$ProjectContractorsNotifier {
     ];
     await _optimistic(
       (d) => d.copyWith(
-        contractors: [for (final c in d.contractors) if (c.id != id) c],
+        contractors: [
+          for (final c in d.contractors)
+            if (c.id != id) c,
+        ],
         payments: [
-          for (final p in d.payments) if (p.projectContractorId != id) p,
+          for (final p in d.payments)
+            if (p.projectContractorId != id) p,
         ],
       ),
       () => _repo.removeContractor(id),
@@ -161,12 +179,14 @@ class ProjectContractorsNotifier extends _$ProjectContractorsNotifier {
       removed.contractor,
       removed.payments,
     );
-    final data = state.value;
+    final data = _data;
     if (data == null) return;
-    _set(data.copyWith(
-      contractors: [...data.contractors, back],
-      payments: [...data.payments, ...removed.payments],
-    ));
+    _set(
+      data.copyWith(
+        contractors: [...data.contractors, back],
+        payments: [...data.payments, ...removed.payments],
+      ),
+    );
   }
 
   // ── Payments ─────────────────────────────────────────────────────────────
@@ -187,7 +207,7 @@ class ProjectContractorsNotifier extends _$ProjectContractorsNotifier {
       paidOn: paidOn,
       method: method,
     );
-    final data = state.value;
+    final data = _data;
     if (data != null) {
       _set(data.copyWith(payments: [...data.payments, created]));
     }
@@ -204,22 +224,28 @@ class ProjectContractorsNotifier extends _$ProjectContractorsNotifier {
   }
 
   void _replacePayment(ProjectPayment saved) {
-    final data = state.value;
+    final data = _data;
     if (data == null) return;
-    _set(data.copyWith(payments: [
-      for (final p in data.payments)
-        if (p.id == saved.id) saved else p,
-    ]));
+    _set(
+      data.copyWith(
+        payments: [
+          for (final p in data.payments)
+            if (p.id == saved.id) saved else p,
+        ],
+      ),
+    );
   }
 
   /// Marks a payment paid today; shown before the write finishes.
   Future<void> markPaid(String id, {DateTime? on}) {
     final day = on ?? DateTime.now();
     return _optimistic(
-      (d) => d.copyWith(payments: [
-        for (final p in d.payments)
-          if (p.id == id) p.copyWith(paidOn: day) else p,
-      ]),
+      (d) => d.copyWith(
+        payments: [
+          for (final p in d.payments)
+            if (p.id == id) p.copyWith(paidOn: day) else p,
+        ],
+      ),
       () async => _replacePayment(await _repo.markPaid(id, paidOn: day)),
     );
   }
@@ -227,23 +253,28 @@ class ProjectContractorsNotifier extends _$ProjectContractorsNotifier {
   /// Undo of [markPaid].
   Future<void> markUnpaid(String id) {
     return _optimistic(
-      (d) => d.copyWith(payments: [
-        for (final p in d.payments)
-          if (p.id == id) p.copyWith(paidOn: null) else p,
-      ]),
+      (d) => d.copyWith(
+        payments: [
+          for (final p in d.payments)
+            if (p.id == id) p.copyWith(paidOn: null) else p,
+        ],
+      ),
       () async => _replacePayment(await _repo.markUnpaid(id)),
     );
   }
 
   /// Deletes a payment; keep it for Undo.
   Future<ProjectPayment> deletePayment(String id) async {
-    final data = state.value;
+    final data = _data;
     final payment = data?.payments.where((p) => p.id == id).firstOrNull;
     if (payment == null) throw StateError('Payment is not loaded.');
     await _optimistic(
-      (d) => d.copyWith(payments: [
-        for (final p in d.payments) if (p.id != id) p,
-      ]),
+      (d) => d.copyWith(
+        payments: [
+          for (final p in d.payments)
+            if (p.id != id) p,
+        ],
+      ),
       () => _repo.deletePayment(id),
     );
     return payment;
@@ -252,7 +283,7 @@ class ProjectContractorsNotifier extends _$ProjectContractorsNotifier {
   /// Undo of [deletePayment].
   Future<void> restorePayment(ProjectPayment payment) async {
     final back = await _repo.restorePayment(payment);
-    final data = state.value;
+    final data = _data;
     if (data == null) return;
     _set(data.copyWith(payments: [...data.payments, back]));
   }
@@ -276,8 +307,9 @@ Future<List<String>> contractorAlsoDid(
       .otherJobsForContact(contactId, excludeProjectId: projectId);
   if (others.isEmpty) return const [];
   final ids = {for (final o in others) o.projectId};
-  final jobs =
-      await ref.watch(projectsRepositoryProvider).projectsForContact(contactId);
+  final jobs = await ref
+      .watch(projectsRepositoryProvider)
+      .projectsForContact(contactId);
   return [
     for (final j in jobs)
       if (ids.contains(j.projectId))

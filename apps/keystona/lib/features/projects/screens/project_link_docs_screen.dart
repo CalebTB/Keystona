@@ -49,6 +49,7 @@ class _ProjectLinkDocsScreenState extends ConsumerState<ProjectLinkDocsScreen> {
   final Set<String> _selected = {};
   _LinkChip _chip = _LinkChip.all;
   bool _busy = false;
+  SaveStatus _status = SaveStatus.idle;
 
   String get _pid => widget.projectId;
 
@@ -63,7 +64,10 @@ class _ProjectLinkDocsScreenState extends ConsumerState<ProjectLinkDocsScreen> {
       context.pop();
     } else if (_busy) {
       // Opened without a page below (a deep link): stay, ready for more.
-      setState(() => _busy = false);
+      setState(() {
+        _busy = false;
+        _status = SaveStatus.idle;
+      });
     }
   }
 
@@ -86,42 +90,50 @@ class _ProjectLinkDocsScreenState extends ConsumerState<ProjectLinkDocsScreen> {
         _ => null,
       };
 
-  Future<bool> _linkSelected(List<ProjectDocumentCandidate> all) async {
+  /// Links the picked documents through the save sequence (arch, "Saved",
+  /// hold), then closes. Nothing picked: just closes.
+  Future<void> _done(List<ProjectDocumentCandidate> all) async {
     final chosen = [
       for (final d in all)
         if (_selected.contains(d.id) && !d.alreadyLinked) d,
     ];
-    if (chosen.isEmpty) return true;
+    if (chosen.isEmpty) return _close();
     if (!ProjdocOnline.ensure(
       context,
       ref,
       ProjectDocumentsCopy.needsConnection,
     )) {
-      return false;
+      return;
     }
+    final notifier = ref.read(projectDocumentsProvider(_pid).notifier);
     setState(() => _busy = true);
     try {
-      await ref.read(projectDocumentsProvider(_pid).notifier).linkAll([
-        for (final d in chosen)
-          (documentId: d.id, linkType: d.suggestedLinkType),
-      ]);
-      if (!mounted) return true;
-      SnackbarService.showSuccess(
+      await runSave(
         context,
-        ProjectDocumentsCopy.linkedSnack(chosen.length),
+        onStatus: (s) {
+          if (mounted) setState(() => _status = s);
+        },
+        save: () async {
+          await notifier.linkAll([
+            for (final d in chosen)
+              (documentId: d.id, linkType: d.suggestedLinkType),
+          ]);
+          return SaveOutcome.saved;
+        },
+        onDone: () {
+          SnackbarService.showSuccess(
+            context,
+            ProjectDocumentsCopy.linkedSnack(chosen.length),
+          );
+          _close();
+        },
       );
-      return true;
     } catch (_) {
       if (mounted) {
         setState(() => _busy = false);
         SnackbarService.showError(context, ProjectDocumentsCopy.saveFailed);
       }
-      return false;
     }
-  }
-
-  Future<void> _done(List<ProjectDocumentCandidate> all) async {
-    if (await _linkSelected(all) && mounted) _close();
   }
 
   Future<void> _scanNew() async {
@@ -132,7 +144,10 @@ class _ProjectLinkDocsScreenState extends ConsumerState<ProjectLinkDocsScreen> {
     )) {
       return;
     }
-    setState(() => _busy = true);
+    setState(() {
+      _busy = true;
+      _status = SaveStatus.idle;
+    });
     try {
       final created = await ProjdocAddFlow.run(context, ref, _pid);
       if (created.isNotEmpty) {
@@ -174,7 +189,9 @@ class _ProjectLinkDocsScreenState extends ConsumerState<ProjectLinkDocsScreen> {
           onCancel: _close,
           saveLabel: ProjectDocumentsCopy.done,
           onSave: _busy || all == null ? null : () => _done(all),
-          status: _busy ? SaveStatus.saving : SaveStatus.idle,
+          status: _status != SaveStatus.idle
+              ? _status
+              : (_busy ? SaveStatus.saving : SaveStatus.idle),
           onRefresh: () async {
             ref.invalidate(projdocCandidatesProvider(_pid));
             await ref.read(projdocCandidatesProvider(_pid).future);

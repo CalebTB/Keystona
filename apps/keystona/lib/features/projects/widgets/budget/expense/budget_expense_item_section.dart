@@ -4,6 +4,7 @@ import '../../../../../core/theme/aurora_scale.dart';
 import '../../../../../core/theme/aurora_spacing.dart';
 import '../../../../../core/widgets/aurora/aurora_chip.dart';
 import '../../../../../core/widgets/aurora/aurora_field_chrome.dart';
+import '../../../../../core/widgets/aurora/aurora_glide_group.dart';
 import '../../../../../core/widgets/aurora/aurora_select_field.dart';
 import '../../../../../core/widgets/aurora/aurora_sheet.dart';
 import '../../../../../core/widgets/aurora/aurora_text_field.dart';
@@ -83,20 +84,20 @@ class BudgetExpenseItemSection extends StatelessWidget {
         gap,
         const AuroraFieldLabel(label: BudgetCopy.category, isRequired: true),
         SizedBox(height: a.of(AuroraSpacing.space3)),
-        Wrap(
+        AuroraGlideGroup<String>(
+          values: BudgetUnits.categories,
+          selected: fields.category,
           spacing: a.of(AuroraSpacing.space3),
           runSpacing: a.of(AuroraSpacing.space3),
-          children: [
-            for (final c in BudgetUnits.categories)
-              FilterPill(
-                label: BudgetCategories.kitLabel(c),
-                selected: fields.category == c,
-                onTap: () {
-                  fields.category = c;
-                  onChanged();
-                },
-              ),
-          ],
+          semanticLabelOf: BudgetCategories.kitLabel,
+          onChanged: (c) {
+            fields.category = c;
+            onChanged();
+          },
+          itemBuilder: (context, c, isSelected) => FilterPillFace(
+            label: BudgetCategories.kitLabel(c),
+            selected: isSelected,
+          ),
         ),
         if (phases.isNotEmpty) ...[
           gap,

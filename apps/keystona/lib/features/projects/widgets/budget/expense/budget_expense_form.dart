@@ -11,6 +11,7 @@ import '../../../../../core/theme/aurora_sizes.dart';
 import '../../../../../core/theme/aurora_spacing.dart';
 import '../../../../../core/theme/aurora_typography.dart';
 import '../../../../../core/widgets/aurora/aurora_pressable.dart';
+import '../../../../../core/widgets/aurora/save_flow.dart';
 import '../../../../../core/widgets/error_view.dart';
 import '../../../../../core/widgets/photo_picker.dart';
 import '../../../../../core/widgets/snackbar_service.dart';
@@ -20,6 +21,7 @@ import '../../../budget_format.dart';
 import '../../../models/project_budget_item.dart';
 import '../../../models/project_budget_summary.dart';
 import '../../../providers/budget_data.dart';
+import '../../../providers/budget_expense_writer.dart';
 import '../../../providers/budget_receipt_uploader.dart';
 import '../../../providers/project_budget_provider.dart';
 import '../../../providers/project_budget_repository_provider.dart';
@@ -68,6 +70,12 @@ class _BudgetExpenseFormState extends ConsumerState<BudgetExpenseForm> {
   BoughtBefore? _before;
   File? _photo;
   bool _saving = false;
+  SaveStatus _status = SaveStatus.idle;
+
+  /// The budget as it was when Save (or Delete) was pressed; the total card
+  /// reads its category line from here so the write that is already in the
+  /// overview's data is not counted a second time.
+  BudgetData? _base;
   bool _estimateOpen = false;
   final GlobalKey _thumbKey = GlobalKey();
 
@@ -163,73 +171,102 @@ class _BudgetExpenseFormState extends ConsumerState<BudgetExpenseForm> {
     final notifier = ref.read(projectBudgetProvider(widget.projectId).notifier);
     final uploader = ref.read(budgetReceiptUploaderProvider);
     final fly = ref.read(budgetReceiptFlyProvider);
+    final route = ModalRoute.of(context);
     final draft = _fields.toDraft();
     final existing = widget.existing;
     final photo = _photo;
-    // C2: the thumbnail's place is read before anything can close the sheet;
-    // the overview keeps its old bar until the receipt has landed.
+    // C2: the thumbnail's place is read before anything can close the sheet.
     final from = photo == null ? null : _thumbRect();
-    final holding = photo != null && fly.hold(widget.projectId);
-    var launched = false;
+    // The overview keeps its old bar until the sheet has fully closed (and
+    // the receipt, if any, has landed).
+    final holding = fly.hold(widget.projectId);
+    // The total card keeps the category as it was when Save was pressed: the
+    // write lands in the overview's data before the sheet closes.
+    _base = ref.read(projectBudgetProvider(widget.projectId)).value;
+    var closed = false;
     setState(() => _saving = true);
 
     try {
       String? documentId;
       var receiptFailed = false;
-      if (photo != null) {
-        try {
-          documentId = await uploader.upload(photo, name: _receiptName());
-        } catch (_) {
-          receiptFailed = true;
-        }
-      }
-      try {
-        final saved = existing == null
-            ? await notifier.addExpense(draft, receiptDocumentId: documentId)
-            : await notifier.updateExpense(
-                existing,
-                draft,
-                receiptDocumentId: documentId,
-              );
-        if (!mounted) return;
-        if (receiptFailed) {
-          SnackbarService.showWarning(context, BudgetCopy.receiptFailed);
-        } else if (existing == null) {
-          BudgetActions.addedUndo(
-            context,
-            container: container,
-            item: saved.item,
-          );
-        }
-        if (holding && documentId != null && from != null) {
-          launched = true;
-          unawaited(
-            precacheImage(
-              ResizeImage(
-                FileImage(photo),
-                width: AuroraMotionBudgetFly.snapshotCacheWidth,
+      SavedExpense? saved;
+      await runSave(
+        context,
+        onStatus: (s) {
+          if (mounted) setState(() => _status = s);
+        },
+        save: () async {
+          if (photo != null) {
+            try {
+              documentId = await uploader.upload(photo, name: _receiptName());
+            } catch (_) {
+              receiptFailed = true;
+            }
+          }
+          saved = existing == null
+              ? await notifier.addExpense(draft, receiptDocumentId: documentId)
+              : await notifier.updateExpense(
+                  existing,
+                  draft,
+                  receiptDocumentId: documentId,
+                );
+          return SaveOutcome.saved;
+        },
+        // After "Saved" has played: close, then, once the sheet is gone, the
+        // snackbars and the receipt flight (or the bar's growth).
+        onDone: () {
+          closed = true;
+          final item = saved!.item;
+          final flight = !receiptFailed && documentId != null && from != null
+              ? BudgetReceiptFlight(
+                  projectId: widget.projectId,
+                  file: photo!,
+                  from: from,
+                )
+              : null;
+          if (flight != null) {
+            unawaited(
+              precacheImage(
+                ResizeImage(
+                  FileImage(photo!),
+                  width: AuroraMotionBudgetFly.snapshotCacheWidth,
+                ),
+                context,
+                onError: (_, _) {},
               ),
-              context,
-              onError: (_, _) {},
-            ),
-          );
-          fly.launch(
-            BudgetReceiptFlight(
-              projectId: widget.projectId,
-              file: photo,
-              from: from,
-            ),
-          );
-        }
-        widget.onClose();
-      } catch (_) {
-        if (!mounted) return;
-        setState(() => _saving = false);
-        SnackbarService.showError(context, BudgetCopy.expenseSaveFailed);
-      }
+            );
+          }
+          final sheet = context;
+          widget.onClose();
+          afterClosed(route?.animation, () {
+            if (sheet.mounted) {
+              if (receiptFailed) {
+                SnackbarService.showWarning(sheet, BudgetCopy.receiptFailed);
+              } else if (existing == null) {
+                BudgetActions.addedUndo(
+                  sheet,
+                  container: container,
+                  item: item,
+                );
+              }
+            }
+            if (!holding) return;
+            if (flight != null) {
+              fly.launch(flight);
+            } else {
+              fly.release();
+            }
+          });
+        },
+      );
+    } catch (_) {
+      _base = null;
+      if (!mounted) return;
+      setState(() => _saving = false);
+      SnackbarService.showError(context, BudgetCopy.expenseSaveFailed);
     } finally {
-      // Every way out except a flight in progress ends the hold.
-      if (holding && !launched) fly.release();
+      // Every way out before the sheet closed ends the hold.
+      if (holding && !closed) fly.release();
     }
   }
 
@@ -246,13 +283,28 @@ class _BudgetExpenseFormState extends ConsumerState<BudgetExpenseForm> {
     if (!BudgetActions.requireOnline(context, online: online)) return;
     final container = ProviderScope.containerOf(context);
     final notifier = ref.read(projectBudgetProvider(widget.projectId).notifier);
+    final fly = ref.read(budgetReceiptFlyProvider);
+    final route = ModalRoute.of(context);
+    final holding = fly.hold(widget.projectId);
+    _base = ref.read(projectBudgetProvider(widget.projectId)).value;
     setState(() => _saving = true);
     try {
       await notifier.deleteExpense(item);
-      if (!mounted) return;
-      BudgetActions.deletedUndo(context, container: container, item: item);
+      if (!mounted) {
+        if (holding) fly.release();
+        return;
+      }
+      final sheet = context;
       widget.onClose();
+      afterClosed(route?.animation, () {
+        if (sheet.mounted) {
+          BudgetActions.deletedUndo(sheet, container: container, item: item);
+        }
+        if (holding) fly.release();
+      });
     } catch (_) {
+      if (holding) fly.release();
+      _base = null;
       if (!mounted) return;
       setState(() => _saving = false);
       SnackbarService.showError(context, BudgetCopy.deleteFailed);
@@ -294,7 +346,7 @@ class _BudgetExpenseFormState extends ConsumerState<BudgetExpenseForm> {
                 ? BudgetCopy.editExpenseTitle
                 : BudgetCopy.newExpenseTitle,
             canSave: _fields.isValid && data != null,
-            saving: _saving,
+            status: _status,
             onCancel: widget.onClose,
             onSave: _save,
           ),
@@ -330,7 +382,7 @@ class _BudgetExpenseFormState extends ConsumerState<BudgetExpenseForm> {
     final offer = _fields.price.trim().isEmpty && !_editing
         ? BoughtBeforeOffer.from(_before)
         : null;
-    final line = data.line(_fields.category);
+    final line = (_base ?? data).line(_fields.category);
     final tripsHelp = data.trips.isEmpty
         ? null
         : BudgetCopy.tripsWithReceipt(data.tripsWithReceipt, data.trips.length);

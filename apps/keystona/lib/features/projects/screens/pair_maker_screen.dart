@@ -6,6 +6,8 @@ import '../../../core/theme/aurora_colors.dart';
 import '../../../core/theme/aurora_projects_photos.dart';
 import '../../../core/theme/aurora_scale.dart';
 import '../../../core/theme/aurora_spacing.dart';
+import '../../../core/widgets/aurora/aurora_button.dart';
+import '../../../core/widgets/aurora/save_flow.dart';
 import '../../../core/widgets/error_view.dart';
 import '../../../core/widgets/loading_skeleton_card.dart';
 import '../../../core/widgets/snackbar_service.dart';
@@ -49,6 +51,7 @@ class _PairMakerScreenState extends ConsumerState<PairMakerScreen> {
   double _fade = AuroraPhotosSizes.fadeStart;
   bool _seeded = false;
   bool _saving = false;
+  SaveStatus _status = SaveStatus.idle;
 
   String get _id => widget.projectId;
   bool get _editing => widget.pairId != null;
@@ -101,10 +104,10 @@ class _PairMakerScreenState extends ConsumerState<PairMakerScreen> {
   }
 
   void _pick(ProjectPhoto photo) => setState(() {
-        _draft = _draft.step == PairStep.before
-            ? _draft.pickBefore(photo)
-            : _draft.pickAfter(photo);
-      });
+    _draft = _draft.step == PairStep.before
+        ? _draft.pickBefore(photo)
+        : _draft.pickAfter(photo);
+  });
 
   Future<void> _takeAfter() async {
     final shot = await PhotoActions.takeAfter(context, _id);
@@ -129,22 +132,38 @@ class _PairMakerScreenState extends ConsumerState<PairMakerScreen> {
     final name = _draft.name.trim();
     setState(() => _saving = true);
     try {
-      final pairs = c.read(projectPairsProvider(_id).notifier);
-      if (_editing) {
-        await pairs.edit(widget.pairId!, {
-          'name': name,
-          'before_photo_id': before.id,
-          'after_photo_id': after.id,
-        });
-      } else {
-        await pairs.create(beforePhotoId: before.id, afterPhotoId: after.id, name: name);
-      }
-      // The pair tags its photos before / after.
-      c.invalidate(projectPhotosProvider(_id));
-      if (_draft.cover && mounted) await PhotoActions.setCover(context, _id, after);
-      if (!mounted) return;
-      SnackbarService.showSuccess(context, PhotosCopy.pairSaved);
-      _leave();
+      await runSave(
+        context,
+        onStatus: (st) {
+          if (mounted) setState(() => _status = st);
+        },
+        save: () async {
+          final pairs = c.read(projectPairsProvider(_id).notifier);
+          if (_editing) {
+            await pairs.edit(widget.pairId!, {
+              'name': name,
+              'before_photo_id': before.id,
+              'after_photo_id': after.id,
+            });
+          } else {
+            await pairs.create(
+              beforePhotoId: before.id,
+              afterPhotoId: after.id,
+              name: name,
+            );
+          }
+          // The pair tags its photos before / after.
+          c.invalidate(projectPhotosProvider(_id));
+          if (_draft.cover && mounted) {
+            await PhotoActions.setCover(context, _id, after);
+          }
+          return SaveOutcome.saved;
+        },
+        onDone: () {
+          SnackbarService.showSuccess(context, PhotosCopy.pairSaved);
+          _leave();
+        },
+      );
     } catch (_) {
       if (mounted) {
         setState(() => _saving = false);
@@ -170,12 +189,15 @@ class _PairMakerScreenState extends ConsumerState<PairMakerScreen> {
                   ? PhotosCopy.savePair
                   : PhotosCopy.next,
               canGo: _draft.canGo && !_saving,
+              isSave: _draft.step == PairStep.lineUp,
+              status: _status,
               onCancel: _leave,
               onGo: _go,
             ),
             Expanded(
               child: SingleChildScrollView(
-                keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+                keyboardDismissBehavior:
+                    ScrollViewKeyboardDismissBehavior.onDrag,
                 child: Center(
                   child: ConstrainedBox(
                     constraints: BoxConstraints(maxWidth: a.contentMaxWidth),
@@ -230,7 +252,8 @@ class _PairMakerScreenState extends ConsumerState<PairMakerScreen> {
     );
     final before = _draft.before;
     final after = _draft.after;
-    int? dayOf(ProjectPhoto? p) => p == null ? null : PhotoFormat.dayNumber(start, p.date);
+    int? dayOf(ProjectPhoto? p) =>
+        p == null ? null : PhotoFormat.dayNumber(start, p.date);
     if (_draft.step == PairStep.lineUp && before != null && after != null) {
       final b = PhotoGroupingService.phaseName(before.phaseId, phases);
       final f = PhotoGroupingService.phaseName(after.phaseId, phases);
@@ -239,7 +262,9 @@ class _PairMakerScreenState extends ConsumerState<PairMakerScreen> {
         after: after,
         beforeDay: dayOf(before)!,
         afterDay: dayOf(after)!,
-        gapText: PhotosCopy.daysApart(PhotoFormat.daysBetween(before.date, after.date)),
+        gapText: PhotosCopy.daysApart(
+          PhotoFormat.daysBetween(before.date, after.date),
+        ),
         phaseText: b == f ? b : '$b → $f',
         mode: _draft.mode,
         position: _position,
@@ -251,7 +276,8 @@ class _PairMakerScreenState extends ConsumerState<PairMakerScreen> {
         onFade: (v) => setState(() => _fade = v),
         onName: (v) => setState(() => _draft = _draft.copyWith(name: v)),
         onCover: (v) => setState(() => _draft = _draft.copyWith(cover: v)),
-        onChangePhotos: () => setState(() => _draft = _draft.goTo(PairStep.after)),
+        onChangePhotos: () =>
+            setState(() => _draft = _draft.goTo(PairStep.after)),
       );
     }
     return PairPickStep(

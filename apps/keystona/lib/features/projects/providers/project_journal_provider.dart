@@ -29,13 +29,18 @@ class ProjectJournalNotifier extends _$ProjectJournalNotifier {
   /// Same order the repository returns: pinned, newest note date, newest.
   static List<ProjectJournalNote> ordered(List<ProjectJournalNote> notes) =>
       [...notes]..sort((a, b) {
-          if (a.isPinned != b.isPinned) return a.isPinned ? -1 : 1;
-          final byDate = b.noteDate.compareTo(a.noteDate);
-          return byDate != 0 ? byDate : b.createdAt.compareTo(a.createdAt);
-        });
+        if (a.isPinned != b.isPinned) return a.isPinned ? -1 : 1;
+        final byDate = b.noteDate.compareTo(a.noteDate);
+        return byDate != 0 ? byDate : b.createdAt.compareTo(a.createdAt);
+      });
 
-  void _set(List<ProjectJournalNote> notes) =>
-      state = AsyncData(ordered(notes));
+  /// Null once the provider is disposed: a write that finishes after its
+  /// screen left must not touch `state` (Riverpod 3.4 throws).
+  List<ProjectJournalNote>? get _value => ref.mounted ? state.value : null;
+
+  void _set(List<ProjectJournalNote> notes) {
+    if (ref.mounted) state = AsyncData(ordered(notes));
+  }
 
   /// Adds a note and returns it.
   Future<ProjectJournalNote> add({
@@ -57,7 +62,7 @@ class ProjectJournalNotifier extends _$ProjectJournalNotifier {
       documentId: documentId,
       isPinned: isPinned,
     );
-    _set([created, ...?state.value]);
+    _set([created, ...?_value]);
     return created;
   }
 
@@ -69,15 +74,15 @@ class ProjectJournalNotifier extends _$ProjectJournalNotifier {
   }
 
   void _replace(ProjectJournalNote saved) => _set([
-        for (final n in state.value ?? const <ProjectJournalNote>[])
-          if (n.id == saved.id) saved else n,
-      ]);
+    for (final n in _value ?? const <ProjectJournalNote>[])
+      if (n.id == saved.id) saved else n,
+  ]);
 
   Future<void> _optimistic(
     List<ProjectJournalNote> Function(List<ProjectJournalNote>) change,
     Future<ProjectJournalNote> Function() write,
   ) async {
-    final before = state.value;
+    final before = _value;
     if (before == null) {
       _replace(await write());
       return;
@@ -86,42 +91,45 @@ class ProjectJournalNotifier extends _$ProjectJournalNotifier {
     try {
       _replace(await write());
     } catch (_) {
-      state = AsyncData(before);
+      if (ref.mounted) state = AsyncData(before);
       rethrow;
     }
   }
 
   Future<void> setPinned(String id, bool pinned) => _optimistic(
-        (l) => [
-          for (final n in l)
-            if (n.id == id) n.copyWith(isPinned: pinned) else n,
-        ],
-        () => _repo.setPinned(id, pinned),
-      );
+    (l) => [
+      for (final n in l)
+        if (n.id == id) n.copyWith(isPinned: pinned) else n,
+    ],
+    () => _repo.setPinned(id, pinned),
+  );
 
   Future<void> setFollowUpDone(String id, bool done) => _optimistic(
-        (l) => [
-          for (final n in l)
-            if (n.id == id)
-              n.copyWith(followUpDoneAt: done ? DateTime.now() : null)
-            else
-              n,
-        ],
-        () => _repo.setFollowUpDone(id, done),
-      );
+    (l) => [
+      for (final n in l)
+        if (n.id == id)
+          n.copyWith(followUpDoneAt: done ? DateTime.now() : null)
+        else
+          n,
+    ],
+    () => _repo.setFollowUpDone(id, done),
+  );
 
   /// Soft deletes a note; returns it for Undo.
   Future<ProjectJournalNote> delete(String id) async {
-    final before = state.value;
+    final before = _value;
     final note = before?.where((n) => n.id == id).firstOrNull;
     if (before == null || note == null) {
       throw StateError('Note is not loaded.');
     }
-    _set([for (final n in before) if (n.id != id) n]);
+    _set([
+      for (final n in before)
+        if (n.id != id) n,
+    ]);
     try {
       await _repo.softDeleteNote(id);
     } catch (_) {
-      state = AsyncData(before);
+      if (ref.mounted) state = AsyncData(before);
       rethrow;
     }
     return note;
@@ -130,7 +138,7 @@ class ProjectJournalNotifier extends _$ProjectJournalNotifier {
   /// Undo of [delete].
   Future<void> restore(String id) async {
     final back = await _repo.restoreNote(id);
-    _set([...?state.value, back]);
+    _set([...?_value, back]);
   }
 }
 

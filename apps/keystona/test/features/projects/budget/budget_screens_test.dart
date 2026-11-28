@@ -578,7 +578,7 @@ void main() {
 
     testWidgets('shows what it does to the category', (t) async {
       await openSheet(t, wrap: budgetScope());
-      await t.tap(find.widgetWithText(FilterPill, 'Fixtures'));
+      await t.tap(find.widgetWithText(FilterPillFace, 'Fixtures'));
       await t.pump();
       await t.tap(find.text('One total'));
       await t.pump();

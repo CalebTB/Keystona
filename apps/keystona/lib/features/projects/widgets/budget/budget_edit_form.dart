@@ -14,7 +14,9 @@ import '../../models/project_budget_item.dart';
 import '../../providers/budget_data.dart';
 import '../../providers/project_budget_provider.dart';
 import '../../services/project_budget_service.dart';
+import '../../../../core/widgets/aurora/save_flow.dart';
 import 'budget_actions.dart';
+import 'receipt_fly/budget_receipt_fly.dart';
 import 'budget_sheet_header.dart';
 import 'expense/budget_money_field.dart';
 
@@ -41,7 +43,7 @@ class BudgetEditForm extends ConsumerStatefulWidget {
 class _BudgetEditFormState extends ConsumerState<BudgetEditForm> {
   late final TextEditingController _total;
   late final Map<String, TextEditingController> _planned;
-  bool _saving = false;
+  SaveStatus _status = SaveStatus.idle;
 
   @override
   void initState() {
@@ -82,17 +84,35 @@ class _BudgetEditFormState extends ConsumerState<BudgetEditForm> {
     final total = ProjectBudgetService.round2(BudgetFormat.parse(_total.text));
     final totalChanged =
         total != ProjectBudgetService.round2(widget.data.summary.total);
-    setState(() => _saving = true);
+    final route = ModalRoute.of(context);
+    final fly = ref.read(budgetReceiptFlyProvider);
+    // C2: the overview keeps its old bar until the sheet has closed.
+    final holding = fly.hold(widget.projectId);
+    var closed = false;
     try {
-      await notifier.saveBudget(
-        total: totalChanged && total > 0 ? total : null,
-        planned: changed,
+      await runSave(
+        context,
+        onStatus: (s) {
+          if (mounted) setState(() => _status = s);
+        },
+        save: () async {
+          await notifier.saveBudget(
+            total: totalChanged && total > 0 ? total : null,
+            planned: changed,
+          );
+          return SaveOutcome.saved;
+        },
+        onDone: () {
+          closed = true;
+          widget.onClose();
+          if (holding) afterClosed(route?.animation, fly.release);
+        },
       );
-      if (mounted) widget.onClose();
     } catch (_) {
       if (!mounted) return;
-      setState(() => _saving = false);
       SnackbarService.showError(context, BudgetCopy.saveFailed);
+    } finally {
+      if (holding && !closed) fly.release();
     }
   }
 
@@ -107,7 +127,7 @@ class _BudgetEditFormState extends ConsumerState<BudgetEditForm> {
           child: BudgetSheetHeader(
             title: BudgetCopy.editSheetTitle,
             canSave: true,
-            saving: _saving,
+            status: _status,
             onCancel: widget.onClose,
             onSave: _save,
           ),

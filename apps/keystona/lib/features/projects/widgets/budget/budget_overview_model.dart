@@ -11,6 +11,8 @@ import 'budget_chart_data.dart';
 class BudgetOverviewModel {
   const BudgetOverviewModel({
     required this.amount,
+    required this.spent,
+    required this.total,
     required this.ofLabel,
     required this.fraction,
     required this.tone,
@@ -27,6 +29,10 @@ class BudgetOverviewModel {
   });
 
   final String amount;
+
+  /// The money behind [amount] and the budget behind [ofLabel].
+  final double spent;
+  final double total;
   final String ofLabel;
   final double fraction;
   final BudgetTone tone;
@@ -135,6 +141,8 @@ class BudgetOverviewModel {
     );
     return BudgetOverviewModel(
       amount: BudgetFormat.money(s.spent),
+      spent: s.spent,
+      total: s.total,
       ofLabel: s.total > 0
           ? BudgetCopy.of(BudgetFormat.money(s.total))
           : BudgetCopy.noBudgetSet,

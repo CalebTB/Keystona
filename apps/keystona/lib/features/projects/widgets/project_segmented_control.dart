@@ -6,9 +6,10 @@ import '../../../core/theme/aurora_radius.dart';
 import '../../../core/theme/aurora_scale.dart';
 import '../../../core/theme/aurora_sizes.dart';
 import '../../../core/theme/aurora_spacing.dart';
-import '../../../core/widgets/aurora/aurora_pressable.dart';
+import '../../../core/widgets/aurora/aurora_glide_group.dart';
 
-/// A pill-shaped segmented control (ink selected segment).
+/// A pill-shaped segmented control. C13: the ink pill glides and resizes to
+/// the tapped segment while the labels swap colour.
 class ProjectSegmentedControl extends StatelessWidget {
   const ProjectSegmentedControl({
     super.key,
@@ -37,45 +38,30 @@ class ProjectSegmentedControl extends StatelessWidget {
           width: AuroraBorders.regular,
         ),
       ),
-      child: Row(
-        children: [
-          for (var i = 0; i < labels.length; i++) ...[
-            if (i > 0) SizedBox(width: a.of(AuroraSpacing.space1)),
-            Expanded(
-              child: AuroraPressable(
-                onTap: () => onChanged(i),
-                selected: i == selected,
-                semanticLabel: labels[i],
-                child: Container(
-                  constraints: BoxConstraints(
-                    minHeight: a.of(segmentHeight),
-                  ),
-                  alignment: Alignment.center,
-                  padding: EdgeInsets.symmetric(
-                    horizontal: a.of(AuroraSpacing.space2),
-                  ),
-                  decoration: BoxDecoration(
-                    borderRadius: AuroraRadius.full,
-                    color: i == selected
-                        ? AuroraColors.ink
-                        : AuroraStructure.transparent,
-                  ),
-                  child: Text(
-                    labels[i],
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    textAlign: TextAlign.center,
-                    style: AuroraProjectType.segment.copyWith(
-                      color: i == selected
-                          ? AuroraColors.paper
-                          : AuroraColors.inkSubtle,
-                    ),
-                  ),
-                ),
-              ),
+      child: AuroraGlideGroup<int>(
+        values: [for (var i = 0; i < labels.length; i++) i],
+        selected: selected,
+        onChanged: onChanged,
+        wrap: false,
+        spacing: a.of(AuroraSpacing.space1),
+        semanticLabelOf: (i) => labels[i],
+        itemBuilder: (context, i, isSelected) => Container(
+          constraints: BoxConstraints(minHeight: a.of(segmentHeight)),
+          alignment: Alignment.center,
+          padding: EdgeInsets.symmetric(horizontal: a.of(AuroraSpacing.space2)),
+          child: AuroraGlideLabel(
+            selected: isSelected,
+            selectedColor: AuroraColors.paper,
+            unselectedColor: AuroraColors.inkSubtle,
+            builder: (context, color) => Text(
+              labels[i],
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.center,
+              style: AuroraProjectType.segment.copyWith(color: color),
             ),
-          ],
-        ],
+          ),
+        ),
       ),
     );
   }

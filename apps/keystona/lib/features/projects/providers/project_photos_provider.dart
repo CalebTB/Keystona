@@ -3,6 +3,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import '../models/project_photo.dart';
 import '../services/photo_capture_service.dart';
 import '../repositories/project_photos_repository.dart';
+import '../repositories/projects_repository.dart';
 import 'photo_context_provider.dart';
 import 'photo_pairs_provider.dart';
 import 'project_photos_repository_provider.dart';
@@ -24,9 +25,13 @@ class ProjectPhotosNotifier extends _$ProjectPhotosNotifier {
     await future;
   }
 
-  List<ProjectPhoto> get _current => state.value ?? const [];
+  /// Empty once the provider is disposed: a write that finishes after its
+  /// screen left must not touch `state` (Riverpod 3.4 throws).
+  List<ProjectPhoto> get _current =>
+      (ref.mounted ? state.value : null) ?? const [];
 
   void _sorted(List<ProjectPhoto> list) {
+    if (!ref.mounted) return;
     state = AsyncData(list..sort((a, b) => b.date.compareTo(a.date)));
   }
 
@@ -66,7 +71,7 @@ class ProjectPhotosNotifier extends _$ProjectPhotosNotifier {
         'caption': clean,
       });
     } catch (_) {
-      state = AsyncData(before);
+      if (ref.mounted) state = AsyncData(before);
       rethrow;
     }
   }
@@ -78,29 +83,33 @@ class ProjectPhotosNotifier extends _$ProjectPhotosNotifier {
       for (final p in before)
         if (p.id != photo.id) p,
     ]);
+    final photos = ref.read(projectPhotosRepositoryProvider);
+    final projects = ref.read(projectsRepositoryProvider);
+    final container = ref.container;
     final DeletedPhoto deleted;
     try {
-      deleted = await ref
-          .read(projectPhotosRepositoryProvider)
-          .deletePhoto(photo);
+      deleted = await photos.deletePhoto(photo);
     } catch (_) {
-      state = AsyncData(before);
+      if (ref.mounted) state = AsyncData(before);
       rethrow;
     }
-    ref.invalidate(projectPairsProvider(projectId));
-    await _clearCoverIf(photo);
+    container.invalidate(projectPairsProvider(projectId));
+    await _clearCoverIf(photo, projects, container);
     return deleted;
   }
 
   /// A deleted photo must not stay the project's cover (the path would
   /// point at a file that is about to go).
-  Future<void> _clearCoverIf(ProjectPhoto photo) async {
+  Future<void> _clearCoverIf(
+    ProjectPhoto photo,
+    ProjectsRepository projects,
+    ProviderContainer container,
+  ) async {
     try {
-      final projects = ref.read(projectsRepositoryProvider);
       final project = await projects.getProject(projectId);
       if (project?.coverPhotoPath != photo.storagePath) return;
       await projects.setCoverPhoto(projectId, null);
-      ref.invalidate(photoProjectProvider(projectId));
+      container.invalidate(photoProjectProvider(projectId));
     } catch (_) {
       // note: a stale cover path only shows an empty cover; not worth failing the delete
     }
@@ -108,16 +117,16 @@ class ProjectPhotosNotifier extends _$ProjectPhotosNotifier {
 
   /// Undo of [remove].
   Future<void> restore(DeletedPhoto deleted) async {
+    final photos = ref.read(projectPhotosRepositoryProvider);
+    final container = ref.container;
     try {
       await future;
     } catch (_) {
       // a failed list load must not block the undo
     }
-    final back = await ref
-        .read(projectPhotosRepositoryProvider)
-        .restorePhoto(deleted);
+    final back = await photos.restorePhoto(deleted);
     _sorted([..._current, back]);
-    ref.invalidate(projectPairsProvider(projectId));
+    container.invalidate(projectPairsProvider(projectId));
   }
 
   /// Deletes the files once the Undo window is over. Never blocks the UI.

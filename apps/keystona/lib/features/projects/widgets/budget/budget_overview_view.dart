@@ -77,6 +77,8 @@ class BudgetOverviewView extends StatelessWidget {
           index: 1,
           child: BudgetHero(
             amount: model.amount,
+            spent: model.spent,
+            total: model.total,
             ofLabel: model.ofLabel,
             fraction: model.fraction,
             tone: model.tone,

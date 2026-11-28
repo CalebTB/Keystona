@@ -20,7 +20,8 @@ class ProjectPhasesNotifier extends _$ProjectPhasesNotifier {
   Future<List<ProjectPhase>> build(String projectId) =>
       ref.watch(projectPhasesRepositoryProvider).listPhases(projectId);
 
-  ProjectPhasesRepository get _repo => ref.read(projectPhasesRepositoryProvider);
+  ProjectPhasesRepository get _repo =>
+      ref.read(projectPhasesRepositoryProvider);
 
   /// Pull-to-refresh: refetches without flashing the skeleton.
   Future<void> refresh() async {
@@ -85,10 +86,10 @@ class ProjectPhasesNotifier extends _$ProjectPhasesNotifier {
   /// Planned / Active / Done / Skip (`planning`, `in_progress`, `completed`,
   /// `cancelled`); the repository keeps the actual dates in step.
   Future<void> setStatus(String id, String status) => _write(
-        id,
-        (p) => p.copyWith(status: status),
-        (repo) => repo.setPhaseStatus(id, status),
-      );
+    id,
+    (p) => p.copyWith(status: status),
+    (repo) => repo.setPhaseStatus(id, status),
+  );
 
   /// Rewrites the order to [orderedIds]; dates stay with their phase.
   Future<void> reorder(List<String> orderedIds) async {
@@ -112,14 +113,19 @@ class ProjectPhasesNotifier extends _$ProjectPhasesNotifier {
   Future<void> softDelete(String id) async {
     final previous = state.value;
     if (previous == null) return;
-    _set([for (final p in previous) if (p.id != id) p]);
+    _set([
+      for (final p in previous)
+        if (p.id != id) p,
+    ]);
+    final container = ref.container;
     try {
       await _repo.softDeletePhase(id);
     } catch (_) {
       if (ref.mounted) _set(previous);
       rethrow;
     }
-    if (ref.mounted) _syncProject();
+    // The container outlives this notifier, so the project row still refreshes.
+    container.invalidate(projectDetailProvider(projectId));
   }
 
   /// Undo of [softDelete].
@@ -142,7 +148,10 @@ class ProjectPhasesNotifier extends _$ProjectPhasesNotifier {
     try {
       final saved = await write(_repo);
       if (!ref.mounted) return;
-      _set([for (final p in state.value ?? const <ProjectPhase>[]) p.id == id ? saved : p]);
+      _set([
+        for (final p in state.value ?? const <ProjectPhase>[])
+          p.id == id ? saved : p,
+      ]);
     } catch (_) {
       if (ref.mounted && previous != null) _set(previous);
       rethrow;

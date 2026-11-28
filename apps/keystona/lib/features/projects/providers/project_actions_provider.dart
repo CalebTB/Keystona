@@ -89,7 +89,10 @@ class ProjectActions {
   }
 
   /// Undo of [finish]: back to [status] with the end date cleared.
-  Future<Project> reopen(String projectId, {String status = 'in_progress'}) async {
+  Future<Project> reopen(
+    String projectId, {
+    String status = 'in_progress',
+  }) async {
     final project = await _repo.reopenProject(projectId, status: status);
     _refresh(projectId);
     return project;
@@ -116,13 +119,17 @@ class ProjectActions {
 @riverpod
 ProjectActions projectActions(Ref ref) {
   final repo = ref.watch(projectsRepositoryProvider);
+  // The container outlives this autoDispose provider: a screen that only
+  // `ref.read`s the actions may see it disposed before the write returns, and
+  // `ref.invalidate` on a disposed ref throws (Riverpod 3.4).
+  final container = ref.container;
   return ProjectActions(repo, (projectId) {
-    ref.invalidate(projectsProvider);
-    ref.invalidate(projectNextStepsProvider);
+    container.invalidate(projectsProvider);
+    container.invalidate(projectNextStepsProvider);
     if (projectId != null) {
-      ref.invalidate(projectDetailProvider(projectId));
-      ref.invalidate(projectDetailDataProvider(projectId));
-      ref.invalidate(projectDoneDataProvider(projectId));
+      container.invalidate(projectDetailProvider(projectId));
+      container.invalidate(projectDetailDataProvider(projectId));
+      container.invalidate(projectDoneDataProvider(projectId));
     }
   });
 }

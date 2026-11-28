@@ -6,11 +6,13 @@ import '../../../../core/theme/aurora_scale.dart';
 import '../../../../core/theme/aurora_sizes.dart';
 import '../../../../core/theme/aurora_spacing.dart';
 import '../../../../core/theme/aurora_typography.dart';
+import '../../../../core/widgets/aurora/aurora_button.dart';
 import '../../../../core/widgets/aurora/aurora_pressable.dart';
 import '../../photos_copy.dart';
 
 /// `Cancel | New pair. | Next` (Save pair on the last step). The action is
-/// greyed out until the step has what it needs.
+/// greyed out until the step has what it needs. On the last step it is a
+/// [SaveButton] and plays the save sequence ([status]).
 class PairMakerHeader extends StatelessWidget {
   const PairMakerHeader({
     super.key,
@@ -18,12 +20,18 @@ class PairMakerHeader extends StatelessWidget {
     required this.canGo,
     required this.onCancel,
     required this.onGo,
+    this.isSave = false,
+    this.status = SaveStatus.idle,
   });
 
   final String actionLabel;
   final bool canGo;
   final VoidCallback onCancel;
   final VoidCallback onGo;
+
+  /// The last step: the action saves.
+  final bool isSave;
+  final SaveStatus status;
 
   @override
   Widget build(BuildContext context) {
@@ -75,35 +83,42 @@ class PairMakerHeader extends StatelessWidget {
             Expanded(
               child: Align(
                 alignment: Alignment.centerRight,
-                child: AuroraPressable(
-                  onTap: canGo ? onGo : null,
-                  semanticLabel: actionLabel,
-                  enforceTouchTarget: true,
-                  child: Container(
-                    constraints: BoxConstraints(
-                      minHeight: a.of(AuroraSizes.buttonHeightSm),
-                    ),
-                    padding: a.symmetric(
-                      horizontal: AuroraSpacing.pillHCompact,
-                    ),
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: canGo
-                          ? AuroraColors.cobalt
-                          : AuroraColors.inkDisabledFill,
-                      borderRadius: AuroraRadius.full,
-                    ),
-                    child: Text(
-                      actionLabel,
-                      maxLines: 1,
-                      style: AuroraType.buttonSm.copyWith(
-                        color: canGo
-                            ? AuroraColors.paper
-                            : AuroraColors.inkPlaceholder,
+                child: isSave
+                    ? SaveButton(
+                        label: actionLabel,
+                        onPressed: canGo ? onGo : null,
+                        status: status,
+                        compact: true,
+                      )
+                    : AuroraPressable(
+                        onTap: canGo ? onGo : null,
+                        semanticLabel: actionLabel,
+                        enforceTouchTarget: true,
+                        child: Container(
+                          constraints: BoxConstraints(
+                            minHeight: a.of(AuroraSizes.buttonHeightSm),
+                          ),
+                          padding: a.symmetric(
+                            horizontal: AuroraSpacing.pillHCompact,
+                          ),
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            color: canGo
+                                ? AuroraColors.cobalt
+                                : AuroraColors.inkDisabledFill,
+                            borderRadius: AuroraRadius.full,
+                          ),
+                          child: Text(
+                            actionLabel,
+                            maxLines: 1,
+                            style: AuroraType.buttonSm.copyWith(
+                              color: canGo
+                                  ? AuroraColors.paper
+                                  : AuroraColors.inkPlaceholder,
+                            ),
+                          ),
+                        ),
                       ),
-                    ),
-                  ),
-                ),
               ),
             ),
           ],

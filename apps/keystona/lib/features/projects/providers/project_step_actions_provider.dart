@@ -49,11 +49,16 @@ class ProjectStepActions {
 }
 
 @riverpod
-ProjectStepActions projectStepActions(Ref ref) => ProjectStepActions(
-      ref.watch(projectStepsRepositoryProvider),
-      ref.read(snoozedStepKeysProvider.notifier),
-      (projectId) {
-        ref.invalidate(projectNextStepsProvider);
-        ref.invalidate(projectDetailDataProvider(projectId));
-      },
-    );
+ProjectStepActions projectStepActions(Ref ref) {
+  // The container outlives this autoDispose provider; `ref.invalidate` on a
+  // disposed ref throws (Riverpod 3.4) when a screen only `ref.read`s it.
+  final container = ref.container;
+  return ProjectStepActions(
+    ref.watch(projectStepsRepositoryProvider),
+    ref.read(snoozedStepKeysProvider.notifier),
+    (projectId) {
+      container.invalidate(projectNextStepsProvider);
+      container.invalidate(projectDetailDataProvider(projectId));
+    },
+  );
+}

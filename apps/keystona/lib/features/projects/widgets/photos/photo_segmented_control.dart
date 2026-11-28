@@ -7,9 +7,9 @@ import '../../../../core/theme/aurora_scale.dart';
 import '../../../../core/theme/aurora_sizes.dart';
 import '../../../../core/theme/aurora_spacing.dart';
 import '../../../../core/theme/aurora_typography.dart';
-import '../../../../core/widgets/aurora/aurora_pressable.dart';
+import '../../../../core/widgets/aurora/aurora_glide_group.dart';
 
-/// Equal-width segmented control: ink fill on the selected segment, hairline
+/// Equal-width segmented control: gliding ink pill (C13) on the selected segment, hairline
 /// frame (kit: ProjectPhotos views, PairAlign Slide / Fade).
 class PhotoSegmentedControl extends StatelessWidget {
   const PhotoSegmentedControl({
@@ -27,7 +27,9 @@ class PhotoSegmentedControl extends StatelessWidget {
   Widget build(BuildContext context) {
     final a = context.aurora;
     return Container(
-      padding: EdgeInsets.all(a.of(AuroraSpacing.space1) - AuroraBorders.regular),
+      padding: EdgeInsets.all(
+        a.of(AuroraSpacing.space1) - AuroraBorders.regular,
+      ),
       decoration: BoxDecoration(
         borderRadius: AuroraRadius.md,
         border: Border.all(
@@ -35,41 +37,32 @@ class PhotoSegmentedControl extends StatelessWidget {
           width: AuroraBorders.regular,
         ),
       ),
-      child: Row(
-        children: [
-          for (var i = 0; i < labels.length; i++) ...[
-            if (i > 0) SizedBox(width: a.of(AuroraSpacing.space1)),
-            Expanded(
-              child: AuroraPressable(
-                onTap: () => onChanged(i),
-                semanticLabel: labels[i],
-                selected: i == selected,
-                child: Container(
-                  constraints: BoxConstraints(
-                    minHeight: a.minControl(AuroraSizes.buttonHeightSm),
-                  ),
-                  alignment: Alignment.center,
-                  padding: a.symmetric(horizontal: AuroraSpacing.space2),
-                  decoration: BoxDecoration(
-                    color: i == selected ? AuroraColors.ink : null,
-                    borderRadius: AuroraRadius.sm,
-                  ),
-                  child: Text(
-                    labels[i],
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    textAlign: TextAlign.center,
-                    style: AuroraType.buttonSm.copyWith(
-                      color: i == selected
-                          ? AuroraColors.paper
-                          : AuroraPhotosColors.tabIdleText,
-                    ),
-                  ),
-                ),
-              ),
+      child: AuroraGlideGroup<int>(
+        values: [for (var i = 0; i < labels.length; i++) i],
+        selected: selected,
+        onChanged: onChanged,
+        wrap: false,
+        spacing: a.of(AuroraSpacing.space1),
+        semanticLabelOf: (i) => labels[i],
+        itemBuilder: (context, i, isSelected) => Container(
+          constraints: BoxConstraints(
+            minHeight: a.minControl(AuroraSizes.buttonHeightSm),
+          ),
+          alignment: Alignment.center,
+          padding: a.symmetric(horizontal: AuroraSpacing.space2),
+          child: AuroraGlideLabel(
+            selected: isSelected,
+            selectedColor: AuroraColors.paper,
+            unselectedColor: AuroraPhotosColors.tabIdleText,
+            builder: (context, color) => Text(
+              labels[i],
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.center,
+              style: AuroraType.buttonSm.copyWith(color: color),
             ),
-          ],
-        ],
+          ),
+        ),
       ),
     );
   }

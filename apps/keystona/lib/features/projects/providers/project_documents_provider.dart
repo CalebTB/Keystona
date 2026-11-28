@@ -34,6 +34,7 @@ class ProjectDocumentsNotifier extends _$ProjectDocumentsNotifier {
   ) async {
     if (documents.isEmpty) return;
     await _repo.linkDocuments(projectId, documents);
+    if (!ref.mounted) return;
     ref.invalidateSelf();
     await future;
   }
@@ -52,7 +53,7 @@ class ProjectDocumentsNotifier extends _$ProjectDocumentsNotifier {
     try {
       await _repo.updateLinkType(linkId, linkType);
     } catch (_) {
-      state = AsyncData(before);
+      if (ref.mounted) state = AsyncData(before);
       rethrow;
     }
   }
@@ -64,11 +65,14 @@ class ProjectDocumentsNotifier extends _$ProjectDocumentsNotifier {
     if (before == null || link == null) {
       throw StateError('Link is not loaded.');
     }
-    state = AsyncData([for (final l in before) if (l.id != linkId) l]);
+    state = AsyncData([
+      for (final l in before)
+        if (l.id != linkId) l,
+    ]);
     try {
       await _repo.unlink(linkId);
     } catch (_) {
-      state = AsyncData(before);
+      if (ref.mounted) state = AsyncData(before);
       rethrow;
     }
     return link;
@@ -77,9 +81,12 @@ class ProjectDocumentsNotifier extends _$ProjectDocumentsNotifier {
   /// Undo of [unlink].
   Future<void> restore(ProjectDocumentLink link) async {
     final back = await _repo.restoreLink(link);
+    if (!ref.mounted) return;
     final now = state.value ?? const <ProjectDocumentLink>[];
-    state = AsyncData([...now.where((l) => l.id != back.id), back]
-      ..sort((a, b) => b.createdAt.compareTo(a.createdAt)));
+    state = AsyncData(
+      [...now.where((l) => l.id != back.id), back]
+        ..sort((a, b) => b.createdAt.compareTo(a.createdAt)),
+    );
   }
 }
 

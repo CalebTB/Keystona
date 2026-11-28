@@ -5,6 +5,7 @@ import '../../../../core/theme/aurora_projects_budget.dart';
 import '../../../../core/theme/aurora_typography.dart';
 import '../../budget_copy.dart';
 import '../../budget_format.dart';
+import 'budget_chart_labels.dart';
 import 'budget_chart_data.dart';
 import 'budget_dash_path.dart';
 
@@ -20,6 +21,21 @@ class BudgetChartPainter extends CustomPainter {
   final double scale;
 
   double _s(double token) => token * scale;
+
+  /// Where the cap and TODAY labels were drawn last, for tests.
+  @visibleForTesting
+  Rect? capLabelRect;
+
+  @visibleForTesting
+  Rect? todayLabelRect;
+
+  /// The trip amount labels, in dot order (dots without a tag are skipped).
+  @visibleForTesting
+  List<Rect> tagLabelRects = const [];
+
+  /// The dots (with their ring) the labels keep clear of.
+  @visibleForTesting
+  List<Rect> dotRects = const [];
 
   TextPainter _text(String text, TextStyle style) => TextPainter(
     text: TextSpan(text: text, style: style),
@@ -44,12 +60,17 @@ class BudgetChartPainter extends CustomPainter {
     double y(double v) =>
         plotBottom - (v / data.yMax).clamp(0.0, 1.0) * (plotBottom - plotTop);
 
+    final labels = _labelRects(size, plotTop, plotBottom, x, y);
+    capLabelRect = labels.cap;
+    todayLabelRect = labels.today;
+    tagLabelRects = labels.tags;
+    dotRects = labels.dots;
     _grid(canvas, size, y);
-    _cap(canvas, size, plotTop, y);
+    _cap(canvas, size, plotTop, y, labels.cap);
     _plan(canvas, x, y);
     _spend(canvas, x, y);
-    _dots(canvas, x, y);
-    _today(canvas, x, plotTop, plotBottom, size);
+    _dots(canvas, x, y, labels.tags);
+    _today(canvas, x, plotTop, plotBottom, labels.today);
     _phases(canvas, x, plotBottom, stripHeight);
     _bottomLabels(canvas, size, x, plotBottom);
   }
@@ -70,15 +91,92 @@ class BudgetChartPainter extends CustomPainter {
     }
   }
 
+  TextStyle get _capStyle => AuroraType.labelSm.copyWith(
+    color: AuroraColors.ink,
+    fontWeight: FontWeight.w700,
+  );
+
+  TextStyle get _todayStyle => AuroraType.labelSm.copyWith(
+    color: AuroraColors.cobalt,
+    fontWeight: FontWeight.w700,
+  );
+
+  double _capY(double plotTop, double Function(double) y) {
+    final cap = data.cap;
+    return data.capOffScale || cap == null ? plotTop : y(cap);
+  }
+
+  /// Every floating label, kept inside the chart and clear of each other and
+  /// of the dots (see [BudgetChartLabels]). Trip amounts win their spot, then
+  /// TODAY, then the cap.
+  ({Rect? cap, Rect today, List<Rect> tags, List<Rect> dots}) _labelRects(
+    Size size,
+    double plotTop,
+    double plotBottom,
+    double Function(DateTime) x,
+    double Function(double) y,
+  ) {
+    final gap = _s(AuroraBudgetSizes.labelGap);
+    final obstacles = <Rect>[];
+    final requests = <ChartLabelRequest>[];
+    for (final d in data.dots) {
+      final center = Offset(x(d.date), y(d.amount));
+      final r = _s(d.radius) + _s(AuroraBudgetSizes.dotRing);
+      obstacles.add(Rect.fromCircle(center: center, radius: r));
+      final tag = d.tag;
+      if (tag == null) continue;
+      final tp = _text(tag, AuroraBudgetType.chartTag);
+      requests.add((
+        size: tp.size,
+        topLeft: Offset(
+          center.dx - tp.width / 2,
+          center.dy - r - tp.height - gap,
+        ),
+      ));
+    }
+    final capTp = data.cap == null ? null : _text(data.capLabel, _capStyle);
+    final todayTp = _text(BudgetCopy.today, _todayStyle);
+    requests.add((
+      size: todayTp.size,
+      topLeft: Offset(
+        x(data.today) - todayTp.width / 2,
+        data.todayLabelAtBottom ? plotBottom + gap : 0.0,
+      ),
+    ));
+    if (capTp != null) {
+      requests.add((
+        size: capTp.size,
+        topLeft: Offset(
+          size.width - capTp.width,
+          _capY(plotTop, y) - capTp.height - gap,
+        ),
+      ));
+    }
+    final placed = BudgetChartLabels.place(
+      bounds: Offset.zero & size,
+      obstacles: obstacles,
+      labels: requests,
+      gap: gap,
+    );
+    final tagCount = requests.length - 1 - (capTp == null ? 0 : 1);
+    return (
+      cap: capTp == null ? null : placed.last,
+      today: placed[tagCount],
+      tags: placed.sublist(0, tagCount),
+      dots: obstacles,
+    );
+  }
+
   void _cap(
     Canvas canvas,
     Size size,
     double plotTop,
     double Function(double) y,
+    Rect? label,
   ) {
     final cap = data.cap;
     if (cap == null) return;
-    final cy = data.capOffScale ? plotTop : y(cap);
+    final cy = _capY(plotTop, y);
     final paint = Paint()
       ..color = AuroraColors.ink
       ..style = PaintingStyle.stroke
@@ -92,20 +190,9 @@ class BudgetChartPainter extends CustomPainter {
       dash: _s(AuroraBudgetSizes.capDash),
       gap: _s(AuroraBudgetSizes.capDashGap),
     );
-    final tp = _text(
-      data.capLabel,
-      AuroraType.labelSm.copyWith(
-        color: AuroraColors.ink,
-        fontWeight: FontWeight.w700,
-      ),
-    );
-    tp.paint(
-      canvas,
-      Offset(
-        size.width - tp.width,
-        cy - tp.height - _s(AuroraBudgetSizes.labelGap),
-      ),
-    );
+    if (label != null) {
+      _text(data.capLabel, _capStyle).paint(canvas, label.topLeft);
+    }
   }
 
   void _plan(
@@ -161,7 +248,9 @@ class BudgetChartPainter extends CustomPainter {
     Canvas canvas,
     double Function(DateTime) x,
     double Function(double) y,
+    List<Rect> tagRects,
   ) {
+    var tagIndex = 0;
     for (final d in data.dots) {
       final center = Offset(x(d.date), y(d.amount));
       final r = _s(d.radius);
@@ -181,14 +270,10 @@ class BudgetChartPainter extends CustomPainter {
       );
       final tag = d.tag;
       if (tag != null) {
-        final tp = _text(tag, AuroraBudgetType.chartTag);
-        tp.paint(
-          canvas,
-          Offset(
-            center.dx - tp.width / 2,
-            center.dy - r - tp.height - _s(AuroraBudgetSizes.labelGap),
-          ),
-        );
+        _text(
+          tag,
+          AuroraBudgetType.chartTag,
+        ).paint(canvas, tagRects[tagIndex++].topLeft);
       }
     }
   }
@@ -198,7 +283,7 @@ class BudgetChartPainter extends CustomPainter {
     double Function(DateTime) x,
     double plotTop,
     double plotBottom,
-    Size size,
+    Rect label,
   ) {
     final tx = x(data.today);
     canvas.drawLine(
@@ -208,18 +293,7 @@ class BudgetChartPainter extends CustomPainter {
         ..color = AuroraColors.cobalt
         ..strokeWidth = _s(AuroraBudgetSizes.todayStroke),
     );
-    final tp = _text(
-      BudgetCopy.today,
-      AuroraType.labelSm.copyWith(
-        color: AuroraColors.cobalt,
-        fontWeight: FontWeight.w700,
-      ),
-    );
-    final dx = (tx - tp.width / 2).clamp(0.0, size.width - tp.width);
-    final dy = data.todayLabelAtBottom
-        ? plotBottom + _s(AuroraBudgetSizes.labelGap)
-        : 0.0;
-    tp.paint(canvas, Offset(dx, dy));
+    _text(BudgetCopy.today, _todayStyle).paint(canvas, label.topLeft);
   }
 
   void _phases(

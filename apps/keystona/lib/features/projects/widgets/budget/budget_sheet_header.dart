@@ -9,20 +9,20 @@ import '../../../../core/widgets/aurora/aurora_pressable.dart';
 import '../../budget_copy.dart';
 
 /// `Cancel | title | Save` row of a budget sheet. Save is grey until the
-/// form is valid; [saving] shows its spinner.
+/// form is valid; [status] drives its saving arch and "Saved" (A4, A5).
 class BudgetSheetHeader extends StatelessWidget {
   const BudgetSheetHeader({
     super.key,
     required this.title,
     required this.canSave,
-    required this.saving,
+    required this.status,
     required this.onCancel,
     required this.onSave,
   });
 
   final String title;
   final bool canSave;
-  final bool saving;
+  final SaveStatus status;
   final VoidCallback onCancel;
   final VoidCallback onSave;
 
@@ -51,10 +51,11 @@ class BudgetSheetHeader extends StatelessWidget {
           ),
         ),
         SizedBox(width: a.of(AuroraSpacing.space3)),
-        PrimaryButton(
+        SaveButton(
           label: BudgetCopy.save,
-          loading: saving,
-          onPressed: canSave && !saving ? onSave : null,
+          compact: true,
+          status: status,
+          onPressed: canSave ? onSave : null,
         ),
       ],
     );

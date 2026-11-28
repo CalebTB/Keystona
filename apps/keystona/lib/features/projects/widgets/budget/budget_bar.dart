@@ -18,6 +18,8 @@ class BudgetBar extends StatelessWidget {
     required this.tone,
     this.hero = false,
     this.trackKey,
+    this.driven = false,
+    this.colorDuration = AuroraMotionProjects.budgetGrow,
   });
 
   final double fraction;
@@ -28,6 +30,14 @@ class BudgetBar extends StatelessWidget {
 
   /// Key on the track, so a flight can find where the fill ends (C2).
   final GlobalKey? trackKey;
+
+  /// True when the caller animates [fraction] and [tone] itself (the overview
+  /// hero, which turns the bar coral exactly when the count crosses the
+  /// budget): the bar then draws them as given.
+  final bool driven;
+
+  /// How long a change of [tone] takes to cross over.
+  final Duration colorDuration;
 
   @override
   Widget build(BuildContext context) {
@@ -56,18 +66,18 @@ class BudgetBar extends StatelessWidget {
               tween: Tween<double>(
                 end: fraction.clamp(0, AuroraBudgetSizes.barFull).toDouble(),
               ),
-              duration: AuroraMotion.of(
-                context,
-              ).jump(AuroraMotionProjects.budgetGrow),
+              duration: driven
+                  ? Duration.zero
+                  : AuroraMotion.of(
+                      context,
+                    ).jump(AuroraMotionProjects.budgetGrow),
               curve: AuroraMotion.out,
               builder: (_, width, _) => FractionallySizedBox(
                 widthFactor: width,
                 heightFactor: 1,
                 child: TweenAnimationBuilder<Color?>(
                   tween: ColorTween(end: BudgetPalette.fill(tone)),
-                  duration: AuroraMotion.of(
-                    context,
-                  ).duration(AuroraMotionProjects.budgetGrow),
+                  duration: AuroraMotion.of(context).duration(colorDuration),
                   builder: (_, color, _) => ColoredBox(color: color!),
                 ),
               ),

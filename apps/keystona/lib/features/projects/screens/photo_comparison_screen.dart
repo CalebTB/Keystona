@@ -43,7 +43,8 @@ class PhotoComparisonScreen extends ConsumerStatefulWidget {
   final String pairId;
 
   @override
-  ConsumerState<PhotoComparisonScreen> createState() => _PhotoComparisonScreenState();
+  ConsumerState<PhotoComparisonScreen> createState() =>
+      _PhotoComparisonScreenState();
 }
 
 class _PhotoComparisonScreenState extends ConsumerState<PhotoComparisonScreen> {
@@ -101,7 +102,10 @@ class _PhotoComparisonScreenState extends ConsumerState<PhotoComparisonScreen> {
       title: row.name,
       actions: const [
         AuroraSheetAction(label: PhotosCopy.rename, icon: Icons.edit_outlined),
-        AuroraSheetAction(label: PhotosCopy.changePhotos, icon: Icons.swap_horiz),
+        AuroraSheetAction(
+          label: PhotosCopy.changePhotos,
+          icon: Icons.swap_horiz,
+        ),
         AuroraSheetAction(
           label: PhotosCopy.deletePair,
           icon: Icons.delete_outline,
@@ -112,18 +116,16 @@ class _PhotoComparisonScreenState extends ConsumerState<PhotoComparisonScreen> {
     if (index == null || !mounted) return;
     switch (index) {
       case 0:
-        final name = await showPhotoCaptionSheet(
+        await showPhotoCaptionSheet(
           context,
           initial: row.pair.name,
           title: PhotosCopy.rename,
           label: PhotosCopy.nameLabel,
+          allowEmpty: false,
+          save: (name) => c
+              .read(projectPairsProvider(_id).notifier)
+              .rename(row.pair.id, name.trim()),
         );
-        if (name == null || name.trim().isEmpty) return;
-        try {
-          await c.read(projectPairsProvider(_id).notifier).rename(row.pair.id, name.trim());
-        } catch (_) {
-          if (mounted) SnackbarService.showError(context, PhotosCopy.saveFailed);
-        }
       case 1:
         context.push(PhotoPaths.pairEdit(_id, row.pair.id));
       default:
@@ -193,7 +195,11 @@ class _PhotoComparisonScreenState extends ConsumerState<PhotoComparisonScreen> {
     final at = rows.indexWhere((r) => r.pair.id == wanted);
     if (at < 0) {
       return _Frame(
-        child: ErrorView(message: PhotosCopy.compareMissing, onRetry: _back, retryLabel: PhotosCopy.compareBack),
+        child: ErrorView(
+          message: PhotosCopy.compareMissing,
+          onRetry: _back,
+          retryLabel: PhotosCopy.compareBack,
+        ),
       );
     }
     final row = rows[at];
@@ -250,7 +256,12 @@ class _PhotoComparisonScreenState extends ConsumerState<PhotoComparisonScreen> {
                 PairCompareActions(
                   isCover: isCover,
                   onShare: () => _share(row, after),
-                  onCover: () => PhotoActions.setCover(context, _id, after, clear: isCover),
+                  onCover: () => PhotoActions.setCover(
+                    context,
+                    _id,
+                    after,
+                    clear: isCover,
+                  ),
                 ),
               ],
             ),

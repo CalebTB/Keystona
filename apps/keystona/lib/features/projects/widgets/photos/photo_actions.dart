@@ -131,17 +131,13 @@ abstract final class PhotoActions {
   ) async {
     if (!ensureOnline(context)) return;
     final c = ProviderScope.containerOf(context, listen: false);
-    final text = await showPhotoCaptionSheet(context, initial: photo.caption);
-    if (text == null || !context.mounted) return;
-    try {
-      await c
+    await showPhotoCaptionSheet(
+      context,
+      initial: photo.caption,
+      save: (text) => c
           .read(projectPhotosProvider(projectId).notifier)
-          .setCaption(photo.id, text);
-    } catch (_) {
-      if (context.mounted) {
-        SnackbarService.showError(context, PhotosCopy.saveFailed);
-      }
-    }
+          .setCaption(photo.id, text),
+    );
   }
 
   /// Deletes the photo and offers Undo; the files go once the window is over.

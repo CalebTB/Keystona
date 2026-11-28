@@ -18,27 +18,37 @@ class ProjectPairsNotifier extends _$ProjectPairsNotifier {
     await future;
   }
 
-  List<PhotoPair> get _current => state.value ?? const [];
+  /// Empty once the provider is disposed: a write that finishes after its
+  /// screen left must not touch `state` (Riverpod 3.4 throws).
+  List<PhotoPair> get _current =>
+      (ref.mounted ? state.value : null) ?? const [];
+
+  void _set(List<PhotoPair> list) {
+    if (ref.mounted) state = AsyncData(list);
+  }
 
   Future<PhotoPair> create({
     required String beforePhotoId,
     String? afterPhotoId,
     String? name,
   }) async {
-    final pair = await ref.read(projectPhotosRepositoryProvider).createPair(
+    final pair = await ref
+        .read(projectPhotosRepositoryProvider)
+        .createPair(
           projectId,
           beforePhotoId: beforePhotoId,
           afterPhotoId: afterPhotoId,
           name: name,
         );
-    state = AsyncData([pair, ..._current]);
+    _set([pair, ..._current]);
     return pair;
   }
 
   Future<void> edit(String pairId, Map<String, dynamic> data) async {
-    final saved =
-        await ref.read(projectPhotosRepositoryProvider).updatePair(pairId, data);
-    state = AsyncData([
+    final saved = await ref
+        .read(projectPhotosRepositoryProvider)
+        .updatePair(pairId, data);
+    _set([
       for (final p in _current)
         if (p.id == pairId) saved else p,
     ]);
@@ -46,39 +56,41 @@ class ProjectPairsNotifier extends _$ProjectPairsNotifier {
 
   Future<void> rename(String pairId, String name) async {
     final before = _current;
-    state = AsyncData([
+    _set([
       for (final p in before)
         if (p.id == pairId) p.copyWith(name: name) else p,
     ]);
     try {
-      await ref
-          .read(projectPhotosRepositoryProvider)
-          .updatePair(pairId, {'name': name});
+      await ref.read(projectPhotosRepositoryProvider).updatePair(pairId, {
+        'name': name,
+      });
     } catch (_) {
-      state = AsyncData(before);
+      _set(before);
       rethrow;
     }
   }
 
   Future<void> remove(PhotoPair pair) async {
     final before = _current;
-    state = AsyncData([
+    _set([
       for (final p in before)
         if (p.id != pair.id) p,
     ]);
     try {
       await ref.read(projectPhotosRepositoryProvider).deletePair(pair.id);
     } catch (_) {
-      state = AsyncData(before);
+      _set(before);
       rethrow;
     }
   }
 
   /// Undo of [remove].
   Future<void> restore(PhotoPair pair) async {
-    final back = await ref.read(projectPhotosRepositoryProvider).restorePair(pair);
+    final back = await ref
+        .read(projectPhotosRepositoryProvider)
+        .restorePair(pair);
     final list = [..._current, back]
       ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
-    state = AsyncData(list);
+    _set(list);
   }
 }

@@ -9,6 +9,8 @@ import 'budget_data.dart';
 import 'budget_expense_draft.dart';
 import 'budget_expense_writer.dart';
 import 'project_budget_repository_provider.dart';
+import 'project_detail_data_provider.dart';
+import 'project_detail_provider.dart';
 import 'project_phases_repository_provider.dart';
 import 'projects_provider.dart';
 import 'projects_repository_provider.dart';
@@ -32,8 +34,9 @@ class ProjectBudget extends _$ProjectBudget {
 
   Future<BudgetData> _load() async {
     final budget = ref.read(projectBudgetRepositoryProvider);
-    final project =
-        await ref.read(projectsRepositoryProvider).getProject(projectId);
+    final project = await ref
+        .read(projectsRepositoryProvider)
+        .getProject(projectId);
     if (project == null) throw const BudgetProjectMissing();
     final items = await budget.items(projectId);
     final categories = await budget.categories(projectId);
@@ -51,8 +54,9 @@ class ProjectBudget extends _$ProjectBudget {
   /// Phases are secondary (plan line, phase picker): a failure leaves them out.
   Future<List<ProjectPhase>> _phases() async {
     try {
-      final all =
-          await ref.read(projectPhasesRepositoryProvider).listPhases(projectId);
+      final all = await ref
+          .read(projectPhasesRepositoryProvider)
+          .listPhases(projectId);
       return [
         for (final p in all)
           if (p.deletedAt == null) p,
@@ -68,9 +72,26 @@ class ProjectBudget extends _$ProjectBudget {
     await future;
   }
 
-  BudgetData? get _data => state.value;
+  /// Null once the provider is disposed: a write that finishes after its
+  /// screen left must not touch `state` (Riverpod 3.4 throws).
+  BudgetData? get _data => ref.mounted ? state.value : null;
 
-  void _tellLists() => ref.invalidate(projectsProvider);
+  void _set(BudgetData data) {
+    if (ref.mounted) state = AsyncData(data);
+  }
+
+  /// After any budget write: the Projects list and the project page (its
+  /// budget card and the finished screen's money) read budget figures too.
+  /// [projectChanged] also reloads the project row (its total moved).
+  /// Goes through the container, which outlives this notifier: the lists must
+  /// refresh even when the write finishes after the screen left.
+  void _tellLists({bool projectChanged = false}) {
+    final container = ref.container;
+    container.invalidate(projectsProvider);
+    if (projectChanged) container.invalidate(projectDetailProvider(projectId));
+    container.invalidate(projectDetailDataProvider(projectId));
+    container.invalidate(projectDoneDataProvider(projectId));
+  }
 
   // ── Expenses ─────────────────────────────────────────────────────────────
 
@@ -126,14 +147,14 @@ class ProjectBudget extends _$ProjectBudget {
         trip,
       ]);
     }
-    state = AsyncData(next);
+    _set(next);
   }
 
   /// Soft-deletes a line (Undo with [restoreExpense]).
   Future<void> deleteExpense(ProjectBudgetItem item) async {
     final before = _data;
     if (before == null) return;
-    state = AsyncData(
+    _set(
       before.withItems([
         for (final i in before.items)
           if (i.id != item.id) i,
@@ -143,7 +164,7 @@ class ProjectBudget extends _$ProjectBudget {
       await ref.read(projectBudgetRepositoryProvider).softDeleteItem(item.id);
       _tellLists();
     } catch (_) {
-      state = AsyncData(before);
+      _set(before);
       rethrow;
     }
   }
@@ -152,13 +173,13 @@ class ProjectBudget extends _$ProjectBudget {
   Future<void> restoreExpense(ProjectBudgetItem item) async {
     final data = _data;
     if (data != null) {
-      state = AsyncData(data.withItems([...data.items, item]));
+      _set(data.withItems([...data.items, item]));
     }
     try {
       await ref.read(projectBudgetRepositoryProvider).restoreItem(item.id);
       _tellLists();
     } catch (_) {
-      if (data != null) state = AsyncData(data);
+      if (data != null) _set(data);
       rethrow;
     }
   }
@@ -174,7 +195,7 @@ class ProjectBudget extends _$ProjectBudget {
   }) async {
     final before = _data;
     if (before == null) return;
-    state = AsyncData(
+    _set(
       before.withCategories(
         _moved(before.categories, from: from, to: to, amount: amount),
       ),
@@ -184,10 +205,10 @@ class ProjectBudget extends _$ProjectBudget {
       await repo.moveBudget(projectId, from: from, to: to, amount: amount);
       final fresh = await repo.categories(projectId);
       final current = _data;
-      if (current != null) state = AsyncData(current.withCategories(fresh));
+      if (current != null) _set(current.withCategories(fresh));
       _tellLists();
     } catch (_) {
-      state = AsyncData(before);
+      _set(before);
       rethrow;
     }
   }
@@ -202,26 +223,32 @@ class ProjectBudget extends _$ProjectBudget {
       for (final c in rows)
         if (c.category == from)
           c.copyWith(
-            plannedAmount: ProjectBudgetService.round2(c.plannedAmount - amount),
+            plannedAmount: ProjectBudgetService.round2(
+              c.plannedAmount - amount,
+            ),
           )
         else if (c.category == to)
           c.copyWith(
-            plannedAmount: ProjectBudgetService.round2(c.plannedAmount + amount),
+            plannedAmount: ProjectBudgetService.round2(
+              c.plannedAmount + amount,
+            ),
           )
         else
           c,
     ];
     if (!out.any((c) => c.category == to)) {
       final now = DateTime.now();
-      out.add(BudgetCategory(
-        id: 'pending-$to',
-        projectId: projectId,
-        userId: '',
-        category: to,
-        plannedAmount: amount,
-        createdAt: now,
-        updatedAt: now,
-      ));
+      out.add(
+        BudgetCategory(
+          id: 'pending-$to',
+          projectId: projectId,
+          userId: '',
+          category: to,
+          plannedAmount: amount,
+          createdAt: now,
+          updatedAt: now,
+        ),
+      );
     }
     return out;
   }
@@ -235,17 +262,18 @@ class ProjectBudget extends _$ProjectBudget {
     Map<String, double> planned = const {},
   }) async {
     final repo = ref.read(projectBudgetRepositoryProvider);
+    final projects = ref.read(projectsRepositoryProvider);
     for (final e in planned.entries) {
       await repo.setCategoryBudget(projectId, e.key, e.value);
     }
     if (total != null) {
-      await ref
-          .read(projectsRepositoryProvider)
-          .updateProject(projectId, {'estimated_budget': total});
+      await projects.updateProject(projectId, {'estimated_budget': total});
     }
-    ref.invalidateSelf();
-    await future;
-    _tellLists();
+    if (ref.mounted) {
+      ref.invalidateSelf();
+      await future;
+    }
+    _tellLists(projectChanged: total != null);
   }
 }
 
@@ -254,5 +282,4 @@ class ProjectBudget extends _$ProjectBudget {
 Future<ProjectBudgetSummary> projectBudgetSummary(
   Ref ref,
   String projectId,
-) async =>
-    (await ref.watch(projectBudgetProvider(projectId).future)).summary;
+) async => (await ref.watch(projectBudgetProvider(projectId).future)).summary;
