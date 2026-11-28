@@ -3,15 +3,17 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
+import '../../../../core/theme/aurora_audit_premium.dart';
 import '../../../../core/theme/aurora_colors.dart';
 import '../../../../core/theme/aurora_motion.dart';
+import '../../../../core/theme/aurora_radius.dart';
 import '../../../../core/theme/aurora_scale.dart';
 import '../../../../core/theme/aurora_sizes.dart';
 import '../../../../core/theme/aurora_spacing.dart';
-import '../../../../core/theme/aurora_subscription.dart';
 import '../../../../core/widgets/aurora/aurora_chip.dart';
 import '../../../../core/widgets/aurora/aurora_pressable.dart';
 import '../../subscription_copy.dart';
+import '../plan/plan_back_link.dart';
 
 class _Unlock {
   const _Unlock(this.title, this.body);
@@ -117,100 +119,116 @@ class _PremiumUnlockedViewState extends State<PremiumUnlockedView>
       AuroraMotion.out,
     );
     final end = widget.expiresAt;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: a.of(AuroraSubSizes.paywallGap),
-      children: [
-        Align(
-          alignment: AlignmentDirectional.centerStart,
-          child: AuroraPressable(
-            onTap: widget.onClose,
-            semanticLabel: SubscriptionCopy.closeSemantics,
-            child: SizedBox.square(
-              dimension: a.minControl(AuroraSizes.minTouch),
-              child: Align(
-                alignment: AlignmentDirectional.centerStart,
-                child: Icon(
-                  Icons.close_rounded,
-                  size: a.of(AuroraSubSizes.closeGlyph),
-                  color: AuroraColors.ink,
-                ),
+    return Material(
+      type: MaterialType.transparency,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: a.of(AuroraSpacing.space8),
+        children: [
+          PlanBackLink(label: SubscriptionCopy.planBack, onTap: widget.onClose),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: a.of(AuroraSpacing.space3),
+            children: [
+              Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: a.of(AuroraSpacing.space5),
+                runSpacing: a.of(AuroraSpacing.space3),
+                children: [
+                  Text(
+                    SubscriptionCopy.premiumTitle,
+                    style: AuroraUnlockType.title,
+                  ),
+                  _Pop(
+                    animation: chip,
+                    fromScale: AuroraMotionPremium.unlockChipFromScale,
+                    reduce: reduce,
+                    child: const StatusChip.done(
+                      label: SubscriptionCopy.premiumOn,
+                    ),
+                  ),
+                ],
+              ),
+              Text(
+                SubscriptionCopy.premiumOnTitle,
+                style: AuroraUnlockType.subtitle,
+              ),
+            ],
+          ),
+          DecoratedBox(
+            position: DecorationPosition.foreground,
+            decoration: BoxDecoration(
+              borderRadius: AuroraRadius.banner,
+              border: Border.all(
+                color: AuroraColors.inkBorder,
+                width: AuroraBorders.regular,
+              ),
+            ),
+            child: ClipRRect(
+              borderRadius: AuroraRadius.banner,
+              child: Column(
+                children: [
+                  for (var i = 0; i < PremiumUnlockedView._things.length; i++)
+                    _UnlockRow(
+                      thing: PremiumUnlockedView._things[i],
+                      divider: i > 0,
+                      lift: _span(
+                        AuroraMotionPremium.unlockStagger * i,
+                        AuroraMotionPremium.unlockLift,
+                        AuroraMotion.out,
+                      ),
+                      lockOut: _span(
+                        AuroraMotionPremium.unlockStagger * i +
+                            AuroraMotionPremium.unlockLockOutAt,
+                        AuroraMotionPremium.unlockLockOut,
+                        AuroraMotion.inn,
+                      ),
+                      check: _span(
+                        AuroraMotionPremium.unlockStagger * i +
+                            AuroraMotionPremium.unlockCheckAt,
+                        AuroraMotionPremium.unlockCheck,
+                        AuroraMotion.overshoot,
+                      ),
+                      name: _span(
+                        AuroraMotionPremium.unlockStagger * i +
+                            AuroraMotionPremium.unlockNameAt,
+                        AuroraMotionPremium.unlockName,
+                        AuroraMotion.out,
+                      ),
+                      reduce: reduce,
+                    ),
+                ],
               ),
             ),
           ),
-        ),
-        Align(
-          alignment: AlignmentDirectional.centerStart,
-          child: _Pop(
-            animation: chip,
-            fromScale: AuroraMotionPremium.unlockChipFromScale,
-            reduce: reduce,
-            child: const StatusChip.done(label: SubscriptionCopy.premiumOn),
-          ),
-        ),
-        Text(
-          SubscriptionCopy.premiumOnTitle,
-          style: AuroraSubType.paywallHeadline,
-        ),
-        Column(
-          spacing: a.of(AuroraSpacing.space7),
-          children: [
-            for (var i = 0; i < PremiumUnlockedView._things.length; i++)
-              _UnlockRow(
-                thing: PremiumUnlockedView._things[i],
-                lift: _span(
-                  AuroraMotionPremium.unlockStagger * i,
-                  AuroraMotionPremium.unlockLift,
-                  AuroraMotion.out,
-                ),
-                lockOut: _span(
-                  AuroraMotionPremium.unlockStagger * i +
-                      AuroraMotionPremium.unlockLockOutAt,
-                  AuroraMotionPremium.unlockLockOut,
-                  AuroraMotion.inn,
-                ),
-                check: _span(
-                  AuroraMotionPremium.unlockStagger * i +
-                      AuroraMotionPremium.unlockCheckAt,
-                  AuroraMotionPremium.unlockCheck,
-                  AuroraMotion.overshoot,
-                ),
-                name: _span(
-                  AuroraMotionPremium.unlockStagger * i +
-                      AuroraMotionPremium.unlockNameAt,
-                  AuroraMotionPremium.unlockName,
-                  AuroraMotion.out,
-                ),
-                reduce: reduce,
-              ),
-          ],
-        ),
-        if (end != null)
-          FadeTransition(
-            opacity: renew,
-            child: Row(
-              spacing: a.of(AuroraSpacing.space3),
-              children: [
-                Flexible(
-                  child: Text(
+          if (end != null)
+            FadeTransition(
+              opacity: renew,
+              child: Wrap(
+                alignment: WrapAlignment.center,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: a.of(AuroraSpacing.space1),
+                children: [
+                  Text(
                     '${widget.willRenew ? SubscriptionCopy.premiumRenews : SubscriptionCopy.premiumEnds} '
-                    '${DateFormat.yMMMd().format(end)}',
-                    style: AuroraSubType.caption,
+                    '${DateFormat.yMMMd().format(end)} ·',
+                    style: AuroraUnlockType.renewal,
                   ),
-                ),
-                AuroraPressable(
-                  onTap: widget.onManage,
-                  semanticLabel: SubscriptionCopy.premiumManage,
-                  enforceTouchTarget: true,
-                  child: Text(
-                    SubscriptionCopy.premiumManage,
-                    style: AuroraSubType.link,
+                  AuroraPressable(
+                    onTap: widget.onManage,
+                    semanticLabel: SubscriptionCopy.premiumManage,
+                    enforceTouchTarget: true,
+                    child: Text(
+                      SubscriptionCopy.premiumManage,
+                      style: AuroraUnlockType.manage,
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
-      ],
+        ],
+      ),
     );
   }
 }
@@ -253,6 +271,7 @@ class _Pop extends StatelessWidget {
 class _UnlockRow extends StatelessWidget {
   const _UnlockRow({
     required this.thing,
+    required this.divider,
     required this.lift,
     required this.lockOut,
     required this.check,
@@ -261,6 +280,7 @@ class _UnlockRow extends StatelessWidget {
   });
 
   final _Unlock thing;
+  final bool divider;
   final Animation<double> lift;
   final Animation<double> lockOut;
   final Animation<double> check;
@@ -270,101 +290,133 @@ class _UnlockRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final a = context.aurora;
-    final tile = a.of(AuroraMotionPremium.unlockTile);
-    final glyph = a.of(AuroraMotionPremium.unlockGlyph);
+    final tile = a.of(AuroraUnlockSizes.tile);
+    final lockGlyph = a.of(AuroraUnlockSizes.lockGlyph);
+    final checkCircle = a.of(AuroraUnlockSizes.checkCircle);
+    final checkGlyph = a.of(AuroraUnlockSizes.checkGlyph);
     return Semantics(
       label: '${thing.title}. ${thing.body}',
       child: ExcludeSemantics(
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          spacing: a.of(AuroraSpacing.space5),
-          children: [
-            SizedBox.square(
-              dimension: tile,
-              child: Stack(
-                alignment: Alignment.center,
-                children: [
-                  AnimatedBuilder(
-                    animation: Listenable.merge([lift, lockOut]),
-                    builder: (context, child) {
-                      final open = lockOut.value;
-                      final lockScale = reduce
-                          ? 1.0
-                          : 1 - (1 - AuroraMotionPremium.unlockLockEndScale) * open;
-                      return Opacity(
-                        opacity: (1 - open).clamp(0.0, 1.0),
-                        child: reduce
-                            ? child
-                            : Transform.translate(
-                                offset: Offset(
-                                  0,
-                                  -a.of(AuroraMotionPremium.unlockLiftUp) *
-                                      lift.value,
-                                ),
-                                child: Transform.rotate(
-                                  angle:
-                                      AuroraMotionPremium.unlockTiltTurns *
-                                      lift.value *
-                                      2 *
-                                      math.pi,
-                                  child: Transform.scale(
-                                    scale: lockScale,
-                                    child: child,
-                                  ),
-                                ),
-                              ),
-                      );
-                    },
-                    child: Icon(
-                      Icons.lock_outline_rounded,
-                      size: glyph,
-                      color: AuroraColors.inkPlaceholder,
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            border: divider
+                ? const Border(
+                    top: BorderSide(
+                      color: AuroraColors.inkBorder,
+                      width: AuroraBorders.hairline,
                     ),
-                  ),
-                  _Pop(
-                    animation: check,
-                    fromScale: AuroraMotionPremium.unlockCheckFromScale,
-                    reduce: reduce,
-                    child: Container(
-                      width: tile,
-                      height: tile,
-                      decoration: const BoxDecoration(
-                        color: AuroraColors.lime,
-                        shape: BoxShape.circle,
-                      ),
-                      child: Icon(
-                        Icons.check_rounded,
-                        size: glyph,
-                        color: AuroraColors.oliveDeep,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
+                  )
+                : null,
+          ),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              minHeight: a.of(AuroraUnlockSizes.rowMin),
             ),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                spacing: a.of(AuroraSpacing.space1),
+            child: Padding(
+              padding: EdgeInsets.symmetric(
+                horizontal: a.of(AuroraUnlockSizes.rowPadH),
+                vertical: a.of(AuroraUnlockSizes.rowPadV),
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                spacing: a.of(AuroraUnlockSizes.rowGap),
                 children: [
-                  AnimatedBuilder(
-                    animation: name,
-                    builder: (context, _) => Text(
-                      thing.title,
-                      style: AuroraSubType.featureTitle.copyWith(
-                        color: Color.lerp(
-                          AuroraColors.inkPlaceholder,
-                          AuroraColors.ink,
-                          name.value,
+                  SizedBox.square(
+                    dimension: tile,
+                    child: Stack(
+                      alignment: Alignment.center,
+                      children: [
+                        AnimatedBuilder(
+                          animation: Listenable.merge([lift, lockOut]),
+                          builder: (context, child) {
+                            final open = lockOut.value;
+                            final lockScale = reduce
+                                ? 1.0
+                                : 1 -
+                                      (1 -
+                                              AuroraMotionPremium
+                                                  .unlockLockEndScale) *
+                                          open;
+                            return Opacity(
+                              opacity: (1 - open).clamp(0.0, 1.0),
+                              child: reduce
+                                  ? child
+                                  : Transform.translate(
+                                      offset: Offset(
+                                        0,
+                                        -a.of(
+                                              AuroraMotionPremium.unlockLiftUp,
+                                            ) *
+                                            lift.value,
+                                      ),
+                                      child: Transform.rotate(
+                                        angle:
+                                            AuroraMotionPremium
+                                                .unlockTiltTurns *
+                                            lift.value *
+                                            2 *
+                                            math.pi,
+                                        child: Transform.scale(
+                                          scale: lockScale,
+                                          child: child,
+                                        ),
+                                      ),
+                                    ),
+                            );
+                          },
+                          child: Icon(
+                            Icons.lock_outline_rounded,
+                            size: lockGlyph,
+                            color: AuroraColors.inkPlaceholder,
+                          ),
                         ),
-                      ),
+                        _Pop(
+                          animation: check,
+                          fromScale: AuroraMotionPremium.unlockCheckFromScale,
+                          reduce: reduce,
+                          child: Container(
+                            width: checkCircle,
+                            height: checkCircle,
+                            decoration: const BoxDecoration(
+                              color: AuroraColors.lime,
+                              shape: BoxShape.circle,
+                            ),
+                            child: Icon(
+                              Icons.check_rounded,
+                              size: checkGlyph,
+                              color: AuroraColors.oliveDeep,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                  Text(thing.body, style: AuroraSubType.featureBody),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      spacing: a.of(AuroraSpacing.space1),
+                      children: [
+                        AnimatedBuilder(
+                          animation: name,
+                          builder: (context, _) => Text(
+                            thing.title,
+                            style: AuroraUnlockType.rowTitle.copyWith(
+                              color: Color.lerp(
+                                AuroraColors.inkPlaceholder,
+                                AuroraColors.ink,
+                                name.value,
+                              ),
+                            ),
+                          ),
+                        ),
+                        Text(thing.body, style: AuroraUnlockType.rowBody),
+                      ],
+                    ),
+                  ),
                 ],
               ),
             ),
-          ],
+          ),
         ),
       ),
     );

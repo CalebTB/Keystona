@@ -1,8 +1,11 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:keystona/features/subscription/widgets/premium/premium_unlocked_view.dart';
 
+import 'package:keystona/core/theme/aurora_colors.dart';
 import '../../support/motion_harness.dart';
+import '../../support/responsive_harness.dart';
 
 Widget _view({VoidCallback? onManage}) => MaterialApp(
   home: Scaffold(
@@ -36,7 +39,98 @@ int _full(WidgetTester t, IconData icon) {
   return n;
 }
 
+/// The view in the Motion gallery's host: Cupertino, no Material ancestor.
+Widget _cupertinoHost() => MaterialApp(
+  home: CupertinoPageScaffold(
+    child: SafeArea(
+      child: SingleChildScrollView(
+        child: PremiumUnlockedView(
+          expiresAt: DateTime(2027, 10, 23),
+          willRenew: true,
+          onManage: () {},
+          onClose: () {},
+        ),
+      ),
+    ),
+  ),
+);
+
 void main() {
+  testWidgets('no Text falls back to the yellow-underline debug style', (
+    t,
+  ) async {
+    await t.binding.setSurfaceSize(const Size(390, 844));
+    addTearDown(() => t.binding.setSurfaceSize(null));
+    await t.pumpWidget(_cupertinoHost());
+    await t.pump(const Duration(seconds: 3));
+    for (final text in t.widgetList<Text>(find.byType(Text))) {
+      final context = t.element(find.byWidget(text));
+      final style = DefaultTextStyle.of(context).style.merge(text.style);
+      expect(
+        style.decoration,
+        isNot(TextDecoration.underline),
+        reason: '${text.data}',
+      );
+    }
+  });
+
+  testResponsive(
+    'D12 layout matches the board',
+    () => PremiumUnlockedView(
+      expiresAt: DateTime(2027, 10, 23),
+      willRenew: true,
+      onManage: () {},
+      onClose: () {},
+    ),
+    wrap: (child) => SingleChildScrollView(child: child),
+  );
+
+  testWidgets(
+    'D12 board layout: chip right, rows in a card, centered renewal',
+    (t) async {
+      await t.binding.setSurfaceSize(const Size(390, 844));
+      addTearDown(() => t.binding.setSurfaceSize(null));
+      await t.pumpWidget(_view());
+      await t.pump(const Duration(seconds: 3));
+      final title = t.getRect(find.text('Premium'));
+      final chip = t.getRect(find.text('PREMIUM IS ON'));
+      final view = t.getRect(find.byType(PremiumUnlockedView));
+      // Chip sits at the title row's right edge, on the title's line.
+      expect(chip.right, greaterThan(view.right - 24));
+      expect(chip.left, greaterThan(title.right));
+      expect((chip.center.dy - title.center.dy).abs(), lessThan(title.height));
+      // Subtitle sits left under the title.
+      expect(t.getRect(find.text('Thanks — you’re all set.')).left, title.left);
+      // Every row's text is inside one bordered card.
+      final card = t.getRect(
+        find
+            .ancestor(
+              of: find.text('Household sharing'),
+              matching: find.byType(ClipRRect),
+            )
+            .first,
+      );
+      for (final n in ['Home History Report', 'Household sharing']) {
+        expect(card.contains(t.getRect(find.text(n)).center), isTrue);
+      }
+      // Renewal line is centered, Manage is cobalt.
+      final renew = t.getRect(find.text('Renews Oct 23, 2027 ·'));
+      final manage = t.getRect(find.text('Manage'));
+      final line = Rect.fromLTRB(
+        renew.left,
+        renew.top,
+        manage.right,
+        manage.bottom,
+      );
+      expect((line.center.dx - view.center.dx).abs(), lessThan(4));
+      expect(renew.top, greaterThan(card.bottom));
+      expect(
+        t.widget<Text>(find.text('Manage')).style?.color,
+        AuroraColors.cobalt,
+      );
+    },
+  );
+
   testWidgets('D12: each lock becomes a lime check, 280 ms apart', (t) async {
     await t.binding.setSurfaceSize(const Size(390, 844));
     addTearDown(() => t.binding.setSurfaceSize(null));
@@ -71,9 +165,9 @@ void main() {
     var manage = 0;
     await t.pumpWidget(_view(onManage: () => manage++));
     await t.pump();
-    expect(find.text('Renews Oct 23, 2027'), findsOneWidget);
+    expect(find.text('Renews Oct 23, 2027 ·'), findsOneWidget);
     final renewOpacity = find.ancestor(
-      of: find.text('Renews Oct 23, 2027'),
+      of: find.text('Renews Oct 23, 2027 ·'),
       matching: find.byType(FadeTransition),
     );
     double renew() =>
