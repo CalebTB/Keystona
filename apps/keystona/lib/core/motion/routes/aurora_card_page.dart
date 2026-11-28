@@ -96,10 +96,12 @@ class AuroraCardRoute<T> extends PageRoute<T> {
         ],
       );
     }
+    // While the finger (or the release spring) drives the controller the
+    // progress is 1:1; the board curves only shape the timed grow and shrink.
     final t = CurvedAnimation(
       parent: animation,
-      curve: AuroraMotion.out,
-      reverseCurve: AuroraMotion.inn,
+      curve: _SwipeAwareCurve(this, AuroraMotion.out),
+      reverseCurve: _SwipeAwareCurve(this, AuroraMotion.inn),
     );
     return Stack(
       fit: StackFit.expand,
@@ -109,6 +111,20 @@ class AuroraCardRoute<T> extends PageRoute<T> {
       ],
     );
   }
+}
+
+/// [base] normally; linear while the edge swipe owns the controller. Without
+/// this the steep `out` curve maps a slow drag (value 0.6) to about 0.96, so
+/// the page looks frozen until the finger is almost at the far side.
+class _SwipeAwareCurve extends Curve {
+  const _SwipeAwareCurve(this.route, this.base);
+
+  final AuroraCardRoute<dynamic> route;
+  final Curve base;
+
+  @override
+  double transformInternal(double t) =>
+      route.navigator?.userGestureInProgress ?? false ? t : base.transform(t);
 }
 
 /// The window that grows from [origin] to the full page.
@@ -221,10 +237,15 @@ class _EdgeSwipeState<T> extends State<_EdgeSwipe<T>> {
         (v.abs() <= AuroraMotion.cardSwipeFlingVelocity &&
             ctl.value < AuroraMotion.cardSwipePopBelow);
     if (pop) nav.pop();
-    ctl
-        .animateWith(
-          SpringSimulation(AuroraMotion.spring, ctl.value, pop ? 0 : 1, -v),
-        )
+    final spring = SpringSimulation(
+      AuroraMotion.spring,
+      ctl.value,
+      pop ? 0 : 1,
+      -v,
+    );
+    // A pop must end `dismissed` for the route to finalize; animateWith
+    // always reports `completed`, which would strand the page at value 0.
+    (pop ? ctl.animateBackWith(spring) : ctl.animateWith(spring))
         .whenCompleteOrCancel(nav.didStopUserGesture);
   }
 
